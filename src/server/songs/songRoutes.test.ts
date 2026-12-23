@@ -251,7 +251,7 @@ describe('song list routes (host)', () => {
     await post('/game/start');
     const before = music.calls.length;
     const refused = await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
-    expect(await errorOf(refused)).toEqual([400, 'already-started']);
+    expect(await errorOf(refused)).toEqual({ status: 400, error: 'already-started' });
     expect(music.calls).toHaveLength(before);
   });
 
@@ -272,7 +272,7 @@ describe('song list routes (host)', () => {
     await post('/game/start');
     const before = music.calls.length;
     const refused = await post('/songs/preview/stop');
-    expect(await errorOf(refused)).toEqual([400, 'already-started']);
+    expect(await errorOf(refused)).toEqual({ status: 400, error: 'already-started' });
     expect(music.calls).toHaveLength(before);
   });
 

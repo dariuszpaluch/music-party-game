@@ -37,15 +37,15 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
 
     expect(
       await errorOf(await party.send('/api/host/game/host-play/steal/claim', { turnId: id, playerId: activeId })),
-    ).toEqual([400, 'own-turn']);
+    ).toEqual({ status: 400, error: 'own-turn' });
     expect((await party.send('/api/host/game/host-play/steal/claim', { turnId: id, playerId: otherId })).status).toBe(
       204,
     );
     expect((await party.game()).players.find((p) => p.id === otherId)!.tokens).toBe(1);
-    expect(await errorOf(await party.send('/api/host/game/host-play/end-steal', { turnId: id }))).toEqual([
-      400,
-      'not-stealing',
-    ]);
+    expect(await errorOf(await party.send('/api/host/game/host-play/end-steal', { turnId: id }))).toEqual({
+      status: 400,
+      error: 'not-stealing',
+    });
     expect(
       (await party.send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, position: 1 - right }))
         .status,
@@ -75,10 +75,10 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
   it('trades 3 tokens for a card for a Phoneless player only after the Reveal of their Turn, and undoes it', async () => {
     const { activeId, card, right } = await started(['Babcia', 'Dziadek', 'Ciocia']);
     const id = await turnId();
-    expect(await errorOf(await party.send('/api/host/game/host-play/trade', { playerId: activeId }))).toEqual([
-      400,
-      'not-revealed',
-    ]);
+    expect(await errorOf(await party.send('/api/host/game/host-play/trade', { playerId: activeId }))).toEqual({
+      status: 400,
+      error: 'not-revealed',
+    });
     const body = { turnId: id, position: right, title: card.title, artist: card.artist };
     await party.send('/api/host/game/host-play/answer', body);
     await party.send('/api/host/game/host-play/end-steal', { turnId: id });

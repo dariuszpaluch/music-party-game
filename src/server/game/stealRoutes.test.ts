@@ -40,22 +40,28 @@ describe('steal routes (a real window of 400 ms)', () => {
     });
     expect(JSON.stringify(open)).not.toContain('"year"' + ':1990');
 
-    expect(await errorOf(await party.send('/api/player/steal', { position: right[0] }, others[0]))).toEqual([
-      400,
-      'not-thief',
-    ]);
+    expect(await errorOf(await party.send('/api/player/steal', { position: right[0] }, others[0]))).toEqual({
+      status: 400,
+      error: 'not-thief',
+    });
     expect((await party.send('/api/player/steal/claim', {}, others[0])).status).toBe(204);
-    expect(await errorOf(await party.send('/api/player/steal/claim', {}, others[1]))).toEqual([400, 'steal-taken']);
+    expect(await errorOf(await party.send('/api/player/steal/claim', {}, others[1]))).toEqual({
+      status: 400,
+      error: 'steal-taken',
+    });
     expect((await party.phoneView(others[1])).table!.turn).toMatchObject({
       steal: { frozen: true, thief: { playerId: others[0].playerId, selecting: true } },
       clock: { name: 'thiefSelection' },
     });
     expect((await party.send('/api/player/steal', { position: right[0] }, others[0])).status).toBe(204);
-    expect(await errorOf(await party.send('/api/player/steal', { position: wrong[0] }, others[0]))).toEqual([
-      400,
-      'already-stole',
-    ]);
-    expect(await errorOf(await party.send('/api/player/steal/claim', {}, active))).toEqual([400, 'own-turn']);
+    expect(await errorOf(await party.send('/api/player/steal', { position: wrong[0] }, others[0]))).toEqual({
+      status: 400,
+      error: 'already-stole',
+    });
+    expect(await errorOf(await party.send('/api/player/steal/claim', {}, active))).toEqual({
+      status: 400,
+      error: 'own-turn',
+    });
 
     await wait(WINDOW_MS + 300);
     const revealed = await party.phoneView(others[1]);
@@ -71,9 +77,18 @@ describe('steal routes (a real window of 400 ms)', () => {
     await party.send('/api/player/answer', { position: wrong[0] }, active);
 
     expect((await party.send('/api/player/steal/pass', {}, others[0])).status).toBe(204);
-    expect(await errorOf(await party.send('/api/player/steal/pass', {}, others[0]))).toEqual([400, 'already-passed']);
-    expect(await errorOf(await party.send('/api/player/steal/claim', {}, others[0]))).toEqual([400, 'already-passed']);
-    expect(await errorOf(await party.send('/api/player/steal/pass', {}, active))).toEqual([400, 'own-turn']);
+    expect(await errorOf(await party.send('/api/player/steal/pass', {}, others[0]))).toEqual({
+      status: 400,
+      error: 'already-passed',
+    });
+    expect(await errorOf(await party.send('/api/player/steal/claim', {}, others[0]))).toEqual({
+      status: 400,
+      error: 'already-passed',
+    });
+    expect(await errorOf(await party.send('/api/player/steal/pass', {}, active))).toEqual({
+      status: 400,
+      error: 'own-turn',
+    });
     const waiting = await party.phoneView(others[1]);
     expect(waiting.table!.turn).toMatchObject({
       step: 'stealing',
@@ -82,7 +97,10 @@ describe('steal routes (a real window of 400 ms)', () => {
 
     expect((await party.send('/api/player/steal/pass', {}, others[1])).status).toBe(204);
     expect((await party.phoneView(others[1])).table!.turn).toMatchObject({ step: 'revealed' });
-    expect(await errorOf(await party.send('/api/player/steal/pass', {}, others[1]))).toEqual([400, 'not-stealing']);
+    expect(await errorOf(await party.send('/api/player/steal/pass', {}, others[1]))).toEqual({
+      status: 400,
+      error: 'not-stealing',
+    });
   });
 
   it('reveals at once when the thief confirms after the others passed during the Selection', async () => {
@@ -123,14 +141,17 @@ describe('steal routes (a real window of 400 ms)', () => {
 
   it('refuses a steal outside the window and a trade by the active player inside it', async () => {
     const { active, others, wrong } = await started();
-    expect(await errorOf(await party.send('/api/player/steal', { position: 0 }, others[0]))).toEqual([
-      400,
-      'not-stealing',
-    ]);
+    expect(await errorOf(await party.send('/api/player/steal', { position: 0 }, others[0]))).toEqual({
+      status: 400,
+      error: 'not-stealing',
+    });
 
     await party.send('/api/player/answer', { position: wrong[0] }, active);
 
-    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual([400, 'not-your-turn']);
+    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual({
+      status: 400,
+      error: 'not-your-turn',
+    });
     await party.send('/api/player/steal/claim', {}, others[0]);
     expect((await party.send('/api/player/steal', { position: 9 }, others[0])).status).toBe(400);
     await wait(WINDOW_MS + 300);

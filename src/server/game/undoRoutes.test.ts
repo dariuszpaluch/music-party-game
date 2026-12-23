@@ -38,7 +38,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   it('refuses with nothing-to-undo', async () => {
     await started();
 
-    expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
+    expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
   it('Answer, steal and the reveal by the clock: four undos go back to the start', async () => {
@@ -69,7 +69,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     await host('undo');
     expect(await snapshotOf()).toEqual(start);
     expect(answered.undo).toBe(1);
-    expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
+    expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
   it('"Next" then undo: the TV view names the move, the old song comes back', async () => {
@@ -95,7 +95,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     const gone = await party.remove(`/api/host/players/${others[1].playerId}`);
     expect(gone.status).toBe(204);
 
-    expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
+    expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
     expect((await party.tvView()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
   });
 
@@ -106,12 +106,15 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(asked).toMatchObject({ move: 'answer', depth: 1 });
     await wait(WINDOW_MS + 300);
 
-    expect(await errorOf(await party.send('/api/host/game/undo', asked))).toEqual([400, 'stale-undo']);
+    expect(await errorOf(await party.send('/api/host/game/undo', asked))).toEqual({ status: 400, error: 'stale-undo' });
     expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
 
     const second = (await party.tvView()).undo;
     expect((await party.send('/api/host/game/undo', second)).status).toBe(204);
-    expect(await errorOf(await party.send('/api/host/game/undo', second))).toEqual([400, 'stale-undo']);
+    expect(await errorOf(await party.send('/api/host/game/undo', second))).toEqual({
+      status: 400,
+      error: 'stale-undo',
+    });
     expect((await party.tvView()).undo).toMatchObject({ move: 'answer', depth: 1 });
   });
 

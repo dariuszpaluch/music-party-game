@@ -201,9 +201,15 @@ describe('app', () => {
         const kasia = await party.join('Kasia');
         const postAs = (path: string) => party.send(path, { accepted: true, turnId: 'any' }, kasia);
 
-        expect(await errorOf(await postAs('/api/host/game/verdict'))).toEqual([401, 'host-key']);
-        expect(await errorOf(await postAs('/api/player/phone-host/game/verdict'))).toEqual([400, 'not-phone-host']);
-        expect(await errorOf(await postAs('/api/player/phone-host/game/next'))).toEqual([400, 'not-phone-host']);
+        expect(await errorOf(await postAs('/api/host/game/verdict'))).toEqual({ status: 401, error: 'host-key' });
+        expect(await errorOf(await postAs('/api/player/phone-host/game/verdict'))).toEqual({
+          status: 400,
+          error: 'not-phone-host',
+        });
+        expect(await errorOf(await postAs('/api/player/phone-host/game/next'))).toEqual({
+          status: 400,
+          error: 'not-phone-host',
+        });
 
         for (const hostOnly of [
           '/game/start',
@@ -219,11 +225,11 @@ describe('app', () => {
           '/music/speaker',
           '/session',
         ]) {
-          expect([hostOnly, ...(await errorOf(await postAs(`/api/player/phone-host${hostOnly}`)))]).toEqual([
+          expect({ hostOnly, ...(await errorOf(await postAs(`/api/player/phone-host${hostOnly}`))) }).toEqual({
             hostOnly,
-            404,
-            'not-found',
-          ]);
+            status: 404,
+            error: 'not-found',
+          });
         }
       });
 

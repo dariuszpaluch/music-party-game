@@ -65,10 +65,10 @@ const accepted = async (request: Promise<Response>): Promise<Response> => {
   return res;
 };
 
-export const errorOf = async (res: Response): Promise<[number, string]> => [
-  res.status,
-  ((await res.json()) as { error: string }).error,
-];
+export const errorOf = async (res: Response): Promise<{ status: number; error: string }> => ({
+  status: res.status,
+  error: ((await res.json()) as { error: string }).error,
+});
 
 /**
  * Starts the whole app with an empty Lobby, a store in memory and the fixture Collections. `random` always gives 0.
@@ -91,14 +91,18 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
   });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  const sendAs = (method: 'POST' | 'PUT', route: string, body: unknown, sender?: Sender): Promise<Response> =>
+  const sendAs = (
+    method: 'POST' | 'PUT',
+    route: string,
+    { body, sender }: { body: unknown; sender?: Sender },
+  ): Promise<Response> =>
     fetch(`${url}${route}`, {
       method,
       redirect: 'manual',
       headers: { ...keyHeader(sender), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-  const send: TestParty['send'] = (route, body = {}, sender) => sendAs('POST', route, body, sender);
+  const send: TestParty['send'] = (route, body = {}, sender) => sendAs('POST', route, { body, sender });
 
   const join: TestParty['join'] = async (name) =>
     (await (await accepted(send('/api/join', { name }))).json()) as JoinedPlayer;
@@ -140,7 +144,7 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     url,
     store,
     send,
-    put: (route, body) => sendAs('PUT', route, body),
+    put: (route, body) => sendAs('PUT', route, { body }),
     remove: (route, sender) => fetch(`${url}${route}`, { method: 'DELETE', headers: keyHeader(sender) }),
     join,
     loginToSpotify,

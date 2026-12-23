@@ -26,14 +26,13 @@ describe('rowsOf', () => {
   });
 
   it('skips a ranked player who is not at the table any more', () => {
-    expect(
-      rowsOf(
-        [player('a')],
-        [
-          { playerId: 'x', place: 1 },
-          { playerId: 'a', place: 2 },
-        ],
-      ),
-    ).toHaveLength(1);
+    const rows = rowsOf(
+      [player('a')],
+      [
+        { playerId: 'x', place: 1 },
+        { playerId: 'a', place: 2 },
+      ],
+    );
+    expect(rows.map(({ player: { id }, place }) => `${id}${place}`)).toEqual(['a2']);
   });
 });

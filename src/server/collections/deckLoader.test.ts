@@ -119,7 +119,7 @@ describe('deck loader', () => {
       loader,
       changeGame: loader.keepCardsReady(saveChange),
       changeAtOnce: loader.keepCardsReady(saveChange, { emptyDeck: 'accept' }),
-      changeWithMusic: loader.keepCardsReady(saveChange, { emptyDeck: 'wait-or-accept' }),
+      changeWithNextCard: loader.keepCardsReady(saveChange, { emptyDeck: 'wait-or-accept' }),
     };
   };
 
@@ -241,7 +241,7 @@ describe('deck loader', () => {
       collections: ['x'],
       random: () => 0,
     });
-    expect(players.every(({ timeline }) => timeline.length === 1)).toBe(true);
+    expect(players.map(({ timeline }) => idsIn(timeline)).sort()).toEqual([['A'], ['B'], ['C']]);
     expect(table).toMatchObject({ turn: { card: { spotifyId: 'D' } }, deck: [], upcoming: ['E'] });
   });
 
@@ -414,14 +414,14 @@ describe('deck loader', () => {
     });
 
     it('waits for a Card and then goes on without one when the change accepts an empty deck', async () => {
-      const { changeWithMusic } = setUp();
+      const { changeWithNextCard } = setUp();
       deck = [linkOnly('A')];
       outage.set('A', 1);
       await game.set(playing([], ['A']));
-      expect(idsIn((await changeWithMusic(unchanged)).after.table!.deck)).toEqual(['A']);
+      expect(idsIn((await changeWithNextCard(unchanged)).after.table!.deck)).toEqual(['A']);
       outage.set('A', forever);
       await game.set(playing([], ['A']));
-      expect((await changeWithMusic(paused)).after.table).toMatchObject({ paused: true, deck: [], upcoming: ['A'] });
+      expect((await changeWithNextCard(paused)).after.table).toMatchObject({ paused: true, deck: [], upcoming: ['A'] });
     });
 
     it('refuses the start with "spotify-failed" and clears the progress', async () => {
@@ -698,7 +698,7 @@ describe('"Start gry" while Spotify is down', () => {
 
     await party.whenDeckIdle();
     const before = await party.game();
-    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual([400, 'spotify-failed']);
+    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual({ status: 400, error: 'spotify-failed' });
     expect(await party.game()).toEqual(before);
   });
 

@@ -2,6 +2,7 @@ import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeCall, type FakeMusic } from './fakeMusic';
 import { TEST_TRACK_URI } from './musicRoutes';
+import * as speakerModule from './speaker';
 
 const SPOTIFY_ID = 'AAAAAAAAAAAAAAAAAAAAA1';
 const PREVIEW = `/api/host/songs/${SPOTIFY_ID}/preview`;
@@ -13,13 +14,13 @@ const REVEAL_VOLUME = '/api/host/music/reveal-volume';
 const REPLAY_SONG = '/api/host/game/replay-song';
 const START_GAME = '/api/host/game/start';
 const deviceId = 'sonos-salon';
-const TIME_TO_OVERTAKE_MS = 50;
 
 const volume = (percent: number): FakeCall => ({ action: 'setVolume', deviceId, percent });
 const play = (trackUri: string): FakeCall => ({ action: 'play', deviceId, trackUri, positionMs: 0 });
 const randomSong: FakeCall = play(expect.stringMatching(/^spotify:track:/) as string);
 const backgroundMusic = [volume(25), randomSong];
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const nextLoopTurn = () => new Promise((resolve) => setImmediate(resolve));
+const { createSpeaker } = speakerModule;
 
 describe('speaker calls of the host, after the calls before them (slow fake speaker)', () => {
   let party: TestParty;
@@ -27,6 +28,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
   let tv: Response;
   let slowPlay: { started: () => void; finished: Promise<void> } | undefined;
   let onPlayed: () => void;
+  let queuedMethods: jest.SpyInstance[];
 
   const statusOf = async (route: string, body?: unknown): Promise<number> => (await party.send(route, body)).status;
 
@@ -42,22 +44,22 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
     await party.send(REVEAL_VOLUME, { percent: 60 });
   };
 
-  const whileBackgroundMusicStarts = async <T>(
-    requests: () => Promise<T>,
-    finishWhen: 'overtaken' | 'game-started' = 'overtaken',
-  ): Promise<T> => {
+  const untilSpeakerGets = async (calls: number): Promise<void> => {
+    while (queuedMethods.flatMap(({ mock }) => mock.calls).length < calls) {
+      await nextLoopTurn();
+    }
+
+    await nextLoopTurn();
+  };
+
+  const whileBackgroundMusicStarts = async <T>(requests: () => Promise<T>, calls = 1): Promise<T> => {
     let finish = (): void => undefined;
     const finished = new Promise<void>((resolve) => (finish = resolve));
     const started = new Promise<void>((resolve) => (slowPlay = { started: resolve, finished }));
     const speakerChoice = party.send(CHOOSE_SPEAKER, { deviceId });
     await started;
     const answers = requests();
-    await wait(TIME_TO_OVERTAKE_MS);
-
-    while (finishWhen === 'game-started' && (await party.game()).phase !== 'playing') {
-      await wait(1);
-    }
-
+    await untilSpeakerGets(calls);
     finish();
     await speakerChoice;
 
@@ -90,6 +92,17 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
         },
       },
     };
+    jest.spyOn(speakerModule, 'createSpeaker').mockImplementation((options) => {
+      const speaker = createSpeaker(options);
+      queuedMethods = [
+        jest.spyOn(speaker, 'changeVolume'),
+        jest.spyOn(speaker, 'playTurnMusic'),
+        jest.spyOn(speaker, 'playOverBackground'),
+        jest.spyOn(speaker, 'returnToBackground'),
+      ];
+
+      return speaker;
+    });
     party = await startTestParty({ music });
     tv = await fetch(`${party.url}/api/host/events`);
     await tvStartRefused;
@@ -119,10 +132,12 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
   });
 
   it('plays the next preview after a preview that failed', async () => {
-    const answers = await whileBackgroundMusicStarts(() =>
-      Promise.all([party.send('/api/host/songs/CCCCCCCCCCCCCCCCCCCCC1/preview'), statusOf(PREVIEW)]).then(
-        async ([failed, next]) => [failed.status, await failed.json(), next],
-      ),
+    const answers = await whileBackgroundMusicStarts(
+      () =>
+        Promise.all([party.send('/api/host/songs/CCCCCCCCCCCCCCCCCCCCC1/preview'), statusOf(PREVIEW)]).then(
+          async ([failed, next]) => [failed.status, await failed.json(), next],
+        ),
+      2,
     );
 
     expect(answers).toEqual([409, { error: 'song-unavailable' }, 204]);
@@ -149,12 +164,12 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
 
     const [preview, start] = await whileBackgroundMusicStarts(async () => {
       const waitingPreview = party.send(PREVIEW);
-      await wait(TIME_TO_OVERTAKE_MS);
+      await untilSpeakerGets(1);
 
       return Promise.all([waitingPreview, party.send(START_GAME)]);
-    }, 'game-started');
+    }, 2);
 
-    expect(await errorOf(preview)).toEqual([400, 'already-started']);
+    expect(await errorOf(preview)).toEqual({ status: 400, error: 'already-started' });
     expect(start.status).toBe(204);
     const { spotifyId } = (await party.game()).table!.turn.card;
     expect(music.calls).toEqual([
@@ -218,7 +233,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
       await party.send(CHOOSE_SPEAKER, { deviceId });
       const { devices } = music.player;
       music.player.devices = async () => [];
-      expect(await errorOf(await party.send(route))).toEqual([409, 'speaker-offline']);
+      expect(await errorOf(await party.send(route))).toEqual({ status: 409, error: 'speaker-offline' });
       music.player.devices = devices;
       expect(music.calls).toEqual(backgroundMusic);
 

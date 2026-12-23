@@ -39,7 +39,7 @@ describe('the Moves of a Phone', () => {
       { playerKey: 'nope' },
     );
 
-    expect(await errorOf(res)).toEqual([404, 'no-player-key']);
+    expect(await errorOf(res)).toEqual({ status: 404, error: 'no-player-key' });
     expect(await party.game()).toEqual(before);
   });
 
@@ -50,10 +50,10 @@ describe('the Moves of a Phone', () => {
     ['answer', { position: 0, title: 5 }, 'title: Invalid input: expected string, received number'],
     ['steal', {}, 'position: Invalid input: expected number, received undefined'],
   ])('refuses %s with a bad body before it reads the Player key', async (address, body, error) => {
-    expect(await errorOf(await party.send(`/api/player/${address}`, body, { playerKey: 'nope' }))).toEqual([
-      400,
-      error,
-    ]);
+    expect(await errorOf(await party.send(`/api/player/${address}`, body, { playerKey: 'nope' }))).toEqual({
+      status: 400,
+      error: error,
+    });
   });
 
   it.each([
@@ -68,10 +68,10 @@ describe('the Moves of a Phone', () => {
     const before = await party.game();
     const sender = { playerId: active.playerId, by: 'host', turnId: turnOf(before).id };
 
-    expect(await errorOf(await party.send(`/api/player/${address}`, { ...data, ...sender }, others[0]))).toEqual([
-      400,
-      refusal,
-    ]);
+    expect(await errorOf(await party.send(`/api/player/${address}`, { ...data, ...sender }, others[0]))).toEqual({
+      status: 400,
+      error: refusal,
+    });
     expect(await party.game()).toEqual(before);
   });
 
@@ -153,10 +153,10 @@ describe('the Moves of the Host', () => {
     await party.startGame({ players: [], phoneless: ['Babcia', 'Dziadek'] });
     const before = await party.game();
 
-    expect(await errorOf(await party.send(`/api/host/game/${address}`, { ...data, turnId: 'old' }))).toEqual([
-      400,
-      refusal,
-    ]);
+    expect(await errorOf(await party.send(`/api/host/game/${address}`, { ...data, turnId: 'old' }))).toEqual({
+      status: 400,
+      error: refusal,
+    });
     expect(await party.game()).toEqual(before);
     expect(await switchedOffSongs()).toEqual([]);
   });
@@ -166,10 +166,10 @@ describe('the Moves of the Host', () => {
     await reveal();
     const before = await party.game();
 
-    expect(await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: 'old' }))).toEqual([
-      400,
-      'stale-turn',
-    ]);
+    expect(await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: 'old' }))).toEqual({
+      status: 400,
+      error: 'stale-turn',
+    });
     expect((await party.send('/api/host/game/next', { turnId: 'old' })).status).toBe(204);
     expect((await party.send('/api/host/game/stop-auto-advance', { turnId: 'old' })).status).toBe(204);
     expect(await party.game()).toEqual(before);
@@ -205,17 +205,17 @@ describe('the Moves of the Host', () => {
     ['host-play/end-steal', {}, NO_TURN_ID],
     ['host-play/trade', {}, 'playerId: Invalid input: expected string, received undefined'],
   ])('refuses %s with a bad body', async (address, body, error) => {
-    expect(await errorOf(await party.send(`/api/host/game/${address}`, body))).toEqual([400, error]);
+    expect(await errorOf(await party.send(`/api/host/game/${address}`, body))).toEqual({ status: 400, error });
   });
 
   it.each([...phoneHostMoves, ...tvOnlyMoves])('wants the host key for %s from the TV', async (address, data) => {
     await party.stop();
     party = await startTestParty({ hostKey: 'party-key' });
 
-    expect(await errorOf(await party.send(`/api/host/game/${address}`, { ...data, turnId: 'any' }))).toEqual([
-      401,
-      'host-key',
-    ]);
+    expect(await errorOf(await party.send(`/api/host/game/${address}`, { ...data, turnId: 'any' }))).toEqual({
+      status: 401,
+      error: 'host-key',
+    });
   });
 
   it.each(tvOnlyMoves)('refuses %s of the Phone host', async (address, data) => {
@@ -223,7 +223,10 @@ describe('the Moves of the Host', () => {
     const before = await party.game();
     const body = { ...data, turnId: await turnId() };
 
-    expect(await errorOf(await party.send(`${PHONE_HOST}/${address}`, body, kasia))).toEqual([404, 'not-found']);
+    expect(await errorOf(await party.send(`${PHONE_HOST}/${address}`, body, kasia))).toEqual({
+      status: 404,
+      error: 'not-found',
+    });
     expect(await party.game()).toEqual(before);
   });
 
@@ -239,7 +242,10 @@ describe('the Moves of the Host', () => {
       return stateBeforeTheChange;
     });
 
-    expect(await errorOf(await party.send(`${PHONE_HOST}/${address}`, body, kasia))).toEqual([400, 'not-phone-host']);
+    expect(await errorOf(await party.send(`${PHONE_HOST}/${address}`, body, kasia))).toEqual({
+      status: 400,
+      error: 'not-phone-host',
+    });
     expect(await party.game()).toEqual({ ...before, settings: { ...before.settings, phoneHost: null } });
     expect(await switchedOffSongs()).toEqual([]);
   });
