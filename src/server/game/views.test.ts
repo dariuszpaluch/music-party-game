@@ -219,6 +219,21 @@ describe('views', () => {
     expect(playerView(open, 'p1', nowMs + 10_000)).toMatchObject({ me: { canSteal: false } });
   });
 
+  it('tells the TV that a Phoneless player with a Turn skip can steal', () => {
+    const nowMs = Date.parse(AT);
+    const joined = { ...playing.players[0], id: 'p3', phone: false };
+    const open = withTurn(giveAnswer({ ...playing, players: [...playing.players, joined] }, 'p2', 0), {
+      step: 'stealing',
+      stealWindow: startDeadline(10_000, nowMs),
+    });
+    const withTurnSkip: GameState = { ...open, table: { ...open.table!, turnSkip: ['p3'] } };
+
+    expect(tvView(withTurnSkip, nowMs)).toMatchObject({
+      table: { turnSkip: ['p3'] },
+      players: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3', phone: false, canSteal: true }],
+    });
+  });
+
   it('shows a Selection that is not confirmed yet, and drops it after the confirm and in other steps', () => {
     const withSelection = select(playing, 'p2', 1);
     expect(tvView(withSelection).table?.turn).toMatchObject({

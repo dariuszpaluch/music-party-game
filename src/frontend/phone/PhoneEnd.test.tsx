@@ -37,21 +37,75 @@ const notes = (host: HTMLElement): string | null | undefined =>
 
 describe('PhoneEnd', () => {
   it.each([
-    ['P1', 'Złota płyta', '18'],
-    ['P2', 'Srebrna płyta', '11'],
-    ['P3', 'Brązowa płyta', '6'],
-    ['P5', 'Twoja płyta', undefined],
-  ])('%s gets the tag %s and %s notes', (me, award, count) => {
-    const host = render(me, [1, 2, 3, 4, 5]);
-    expect(tag(host)).toBe(award);
-    expect(notes(host)).toBe(count);
-  });
+    {
+      me: 'P1',
+      medal: 'gold',
+      award: 'Złota płyta',
+      title: 'Wygrywasz!',
+      line: 'Koniec gry · 1.\u00a0miejsce',
+      noteCount: '18',
+      ownRows: ['P1 (Ty)'],
+    },
+    {
+      me: 'P2',
+      medal: 'silver',
+      award: 'Srebrna płyta',
+      title: '2.\u00a0miejsce',
+      line: 'Koniec gry · jesteś w top 3',
+      noteCount: '11',
+      ownRows: ['P2 (Ty)'],
+    },
+    {
+      me: 'P3',
+      medal: 'bronze',
+      award: 'Brązowa płyta',
+      title: '3.\u00a0miejsce',
+      line: 'Koniec gry · jesteś w top 3',
+      noteCount: '6',
+      ownRows: ['P3 (Ty)'],
+    },
+    {
+      me: 'P5',
+      medal: 'none',
+      award: 'Twoja płyta',
+      title: '5.\u00a0miejsce',
+      line: 'Koniec gry · Twój wynik',
+      noteCount: undefined,
+      ownRows: ['P5 (Ty)'],
+    },
+    {
+      me: 'P8',
+      medal: 'none',
+      award: 'Twoja płyta',
+      title: '8.\u00a0miejsce',
+      line: 'Koniec gry · Twój wynik',
+      noteCount: undefined,
+      ownRows: ['P8 (Ty)'],
+    },
+  ])(
+    '$me gets the medal $medal, the tag $award, the title $title, the line "$line" and $noteCount notes',
+    ({ me, ...expected }) => {
+      const host = render(me, [1, 2, 3, 4, 5, 6, 7, 8]);
+      const names = [...host.querySelectorAll('[data-testid="phone-end-list"] .name')].map((name) => name.textContent);
+
+      expect({
+        medal: host.querySelector('[data-testid="phone-end-hero"]')?.getAttribute('data-medal'),
+        award: tag(host),
+        title: host.querySelector('[data-testid="phone-end-title"]')?.textContent,
+        line: host.querySelector('.heroSub')?.textContent,
+        noteCount: notes(host),
+        ownRows: names.filter((name) => name?.includes('(Ty)')),
+      }).toEqual(expected);
+    },
+  );
 
   it('gives tied players the same record', () => {
     const host = render('P2', [1, 1, 3]);
     expect(tag(host)).toBe('Złota płyta');
     expect(host.querySelector('[data-testid="phone-end-title"]')?.textContent).toContain('Wygrywasz!');
     expect(notes(host)).toBe('18');
+    const rows = [...host.querySelectorAll('[data-testid="phone-end-list"] li')];
+    expect(rows.map((row) => row.getAttribute('data-place'))).toEqual(['1', '1', '3']);
   });
 
   it('lists every player with the card count and its Polish unit', () => {

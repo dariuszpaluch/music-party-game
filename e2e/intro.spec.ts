@@ -47,81 +47,83 @@ test.describe('with motion', () => {
   );
 });
 
-test('the rules open on the TV from the info icon, with the animation and back to the game', async ({
-  page,
-  party,
-}) => {
-  const { tv } = await setUpTable(party, page);
-  await startGame(tv);
+test(
+  'the rules open on the TV from the info icon, with the animation and back to the game',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
 
-  await tv.getByTestId('rules-open').click();
-  const rules = tv.getByTestId('rules-screen');
-  await expect(rules).toContainText('Zasady gry');
-  await expect(rules).toContainText('Masz 60 s na wskazanie miejsca');
-  await expect(rules).toContainText('TAK: masz 10 s (na głos) lub 20 s (wpisywanie)');
-  await expect(rules).toContainText('Wymiana');
+    await tv.getByTestId('rules-open').click();
+    const rules = tv.getByTestId('rules-screen');
+    await expect(rules).toContainText('Zasady gry');
+    await expect(rules).toContainText('Masz 60 s na wskazanie miejsca');
+    await expect(rules).toContainText('TAK: masz 10 s (na głos) lub 20 s (wpisywanie)');
+    await expect(rules).toContainText('Wymiana');
 
-  await tv.getByTestId('rules-animation').click();
-  await expect(tv.getByTestId('intro')).toBeVisible();
-  await tv.getByTestId('intro-skip').click();
-  await expect(rules).toBeVisible();
+    await tv.getByTestId('rules-animation').click();
+    await expect(tv.getByTestId('intro')).toBeVisible();
+    await tv.getByTestId('intro-skip').click();
+    await expect(rules).toBeVisible();
 
-  const tiles = rules.getByRole('listitem');
-  await expect(tiles.getByRole('heading')).toHaveText([
-    'Cel gry',
-    'Na start',
-    'Twoja tura',
-    'Pomiń piosenkę · 1 żeton',
-    'Tytuł · +1 żeton',
-    'Kradzież · 1 żeton',
-    'Odsłona',
-    'Wymiana',
-  ]);
+    const tiles = rules.getByRole('listitem');
+    await expect(tiles.getByRole('heading')).toHaveText([
+      'Cel gry',
+      'Na start',
+      'Twoja tura',
+      'Pomiń piosenkę · 1 żeton',
+      'Tytuł · +1 żeton',
+      'Kradzież · 1 żeton',
+      'Odsłona',
+      'Wymiana',
+    ]);
 
-  for (const tile of await tiles.all()) {
-    await expect(tile, 'the whole rule is in view').toBeInViewport({ ratio: 1 });
-    const icon = await tile.locator('svg').boundingBox();
-    const title = await tile.getByRole('heading').boundingBox();
+    for (const tile of await tiles.all()) {
+      await expect(tile, 'the whole rule is in view').toBeInViewport({ ratio: 1 });
+      const icon = await tile.locator('svg').boundingBox();
+      const title = await tile.getByRole('heading').boundingBox();
 
-    if (!icon || !title) {
-      throw new Error('the rule is not laid out');
+      if (!icon || !title) {
+        throw new Error('the rule is not laid out');
+      }
+
+      expect(icon.x + icon.width, 'the icon is beside the title').toBeLessThan(title.x);
+      expect(icon.y + icon.height / 2).toBeGreaterThan(title.y);
+      expect(icon.y + icon.height / 2).toBeLessThan(title.y + title.height);
     }
 
-    expect(icon.x + icon.width, 'the icon is beside the title').toBeLessThan(title.x);
-    expect(icon.y + icon.height / 2).toBeGreaterThan(title.y);
-    expect(icon.y + icon.height / 2).toBeLessThan(title.y + title.height);
-  }
+    expect(await rules.evaluate((screen) => screen.scrollHeight - screen.clientHeight)).toBe(0);
 
-  expect(await rules.evaluate((screen) => screen.scrollHeight - screen.clientHeight)).toBe(0);
+    await tv.getByTestId('rules-close').click();
+    await expect(rules).toBeHidden();
+    await expect(tv.getByTestId('tv-game')).toBeVisible();
+  },
+);
 
-  await tv.getByTestId('rules-close').click();
-  await expect(rules).toBeHidden();
-  await expect(tv.getByTestId('tv-game')).toBeVisible();
-});
+test(
+  'the rules open on the phone from the info icon, in English, and the back arrow returns',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    await setUpTable(party, page);
 
-test('the rules open on the phone from the info icon, in English, and the back arrow returns', async ({
-  page,
-  party,
-}) => {
-  await setUpTable(party, page);
+    await page.getByRole('radio', { name: 'EN', exact: true }).click();
+    await page.getByTestId('rules-open').click();
+    const rules = page.getByTestId('phone-rules');
+    await expect(rules).toContainText('Rules');
+    await expect(rules).toContainText('You have 60 s to select the position');
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-  await page.getByRole('radio', { name: 'EN', exact: true }).click();
-  await page.getByTestId('rules-open').click();
-  const rules = page.getByTestId('phone-rules');
-  await expect(rules).toContainText('Rules');
-  await expect(rules).toContainText('You have 60 s to select the position');
-  await page.setViewportSize({ width: 320, height: 700 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
-  await page.getByTestId('rules-back').click();
-  await expect(rules).toBeHidden();
-  await expect(page.getByTestId('phone-lobby')).toBeVisible();
-});
+    await page.getByTestId('rules-back').click();
+    await expect(rules).toBeHidden();
+    await expect(page.getByTestId('phone-lobby')).toBeVisible();
+  },
+);
 
 test.describe('reduced motion', () => {
   test.use({ colorScheme: 'dark', reducedMotion: 'reduce' });
 
-  test('the intro shows one still scene and the steps switch it', async ({ page, party }) => {
+  test('the intro shows one still scene and the steps switch it', { tag: '@phone-only' }, async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
     await tv.emulateMedia({ reducedMotion: 'reduce' });
     await tv.getByTestId('start-game').click();

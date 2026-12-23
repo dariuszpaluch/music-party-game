@@ -4,6 +4,8 @@ import { AVATARS } from '../src/shared/avatars';
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type TvView } from '../src/shared/game';
 import { expect, test } from './support';
 
+const ICON_ONLY_FROM = 15;
+
 const lobbyView = (count: number): TvView => ({
   phase: 'lobby',
   undo: null,
@@ -55,10 +57,16 @@ const overflow = (tv: Page): Promise<{ page: number; startInView: boolean }> =>
   });
 
 test(
-  'Start is off and says what is missing, until Spotify, a speaker, a collection and a player are there',
+  'the lobby header opens the rules, and Start says what is missing until Spotify, a speaker, a collection and a player are there',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
+    await expect(tv.getByTestId('fullscreen-toggle')).toHaveText('Pełny ekran');
+    await tv.getByTestId('rules-open').click();
+    await expect(tv.getByTestId('rules-screen')).toBeVisible();
+    await tv.getByTestId('rules-close').click();
+    await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
+
     const missing = tv.getByTestId('start-missing');
     await expect(tv.getByTestId('start-game')).toBeDisabled();
     await expect(missing).toHaveText('Brakuje: połączenia ze Spotify, graczy przy stole');
@@ -85,6 +93,10 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
+    const field = await tv.getByTestId('quick-add-name').boundingBox();
+    const add = await tv.getByTestId('quick-add').boundingBox();
+    expect(add?.height, 'Dodaj has the height of its field').toBe(field?.height);
+
     await party.joinByApi('Kasia');
     await tv.getByTestId('quick-add-name').fill('babcia');
     await tv.getByTestId('quick-add-name').press('Enter');
@@ -105,103 +117,94 @@ test(
   },
 );
 
-test('Dodaj has the height of its field', { tag: '@desktop-only' }, async ({ party }) => {
-  const tv = await party.openTv();
-  const field = await tv.getByTestId('quick-add-name').boundingBox();
-  const add = await tv.getByTestId('quick-add').boundingBox();
-  expect(add?.height).toBe(field?.height);
-});
+test(
+  'the device chip leaves the avatar free and is only an icon from 15 players, and the waiting tile has the size of a player card',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
 
-for (const count of [3, 7, 9, 14, 15]) {
-  test(
-    `with ${count} players the device chip leaves the avatar free, and the waiting tile has the size of a player card`,
-    { tag: '@desktop-only' },
-    async ({ party }) => {
-      const tv = await party.openTv();
-
+    for (const count of [3, 7, 9, 14, 15]) {
       for (const height of [810, 1080]) {
-        await tv.setViewportSize({ width: 1440, height });
-        await showLobby(tv, count);
-        const phoneless = tv.getByTestId('player-chip').nth(1);
-        await expect(async () => {
-          const card = (await phoneless.boundingBox())!;
-          const waiting = (await tv.getByTestId('lobby-waiting').boundingBox())!;
-          const avatar = (await phoneless.locator('img').boundingBox())!;
-          const device = (await phoneless.getByTestId('player-device').boundingBox())!;
-          expect(waiting.width, `${height}`).toBeCloseTo(card.width, 0);
-          expect(waiting.height, `${height}`).toBeCloseTo(card.height, 0);
-          expect(device.y + device.height <= avatar.y || device.x >= avatar.x + avatar.width, `${height}`).toBe(true);
-        }).toPass({ timeout: 5_000 });
+        await test.step(`${count} players at 1440x${height}`, async () => {
+          await tv.setViewportSize({ width: 1440, height });
+          await showLobby(tv, count);
+          const phoneless = tv.getByTestId('player-chip').nth(1);
+          await expect(async () => {
+            const card = (await phoneless.boundingBox())!;
+            const waiting = (await tv.getByTestId('lobby-waiting').boundingBox())!;
+            const avatar = (await phoneless.locator('img').boundingBox())!;
+            const device = (await phoneless.getByTestId('player-device').boundingBox())!;
+            expect(waiting.width).toBeCloseTo(card.width, 0);
+            expect(waiting.height).toBeCloseTo(card.height, 0);
+            expect(device.y + device.height <= avatar.y || device.x >= avatar.x + avatar.width).toBe(true);
+          }).toPass({ timeout: 5_000 });
+
+          if (count < ICON_ONLY_FROM) {
+            await expect(phoneless.getByTestId('player-device')).toHaveText('host');
+
+            return;
+          }
+
+          await expect(phoneless.getByTestId('player-device')).toHaveText('');
+          await expect(phoneless.getByRole('img', { name: 'Gracz bez telefonu · host gra za niego' })).toBeVisible();
+          await expect(phoneless.getByTitle('Gracz bez telefonu · host gra za niego')).toBeVisible();
+          await expect(
+            tv.getByTestId('player-chip').first().getByRole('img', { name: 'Gra z telefonu' }),
+          ).toBeVisible();
+        });
       }
-    },
-  );
-}
+    }
+  },
+);
 
-test('from 15 players the device is only an icon with a name', { tag: '@desktop-only' }, async ({ party }) => {
+test('the players and the waiting tile fit the TV without a scroll', { tag: '@desktop-only' }, async ({ party }) => {
   const tv = await party.openTv();
-  await showLobby(tv, 14);
-  const phoneless = tv.getByTestId('player-chip').nth(1);
-  await expect(phoneless.getByTestId('player-device')).toHaveText('host');
 
-  await showLobby(tv, 15);
-  await expect(phoneless.getByTestId('player-device')).toHaveText('');
-  await expect(phoneless.getByRole('img', { name: 'Gracz bez telefonu · host gra za niego' })).toBeVisible();
-  await expect(phoneless.getByTitle('Gracz bez telefonu · host gra za niego')).toBeVisible();
-  await expect(tv.getByTestId('player-chip').first().getByRole('img', { name: 'Gra z telefonu' })).toBeVisible();
-});
-
-for (const [count, width, height] of [
-  [23, 1920, 1080],
-  [23, 1440, 1080],
-  [14, 1440, 1080],
-  [10, 1440, 1078],
-  [9, 1920, 950],
-  [7, 1920, 950],
-  [9, 1440, 810],
-  [7, 1440, 810],
-  [3, 1280, 720],
-]) {
-  test(
-    `${count} players and the waiting tile fit a ${width}x${height} TV without a scroll`,
-    { tag: '@desktop-only' },
-    async ({ party }) => {
-      const tv = await party.openTv();
+  for (const [count, width, height] of [
+    [23, 1920, 1080],
+    [23, 1440, 1080],
+    [14, 1440, 1080],
+    [10, 1440, 1078],
+    [9, 1920, 950],
+    [7, 1920, 950],
+    [9, 1440, 810],
+    [7, 1440, 810],
+    [3, 1280, 720],
+  ]) {
+    await test.step(`${count} players at ${width}x${height}`, async () => {
       await tv.setViewportSize({ width, height });
       await showLobby(tv, count);
       await expect(tv.getByTestId('lobby-waiting')).toBeInViewport({ ratio: 1 });
       const list = tv.getByRole('list').filter({ has: tv.getByTestId('lobby-waiting') });
       expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
       expect((await overflow(tv)).page).toBe(0);
-    },
-  );
-}
-
-test('the lobby header opens the rules and goes full screen', { tag: '@desktop-only' }, async ({ party }) => {
-  const tv = await party.openTv();
-  await tv.getByTestId('rules-open').click();
-  await expect(tv.getByTestId('rules-screen')).toBeVisible();
-  await tv.getByTestId('rules-close').click();
-  await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
-  await expect(tv.getByTestId('fullscreen-toggle')).toHaveText('Pełny ekran');
+    });
+  }
 });
 
-for (const [width, height] of [
-  [1920, 1080],
-  [1440, 1080],
-  [1440, 810],
-]) {
-  test(`the lobby with 8 players fits a ${width}x${height} TV`, { tag: '@desktop-only' }, async ({ party }) => {
-    const tv = await party.openTv();
-    await tv.setViewportSize({ width, height });
+test('the lobby with 8 players and Spotify connected fits the TV', { tag: '@desktop-only' }, async ({ party }) => {
+  const tv = await party.openTv();
 
-    for (const name of ['Kasia', 'Ola', 'Tomek', 'Marta', 'Darek', 'Ewa', 'Jan', 'Basia']) {
-      await party.joinByApi(name);
-    }
+  for (const name of ['Kasia', 'Ola', 'Tomek', 'Marta', 'Darek', 'Ewa', 'Jan', 'Basia']) {
+    await party.joinByApi(name);
+  }
 
-    await expect(tv.getByTestId('player-chip')).toHaveCount(8);
-    await tv.getByTestId('spotify-connect').click();
-    await expect(tv.getByTestId('spotify-state')).toBeVisible();
-    expect(await overflow(tv)).toEqual({ page: 0, startInView: true });
-    await tv.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
-  });
-}
+  await expect(tv.getByTestId('player-chip')).toHaveCount(8);
+  await tv.getByTestId('spotify-connect').click();
+  await expect(tv.getByTestId('spotify-state')).toBeVisible();
+
+  for (const [width, height] of [
+    [1920, 1080],
+    [1440, 1080],
+    [1440, 810],
+  ]) {
+    await test.step(`8 players at ${width}x${height}`, async () => {
+      await tv.setViewportSize({ width, height });
+      await tv.reload();
+      await expect(tv.getByTestId('player-chip')).toHaveCount(8);
+      await expect(tv.getByTestId('spotify-state')).toBeVisible();
+      expect(await overflow(tv)).toEqual({ page: 0, startInView: true });
+      await tv.screenshot({ path: test.info().outputPath(`lobby-${width}x${height}.png`) });
+    });
+  }
+});

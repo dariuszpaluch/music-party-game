@@ -40,27 +40,35 @@ const layoutProblems = (page: Page): Promise<string[]> =>
     return problems;
   });
 
-for (const width of WIDTHS) {
-  test(
-    `the join and lobby screens fit a ${width} px phone, in both languages`,
-    { tag: '@phone-only' },
-    async ({ page, party }) => {
-      await page.setViewportSize({ width, height: 700 });
-      await party.joinByApi('Żółćżółćżó');
-      await page.goto('/');
+test(
+  'the join and lobby screens fit a small and a usual phone, in both languages',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    await party.joinByApi('Żółćżółćżó');
+    await page.goto('/');
 
+    for (const width of WIDTHS) {
       for (const lang of ['pl', 'en']) {
-        await page.getByRole('radio', { name: lang.toUpperCase(), exact: true }).click();
-        await page.getByTestId('join-button').click();
-        await expect(page.getByRole('alert')).toBeVisible();
-        expect(await layoutProblems(page), `join ${lang}`).toEqual([]);
+        await test.step(`join form in ${lang} at ${width} px`, async () => {
+          await page.setViewportSize({ width, height: 700 });
+          await page.getByRole('radio', { name: lang.toUpperCase(), exact: true }).click();
+          await page.getByTestId('join-button').click();
+          await expect(page.getByRole('alert')).toBeVisible();
+          expect(await layoutProblems(page)).toEqual([]);
+        });
       }
+    }
 
-      await page.getByTestId('name-input').fill('Abcdefghijklmnop');
-      await page.getByTestId('join-button').click();
-      await expect(page.getByTestId('phone-lobby')).toBeVisible();
-      await expect(page.getByRole('radio', { name: 'EN', exact: true })).toBeVisible();
-      expect(await layoutProblems(page), 'lobby').toEqual([]);
-    },
-  );
-}
+    await page.getByTestId('name-input').fill('Abcdefghijklmnop');
+    await page.getByTestId('join-button').click();
+    await expect(page.getByTestId('phone-lobby')).toBeVisible();
+
+    for (const width of WIDTHS) {
+      await test.step(`lobby at ${width} px`, async () => {
+        await page.setViewportSize({ width, height: 700 });
+        await expect(page.getByRole('radio', { name: 'EN', exact: true })).toBeVisible();
+        expect(await layoutProblems(page)).toEqual([]);
+      });
+    }
+  },
+);

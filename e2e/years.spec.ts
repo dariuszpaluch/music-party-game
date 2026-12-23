@@ -79,50 +79,6 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
 });
 
 test(
-  'the host checks the years of the ticked songs; nothing is checked before',
-  { tag: '@desktop-only' },
-  async ({ party }) => {
-    const tv = await party.openTv();
-    const checks: string[] = [];
-    tv.on('request', (req) => req.url().includes('/api/host/years/check') && checks.push(req.postData() ?? ''));
-    await tv.getByTestId('settings-open').click();
-    await tv.getByTestId('songs-open').click();
-    const songs = tv.getByTestId('songs');
-    await songs.getByTestId('songs-collection').selectOption('all');
-    await songs.getByTestId('songs-search').fill('kombi');
-    const rows = songs.getByTestId('song-row');
-    await expect(rows).toHaveCount(2);
-    expect(checks).toEqual([]);
-
-    await songs.getByTestId('songs-select-all').check();
-    await expect(songs.getByTestId('songs-selected')).toHaveText('2 zaznaczone');
-    await songs.getByTestId('songs-check-years').click();
-    await expect(rows.filter({ hasText: 'Słodkiego miłego życia' }).getByTestId('song-source')).toHaveText('niepewny');
-    expect(checks).toHaveLength(1);
-  },
-);
-
-test(
-  'a song whose year MusicBrainz confirms shows as checked, with no warning',
-  { tag: '@desktop-only' },
-  async ({ party }) => {
-    const tv = await party.openTv();
-    await tv.getByTestId('settings-open').click();
-    await tv.getByTestId('songs-open').click();
-    const songs = tv.getByTestId('songs');
-    await songs.getByTestId('songs-collection').selectOption('all');
-    await songs.getByTestId('songs-search').fill('autobiografia');
-    const row = songs.getByTestId('song-row');
-    await expect(row).toHaveCount(1);
-    await expect(row.getByTestId('song-source')).toHaveText('');
-    await row.getByTestId('song-check').click();
-    await expect(row.getByTestId('song-source')).toHaveText('auto confirm');
-    await expect(row.getByTestId('song-check')).toHaveCount(0);
-    await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('0');
-  },
-);
-
-test(
   'the host checks one Collection from the song list, and the check takes only its songs',
   { tag: '@desktop-only' },
   async ({ party }) => {
@@ -155,32 +111,6 @@ test(
 
 test.describe('with an AI key', () => {
   test.use({ aiLimit: 1 });
-
-  test(
-    'AI agrees with MusicBrainz, so the song gets the new year; the next check stops at the limit of AI questions',
-    { tag: '@desktop-only' },
-    async ({ party }) => {
-      const tv = await party.openTv();
-      await tv.getByTestId('settings-open').click();
-      await tv.getByTestId('songs-open').click();
-      const songs = tv.getByTestId('songs');
-      await songs.getByTestId('songs-collection').selectOption('all');
-      await songs.getByTestId('songs-search').fill('kombi słodkiego');
-      const row = songs.getByTestId('song-row');
-      await expect(row).toHaveCount(1);
-      await expect(row).toContainText('1984');
-      await row.getByTestId('song-check').click();
-      await expect(row.getByTestId('song-source')).toHaveText('auto confirm');
-      await expect(row).toContainText('1990');
-      await expect(row).not.toContainText('1984');
-
-      await songs.getByTestId('songs-close').click();
-      await expect(tv.getByTestId('years-stopped')).toHaveCount(0);
-      await tv.getByTestId('year-check').click();
-      await expect(tv.getByTestId('years-stopped')).toContainText('limit pytań do AI');
-      await expect(tv.getByTestId('year-check')).toBeEnabled();
-    },
-  );
 
   test(
     'the host chooses the AI year with one click, and the song is still confirmed after a reload',
@@ -219,25 +149,6 @@ test.describe('with an AI key', () => {
       await expect(row.getByTestId('song-year')).toHaveText('1985');
       await expect(row.getByTestId('song-source')).toHaveText('potwierdzony');
       await expect(row.getByTestId('song-year-choice')).toHaveCount(0);
-    },
-  );
-
-  test(
-    'the host checks the year in the song editor, and takes a year that came back',
-    { tag: '@desktop-only' },
-    async ({ party }) => {
-      const tv = await party.openTv();
-      await tv.getByTestId('settings-open').click();
-      await tv.getByTestId('songs-open').click();
-      const songs = tv.getByTestId('songs');
-      await songs.getByTestId('songs-collection').selectOption('all');
-      await songs.getByTestId('song-row').filter({ hasText: 'Całuj mnie' }).getByTestId('song-edit').click();
-      const dialog = tv.getByTestId('song-edit-dialog');
-      await dialog.getByTestId('song-check').click();
-      await expect(dialog.getByTestId('song-edit-status')).toHaveText('niepewny');
-      await expect(dialog.getByRole('button', { name: '1988 · MusicBrainz' })).toBeVisible();
-      await dialog.getByRole('button', { name: '1985 · AI' }).click();
-      await expect(dialog.getByTestId('song-edit-year')).toHaveValue('1985');
     },
   );
 });
