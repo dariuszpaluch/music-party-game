@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { PlayingPlayerView } from '../../shared/game';
+import type { ConfirmedSelection, PlayingPlayerView, TurnView } from '../../shared/game';
 import { HostControlsContext, type HostControls } from '../hostControls/hostControls';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
@@ -31,6 +31,17 @@ import { usePlayerKey } from './usePlayerActions';
 
 const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
+const acceptedStealsOf = (turn: TurnView): ConfirmedSelection[] => {
+  switch (turn.step) {
+    case 'placing':
+      return [];
+    case 'stealing':
+      return turn.steal.confirmedSelections;
+    case 'revealed':
+      return turn.reveal.steals;
+  }
+};
+
 export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView }): ReactNode => {
   const playerKey = usePlayerKey();
   const { me, players, table, phoneHost } = view;
@@ -50,8 +61,7 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
     position: null,
   });
   const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
-  const acceptedSteals = turn.steal?.confirmedSelections ?? turn.reveal?.steals ?? [];
-  const isMyStealAccepted = acceptedSteals.some(({ playerId }) => playerId === me.id);
+  const isMyStealAccepted = acceptedStealsOf(turn).some(({ playerId }) => playerId === me.id);
 
   if (isMyStealAccepted && stealPosition !== null) {
     setThiefSelection({ key: stealKey, position: null });

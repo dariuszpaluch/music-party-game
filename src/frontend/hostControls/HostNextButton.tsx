@@ -6,16 +6,16 @@ import { NextButton, type NextState } from '../ui/NextButton';
 import { useHostControls } from './hostControls';
 import { nextLabelOf, type NextInput } from './nextLabel';
 
-const nextStateOf = ({ reveal, clock }: TurnView): NextState => {
-  if (!reveal) {
+const nextStateOf = (turn: TurnView): NextState => {
+  if (turn.step !== 'revealed') {
     return 'locked';
   }
 
-  if (clock?.name === 'autoAdvance') {
+  if (turn.clock) {
     return 'counting';
   }
 
-  return reveal.answer?.verdict === 'pending' ? 'waiting' : 'ready';
+  return turn.reveal.answer?.verdict === 'pending' ? 'waiting' : 'ready';
 };
 
 /** The host's "Następny", on the TV and in the Host sheet of the Phone host. Locked before the reveal. */
@@ -30,7 +30,7 @@ export const HostNextButton = ({
 }): ReactNode => {
   const { t } = useHostControls();
   const { turn } = view.table;
-  const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
+  const autoAdvance = turn.step === 'revealed' ? turn.clock : null;
   const autoAdvanceLeft = useCountdown(autoAdvance);
 
   return (
@@ -40,7 +40,7 @@ export const HostNextButton = ({
       seconds={secondsLeft(autoAdvanceLeft)}
       fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}
       data-testid="next-turn"
-      disabled={!turn.reveal || disabled}
+      disabled={turn.step !== 'revealed' || disabled}
       onClick={onClick}
     >
       {nextLabelOf(t, view)}

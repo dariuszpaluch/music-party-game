@@ -39,8 +39,7 @@ describe('RevealMain', () => {
         players={[active, thief]}
         table={table}
         nextId="p2"
-        position={0}
-        reveal={reveal}
+        result={makeRevealedTurn({ position: 0, reveal })}
         spotifyId={null}
         onJudge={() => undefined}
         judging={false}

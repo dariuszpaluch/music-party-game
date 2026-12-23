@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { AnswerView, PublicPlayer, RevealView } from '../../../shared/game';
+import type { AnsweredRevealView, AnswerView, PublicPlayer } from '../../../shared/game';
 import { useHostActions } from '../../hostControls/useHostActions';
 import type { Dictionary } from '../../shared/i18n';
 import { Avatar } from '../../ui/Avatar';
@@ -24,7 +24,7 @@ export const VerdictScreen = ({
   isOwnTurn,
 }: {
   t: Dictionary;
-  reveal: RevealView;
+  reveal: AnsweredRevealView;
   active: PublicPlayer;
   isOwnTurn: boolean;
 }): ReactNode => {
@@ -40,11 +40,9 @@ export const VerdictScreen = ({
       title={isOwnTurn ? t.verdictTitleOwn : t.verdictTitle(active.name)}
       sub={isOwnTurn ? t.verdictLeadOwn : t.verdictLead}
     >
-      {answer && (
-        <p className={styles.given} data-testid="phone-verdict-answer">
-          {givenAnswerOf(t, answer)}
-        </p>
-      )}
+      <p className={styles.given} data-testid="phone-verdict-answer">
+        {givenAnswerOf(t, answer)}
+      </p>
       <div className={styles.rightAnswer} data-testid="phone-verdict-right-answer">
         <span className={styles.label}>{t.verdictRightAnswer}</span>
         <span className={styles.title}>{card.title}</span>

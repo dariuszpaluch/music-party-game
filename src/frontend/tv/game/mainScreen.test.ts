@@ -66,8 +66,8 @@ describe('mainScreen', () => {
     });
   });
 
-  it('shows a Turn that ended with no card placed with no animation', () => {
-    const ended = makeRevealedTurn({ reveal: makeUnansweredReveal() });
+  it.each(['timeout', 'ended'] as const)('shows a Turn with the outcome %s with no animation', (outcome) => {
+    const ended = makeRevealedTurn({ reveal: makeUnansweredReveal({ outcome }) });
 
     expect(mainScreen(view(ended), null)).toMatchObject({ kind: 'reveal' });
   });

@@ -1,43 +1,37 @@
 import type { ReactNode } from 'react';
 
-import type { AnswerMode, ClockView, StealWindow } from '../../../../shared/game';
+import type { AnswerMode, PlacingTurnView, StealingTurnView } from '../../../../shared/game';
 import type { HostStep } from './HostPlayPanel';
 import { HostStepTile } from './HostStepTile';
-import { TurnClock, type ClockKind } from './TurnClock';
-
-const CLOCK_KINDS: Partial<Record<ClockView['name'], ClockKind>> = {
-  answerStep: 'answerStep',
-  selection: 'selection',
-  ask: 'ask',
-};
+import { TurnClock } from './TurnClock';
 
 /** The song part of the Turn: the clock of the step. `hostStep` is set only in a Phoneless player's Turn. */
 export const TurnSong = ({
   hostStep,
-  clock,
-  steal,
+  turn,
   answerMode,
   size,
 }: {
   hostStep: HostStep | undefined;
-  clock: ClockView | null;
-  steal: StealWindow | null;
+  turn: PlacingTurnView | StealingTurnView;
   answerMode: AnswerMode;
   size: 'md' | 'lg';
 }): ReactNode => {
+  if (turn.step === 'stealing') {
+    const { clock, steal } = turn;
+
+    return clock ? (
+      <TurnClock kind="thief" clock={clock} stealWindow={steal} size={size} />
+    ) : (
+      <TurnClock kind="steal" clock={steal} size={size} />
+    );
+  }
+
+  const { clock } = turn;
+
   if (hostStep === 'place' || hostStep === 'answerStep') {
-    return <HostStepTile step={hostStep} clock={clock && clock.name !== 'thiefSelection' ? clock : null} />;
+    return <HostStepTile step={hostStep} clock={clock} />;
   }
 
-  if (clock?.name === 'thiefSelection' && steal) {
-    return <TurnClock kind="thief" clock={clock} stealWindow={steal} size={size} />;
-  }
-
-  if (steal) {
-    return <TurnClock kind="steal" clock={steal} size={size} />;
-  }
-
-  const kind = clock && CLOCK_KINDS[clock.name];
-
-  return clock && kind && <TurnClock kind={kind} clock={clock} size={size} answerMode={answerMode} />;
+  return clock && <TurnClock kind={clock.name} clock={clock} size={size} answerMode={answerMode} />;
 };

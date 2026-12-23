@@ -227,8 +227,11 @@ type RevealedTurnEveryOutcome = TurnAfterPlacing & {
 };
 
 /** `position`: the Position of the Answer. Null when the Turn ended with no Answer. */
-export type RevealedTurnView = RevealedTurnEveryOutcome &
-  ({ position: number; reveal: AnsweredRevealView } | { position: null; reveal: UnansweredRevealView });
+export type RevealResult =
+  | { position: number; reveal: AnsweredRevealView }
+  | { position: null; reveal: UnansweredRevealView };
+
+export type RevealedTurnView = RevealedTurnEveryOutcome & RevealResult;
 
 /** One type per step. What a step does not have is null. */
 export type TurnView = PlacingTurnView | StealingTurnView | RevealedTurnView;

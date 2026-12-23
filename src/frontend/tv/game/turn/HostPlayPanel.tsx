@@ -1,6 +1,13 @@
 import { useState, type ReactNode } from 'react';
 
-import { ANSWER_MAX_LENGTH, type PlayerWithSpends, type PublicPlayer, type StealWindow } from '../../../../shared/game';
+import {
+  ANSWER_MAX_LENGTH,
+  type PlacingTurnView,
+  type PlayerWithSpends,
+  type PublicPlayer,
+  type StealingTurnView,
+  type StealWindow,
+} from '../../../../shared/game';
 import type { HostActionGroup, HostActions } from '../../../hostControls/useHostActions';
 import type { Dictionary } from '../../../shared/i18n';
 import { positionBounds } from '../../../shared/timeline';
@@ -17,12 +24,12 @@ export type HostPlay = Pick<HostActionGroup<'tv'>, 'actions' | 'can' | 'sending'
 
 export type HostStep = 'place' | 'answerStep' | 'steal';
 
-export const hostStepOf = (confirmedSelection: number | null, steal: StealWindow | null): HostStep => {
-  if (steal) {
+export const hostStepOf = (turn: PlacingTurnView | StealingTurnView): HostStep => {
+  if (turn.step === 'stealing') {
     return 'steal';
   }
 
-  return confirmedSelection === null ? 'place' : 'answerStep';
+  return turn.confirmedSelection === null ? 'place' : 'answerStep';
 };
 
 const stealLeadOf = (

@@ -4,7 +4,7 @@ import type {
   PlayerWithSpends,
   PublicCard,
   PublicPlayer,
-  RevealView,
+  RevealResult,
   TableView,
   TvPlayer,
 } from '../../../../shared/game';
@@ -21,9 +21,9 @@ import { StealResult } from './StealResult';
 const shownCards = (
   active: PublicPlayer,
   thief: PublicPlayer | undefined,
-  { card, outcome }: RevealView,
-  position: number,
+  { position, reveal }: RevealResult,
 ): { card: PublicCard; role?: CardRole }[] => {
+  const { card } = reveal;
   const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
 
   if (thief) {
@@ -32,22 +32,22 @@ const shownCards = (
     return thief.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined }));
   }
 
-  switch (outcome) {
-    case 'right':
-      return active.timeline.map((other, i) => ({
-        card: other,
-        role: i === position ? ('landed' as const) : undefined,
-      }));
-    case 'timeout':
-    case 'ended':
-      return plain(active.timeline);
-    case 'wrong':
-      return [
-        ...plain(active.timeline.slice(0, position)),
-        { card, role: 'falling' },
-        ...plain(active.timeline.slice(position)),
-      ];
+  if (position === null) {
+    return plain(active.timeline);
   }
+
+  if (reveal.outcome === 'right') {
+    return active.timeline.map((other, i) => ({
+      card: other,
+      role: i === position ? ('landed' as const) : undefined,
+    }));
+  }
+
+  return [
+    ...plain(active.timeline.slice(0, position)),
+    { card, role: 'falling' },
+    ...plain(active.timeline.slice(position)),
+  ];
 };
 
 type Gained = { id: string; tone: 'hit' | 'steal' };
@@ -65,8 +65,7 @@ export const RevealMain = ({
   players,
   table,
   nextId,
-  position,
-  reveal,
+  result,
   spotifyId,
   onJudge,
   judging,
@@ -77,14 +76,14 @@ export const RevealMain = ({
   players: TvPlayer[];
   table: TableView;
   nextId: string | undefined;
-  position: number;
-  reveal: RevealView;
+  result: RevealResult;
   spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
   judging: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   onPodiumEntered?: () => void;
 }): ReactNode => {
+  const { reveal } = result;
   const { card, cover, outcome } = reveal;
   const thief = players.find(({ id }) => id === reveal.stolenBy);
 
@@ -96,7 +95,7 @@ export const RevealMain = ({
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
           timelineClassName={thief && styles.stolenBox}
         >
-          <RevealTimeline cards={shownCards(active, thief, reveal, position)} playerName={active.name} />
+          <RevealTimeline cards={shownCards(active, thief, result)} playerName={active.name} />
           <div className={styles.results}>
             <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
             <StealResult reveal={reveal} players={players} />

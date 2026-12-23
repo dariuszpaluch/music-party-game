@@ -1,6 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
 
-import type { AnswerMode, AskStep, PlayerWithSpends, PublicPlayer, TableView, TvPlayer } from '../../../../shared/game';
+import type {
+  AnswerMode,
+  AskStep,
+  PlacingTurnView,
+  PlayerWithSpends,
+  PublicPlayer,
+  StealingTurnView,
+  TableView,
+  TvPlayer,
+} from '../../../../shared/game';
 import type { Dictionary } from '../../../shared/i18n';
 import { positionBounds } from '../../../shared/timeline';
 import { PositionButton } from '../../../ui/PositionButton';
@@ -56,6 +65,7 @@ const positionStateOf = (isSelection: boolean, hostSelects: boolean): 'selection
 
 export const TurnMain = ({
   active,
+  turn,
   players,
   table,
   nextId,
@@ -66,6 +76,7 @@ export const TurnMain = ({
   onPodiumEntered,
 }: {
   active: PublicPlayer;
+  turn: PlacingTurnView | StealingTurnView;
   players: TvPlayer[];
   table: TableView;
   nextId: string | undefined;
@@ -76,15 +87,15 @@ export const TurnMain = ({
   onPodiumEntered?: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const { position, confirmedSelection, steal, clock, ask } = table.turn;
+  const { position, confirmedSelection, steal, clock, ask } = turn;
   const { timeline } = active;
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
-  const step = hostPlay && hostStepOf(confirmedSelection, steal);
+  const step = hostPlay && hostStepOf(turn);
   const turnStep = hostTurn ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
-  const askState = askStateOf(t, { ask, name: active.name, answering, isStealing: steal !== null });
+  const askState = askStateOf(t, { ask, name: active.name, answering, isStealing: turn.step === 'stealing' });
   const hostSelects = turnStep === 'place' || turnStep === 'answerStep';
   const thief = steal?.thief;
   const hostSelectsForThief =
@@ -180,15 +191,7 @@ export const TurnMain = ({
       <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
         <PlayerBoard
           tab={<PlayerTab player={active} line={askState === null ? null : { kind: 'status', text: askState }} />}
-          song={
-            <TurnSong
-              hostStep={turnStep}
-              clock={clock}
-              steal={steal}
-              answerMode={answerMode}
-              size={low ? 'md' : 'lg'}
-            />
-          }
+          song={<TurnSong hostStep={turnStep} turn={turn} answerMode={answerMode} size={low ? 'md' : 'lg'} />}
         >
           {positionClickable ? (
             <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>

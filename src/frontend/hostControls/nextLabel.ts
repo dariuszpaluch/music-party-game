@@ -6,7 +6,7 @@ export type NextInput = { table: TableView; players: PublicPlayer[]; next: NextV
 
 /** The label of the Next button: what Next does, as the server says (`view.next`). */
 export const nextLabelOf = (t: Dictionary, { table, players, next }: NextInput): string => {
-  if (!table.turn.reveal) {
+  if (table.turn.step !== 'revealed') {
     return t.nextAfterReveal;
   }
 

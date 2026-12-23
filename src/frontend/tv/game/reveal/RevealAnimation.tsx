@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
-import type { PublicPlayer, RevealView } from '../../../../shared/game';
+import type { AnsweredRevealView, PublicPlayer } from '../../../../shared/game';
 import { PlayerAvatar } from '../../../shared/PlayerAvatar';
 import type { RevealKind } from '../../../shared/reveal';
 import { positionBounds, yearColor } from '../../../shared/timeline';
@@ -31,7 +31,7 @@ export const RevealAnimation = ({
   onDone,
 }: {
   kind: RevealKind;
-  reveal: RevealView;
+  reveal: AnsweredRevealView;
   spotifyId: string | null;
   active: PublicPlayer;
   thief: PublicPlayer | undefined;
@@ -42,6 +42,7 @@ export const RevealAnimation = ({
   const { card, cover } = reveal;
   const hit = kind === 'hit';
   const stolen = kind === 'stolen' && thief !== undefined;
+  const thiefPosition = reveal.steals.find(({ playerId }) => playerId === thief?.id)?.position;
   const color = yearColor(card.year);
   const still = useReducedMotion();
   const latestOnDone = useRef(onDone);
@@ -120,16 +121,8 @@ export const RevealAnimation = ({
                 {hit ? t.revealHitTitle(active.name) : t.revealMissTitle(active.name)}
               </span>
               <span className={styles.verdictSentence}>
-                {stolen
-                  ? t.stealRevealSentence(
-                      t.positionShort(
-                        positionBounds(
-                          active.timeline,
-                          reveal.steals.find((steal) => steal.playerId === thief.id)?.position ?? 0,
-                        ),
-                      ),
-                      thief.name,
-                    )
+                {stolen && thiefPosition !== undefined
+                  ? t.stealRevealSentence(t.positionShort(positionBounds(active.timeline, thiefPosition)), thief.name)
                   : t.outcomeSentence[reveal.outcome](positionText)}
               </span>
             </div>

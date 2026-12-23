@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 
-import type { ClockView, PublicPlayer, StealWindow } from '../../../shared/game';
+import type { ClockView, PublicPlayer, StealingClock, StealWindow } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { Button } from '../../ui/Button';
@@ -24,7 +24,7 @@ export const ThiefSelection = ({
   active: PublicPlayer;
   activeConfirmedSelection: number;
   steal: StealWindow;
-  clock: ClockView | null;
+  clock: ClockView<StealingClock> | null;
   /** My Selection, kept by the parent so a pause (which unmounts this screen) does not lose it. */
   position: number | null;
   onPosition: (position: number | null) => void;
@@ -87,7 +87,7 @@ export const ThiefSelection = ({
           <h1 className={styles.title}>{t.thiefSelectionTitle}</h1>
           <span className={styles.sub}>{t.thiefSelectionSub(active.name)}</span>
         </div>
-        <ThiefRing clock={clock?.name === 'thiefSelection' ? clock : steal} />
+        <ThiefRing clock={clock ?? steal} />
       </div>
       <div role="group" ref={listRef} aria-label={t.stealGroup(active.name)} className={styles.list}>
         {timeline.map((card, i) => (

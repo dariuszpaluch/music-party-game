@@ -30,11 +30,11 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const t = useTvText();
   const { table, players } = view;
   const { turn } = table;
-  const revealed = turn.reveal !== null;
+  const revealed = turn.step === 'revealed';
   const active = players.find(({ id }) => id === turn.playerId);
   const hostActions = useTvHostActions();
   const { actions, can, sending, problem } = hostActions;
-  const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
+  const autoAdvance = revealed ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const screen = mainScreen(view, shownTurnId);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
@@ -45,7 +45,6 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
 
-  const quietVolumePlays = turn.step !== 'revealed';
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next.kind === 'turn' ? view.next.playerId : undefined;
 
@@ -77,8 +76,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
             players={players}
             table={table}
             nextId={nextId}
-            position={turn.position ?? 0}
-            reveal={screen.reveal}
+            result={screen}
             spotifyId={view.revealedSpotifyId}
             onJudge={(accepted) => void actions.verdict({ accepted })}
             judging={sending}
@@ -90,6 +88,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
         return (
           <TurnMain
             active={screen.active}
+            turn={screen.turn}
             players={players}
             table={table}
             nextId={nextId}
@@ -195,7 +194,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
       <footer className={styles.footer}>
         <SongControls
           status={music.status}
-          quietVolumePlays={quietVolumePlays}
+          quietVolumePlays={!revealed}
           setRevealVolume={music.setRevealVolume}
           setQuietVolume={music.setQuietVolume}
           paused={paused}
