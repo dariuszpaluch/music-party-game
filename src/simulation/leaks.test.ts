@@ -1,6 +1,5 @@
-import { newGame, playerSchema, tableSchema, type Card, type GameState } from '../server/game/state';
-import { AVATARS } from '../shared/avatars';
-import { PLAYER_COLORS } from '../shared/game';
+import type { Card, GameState } from '../server/game/state';
+import { card, lobby, runningGame } from '../server/testing/gameFixtures';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
@@ -33,31 +32,14 @@ describe('leaksIn', () => {
 });
 
 describe('noSongBeforeReveal', () => {
-  const playerOfTheFakePhone = playerSchema.parse({
-    id: 'p1',
-    name: 'Gracz',
-    color: PLAYER_COLORS[0],
-    avatar: AVATARS[0],
-    playerKey: 't',
-    joinedAt: '',
-  });
+  const game = runningGame(lobby('Gracz'), [card(1, 1980), card(2, 1970)]);
   const stateOf = (card: Card, step: 'placing' | 'revealed'): GameState => ({
-    ...newGame(),
-    phase: 'playing',
-    players: [playerOfTheFakePhone],
-    table: tableSchema.parse({
-      collections: [],
-      deck: [],
-      droppedCards: [],
-      order: [],
-      turnIndex: 0,
-      round: 1,
-      turn: { playerId: 'p1', card, step, position: null, outcome: null, cover: null, problem: null },
-    }),
+    ...game,
+    table: { ...game.table!, turn: { ...game.table!.turn, card, step } },
   });
   const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
     ({
-      joinedPlayers: [{ playerId: 'p1', playerKey: 't' }],
+      joinedPlayers: [{ playerId: 'p1', playerKey: 't1' }],
       read: async () => phone(),
       now: () => 0,
       get lastMove() {

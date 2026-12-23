@@ -19,20 +19,6 @@ export const PLAYER_COLORS = [
   '#D9B8FF',
 ] as const;
 
-/** A saved game gets the new colour of the same index. */
-export const OLD_PLAYER_COLORS = [
-  '#5CC8FF',
-  '#FF9F43',
-  '#B8F15A',
-  '#3DDBB0',
-  '#E8C9A0',
-  '#B79CFF',
-  '#FF7A6B',
-  '#7C8CFF',
-  '#FFB3D9',
-  '#9AA4B8',
-] as const;
-
 export const NAME_MAX_LENGTH = 10;
 
 export const START_TOKENS = 2;

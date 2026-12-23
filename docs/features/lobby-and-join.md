@@ -30,9 +30,7 @@ Design notes:
 
 ## Decisions and limits
 
-- Player colours (`PLAYER_COLORS`) are for accents only. A saved game with the old palette is read with the new colour of the same index (`OLD_PLAYER_COLORS`).
-- An old saved game without avatars gets free ones when it is read, and its undo steps are cleared.
-- A game saved with the Player key under `token` (in `players` and `removed`) and the Turn skip under the old key `table.pending` still loads, also in its undo steps (step 2 of the `game` document in `savedData.ts`).
+- Player colours (`PLAYER_COLORS`) are for accents only.
 - The QR address is `MUSIC_PARTY_PUBLIC_URL`. When it is empty, the phones get the LAN address of the machine (dev) or the address the TV uses.
 - The TV has no password (see Invariants in `../architecture.md`).
 - In dev, `localhost` redirects to `127.0.0.1`: the Spotify return address must be a loopback IP.

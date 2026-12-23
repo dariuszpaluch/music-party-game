@@ -2,7 +2,7 @@ import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
 import { next } from './nextTurn';
 import { setSettings, clockSettingMs } from './settings';
-import { gameSchema, newGame, type GameState } from './state';
+import { newGame, type GameState } from './state';
 import { finishSteal, startSteal } from './steal';
 import { giveAnswer } from './turn';
 
@@ -23,25 +23,6 @@ describe('game settings', () => {
     });
     expect(clockSettingMs(game, 'selection')).toBe(60_000);
     expect(clockSettingMs(game, 'autoAdvance')).toBe(20_000);
-  });
-
-  it('read a game saved before the settings existed with the defaults', () => {
-    const old: Partial<GameState> = newGame();
-    delete old.settings;
-    expect(gameSchema.parse(old).settings).toEqual(newGame().settings);
-  });
-
-  it('read a game saved with the old single `title` clock with both Answer step times at their defaults', () => {
-    const saved = {
-      ...newGame(),
-      settings: { times: { selection: 90, title: 45 }, answerMode: 'voice', songStart: 0 },
-    };
-    expect(gameSchema.parse(saved).settings).toEqual({
-      times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
-      answerMode: 'voice',
-      songStart: 0,
-      phoneHost: null,
-    });
   });
 
   it('change only the given times, the answer mode and the song start, in the lobby and during a game', () => {

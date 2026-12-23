@@ -1,7 +1,6 @@
-import { randomUUID } from 'crypto';
 import { z } from 'zod';
 
-import { AVATARS, isAvatarId } from '../../shared/avatars';
+import { AVATARS } from '../../shared/avatars';
 import {
   ANSWER_MODES,
   ASK_STEPS,
@@ -9,11 +8,8 @@ import {
   CLOCKS,
   DEFAULT_SETTINGS,
   DEFAULT_TARGET,
-  OLD_PLAYER_COLORS,
   OUTCOMES,
   PHASES,
-  PLAYER_COLORS,
-  START_TOKENS,
   SONG_START_MAX_S,
   CLOCK_MAX_S,
   CLOCK_MIN_S,
@@ -42,37 +38,22 @@ export const playerSchema = z.object({
   /** The phone sends it to get the same player back. */
   playerKey: z.string(),
   joinedAt: z.string(),
-  phone: z.boolean().default(true),
-  tokens: z.number().int().default(START_TOKENS),
+  phone: z.boolean(),
+  tokens: z.number().int(),
   /** Sorted by year. */
-  timeline: z.array(cardSchema).default([]),
-  stats: z
-    .object({ steals: z.number().int().default(0), right: z.number().int().default(0) })
-    .default({ steals: 0, right: 0 }),
+  timeline: z.array(cardSchema),
+  stats: z.object({ steals: z.number().int(), right: z.number().int() }),
 });
 export type Player = z.infer<typeof playerSchema>;
 
-function withVerdict(raw: unknown): unknown {
-  if (typeof raw !== 'object' || raw === null || !('correct' in raw) || 'verdict' in raw) {
-    return raw;
-  }
-
-  const { correct, ...rest } = raw;
-
-  return { ...rest, verdict: correct ? 'given' : 'none' };
-}
-
 /** Never in a view before the reveal. `verdict` is the token decision: verdict `pending` until the host sets `given` or `none`. `tokenGranted` is false at the cap. */
-export const answerSchema = z.preprocess(
-  withVerdict,
-  z.object({
-    title: z.string(),
-    artist: z.string(),
-    mode: z.enum(ANSWER_MODES).default('type'),
-    verdict: z.enum(VERDICTS),
-    tokenGranted: z.boolean(),
-  }),
-);
+export const answerSchema = z.object({
+  title: z.string(),
+  artist: z.string(),
+  mode: z.enum(ANSWER_MODES),
+  verdict: z.enum(VERDICTS),
+  tokenGranted: z.boolean(),
+});
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
 /** Frozen while paused. */
@@ -81,46 +62,46 @@ export type Clock = z.infer<typeof clockSchema>;
 
 export const turnSchema = z.object({
   /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */
-  id: z.string().default(() => randomUUID()),
+  id: z.string(),
   playerId: z.string(),
   card: cardSchema,
   step: z.enum(TURN_STEPS),
   position: z.number().int().nullable(),
-  selection: z.number().int().nullable().default(null),
+  selection: z.number().int().nullable(),
   outcome: z.enum(OUTCOMES).nullable(),
   cover: z.string().nullable(),
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
   /** In ms; null when the speaker did not report it. */
-  durationMs: z.number().nullable().default(null),
+  durationMs: z.number().nullable(),
   /** Null before the Answer and when there was none. */
-  answer: answerSchema.nullable().default(null),
-  steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
+  answer: answerSchema.nullable(),
+  steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })),
   /** Null outside the stealing step. Frozen while paused and while the thief selects. */
-  stealWindow: deadlineSchema.nullable().default(null),
+  stealWindow: deadlineSchema.nullable(),
   /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
-  thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable().default(null),
-  passed: z.array(z.string()).default([]),
-  stolenBy: z.string().nullable().default(null),
-  autoAdvanceStopped: z.boolean().default(false),
-  ask: z.enum(ASK_STEPS).nullable().default(null),
-  clock: clockSchema.nullable().default(null),
+  thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable(),
+  passed: z.array(z.string()),
+  stolenBy: z.string().nullable(),
+  autoAdvanceStopped: z.boolean(),
+  ask: z.enum(ASK_STEPS).nullable(),
+  clock: clockSchema.nullable(),
 });
 export type Turn = z.infer<typeof turnSchema>;
 
 export const tableSchema = z.object({
-  paused: z.boolean().default(false),
-  turnSkip: z.array(z.string()).default([]),
+  paused: z.boolean(),
+  turnSkip: z.array(z.string()),
   collections: z.array(z.string()),
   deck: z.array(cardSchema),
-  upcoming: z.array(z.string()).default([]),
+  upcoming: z.array(z.string()),
   droppedCards: z.array(cardSchema),
   order: z.array(z.string()),
   turnIndex: z.number().int(),
   round: z.number().int(),
-  target: z.number().int().default(DEFAULT_TARGET),
+  target: z.number().int(),
   turn: turnSchema,
-  tieBreak: z.array(z.string()).nullable().default(null),
-  lastTrade: z.object({ id: z.number().int(), playerId: z.string(), card: cardSchema }).nullable().default(null),
+  tieBreak: z.array(z.string()).nullable(),
+  lastTrade: z.object({ id: z.number().int(), playerId: z.string(), card: cardSchema }).nullable(),
 });
 export type Table = z.infer<typeof tableSchema>;
 
@@ -143,91 +124,38 @@ export type UndoEntry = z.infer<typeof undoEntrySchema>;
 
 /** In seconds. */
 export const clockSettingSchema = z.number().int().min(CLOCK_MIN_S).max(CLOCK_MAX_S);
-const { times, answerMode, songStart, phoneHost } = DEFAULT_SETTINGS;
 /** In seconds. */
 export const songStartSchema = z.number().int().min(0).max(SONG_START_MAX_S);
 
 export const settingsSchema = z.object({
-  times: z
-    .object({
-      selection: clockSettingSchema.default(times.selection),
-      answerVoice: clockSettingSchema.default(times.answerVoice),
-      answerType: clockSettingSchema.default(times.answerType),
-      steal: clockSettingSchema.default(times.steal),
-      thiefSelection: clockSettingSchema.default(times.thiefSelection),
-      autoAdvance: clockSettingSchema.default(times.autoAdvance),
-    })
-    .default(times),
-  answerMode: z.enum(ANSWER_MODES).default(answerMode),
-  songStart: songStartSchema.default(songStart),
-  phoneHost: z.string().nullable().default(phoneHost),
+  times: z.object({
+    selection: clockSettingSchema,
+    answerVoice: clockSettingSchema,
+    answerType: clockSettingSchema,
+    steal: clockSettingSchema,
+    thiefSelection: clockSettingSchema,
+    autoAdvance: clockSettingSchema,
+  }),
+  answerMode: z.enum(ANSWER_MODES),
+  songStart: songStartSchema,
+  phoneHost: z.string().nullable(),
 }) satisfies z.ZodType<GameSettings>;
 
-const newPlayerColor = (color: string): string => {
-  const index = OLD_PLAYER_COLORS.findIndex((old) => old.toLowerCase() === color.toLowerCase());
-
-  return index === -1 ? color : PLAYER_COLORS[index];
-};
-
-const mapPlayers = (raw: unknown, fn: (player: object) => unknown): unknown => {
-  if (typeof raw !== 'object' || raw === null) {
-    return raw;
-  }
-
-  const each = (players: unknown): unknown =>
-    Array.isArray(players) ? players.map((p: unknown) => (typeof p === 'object' && p !== null ? fn(p) : p)) : players;
-  const undo =
-    'undo' in raw && Array.isArray(raw.undo)
-      ? raw.undo.map((step: unknown) =>
-          typeof step === 'object' &&
-          step !== null &&
-          'snapshot' in step &&
-          typeof step.snapshot === 'object' &&
-          step.snapshot !== null &&
-          'players' in step.snapshot
-            ? { ...step, snapshot: { ...step.snapshot, players: each(step.snapshot.players) } }
-            : step,
-        )
-      : undefined;
-
-  return { ...raw, ...('players' in raw ? { players: each(raw.players) } : {}), ...(undo ? { undo } : {}) };
-};
-
-const withNewColors = (raw: unknown): unknown =>
-  mapPlayers(raw, (p) => ('color' in p && typeof p.color === 'string' ? { ...p, color: newPlayerColor(p.color) } : p));
-
-const withAvatars = (raw: unknown): unknown => {
-  if (typeof raw !== 'object' || raw === null || !('players' in raw) || !Array.isArray(raw.players)) {
-    return raw;
-  }
-
-  const players = raw.players as { avatar?: unknown }[];
-
-  if (players.every((player) => isAvatarId(player.avatar))) {
-    return raw;
-  }
-
-  const taken = new Set(players.map((player) => player.avatar));
-  const free = AVATARS.filter((id) => !taken.has(id));
-  const given = players.map((player) => (isAvatarId(player.avatar) ? player : { ...player, avatar: free.shift() }));
-
-  return { ...raw, players: given, undo: [] };
-};
-
-/** `table` is set while the phase is `playing` and stays for the end screen. */
-export const gameSchema = z.preprocess(
-  (raw) => withAvatars(withNewColors(raw)),
-  z.object({
-    phase: z.enum(PHASES),
-    players: z.array(playerSchema),
-    removed: z.array(z.object({ id: z.string(), playerKey: z.string() })).default([]),
-    table: tableSchema.nullable().default(null),
-    target: z.number().int().default(DEFAULT_TARGET),
-    settings: settingsSchema.default(DEFAULT_SETTINGS),
-    result: z.array(standingSchema).nullable().default(null),
-    undo: z.array(undoEntrySchema).default([]),
-  }),
-);
+/**
+ * `table` is set while the phase is `playing` and stays for the end screen. Give a new field a `.default()`: the saved
+ * games still fit. With any other change raise `oldestVersion` of `game` in `SAVED_RENAMES`: an old saved game then
+ * opens an empty lobby.
+ */
+export const gameSchema = z.object({
+  phase: z.enum(PHASES),
+  players: z.array(playerSchema),
+  removed: z.array(z.object({ id: z.string(), playerKey: z.string() })),
+  table: tableSchema.nullable(),
+  target: z.number().int(),
+  settings: settingsSchema,
+  result: z.array(standingSchema).nullable(),
+  undo: z.array(undoEntrySchema),
+});
 export type GameState = z.infer<typeof gameSchema>;
 
 export const newGame = (): GameState => ({

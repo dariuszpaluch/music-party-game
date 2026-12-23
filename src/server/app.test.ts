@@ -392,6 +392,26 @@ describe('app', () => {
       const tv = await openStream('/api/host/events');
       expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);
     });
+
+    it('starts with an empty lobby when the saved game does not fit, and a phone of the lost game joins again', async () => {
+      const { playerKey } = await party.join('Kasia');
+      await stop();
+      await store.put('game', { players: [{ name: 'Kasia', token: playerKey }] });
+      const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      await start();
+
+      const tv = await openStream('/api/host/events');
+      expect(await tv.next()).toMatchObject({ phase: 'lobby', players: [], settings: DEFAULT_SETTINGS });
+      const session = await fetch(`${party.url}/api/player/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Player-Key': playerKey },
+      });
+      expect(session.status).toBe(404);
+      await party.join('Kasia');
+      expect(((await tv.next()) as TvView).players.map((player) => player.name)).toEqual(['Kasia']);
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining('The saved game does not fit'));
+      logged.mockRestore();
+    });
   });
   describe('manifest', () => {
     it('lists the maskable icon and every listed icon is served', async () => {

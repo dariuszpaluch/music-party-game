@@ -2,9 +2,9 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { STEAL_MS } from '../../../shared/game';
 import { createCollections } from '../../collections/collectionRoutes';
 import { createGameDocument } from '../../game/gameStore';
+import { newGame } from '../../game/state';
 import { createMusicSettings } from '../../music/musicSettings';
 import { createSpotifyMusic } from '../../music/spotifyMusic';
 import { createSongEdits } from '../../songs/songEdits';
@@ -16,26 +16,8 @@ const FIXTURES = path.join(__dirname, 'fixtures/before-glossary-sync');
 const COLLECTIONS = path.join(FIXTURES, 'collections');
 const OLD_KEYS = ['game', 'decks', 'songEdits', 'disabledSongs', 'years', 'music', 'spotify-auth'] as const;
 
-type OldCard = { trackId: string };
-type OldTurn = {
-  gap: number;
-  selected: number | null;
-  thief: { playerId: string };
-  steals: { gap: number }[];
-  stealEndsAt: number | null;
-  stealRemaining: number | null;
-  stealMs: number;
-};
-type OldGame = {
-  players: { id: string; token: string }[];
-  removed: { id: string; token: string }[];
-  table: { pending: string[]; editions: string[]; discard: OldCard[]; lastTrade: { card: OldCard }; turn: OldTurn };
-  undo: { snapshot: { table: { turn: OldTurn } } }[];
-};
-
 const fixture = <T = unknown>(key: (typeof OLD_KEYS)[number]): T =>
   JSON.parse(readFileSync(path.join(FIXTURES, `${key}.json`), 'utf8')) as T;
-const oldGame = fixture<OldGame>('game');
 
 const storeWithFixtures = async (): Promise<KvStore> => {
   const store = new KvStore(':memory:');
@@ -50,130 +32,21 @@ describe('kv data saved before the glossary sync', () => {
   beforeEach(async () => {
     store = await storeWithFixtures();
   });
-  afterEach(() => store.close());
-
-  it('reads the game with the Player keys, the Turn skip, the Dropped cards and the last trade', async () => {
-    const game = await createGameDocument(store).get();
-
-    expect(game.players.map(({ id, playerKey }) => [id, playerKey])).toEqual(
-      oldGame.players.map(({ id, token }) => [id, token]),
-    );
-    expect(game.removed).toEqual(oldGame.removed.map(({ id, token }) => ({ id, playerKey: token })));
-    expect(game.settings.times).toEqual({
-      selection: 45,
-      answerVoice: 12,
-      answerType: 25,
-      steal: 15,
-      thiefSelection: 11,
-      autoAdvance: 30,
-    });
-    expect(game.table).toMatchObject({
-      turnSkip: oldGame.table.pending,
-      collections: oldGame.table.editions,
-      droppedCards: oldGame.table.discard.map(({ trackId }) => expect.objectContaining({ spotifyId: trackId })),
-      lastTrade: { card: { spotifyId: oldGame.table.lastTrade.card.trackId } },
-    });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    store.close();
   });
 
-  it('reads the turn in the middle of a steal window, with the Thief still selecting', async () => {
-    const { turn } = (await createGameDocument(store).get()).table!;
+  it('opens an empty lobby for the game, and leaves every other document as it was saved', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const game = createGameDocument(store);
 
-    expect(turn).toMatchObject({
-      step: 'stealing',
-      position: oldGame.table.turn.gap,
-      thief: { playerId: oldGame.table.turn.thief.playerId, selecting: true },
-      clock: { name: 'thiefSelection' },
-    });
-  });
+    expect(await game.get()).toEqual(newGame());
+    await game.update((state) => ({ ...state, target: 7 }));
 
-  it('reads the old Steal window fields as one Deadline, in the turn and in the undo snapshots', async () => {
-    const game = await createGameDocument(store).get();
-    const window = ({ stealEndsAt, stealRemaining, stealMs }: OldTurn) => ({
-      endsAt: stealEndsAt,
-      leftMs: stealRemaining,
-      ms: stealMs,
-    });
-
-    expect(game.table!.turn.stealWindow).toEqual({ endsAt: null, leftMs: 600_000, ms: 600_000 });
-    expect(game.undo.map(({ snapshot }) => snapshot.table!.turn.stealWindow)).toEqual(
-      oldGame.undo.map(({ snapshot }) => window(snapshot.table.turn)),
-    );
-    expect(game.table!.turn).not.toHaveProperty('stealEndsAt');
-  });
-
-  it('reads a Steal window saved with only some of the old fields, with the old defaults', async () => {
-    const without = (turn: OldTurn, ...keys: (keyof OldTurn)[]): Partial<OldTurn> =>
-      Object.fromEntries(Object.entries(turn).filter(([key]) => !keys.includes(key as keyof OldTurn)));
-    const droppedInUndo: Record<number, (keyof OldTurn)[]> = {
-      0: ['stealRemaining', 'stealMs'],
-      2: ['stealMs'],
-      4: ['stealMs'],
-    };
-    const partial = {
-      ...oldGame,
-      table: { ...oldGame.table, turn: without(oldGame.table.turn, 'stealRemaining', 'stealMs') },
-      undo: oldGame.undo.map(({ snapshot, ...step }, index) => ({
-        ...step,
-        snapshot: {
-          ...snapshot,
-          table: { ...snapshot.table, turn: without(snapshot.table.turn, ...(droppedInUndo[index] ?? [])) },
-        },
-      })),
-    };
-    await store.put('game', partial);
-
-    const game = await createGameDocument(store).get();
-    const windows = [0, 2, 4].map((index) => game.undo[index].snapshot.table!.turn.stealWindow);
-
-    expect(game.table!.turn.stealWindow).toEqual({ endsAt: null, leftMs: null, ms: STEAL_MS });
-    expect(windows).toEqual([
-      { endsAt: null, leftMs: null, ms: STEAL_MS },
-      { endsAt: oldGame.undo[2].snapshot.table.turn.stealEndsAt, leftMs: null, ms: STEAL_MS },
-      { endsAt: null, leftMs: null, ms: STEAL_MS },
-    ]);
-  });
-
-  it('reads the old undo moves answer (Verdict) and lock-in as verdict and answer', async () => {
-    const { undo } = await createGameDocument(store).get();
-
-    expect(undo.map(({ move }) => move)).toEqual([
-      'ask-yes',
-      'answer',
-      'pass',
-      'reveal',
-      'verdict',
-      'next',
-      'ask-no',
-      'steal',
-      'steal',
-      'reveal',
-      'next',
-      'answer',
-      'reveal',
-      'next',
-      'omit-song',
-      'repeat-turn',
-      'skip',
-      'trade',
-      'answer',
-      'steal',
-    ]);
-  });
-
-  it('reads the turns saved in the undo snapshots', async () => {
-    const turns = (await createGameDocument(store).get()).undo.map(({ snapshot }) => snapshot.table!.turn);
-    const oldTurns = oldGame.undo.map(({ snapshot }) => snapshot.table.turn);
-
-    expect(new Set(turns.map(({ clock }) => clock?.name))).toEqual(
-      new Set([undefined, 'selection', 'ask', 'answerStep', 'thiefSelection', 'autoAdvance']),
-    );
-    expect(new Set(turns.map(({ step }) => step))).toEqual(new Set(['placing', 'stealing', 'revealed']));
-    expect(turns.some(({ autoAdvanceStopped }) => autoAdvanceStopped)).toBe(true);
-    expect(turns.map(({ selection }) => selection)).toEqual(oldTurns.map(({ selected }) => selected));
-    expect(turns.map(({ position }) => position)).toEqual(oldTurns.map(({ gap }) => gap));
-    expect(turns.flatMap(({ steals }) => steals.map(({ position }) => position))).toEqual(
-      oldTurns.flatMap(({ steals }) => steals.map(({ gap }) => gap)),
-    );
+    const others = OLD_KEYS.filter((key) => key !== 'game');
+    const kept = await Promise.all(others.map(async (key) => [key, (await store.get(key))?.value]));
+    expect(kept).toEqual(others.map((key) => [key, fixture(key)]));
   });
 
   it('reads the picked Collections, the song edits and the Switched-off songs', async () => {
