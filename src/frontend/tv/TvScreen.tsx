@@ -34,8 +34,6 @@ export const TvScreen = (): ReactNode => {
   const game = view?.phase === 'playing' ? hostedGameOf(view, view.table) : null;
 
   return (
-    <HostControlsContext.Provider value={{ t, sender: 'tv', game }}>
-      {screenOf(view)}
-    </HostControlsContext.Provider>
+    <HostControlsContext.Provider value={{ t, sender: 'tv', game }}>{screenOf(view)}</HostControlsContext.Provider>
   );
 };

@@ -36,7 +36,7 @@ beforeEach(() => {
 const openSheet = (sheetView = SHEET_VIEW): void =>
   screen.rerender(
     <HostControlsContext.Provider
-      value={{ t, sender: 'phoneHost', playerKey: 'key-1', game: { ...sheetView, paused: false } }}
+      value={{ t, sender: 'phoneHost', playerKey: 'key-1', game: { ...sheetView, paused: false, isNobodyLeft: false } }}
     >
       <PhoneHostSheet table={TABLE} players={[OLA]} sheetView={sheetView} onClose={onClose} />
     </HostControlsContext.Provider>,

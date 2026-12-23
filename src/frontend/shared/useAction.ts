@@ -13,9 +13,9 @@ export type Act<Data> = (...data: keyof Data extends never ? [] : [data: Data]) 
 /**
  * The "in flight" and "problem" state of one action button (or a group of buttons that must not send at the same time).
  * `send` resolves to the refusal, or to null when the server took the request. `run` and `runAlways` clear the last
- * problem, send, and give their own result. `problem` keeps only the refusal of the newest of them. `run` sends nothing while its last request is in flight.
- * `runAlways` never gives `busy` and does not touch `sending`: it is for a saved value, where each change counts.
- * `clear` drops the shown problem.
+ * problem, send, and give their own result. `problem` keeps only the refusal of the newest of them. `run` sends nothing
+ * while its last request is in flight. `runAlways` never gives `busy` and does not touch `sending`: it is for a saved
+ * value, where each change counts. `clear` drops the shown problem.
  */
 export const useAction = <Problem extends string = GameProblem>(): {
   sending: boolean;
