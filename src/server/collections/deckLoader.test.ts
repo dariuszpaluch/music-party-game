@@ -302,6 +302,23 @@ describe('deck loader', () => {
     expect(deckReads).toBe(1);
   });
 
+  it('loads the Songs of a new game with another Collection when the fill of the old game still runs', async () => {
+    const { loader, changeAtOnce } = setUp();
+    deck = [linkOnly('OLD')];
+
+    whileLoading.OLD = async () => {
+      deck = ['A', 'B', 'C'].map(linkOnly);
+      await game.set(playing([], ['A', 'B', 'C']));
+      await changeAtOnce(unchanged);
+    };
+
+    await game.set(playing([], ['OLD']));
+    await changeAtOnce(unchanged);
+    await loader.idle();
+    const table = (await game.get()).table!;
+    expect({ deck: idsIn(table.deck), upcoming: table.upcoming }).toEqual({ deck: ['A', 'B'], upcoming: ['C'] });
+  });
+
   it('makes a change wait when the deck is empty and a card is still loading, so the game does not end early', async () => {
     const { changeGame } = setUp();
     deck = ['A', 'B'].map(linkOnly);

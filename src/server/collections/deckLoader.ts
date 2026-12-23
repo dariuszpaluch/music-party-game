@@ -71,7 +71,7 @@ export const createDeckLoader = ({
 
   const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
     let failures = 0;
-    const deck = await cards();
+    let deck = await cards();
 
     for (;;) {
       const state = await game.get();
@@ -81,7 +81,14 @@ export const createDeckLoader = ({
       }
 
       const spotifyId = state.table.upcoming[0];
-      const stillInDeck = deck.find((song) => song.spotifyId === spotifyId);
+      const isNext = (song: Song): boolean => song.spotifyId === spotifyId;
+
+      // A new game with other Collections may have started during this fill.
+      if (!deck.some(isNext)) {
+        deck = await cards();
+      }
+
+      const stillInDeck = deck.find(isNext);
       let loaded: Card | null = null;
 
       try {
