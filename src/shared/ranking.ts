@@ -2,8 +2,7 @@ import type { Standing } from './game';
 
 type Scored = { id: string; tokens: number; timeline: readonly unknown[] };
 
-export const sameScore = (a: Scored, b: Scored): boolean =>
-  a.timeline.length === b.timeline.length && a.tokens === b.tokens;
+const sameScore = (a: Scored, b: Scored): boolean => a.timeline.length === b.timeline.length && a.tokens === b.tokens;
 
 /** Players with the same score share a place (1, 1, 3) and keep the given order. */
 export const rankByScore = (players: readonly Scored[]): Standing[] => {

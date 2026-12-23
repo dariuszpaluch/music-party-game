@@ -1,5 +1,6 @@
-import { MAX_TOKENS, STEAL_COST } from '../../shared/game';
+import { STEAL_COST } from '../../shared/game';
 import { freezeDeadline, resumeDeadline } from './deadline';
+import { addTokens, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Table } from './state';
 import { endedTurn, skipUnavailable, startNextTurn, tableOf } from './turn';
@@ -45,7 +46,7 @@ export const repeatTurn = (state: GameState): GameState => {
 export const omitSong = repeatTurn;
 
 export const requirePhoneless = (state: GameState, playerId: string): void => {
-  const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+  const player = findPlayer(state, playerId) ?? refuse('no-player');
 
   if (player.phone) {
     refuse('has-phone');
@@ -69,7 +70,7 @@ export const removePlayer = (state: GameState, playerId: string): GameState => {
 };
 
 const moveToRemoved = (state: GameState, playerId: string): GameState => {
-  const player = state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
+  const player = findPlayer(state, playerId) ?? refuse('no-player');
 
   if (state.phase === 'ended') {
     return refuse('not-playing');
@@ -87,9 +88,7 @@ const moveToRemoved = (state: GameState, playerId: string): GameState => {
     ...state,
     players: state.players
       .filter(({ id }) => id !== playerId)
-      .map((other) =>
-        refunded.includes(other.id) ? { ...other, tokens: Math.min(MAX_TOKENS, other.tokens + STEAL_COST) } : other,
-      ),
+      .map((other) => (refunded.includes(other.id) ? addTokens(other, STEAL_COST) : other)),
     removed: [...state.removed, { id: player.id, playerKey: player.playerKey }],
   };
   const { table } = state;

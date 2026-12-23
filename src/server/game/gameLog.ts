@@ -1,3 +1,4 @@
+import { findPlayer } from './players';
 import type { Card, GameState } from './state';
 
 export type Log = (line: string) => void;
@@ -81,8 +82,7 @@ const turnLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] =
 };
 
 export const describeChange = (prev: GameState, next: GameState): string[] => {
-  const nameOf: NameOf = (playerId) =>
-    [...next.players, ...prev.players].find(({ id }) => id === playerId)?.name ?? playerId;
+  const nameOf: NameOf = (playerId) => (findPlayer(next, playerId) ?? findPlayer(prev, playerId))?.name ?? playerId;
 
   return [...playerLines(prev, next), ...phaseLines(prev, next, nameOf), ...turnLines(prev, next, nameOf)];
 };

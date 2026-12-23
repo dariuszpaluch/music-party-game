@@ -1,5 +1,6 @@
 import { SKIP_COST, STEAL_COST, TRADE_COST, type GameError, type Spends } from '../../shared/game';
 import { isOver } from './deadline';
+import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
 import { deckIsEmpty } from './turn';
@@ -86,7 +87,7 @@ export const spendRefusal = (state: GameState, request: SpendRequest): GameError
     return 'paused';
   }
 
-  const me = state.players.find(({ id }) => id === request.playerId);
+  const me = findPlayer(state, request.playerId);
 
   switch (request.spend) {
     case 'skip':

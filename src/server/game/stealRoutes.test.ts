@@ -1,6 +1,6 @@
 import type { TvView } from '../../shared/game';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
-import { placementIsRight } from './turn';
+import { placementIsRight } from './timeline';
 
 const WINDOW_MS = 400;
 

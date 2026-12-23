@@ -3,6 +3,7 @@ import { constants } from 'http2';
 
 import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
+import { findPlayer } from '../game/players';
 import type { GameState } from '../game/state';
 import { tvView, playerView } from '../game/views';
 import { MAX_OPEN_STREAMS } from '../security/limits';
@@ -128,9 +129,7 @@ export const createHub = ({
 
       send(res, viewer, state);
       const screen =
-        viewer.kind === 'tv'
-          ? 'TV'
-          : `phone of ${state.players.find(({ id }) => id === viewer.playerId)?.name ?? 'a removed player'}`;
+        viewer.kind === 'tv' ? 'TV' : `phone of ${findPlayer(state, viewer.playerId)?.name ?? 'a removed player'}`;
       log(`${screen} connected (${clients.size} open)`);
       const ping = setInterval(() => res.write(PING), PING_MS);
       req.on('close', () => {

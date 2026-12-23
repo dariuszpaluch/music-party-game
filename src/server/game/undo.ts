@@ -1,6 +1,7 @@
 // Idea from Needledrop (MIT): undo as a stack of state snapshots.
 import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
 import { startDeadline } from './deadline';
+import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, UndoEntry } from './state';
 
@@ -14,7 +15,7 @@ export const recordUndo = (before: GameState, move: Move, playerId: string | nul
   const deckAfter = after.table?.deck ?? [];
   const entry: UndoEntry = {
     move,
-    player: before.players.find(({ id }) => id === playerId)?.name ?? null,
+    player: playerId === null ? null : (findPlayer(before, playerId)?.name ?? null),
     snapshot: {
       phase: before.phase,
       players: before.players,

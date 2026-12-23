@@ -6,24 +6,10 @@ import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
 import { isOver } from './deadline';
 import { finishGame, leadersOf, targetReached } from './ending';
+import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { Card, GameState, Player, Table, Turn } from './state';
-
-/** Ported from Needledrop (MIT): `slotFits` in public/game.js. */
-export const placementIsRight = (timeline: readonly { year: number }[], position: number, year: number): boolean => {
-  const before = timeline[position - 1];
-  const after = timeline[position];
-
-  return (!before || before.year <= year) && (!after || year <= after.year);
-};
-
-/** A card goes after the cards of the same year. Ported from Needledrop (MIT): `insertSorted` in public/game.js. */
-export const insertSorted = <T extends { year: number }>(timeline: readonly T[], card: T): T[] => {
-  const index = timeline.findIndex((other) => other.year > card.year);
-  const at = index === -1 ? timeline.length : index;
-
-  return [...timeline.slice(0, at), card, ...timeline.slice(at)];
-};
+import { insertAt, insertSorted, isPosition, placementIsRight } from './timeline';
 
 type StartInput = {
   cards: readonly Card[];
@@ -98,12 +84,6 @@ export const start = (state: GameState, { cards, upcoming = [], collections, ran
   };
 };
 
-const insertAt = (timeline: readonly Card[], index: number, card: Card): Card[] => [
-  ...timeline.slice(0, index),
-  card,
-  ...timeline.slice(index),
-];
-
 export const tableOf = (state: GameState): Table =>
   state.phase === 'playing' && state.table ? state.table : refuse('not-playing');
 
@@ -132,9 +112,7 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
     refuse('time-over');
   }
 
-  const timeline = state.players.find(({ id }) => id === playerId)?.timeline ?? [];
-
-  if (!Number.isInteger(position) || position < 0 || position > timeline.length) {
+  if (!isPosition(activePlayer(state)?.timeline ?? [], position)) {
     refuse('bad-position');
   }
 };
@@ -147,7 +125,7 @@ export const select = (state: GameState, playerId: string, position: number, now
 
 export const toConfirmedSelection = (state: GameState, position: number): GameState => {
   const { turn } = tableOf(state);
-  const phone = state.players.find(({ id }) => id === turn.playerId)?.phone ?? false;
+  const phone = activePlayer(state)?.phone ?? false;
 
   return withTurn(state, {
     position,
@@ -186,11 +164,6 @@ export const giveAnswer = (
   });
 };
 
-const addToken = (player: Player, by: 1 | -1): Player => ({
-  ...player,
-  tokens: Math.min(MAX_TOKENS, Math.max(0, player.tokens + by)),
-});
-
 const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): GameState => {
   const { turn } = tableOf(state);
   const { answer } = turn;
@@ -199,18 +172,11 @@ const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): G
     return refuse('no-answer');
   }
 
-  const active = state.players.find(({ id }) => id === turn.playerId);
-  const tokenGranted = verdict === 'given' && (active?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
+  const tokenGranted = verdict === 'given' && (activePlayer(state)?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
 
-  return withTurn(
-    {
-      ...state,
-      players: state.players.map((player) =>
-        player.id === turn.playerId && tokenGranted ? addToken(player, 1) : player,
-      ),
-    },
-    { answer: { ...answer, verdict, tokenGranted } },
-  );
+  return withTurn(tokenGranted ? changePlayer(state, turn.playerId, (player) => addTokens(player, 1)) : state, {
+    answer: { ...answer, verdict, tokenGranted },
+  });
 };
 
 /** Refused unless the turn is revealed and the verdict is still open (it is decided once). */
@@ -240,36 +206,29 @@ export const reveal = (state: GameState): GameState => {
     return refuse('not-your-turn');
   }
 
-  const active = state.players.find(({ id }) => id === turn.playerId);
-  const right = placementIsRight(active?.timeline ?? [], turn.position, turn.card.year);
+  const timeline = activePlayer(state)?.timeline ?? [];
+  const right = placementIsRight(timeline, turn.position, turn.card.year);
   const thief = right
     ? undefined
     : turn.steals.find(
         (confirmed) =>
-          state.players.some(({ id }) => id === confirmed.playerId) &&
-          placementIsRight(active?.timeline ?? [], confirmed.position, turn.card.year),
+          findPlayer(state, confirmed.playerId) && placementIsRight(timeline, confirmed.position, turn.card.year),
       );
-  const placed: GameState = {
-    ...state,
-    players: state.players.map((player) => {
-      if (right && player.id === turn.playerId) {
-        return {
+  const addCard = (player: Player): Player =>
+    right
+      ? {
           ...player,
           timeline: insertAt(player.timeline, turn.position ?? 0, turn.card),
           stats: { ...player.stats, right: player.stats.right + 1 },
+        }
+      : {
+          ...player,
+          timeline: insertSorted(player.timeline, turn.card),
+          stats: { ...player.stats, steals: player.stats.steals + 1 },
         };
-      }
-
-      if (player.id !== thief?.playerId) {
-        return player;
-      }
-
-      return {
-        ...player,
-        timeline: insertSorted(player.timeline, turn.card),
-        stats: { ...player.stats, steals: player.stats.steals + 1 },
-      };
-    }),
+  const receiverId = right ? turn.playerId : thief?.playerId;
+  const placed: GameState = {
+    ...(receiverId ? changePlayer(state, receiverId, addCard) : state),
     table: {
       ...table,
       droppedCards: right || thief ? table.droppedCards : [...table.droppedCards, turn.card],

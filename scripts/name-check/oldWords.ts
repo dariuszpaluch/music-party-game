@@ -299,7 +299,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },
-  { words: ['slot'], files: /^src\/server\/game\/turn\.ts$/, text: /`slotFits`/g },
+  { words: ['slot'], files: /^src\/server\/game\/timeline\.ts$/, text: /`slotFits`/g },
   { words: ['slot'], files: /^src\/simulation\/(undoMoves|endMoves)\.ts$/, text: /\bslot\b/g },
   { words: ['fixedYear'], text: /\bmoveFixedYears\b/g },
 ];
