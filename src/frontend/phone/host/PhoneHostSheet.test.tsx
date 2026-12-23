@@ -97,6 +97,34 @@ describe('PhoneHostSheet', () => {
     }
   });
 
+  it('sends a moved slider and a typed time when the Settings window closes before the wait ends', async () => {
+    openSheet();
+    await click('host-sheet-settings');
+    typeInto(screen.byTestId<HTMLInputElement>('song-start')!, '45');
+    typeInto(screen.byTestId<HTMLInputElement>('time-steal')!, '25');
+    expect(sent()).toEqual([]);
+
+    await click('settings-close');
+
+    expect(fetchMock.mock.calls.map(([, { body }]) => JSON.parse(body))).toEqual([
+      { songStart: 45 },
+      { times: { steal: 25 } },
+    ]);
+  });
+
+  it('does not send an invalid time, and the field goes back to the saved value on blur', async () => {
+    openSheet();
+    await click('host-sheet-settings');
+    const field = screen.byTestId<HTMLInputElement>('time-steal')!;
+    typeInto(field, '25');
+    typeInto(field, '2');
+    await act(async () => void field.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+
+    expect(field.value).toBe(String(DEFAULT_SETTINGS.times.steal));
+    await click('settings-close');
+    expect(sent()).toEqual([]);
+  });
+
   it('has Settings with no music, no Song list, no language and no choice of the Phone host', async () => {
     openSheet();
     await click('host-sheet-settings');

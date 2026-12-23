@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 
 import { CLOCK_MAX_S, CLOCK_MIN_S, CLOCK_STEP_S, type ClockSetting } from '../../../shared/game';
+import { useDebounce } from '../../shared/useDebounce';
 import { Input } from '../../ui/Input';
 import { useHostControls } from '../hostControls';
 import type { Change } from './change';
@@ -8,7 +9,7 @@ import styles from './SettingsDialog.module.css';
 
 const TYPE_DEBOUNCE_MS = 400;
 
-const validTime = (seconds: number): boolean =>
+const isValidTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= CLOCK_MIN_S && seconds <= CLOCK_MAX_S;
 
 export const TimeField = ({
@@ -22,23 +23,33 @@ export const TimeField = ({
 }): ReactNode => {
   const { t } = useHostControls();
   const [text, setText] = useState(String(saved));
-  const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const pending = useRef<number>(undefined);
+  const { sendLater, sendNow, drop } = useDebounce(
+    (seconds: number) => change({ name: 'settings', times: { [clock]: seconds } }),
+    TYPE_DEBOUNCE_MS,
+  );
   useEffect(() => setText(String(saved)), [saved]);
-  const flush = useCallback((): void => {
-    clearTimeout(timeout.current);
-
-    if (pending.current === undefined) {
-      return;
-    }
-
-    change({ name: 'settings', times: { [clock]: pending.current } });
-    pending.current = undefined;
-  }, [clock, change]);
-  useEffect(() => flush, [flush]);
   const id = `time-${clock}`;
   const { label, hint } = t.times[clock];
-  const valid = validTime(Number(text));
+  const isValid = isValidTime(Number(text));
+
+  const typeTime = (event: ChangeEvent<HTMLInputElement>): void => {
+    const next = Number(event.target.value);
+    setText(event.target.value);
+
+    if (isValidTime(next) && next !== saved) {
+      sendLater(next);
+    } else {
+      drop();
+    }
+  };
+
+  const leaveField = (): void => {
+    sendNow();
+
+    if (!isValid) {
+      setText(String(saved));
+    }
+  };
 
   return (
     <div className={styles.timeRow}>
@@ -57,25 +68,10 @@ export const TimeField = ({
           max={CLOCK_MAX_S}
           step={CLOCK_STEP_S}
           value={text}
-          warn={!valid}
+          warn={!isValid}
           data-testid={id}
-          onChange={(event) => {
-            const next = event.target.value;
-            setText(next);
-            clearTimeout(timeout.current);
-            pending.current = validTime(Number(next)) && Number(next) !== saved ? Number(next) : undefined;
-
-            if (pending.current !== undefined) {
-              timeout.current = setTimeout(flush, TYPE_DEBOUNCE_MS);
-            }
-          }}
-          onBlur={() => {
-            flush();
-
-            if (!valid) {
-              setText(String(saved));
-            }
-          }}
+          onChange={typeTime}
+          onBlur={leaveField}
         />
         {t.timesUnit}
       </span>
