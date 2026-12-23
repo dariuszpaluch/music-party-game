@@ -4,8 +4,12 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { DICTIONARY } from '../shared/i18n';
+import { createHostSender } from './hostActions';
+import { HostControlsContext } from './hostControls';
 import { PlayersDialog } from './PlayersDialog';
 
+const sender = createHostSender({ base: '/api/host', headers: {} });
 const fetchMock = jest.fn<Promise<unknown>, [url: string, init?: RequestInit]>();
 let host: HTMLDivElement;
 let root: Root;
@@ -33,7 +37,13 @@ beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  act(() => root.render(<PlayersDialog players={[]} table={null} onClose={() => undefined} />));
+  act(() =>
+    root.render(
+      <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender }}>
+        <PlayersDialog players={[]} table={null} onClose={() => undefined} />
+      </HostControlsContext.Provider>,
+    ),
+  );
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -54,7 +64,10 @@ describe('PlayersDialog', () => {
   });
 
   it('says why the server refused the name, and keeps the name in the field', async () => {
-    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'name-taken' }) });
+    fetchMock.mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'name-taken' }),
+    });
 
     await addPlayer('Babcia');
 

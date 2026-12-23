@@ -5,6 +5,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import type { PublicPlayer } from '../../../shared/game';
+import { HostControlsContext } from '../../hostControls/hostControls';
+import { DICTIONARY } from '../../shared/i18n';
+import { tvHost } from '../tvHost';
 import { TvEnd } from './TvEnd';
 
 const playerWith = (id: string, name: string, cardCount: number): PublicPlayer => ({
@@ -35,18 +38,20 @@ describe('TvEnd with a shared 1st place', () => {
     root = createRoot(container);
     act(() =>
       root.render(
-        <TvEnd
-          players={[playerWith('p1', 'Ola', 10), playerWith('p2', 'Tomek', 10), playerWith('p3', 'Marta', 8)]}
-          standings={[
-            { playerId: 'p1', place: 1 },
-            { playerId: 'p2', place: 1 },
-            { playerId: 'p3', place: 3 },
-          ]}
-          rounds={9}
-          turnSkip={[]}
-          undo={null}
-          lastSong={null}
-        />,
+        <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: tvHost }}>
+          <TvEnd
+            players={[playerWith('p1', 'Ola', 10), playerWith('p2', 'Tomek', 10), playerWith('p3', 'Marta', 8)]}
+            standings={[
+              { playerId: 'p1', place: 1 },
+              { playerId: 'p2', place: 1 },
+              { playerId: 'p3', place: 3 },
+            ]}
+            rounds={9}
+            turnSkip={[]}
+            undo={null}
+            lastSong={null}
+          />
+        </HostControlsContext.Provider>,
       ),
     );
   });
