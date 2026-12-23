@@ -9,6 +9,7 @@ import { createApp, stopApp, whenDeckIdle, type AppOptions } from '../app';
 import { KvStore } from '../core';
 import { createGameDocument } from '../game/gameStore';
 import type { GameState } from '../game/state';
+import { createFakeMusicBrainz } from './fakeMusicBrainz';
 
 const SPEAKER = 'sonos-salon';
 const LOGIN_DONE_PAGE = '/admin';
@@ -82,6 +83,7 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
     collectionsDir: path.join(__dirname, '../collections/fixtures'),
+    musicBrainz: createFakeMusicBrainz(),
     random: () => 0,
     ...options,
     store,

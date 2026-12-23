@@ -24,7 +24,6 @@ import { createSongEdits } from './songs/songEdits';
 import { createSongRoutes } from './songs/songRoutes';
 import { createSwitchedOffSongs } from './songs/switchedOffSongs';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
-import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
 import { createYearCheck, type YearAi } from './years/yearCheck';
@@ -60,7 +59,7 @@ export type AppOptions = Partial<
   version?: string;
   pageAssets?: () => PageAssets;
   collectionsDir: string;
-  musicBrainz?: MusicBrainzClient;
+  musicBrainz: MusicBrainzClient;
   /** The AI second opinion of the Year check. Default: none, the check uses MusicBrainz only. */
   yearAi?: YearAi;
   now?: () => Date;
@@ -99,7 +98,7 @@ export const createApp = ({
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
   collectionsDir,
-  musicBrainz = createFakeMusicBrainz(),
+  musicBrainz,
   yearAi,
   stealMs,
   clockMs,

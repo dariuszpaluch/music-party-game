@@ -10,8 +10,8 @@ import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
-import { createFakeAiYears } from '../src/server/years/fakeAiYears';
-import { createFakeMusicBrainz } from '../src/server/years/fakeMusicBrainz';
+import { createFakeAiYears } from '../src/server/testing/fakeAiYears';
+import { createFakeMusicBrainz } from '../src/server/testing/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
 import { seededRandom } from './seed';
 

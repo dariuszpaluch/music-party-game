@@ -6,9 +6,9 @@ import path from 'path';
 import type { SongRow, SongsPage } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearsStatus } from '../../shared/years';
 import { captureError } from '../core/errorTracking';
+import { createFakeAiYears } from '../testing/fakeAiYears';
+import { createFakeMusicBrainz } from '../testing/fakeMusicBrainz';
 import { startTestParty, type TestParty } from '../testing/testParty';
-import { createFakeAiYears } from './fakeAiYears';
-import { createFakeMusicBrainz } from './fakeMusicBrainz';
 
 jest.mock('../core/errorTracking', () => ({
   ...jest.requireActual<object>('../core/errorTracking'),

@@ -7,8 +7,8 @@ import type { SongsPage } from '../../shared/songs';
 import type { YearsStatus } from '../../shared/years';
 import { KvStore } from '../core';
 import { createSongEdits } from '../songs/songEdits';
+import { createFakeMusicBrainz } from '../testing/fakeMusicBrainz';
 import { startTestParty, type TestParty } from '../testing/testParty';
-import { createFakeMusicBrainz } from './fakeMusicBrainz';
 import { createMusicBrainz, type MbRecording } from './musicBrainz';
 
 const HOST = { 'Content-Type': 'application/json' };

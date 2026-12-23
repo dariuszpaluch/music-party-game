@@ -1,5 +1,5 @@
 import type { AiAnswer } from '../../shared/years';
-import type { AiYearClient } from './claudeYears';
+import type { AiYearClient } from '../years/claudeYears';
 
 /** `answers` are keyed `title|artist`, as asked. Any other song is `unknown`. */
 export const createFakeAiYears = (answers: Record<string, AiAnswer> = {}): AiYearClient & { asked: string[] } => {
