@@ -35,6 +35,7 @@ const spotify = (spotifyId: string): SpotifyTrack => ({
   artist: `Band ${spotifyId}`,
   year: 1990,
 });
+
 const join = (state: GameState, name: string): GameState => {
   const joined = joinLobby(state, { name, id: name, playerKey: name, joinedAt: '2026-12-23T18:00:00.000Z' });
 
@@ -44,6 +45,7 @@ const join = (state: GameState, name: string): GameState => {
 
   return joined.state;
 };
+
 const lobby = (...names: string[]): GameState => names.reduce(join, newGame());
 const playing = (deck: Card[], upcoming: string[]): GameState => ({
   ...newGame(),
