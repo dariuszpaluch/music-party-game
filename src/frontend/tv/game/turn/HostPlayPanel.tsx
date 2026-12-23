@@ -159,7 +159,7 @@ export const HostPlayPanel = ({
           </div>
         </>
       )}
-      {step === 'steal' && (
+      {steal && (
         <div className={styles.row}>
           {thiefPlayer && (
             <Avatar
@@ -189,13 +189,13 @@ export const HostPlayPanel = ({
           ))}
           {!thief?.selecting && (
             <Button
-              variant={thief || (steal?.confirmedSelections.length ?? 0) > 0 ? 'primary' : 'secondary'}
+              variant={thief || steal.confirmedSelections.length > 0 ? 'primary' : 'secondary'}
               size="xl"
               data-testid="host-end-steal"
               disabled={sending || !can.hostCloseStealWindow}
               onClick={() => void actions.hostCloseStealWindow()}
             >
-              {thief || (steal?.confirmedSelections.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}
+              {thief || steal.confirmedSelections.length > 0 ? t.hostRevealCard : t.hostNobodySteals}
             </Button>
           )}
         </div>

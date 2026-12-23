@@ -2,12 +2,9 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const MOVE_MS = 350;
 
-const placesIn = (box: HTMLElement): Map<string, DOMRect> =>
+const placesIn = (box: HTMLElement): Map<string | undefined, DOMRect> =>
   new Map(
-    [...box.querySelectorAll<HTMLElement>('[data-flip]')].map((el) => [
-      el.dataset.flip ?? '',
-      el.getBoundingClientRect(),
-    ]),
+    [...box.querySelectorAll<HTMLElement>('[data-flip]')].map((el) => [el.dataset.flip, el.getBoundingClientRect()]),
   );
 
 const cancelMoves = (box: HTMLElement): void =>
@@ -18,7 +15,7 @@ const isMoving = (box: HTMLElement): boolean =>
 
 /** An element with the same `data-flip` key in a new place counts as the same one, even when React made it anew. */
 export const useFlip = (box: RefObject<HTMLElement | null>): void => {
-  const places = useRef(new Map<string, DOMRect>());
+  const places = useRef(new Map<string | undefined, DOMRect>());
   useLayoutEffect(() => {
     if (!box.current) {
       return;
@@ -28,8 +25,8 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
     cancelMoves(box.current);
     const next = placesIn(box.current);
     box.current.querySelectorAll<HTMLElement>('[data-flip]').forEach((element) => {
-      const rect = next.get(element.dataset.flip ?? '');
-      const old = places.current.get(element.dataset.flip ?? '');
+      const rect = next.get(element.dataset.flip);
+      const old = places.current.get(element.dataset.flip);
 
       if (reduced || !old || !rect) {
         return;

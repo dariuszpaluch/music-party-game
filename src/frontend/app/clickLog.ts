@@ -4,7 +4,7 @@ const CLICKABLE = 'button, a, input, select, textarea, label, summary, [role], [
 const nameOf = (element: Element): string =>
   (
     element.getAttribute('aria-label') ||
-    element.textContent?.replace(/\s+/g, ' ').trim() ||
+    element.textContent.replace(/\s+/g, ' ').trim() ||
     element.getAttribute('data-testid') ||
     ''
   ).slice(0, NAME_MAX);

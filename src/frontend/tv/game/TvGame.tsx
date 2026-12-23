@@ -41,7 +41,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
   const fullscreen = useFullscreen();
-  const { paused } = table;
+  const { paused, tieBreak } = table;
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
 
@@ -126,9 +126,9 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
             )}
           </div>
         )}
-        {table.tieBreak ? (
+        {tieBreak ? (
           <Chip tone="teal" data-testid="tie-break">
-            {t.tieBreak(players.filter(({ id }) => table.tieBreak?.includes(id)).map(({ name }) => name))}
+            {t.tieBreak(players.filter(({ id }) => tieBreak.includes(id)).map(({ name }) => name))}
           </Chip>
         ) : (
           table.lastRound && (

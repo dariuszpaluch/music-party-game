@@ -18,7 +18,7 @@ const lobbyWithTarget5 = (...names: string[]): GameState => setTarget(lobby(...n
 
 const play = (state: GameState): PlayingGame => {
   const running = playingGame(state);
-  const active = activePlayer(running)!;
+  const active = activePlayer(running);
 
   return reveal(giveAnswer(running, active.id, active.timeline.length));
 };

@@ -67,7 +67,7 @@ export const LobbyPanel = ({
           <>
             <span className={styles.connected} data-testid="spotify-state">
               <span className={styles.dot} />
-              {status?.fake ? t.spotifyFake : t.spotifyShort}
+              {status.fake ? t.spotifyFake : t.spotifyShort}
             </span>
             <Button
               variant="secondary"

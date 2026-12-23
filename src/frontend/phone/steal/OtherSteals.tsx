@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
-import type { PublicPlayer, StealWindow } from '../../../shared/game';
+import type { PublicPlayer } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { Avatar } from '../../ui/Avatar';
+import type { ClaimedSteal } from '../gameScreen';
 import { InfoScreen } from '../InfoScreen';
 
 const stealTitleOf = (t: Dictionary, thief: PublicPlayer | undefined, timedOut: boolean): string => {
@@ -19,11 +20,11 @@ export const OtherSteals = ({
   thief,
 }: {
   t: Dictionary;
-  steal: StealWindow;
+  steal: ClaimedSteal;
   thief: PublicPlayer | undefined;
 }): ReactNode => {
-  const selecting = steal.thief?.selecting ?? false;
-  const timedOut = !selecting && !steal.confirmedSelections.some(({ playerId }) => playerId === steal.thief?.playerId);
+  const { selecting } = steal.thief;
+  const timedOut = !selecting && !steal.confirmedSelections.some(({ playerId }) => playerId === steal.thief.playerId);
   const title = stealTitleOf(t, thief, timedOut);
 
   return (

@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
 /** `endsAt` is the end in ms since 1970. While frozen it is null and `leftMs` holds the time left. `ms` is the full length. */
-export const deadlineSchema = z.object({
-  endsAt: z.number().nullable(),
-  leftMs: z.number().nullable(),
-  ms: z.number(),
-});
+export const deadlineSchema = z.union([
+  z.object({ endsAt: z.number(), leftMs: z.null(), ms: z.number() }),
+  z.object({ endsAt: z.null(), leftMs: z.number(), ms: z.number() }),
+]);
 export type Deadline = z.infer<typeof deadlineSchema>;
 
 export const startDeadline = (ms: number, nowMs: number, frozen = false): Deadline =>
@@ -25,11 +24,11 @@ export const freezeDeadline = <D extends Deadline>(deadline: D, nowMs: number): 
 
 /** A running deadline comes back as it is. */
 export const resumeDeadline = <D extends Deadline>(deadline: D, nowMs: number): D =>
-  deadline.endsAt === null ? { ...deadline, endsAt: nowMs + (deadline.leftMs ?? 0), leftMs: null } : deadline;
+  deadline.endsAt === null ? { ...deadline, endsAt: nowMs + deadline.leftMs, leftMs: null } : deadline;
 
 /** In ms, never below 0. */
 export const timeLeft = (deadline: Deadline, nowMs: number): number =>
-  deadline.endsAt === null ? (deadline.leftMs ?? 0) : Math.max(0, deadline.endsAt - nowMs);
+  deadline.endsAt === null ? deadline.leftMs : Math.max(0, deadline.endsAt - nowMs);
 
 /** Never true while frozen. */
 export const isOver = (deadline: Deadline, nowMs: number): boolean =>

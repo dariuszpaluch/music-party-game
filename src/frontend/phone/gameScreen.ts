@@ -11,6 +11,9 @@ import type {
 import type { SpendAction } from './turn/SpendActions';
 
 type Result = { reveal: RevealView; active: PublicPlayer };
+type Thief = NonNullable<StealWindow['thief']>;
+/** A Steal window that has its Thief. */
+export type ClaimedSteal = StealWindow & { thief: Thief };
 type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelection: number };
 
 /**
@@ -30,7 +33,7 @@ export type GameScreen =
   | ({ kind: 'steal' } & InSteal)
   | ({ kind: 'thiefSelection'; clock: ClockView<StealingClock> | null } & InSteal)
   | { kind: 'stealDone'; active: PublicPlayer; confirmedSelection: number | null }
-  | { kind: 'otherThief'; steal: StealWindow; thief: PublicPlayer | undefined }
+  | { kind: 'otherThief'; steal: ClaimedSteal; thief: PublicPlayer | undefined }
   | { kind: 'ownSteal'; confirmedSelection: number };
 
 export type GameScreenKind = GameScreen['kind'];
@@ -43,10 +46,10 @@ const resultKind = (reveal: RevealView, meId: string): Extract<GameScreenKind, '
   return reveal.steals.some(({ playerId }) => playerId === meId) ? 'stealLost' : 'reveal';
 };
 
-const otherThief = (view: PlayingPlayerView, steal: StealWindow): GameScreen => ({
+const otherThief = (view: PlayingPlayerView, steal: StealWindow, thief: Thief): GameScreen => ({
   kind: 'otherThief',
-  steal,
-  thief: view.players.find(({ id }) => id === steal.thief?.playerId),
+  steal: { ...steal, thief },
+  thief: view.players.find(({ id }) => id === thief.playerId),
 });
 
 const myTurn = (view: PlayingPlayerView, asking: SpendAction | null): GameScreen => {
@@ -54,7 +57,9 @@ const myTurn = (view: PlayingPlayerView, asking: SpendAction | null): GameScreen
   const { turn } = table;
 
   if (turn.step === 'stealing') {
-    return turn.steal.thief ? otherThief(view, turn.steal) : { kind: 'ownSteal', confirmedSelection: turn.position };
+    const { steal } = turn;
+
+    return steal.thief ? otherThief(view, steal, steal.thief) : { kind: 'ownSteal', confirmedSelection: turn.position };
   }
 
   if (turn.step === 'revealed') {
@@ -97,7 +102,7 @@ const othersTurn = (view: PlayingPlayerView, active: PublicPlayer): GameScreen =
   }
 
   if (steal.thief.playerId !== me.id) {
-    return otherThief(view, steal);
+    return otherThief(view, steal, steal.thief);
   }
 
   if (steal.thief.selecting) {

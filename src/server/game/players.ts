@@ -5,8 +5,19 @@ import type { GameState, Player, PlayingGame } from './state';
 export const findPlayer = ({ players }: GameState, playerId: string): Player | undefined =>
   players.find(({ id }) => id === playerId);
 
-/** Undefined when the player of an ended Turn was removed. */
-export const activePlayer = (state: PlayingGame): Player | undefined => findPlayer(state, state.table.turn.playerId);
+/** @throws when the player is not at the table. */
+export const playerAtTable = (state: GameState, playerId: string): Player => {
+  const player = findPlayer(state, playerId);
+
+  if (!player) {
+    throw new Error('the player is not at the table');
+  }
+
+  return player;
+};
+
+/** @throws after the removal of the Active player: the Turn has then ended with no Answer. */
+export const activePlayer = (state: PlayingGame): Player => playerAtTable(state, state.table.turn.playerId);
 
 /** Changes nothing for an unknown player. */
 export const changePlayer = <Game extends GameState>(

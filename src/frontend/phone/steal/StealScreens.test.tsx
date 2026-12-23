@@ -7,6 +7,7 @@ import type { PublicPlayer, StealWindow } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePlayer, makeTimeline } from '../../testing/viewFixtures';
+import type { ClaimedSteal } from '../gameScreen';
 import { PlayerKeyContext } from '../usePlayerActions';
 import { OtherSteals } from './OtherSteals';
 import { OwnSteal } from './OwnSteal';
@@ -171,7 +172,7 @@ describe('StealDone', () => {
 
 describe('OtherSteals', () => {
   const thief = makePlayer({ id: 'Tomek' });
-  const screen = (steal: Partial<StealWindow>, who: PublicPlayer | null = thief) =>
+  const screen = (steal: Pick<ClaimedSteal, 'thief'> & Partial<StealWindow>, who: PublicPlayer | null = thief) =>
     mount(<OtherSteals t={t} steal={{ ...WINDOW, ...steal }} thief={who ?? undefined} />);
 
   it('says who steals and that the time stands still while they select', () => {

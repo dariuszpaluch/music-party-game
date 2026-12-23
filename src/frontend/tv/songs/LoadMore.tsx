@@ -22,7 +22,7 @@ export const LoadMore = ({ listRef, onMore }: LoadMoreProps): ReactNode => {
       return undefined;
     }
 
-    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && onMore(), {
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && onMore(), {
       root: listRef.current,
       rootMargin: LOAD_MORE_MARGIN,
     });

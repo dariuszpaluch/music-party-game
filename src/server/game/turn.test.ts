@@ -106,7 +106,11 @@ describe('the deadline of the Selection', () => {
 
     return withTurn(state, {
       ...placingTurnOf(state.table),
-      clock: { name: 'selection', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 },
+      clock: {
+        name: 'selection',
+        ms: 60_000,
+        ...(endsAt === null ? { endsAt, leftMs: 5_000 } : { endsAt, leftMs: null }),
+      },
     });
   };
 

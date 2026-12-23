@@ -35,7 +35,7 @@ export const turnToPlace = (state: PlayingGame, playerId: string, position: numb
     return refuse('time-over');
   }
 
-  return isPosition(activePlayer(state)?.timeline ?? [], position) ? turn : refuse('bad-position');
+  return isPosition(activePlayer(state).timeline, position) ? turn : refuse('bad-position');
 };
 
 /** The Selection, or the Confirmed selection when there is none. Refused with `bad-position` when there is neither. */
@@ -50,7 +50,7 @@ export const select = (state: PlayingGame, playerId: string, position: number, n
 
 export const toConfirmedSelection = (state: PlayingGame, position: number): PlayingGame => {
   const turn = placingTurnOf(state.table);
-  const phone = activePlayer(state)?.phone ?? false;
+  const phone = activePlayer(state).phone;
 
   return withTurn(state, {
     ...turn,
@@ -96,7 +96,7 @@ export const giveAnswer = (
 };
 
 const settleAnswer = (state: PlayingGame, turn: AnsweredTurn, verdict: Exclude<Verdict, 'pending'>): PlayingGame => {
-  const tokenGranted = verdict === 'given' && (activePlayer(state)?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
+  const tokenGranted = verdict === 'given' && activePlayer(state).tokens < MAX_TOKENS;
 
   return withTurn(tokenGranted ? changePlayer(state, turn.playerId, (player) => addTokens(player, 1)) : state, {
     ...turn,
@@ -143,7 +143,7 @@ export const reveal = (state: PlayingGame): PlayingGame => {
 
   const { position, card, ask, answer } = turn;
   const steals = turn.step === 'stealing' ? turn.steals : [];
-  const timeline = activePlayer(state)?.timeline ?? [];
+  const timeline = activePlayer(state).timeline;
   const right = placementIsRight(timeline, position, card.year);
   const thief = right
     ? undefined

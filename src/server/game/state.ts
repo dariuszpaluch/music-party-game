@@ -60,7 +60,7 @@ export const answerSchema = z.object({
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
 const clockSchemaOf = <const Names extends readonly ClockName[]>(names: Names) =>
-  deadlineSchema.extend({ name: z.enum(names) }).nullable();
+  deadlineSchema.and(z.object({ name: z.enum(names) })).nullable();
 
 const everyStep = {
   /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */

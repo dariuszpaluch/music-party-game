@@ -113,7 +113,7 @@ export const steal = (state: PlayingGame, playerId: string, position: number, no
     return refuse('time-over');
   }
 
-  if (!isPosition(activePlayer(state)?.timeline ?? [], position)) {
+  if (!isPosition(activePlayer(state).timeline, position)) {
     return refuse('bad-position');
   }
 
