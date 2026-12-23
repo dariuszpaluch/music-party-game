@@ -212,14 +212,16 @@ export const createApp = ({
     loginOrigin,
     now: () => now().getTime(),
   });
+  const changeAtOnce = deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' });
   const effects = createTurnEffects({
     game,
-    changeGame: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
+    changeGame: changeAtOnce,
+    changeWithNextCard: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
     speaker,
     cover: covers,
   });
   const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
-  const endGameChange = withMusic(deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' }), effects);
+  const endGameChange = withMusic(changeAtOnce, effects);
   const clockTimer = createClockTimer({
     game,
     changeGame,

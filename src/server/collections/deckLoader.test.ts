@@ -619,14 +619,18 @@ describe('the cover cache of a link-only game', () => {
 describe('"Start gry" while Spotify is down', () => {
   let party: TestParty;
   let down: boolean;
+  let gate: Promise<void> | undefined;
   let music: FakeMusic;
 
   beforeEach(async () => {
     down = true;
+    gate = undefined;
     music = createFakeMusic();
     const songData = music.track;
 
     music.track = async (spotifyId) => {
+      await gate;
+
       if (down) {
         throw new MusicError('failed');
       }
@@ -679,6 +683,40 @@ describe('"Start gry" while Spotify is down', () => {
     const before = await party.game();
     expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual([400, 'spotify-failed']);
     expect(await party.game()).toEqual(before);
+  });
+
+  it('ends the game and pauses the song at once while the next Card still loads', async () => {
+    const DURATION_MS = 180_000;
+    const play = music.player.play;
+    let release = (): void => undefined;
+
+    music.player.play = async (...call) => {
+      await play(...call);
+
+      return DURATION_MS;
+    };
+
+    down = false;
+    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    await party.whenDeckIdle();
+    gate = new Promise<void>((resolve) => (release = resolve));
+    const { players, table } = await party.game();
+    const active = players.find((p) => p.id === table!.turn.playerId)!;
+
+    try {
+      for (const { spotifyId } of table!.deck) {
+        expect((await party.send('/api/player/skip', {}, active)).status).toBe(204);
+        expect((await party.game()).table!.turn).toMatchObject({ card: { spotifyId }, durationMs: DURATION_MS });
+      }
+
+      expect((await party.game()).table!.deck).toEqual([]);
+      music.calls.length = 0;
+      expect((await party.send('/api/host/game/end-game')).status).toBe(204);
+      expect(music.calls[0]).toMatchObject({ action: 'pause' });
+    } finally {
+      release();
+      await party.whenDeckIdle();
+    }
   });
 
   it('keeps the game going without a wait when the deck runs dry mid-game, and ends it at once on request', async () => {

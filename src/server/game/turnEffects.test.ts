@@ -49,9 +49,12 @@ describe('turn effects (fake speaker)', () => {
       canPlayBackground: () => tvOpen,
     });
 
+    const changeGame = createChangeGame(game, createHub());
+
     return createTurnEffects({
       game,
-      changeGame: createChangeGame(game, createHub()),
+      changeGame,
+      changeWithNextCard: changeGame,
       speaker: chosenSpeaker,
       cover: async (spotifyId) => {
         covers.push(spotifyId);

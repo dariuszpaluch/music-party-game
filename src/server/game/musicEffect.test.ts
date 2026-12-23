@@ -215,7 +215,13 @@ describe('music effect of a change (fake speaker)', () => {
       random: () => 0,
       canPlayBackground: () => true,
     });
-    const effects = createTurnEffects({ game, changeGame, speaker, cover: async () => null });
+    const effects = createTurnEffects({
+      game,
+      changeGame,
+      changeWithNextCard: changeGame,
+      speaker,
+      cover: async () => null,
+    });
     await game.set(before());
 
     const { after } = await withMusic(changeGame, effects)(change, request);

@@ -11,7 +11,10 @@ const MS_PER_S = 1_000;
 
 type TurnEffectsOptions = {
   game: GameDocument;
+  /** Saves what the speaker or Spotify said. The speaker queue waits for it, so it must not wait for a Card. */
   changeGame: ChangeGame;
+  /** Swaps a Song that Spotify cannot play. It may wait for the next Card. */
+  changeWithNextCard: ChangeGame;
   speaker: Pick<Speaker, 'playTurnMusic' | 'backgroundMusic'>;
   cover: (spotifyId: string) => Promise<string | null>;
 };
@@ -29,7 +32,7 @@ const problemOf = (error: unknown): MusicProblem => {
 };
 
 /** The speaker calls of the game. They run in the queue of the `speaker`. */
-export const createTurnEffects = ({ game, changeGame, speaker, cover }: TurnEffectsOptions) => {
+export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speaker, cover }: TurnEffectsOptions) => {
   const playable = (table: GameState['table']) => (table?.paused ? undefined : table?.turn);
 
   const playNow = async (findDevice: FindDevice, anyStep = false): Promise<void> => {
@@ -67,7 +70,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover }: TurnEffe
           return;
         }
 
-        const { after } = await changeGame((state) => keepDrawn(state, skipUnavailable(state, spotifyId)));
+        const { after } = await changeWithNextCard((state) => keepDrawn(state, skipUnavailable(state, spotifyId)));
 
         if (after.table?.turn.card.spotifyId === spotifyId) {
           return;
