@@ -14,7 +14,7 @@ const selectedPartOf = (selectedCount: number, visibleCount: number): SelectedPa
 };
 
 /** A selected song that is not in `visibleSongs` stays selected, but it is not in `selectedIds`. */
-export const useSongSelection = (visibleSongs: readonly SongRow[]) => {
+export const useSelectedSongs = (visibleSongs: readonly SongRow[]) => {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const visibleIds = visibleSongs.map(({ spotifyId }) => spotifyId);
   const selectedIds = visibleIds.filter((id) => selected.has(id));

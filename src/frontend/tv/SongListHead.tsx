@@ -4,7 +4,7 @@ import { Checkbox } from '../ui/Checkbox';
 import styles from './SongListHead.module.css';
 import rowStyles from './SongListRow.module.css';
 import { useTvText } from './tvLang';
-import type { SelectedPart } from './useSongSelection';
+import type { SelectedPart } from './useSelectedSongs';
 
 type SongListHeadProps = {
   selectedPart: SelectedPart;

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
 import { Button } from '../ui/Button';
-import styles from './SelectionBar.module.css';
+import styles from './SelectedSongsBar.module.css';
 import { useTvText } from './tvLang';
 
-type SelectionBarProps = {
+type SelectedSongsBarProps = {
   /** The number of selected songs. */
   count: number;
   onSwitch: (switchedOn: boolean) => void;
@@ -12,7 +12,7 @@ type SelectionBarProps = {
   onUnselect: () => void;
 };
 
-export const SelectionBar = ({ count, onSwitch, onCheck, onUnselect }: SelectionBarProps): ReactNode => {
+export const SelectedSongsBar = ({ count, onSwitch, onCheck, onUnselect }: SelectedSongsBarProps): ReactNode => {
   const t = useTvText();
 
   return (

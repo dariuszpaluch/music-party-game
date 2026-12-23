@@ -4,7 +4,7 @@ import { SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab 
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { LoadMore } from './LoadMore';
-import { SelectionBar } from './SelectionBar';
+import { SelectedSongsBar } from './SelectedSongsBar';
 import { SongEditDialog } from './SongEditDialog';
 import { SongFilters, type SongFilter } from './SongFilters';
 import { SongListHead } from './SongListHead';
@@ -13,8 +13,8 @@ import styles from './SongListScreen.module.css';
 import type { CheckState } from './SongYearCheck';
 import { useTvText } from './tvLang';
 import { useFocusAfterYearChoice } from './useFocusAfterYearChoice';
+import { useSelectedSongs } from './useSelectedSongs';
 import { useSongs } from './useSongs';
-import { useSongSelection } from './useSongSelection';
 import { useYears } from './useYears';
 import { YearCheckProgress } from './YearCheckProgress';
 
@@ -63,7 +63,7 @@ export const SongListScreen = ({
   const items = data?.items ?? [];
   const loadedSongs = data?.edited ? [...items, data.edited] : items;
   const hasMore = data !== undefined && items.length === limit && data.total > limit;
-  const { selectedIds, selectedPart, isSelected, toggle: toggleSelected, toggleAll, clear } = useSongSelection(items);
+  const { selectedIds, selectedPart, isSelected, toggle: toggleSelected, toggleAll, clear } = useSelectedSongs(items);
   const rememberYearChoice = useFocusAfterYearChoice(data?.items, collectionRef);
   const loadMore = useCallback(() => setLimit(limit + SONGS_PAGE_SIZE), [limit]);
 
@@ -130,7 +130,7 @@ export const SongListScreen = ({
       />
 
       {selectedIds.length > 0 && (
-        <SelectionBar
+        <SelectedSongsBar
           count={selectedIds.length}
           onSwitch={(switchedOn) => void switchSongs(selectedIds, switchedOn)}
           onCheck={() => check({ spotifyIds: selectedIds })}
