@@ -3,7 +3,7 @@
 The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), the ticket of the architecture cleanup (AC 08), or a ticket of the year status feature (YS).
 
 - Use the new word in all new code, tests and docs.
-- Code names are camelCase. Routes, test ids, error codes and move names are kebab-case.
+- Code names are camelCase. Routes, test ids, error codes and move names (the kinds of `MoveInput`) are kebab-case. The names in `src/shared/moves.ts` are code names of the list that the browser and the server share: camelCase.
 - A rename keeps old saved data readable: an old key of a kv document, a cookie or the phone's local storage still loads.
 
 ## Renames
