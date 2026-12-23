@@ -5,37 +5,38 @@ export type Log = (line: string) => void;
 const cardText = ({ spotifyId, title, artist, year, spotify }: Card): string =>
   spotify ? `song ${spotifyId}` : `"${title}" - ${artist} (${year})`;
 
-export const describeChange = (prev: GameState, next: GameState): string[] => {
-  const lines: string[] = [];
-  const nameOf = (id: string): string =>
-    (next.players.find((p) => p.id === id) ?? prev.players.find((p) => p.id === id))?.name ?? id;
+type NameOf = (playerId: string) => string;
 
-  next.players
+const playerLines = (prev: GameState, next: GameState): string[] => [
+  ...next.players
     .filter((p) => !prev.players.some(({ id }) => id === p.id))
-    .forEach((p) => lines.push(`player joined: ${p.name}${p.phone ? '' : ' (phoneless)'}`));
-  prev.players
-    .filter((p) => !next.players.some(({ id }) => id === p.id))
-    .forEach((p) => lines.push(`player removed: ${p.name}`));
+    .map((p) => `player joined: ${p.name}${p.phone ? '' : ' (phoneless)'}`),
+  ...prev.players.filter((p) => !next.players.some(({ id }) => id === p.id)).map((p) => `player removed: ${p.name}`),
+];
 
-  if (prev.phase !== next.phase) {
-    switch (next.phase) {
-      case 'playing':
-        lines.push(`game started: ${next.players.length} players, ${next.table?.target} cards to win`);
-        break;
-      case 'ended':
-        lines.push(`game ended: ${(next.result ?? []).map((s) => `${s.place}. ${nameOf(s.playerId)}`).join(', ')}`);
-        break;
-      default:
-        lines.push('back to the lobby');
-    }
+const phaseLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] => {
+  if (prev.phase === next.phase) {
+    return [];
   }
 
+  switch (next.phase) {
+    case 'playing':
+      return [`game started: ${next.players.length} players, ${next.table?.target} cards to win`];
+    case 'ended':
+      return [`game ended: ${(next.result ?? []).map((s) => `${s.place}. ${nameOf(s.playerId)}`).join(', ')}`];
+    default:
+      return ['back to the lobby'];
+  }
+};
+
+const turnLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] => {
   const table = next.table;
 
   if (!table || next.phase !== 'playing') {
-    return lines;
+    return [];
   }
 
+  const lines: string[] = [];
   const before = prev.table?.turn;
   const turn = table.turn;
 
@@ -77,4 +78,11 @@ export const describeChange = (prev: GameState, next: GameState): string[] => {
   }
 
   return lines;
+};
+
+export const describeChange = (prev: GameState, next: GameState): string[] => {
+  const nameOf: NameOf = (playerId) =>
+    [...next.players, ...prev.players].find(({ id }) => id === playerId)?.name ?? playerId;
+
+  return [...playerLines(prev, next), ...phaseLines(prev, next, nameOf), ...turnLines(prev, next, nameOf)];
 };
