@@ -144,6 +144,8 @@ export const playerView = (
     phase: state.phase,
     answerMode: state.settings.answerMode,
     answerMs: clockMs(state, 'answerStep'),
+    target: state.target,
+    times: state.settings.times,
     me: playerWithSpends(state, me, nowMs),
     players: state.players.map(publicPlayer),
     table: tableOfView(state, nowMs),

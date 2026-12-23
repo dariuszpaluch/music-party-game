@@ -93,12 +93,12 @@ describe('buildRules', () => {
 
 describe('buildIntroScenes', () => {
   it('has 6 scenes: listen, timeline, title and artist, steal, trade, win', () => {
-    const scenes = buildIntroScenes('pl', times, 10);
+    const scenes = buildIntroScenes('pl', times, 15);
     expect(scenes.map(({ id }) => id)).toEqual(['listen', 'timeline', 'title', 'steal', 'trade', 'win']);
     expect(scenes[0].text).toContain('60 s');
     expect(scenes[2].text).toContain('20 s');
     expect(scenes[3].text).toContain('10 s');
-    expect(scenes[5].text).toContain('10 kart');
+    expect(scenes[5].text).toContain('15 kart');
   });
 
   it('names the gold record in the last scene, and the rules screen keeps its own goal text', () => {

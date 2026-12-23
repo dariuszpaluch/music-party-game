@@ -1,12 +1,13 @@
-import type {
-  PlayerWithSpends,
-  PublicCard,
-  PublicPlayer,
-  RevealView,
-  Spends,
-  TableView,
-  TurnView,
-  TvPlayer,
+import {
+  DEFAULT_SETTINGS,
+  type PlayerWithSpends,
+  type PublicCard,
+  type PublicPlayer,
+  type RevealView,
+  type Spends,
+  type TableView,
+  type TurnView,
+  type TvPlayer,
 } from '../../shared/game';
 import type { GameView } from '../phone/gameScreen';
 
@@ -98,6 +99,8 @@ export const makePhoneView = ({
     phase: 'playing',
     answerMode: 'voice',
     answerMs: 10_000,
+    target: 10,
+    times: DEFAULT_SETTINGS.times,
     me,
     players: [...others, me],
     table: makeTable(table),

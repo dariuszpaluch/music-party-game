@@ -48,9 +48,8 @@ const EQ_COLORS = [
   'var(--blue)',
   'var(--green)',
 ];
-const WIN_COLORS = [...Array(10).keys()].map((year) => yearColor(year));
 
-const PICTURES: Record<SceneId, (t: Dictionary) => ReactNode> = {
+const PICTURES: Record<SceneId, (t: Dictionary, target: number) => ReactNode> = {
   listen: () => (
     <div className={styles.listen}>
       <div className={styles.eq} aria-hidden="true">
@@ -142,17 +141,17 @@ const PICTURES: Record<SceneId, (t: Dictionary) => ReactNode> = {
       </div>
     </div>
   ),
-  win: () => (
+  win: (_t, target) => (
     <div className={styles.win}>
       <div className={styles.goldRecord}>
         <LedRecord size={130} tone="gold" note />
       </div>
-      <div className={styles.fills}>
-        {WIN_COLORS.map((color, k) => (
-          <span key={color} className={`${styles.fill} ${styles.tube}`} style={{ '--k': k, '--c': color } as Vars} />
+      <div className={styles.fills} data-testid="intro-win-bars" style={{ '--bars': target } as Vars}>
+        {Array.from({ length: target }, (_, k) => (
+          <span key={k} className={`${styles.fill} ${styles.tube}`} style={{ '--k': k, '--c': yearColor(k) } as Vars} />
         ))}
       </div>
-      <span className={styles.count}>10 / 10</span>
+      <span className={styles.count}>{`${target} / ${target}`}</span>
     </div>
   ),
 };
@@ -219,7 +218,7 @@ export const Intro = ({
             data-testid={`intro-scene-${scene.id}`}
           >
             <div className={styles.picture} data-testid="intro-picture">
-              {PICTURES[scene.id](t)}
+              {PICTURES[scene.id](t, target)}
             </div>
             <div className={styles.caption} data-testid="intro-caption">
               <h2 className={styles.sceneTitle}>{scene.title}</h2>

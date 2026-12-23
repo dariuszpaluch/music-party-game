@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
-import {
-  DEFAULT_SETTINGS,
-  DEFAULT_TARGET,
-  type PlayerView,
-  type RemovedView,
-  type JoinedPlayer,
-} from '../../shared/game';
+import type { JoinedPlayer, PlayerView, RemovedView } from '../../shared/game';
 import { DICTIONARY, useLang } from '../shared/i18n';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
@@ -81,19 +75,20 @@ export const PhoneScreen = (): ReactNode => {
     joinedPlayer && cookiePlayerKey === joinedPlayer.playerKey ? '/api/player/events' : null,
     { onRefused: checkPlayer, closeWhenHidden: true },
   );
-  const phase = view && !('removed' in view) ? view.phase : undefined;
+  const playerView = view && !('removed' in view) ? view : undefined;
+  const phase = playerView?.phase;
   useEffect(() => {
     if (phase && phase !== 'playing') {
       clearDraft();
     }
   }, [phase]);
-  const inGame = !!view && !('removed' in view) && !!view.table && view.phase !== 'ended';
+  const inGame = !!playerView?.table && phase !== 'ended';
   const removed = !!view && 'removed' in view;
   useEffect(() => {
-    if (inGame || removed) {
+    if (inGame || removed || !joinedPlayer) {
       setRules(false);
     }
-  }, [inGame, removed]);
+  }, [inGame, removed, joinedPlayer]);
 
   const joined = (next: JoinedPlayer): void => {
     savePlayerKey(next);
@@ -102,12 +97,12 @@ export const PhoneScreen = (): ReactNode => {
   };
 
   const screen = (): ReactNode => {
-    if (rules && !inGame) {
+    if (rules && playerView && !inGame) {
       return (
         <PhoneRules
           lang={lang}
-          times={DEFAULT_SETTINGS.times}
-          target={view && !('removed' in view) && view.table ? view.table.target : DEFAULT_TARGET}
+          times={playerView.times}
+          target={playerView.target}
           title={t.rulesTitle}
           backLabel={t.rulesBack}
           onBack={() => setRules(false)}
@@ -148,8 +143,8 @@ export const PhoneScreen = (): ReactNode => {
           lang={lang}
           onLangChange={setLang}
           compact={!joinedPlayer}
-          langSwitch={!rules && (!joinedPlayer || (!!view && !('removed' in view) && !view.table))}
-          onInfo={joinedPlayer && view && !('removed' in view) ? () => setRules(true) : undefined}
+          langSwitch={!rules && (!joinedPlayer || (!!playerView && !playerView.table))}
+          onInfo={joinedPlayer && playerView ? () => setRules(true) : undefined}
         />
       )}
       {screen()}

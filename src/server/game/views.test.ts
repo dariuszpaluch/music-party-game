@@ -114,6 +114,8 @@ describe('views', () => {
       phase: 'lobby',
       answerMode: 'type',
       answerMs: 20_000,
+      target: 10,
+      times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       me: { ...PUBLIC_PLAYERS[1], ...NO_SPENDS },
       players: PUBLIC_PLAYERS,
       table: null,
@@ -122,6 +124,15 @@ describe('views', () => {
       phoneHost: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
+  });
+
+  it('gives the phone the target and the times that the host set, and no other setting', () => {
+    const times = { selection: 45, answerVoice: 8, answerType: 15, steal: 9, thiefSelection: 12, autoAdvance: 30 };
+    const view = playerView({ ...STATE, target: 15, settings: { ...DEFAULT_SETTINGS, times, songStart: 25 } }, 'p2');
+
+    expect(view).toMatchObject({ target: 15, times });
+    expect(view).not.toHaveProperty('settings');
+    expect(view).not.toHaveProperty('songStart');
   });
 
   it('has no view for a player who is not in the game', () => {

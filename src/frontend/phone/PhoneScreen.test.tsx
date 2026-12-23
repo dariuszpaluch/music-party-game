@@ -3,11 +3,12 @@
  */
 import { act } from 'react';
 
+import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
 import { mount, type Mounted } from '../testing/mount';
 import { PhoneScreen } from './PhoneScreen';
 
 type Fake =
-  | { phase: 'lobby' | 'playing' | 'ended'; table: object | null; standings: object[] | null }
+  | (Pick<PlayerView, 'phase' | 'target' | 'times'> & { table: object | null; standings: object[] | null })
   | { removed: true };
 let current: Fake | undefined;
 
@@ -19,18 +20,21 @@ jest.mock('../shared/useViewStream', () => ({
     return current;
   },
 }));
+let mockSession: 'ok' | 'gone' = 'ok';
 jest.mock('./playerKey', () => ({
   readPlayerKey: () => ({ playerId: 'p1', playerKey: 't1' }),
   savePlayerKey: jest.fn(),
 }));
-jest.mock('./api', () => ({ playerExists: async () => true, openSession: async () => 'ok' }));
+jest.mock('./api', () => ({ playerExists: async () => true, openSession: async () => mockSession }));
+jest.mock('./JoinForm', () => ({ JoinForm: () => <div data-testid="join-form-stub" /> }));
 jest.mock('./PhoneGame', () => ({ PhoneGame: () => <div data-testid="phone-game-stub" /> }));
 jest.mock('./PhoneEnd', () => ({ PhoneEnd: () => <div data-testid="phone-end-stub" /> }));
 jest.mock('./PhoneLobby', () => ({ PhoneLobby: () => <div data-testid="phone-lobby-stub" /> }));
 
-const LOBBY: Fake = { phase: 'lobby', table: null, standings: null };
-const PLAYING: Fake = { phase: 'playing', table: { target: 10 }, standings: null };
-const ENDED: Fake = { phase: 'ended', table: { target: 10 }, standings: [] };
+const RULES = { target: 10, times: DEFAULT_SETTINGS.times };
+const LOBBY = { ...RULES, phase: 'lobby' as const, table: null, standings: null };
+const PLAYING: Fake = { ...RULES, phase: 'playing', table: { target: 10 }, standings: null };
+const ENDED = { ...RULES, phase: 'ended' as const, table: { target: 10 }, standings: [] };
 
 describe('PhoneScreen rules', () => {
   let screen: Mounted;
@@ -42,6 +46,7 @@ describe('PhoneScreen rules', () => {
   };
 
   beforeEach(() => {
+    mockSession = 'ok';
     screen = mount(null);
   });
 
@@ -50,6 +55,41 @@ describe('PhoneScreen rules', () => {
     act(() => byId('rules-open')?.click());
 
     expect(byId('phone-rules')).not.toBeNull();
+  });
+
+  it.each([
+    ['lobby', LOBBY],
+    ['end', ENDED],
+  ])('shows the target and the times of the host in the rules of the %s screen, also after a change', (_name, view) => {
+    const times = { ...DEFAULT_SETTINGS.times, selection: 45 };
+    show({ ...view, target: 15, times });
+    act(() => byId('rules-open')?.click());
+
+    expect(byId('phone-rules')?.textContent).toContain('Zbierz 15 kart');
+    expect(byId('phone-rules')?.textContent).toContain('Masz 45 s na wskazanie miejsca');
+
+    show({ ...view, target: 20, times: { ...times, selection: 90 } });
+
+    expect(byId('phone-rules')?.textContent).toContain('Zbierz 20 kart');
+    expect(byId('phone-rules')?.textContent).toContain('Masz 90 s na wskazanie miejsca');
+  });
+
+  it('has no rules in a game', () => {
+    show(PLAYING);
+
+    expect(byId('rules-open')).toBeNull();
+    expect(byId('phone-rules')).toBeNull();
+  });
+
+  it('closes the rules when the server no longer knows the player: the join form has none', async () => {
+    mockSession = 'gone';
+    show(LOBBY);
+    act(() => byId('rules-open')?.click());
+    await act(async () => undefined);
+
+    expect(byId('join-form-stub')).not.toBeNull();
+    expect(byId('rules-open')).toBeNull();
+    expect(byId('phone-rules')).toBeNull();
   });
 
   it.each([

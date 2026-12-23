@@ -1,6 +1,8 @@
 import { expect, startGame, test } from './support';
 import { setUpTable } from './table';
 
+const MAX_BAR_PX = 64;
+
 test(
   '"Start gry" plays the intro first; the game starts when it is skipped, and a reload in the game shows no intro',
   { tag: '@phone-only' },
@@ -101,16 +103,48 @@ test(
 );
 
 test(
+  'the last scene shows one bar for each card of the target, and all of them fit at 1280x720',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await tv.setViewportSize({ width: 1280, height: 720 });
+
+    for (const target of [5, 10, 15, 20]) {
+      expect((await tv.request.post('/api/host/game/target', { data: { target } })).ok()).toBe(true);
+      await expect(tv.getByTestId('target-summary')).toHaveText(`Gramy do ${target} kart`);
+      await tv.getByTestId('start-game').click();
+      await tv.getByTestId('intro-step-5').click();
+
+      const scene = tv.getByTestId('intro-scene-win');
+      await expect(scene).toContainText(`${target} / ${target}`);
+      const bars = scene.getByTestId('intro-win-bars').locator(':scope > *');
+      await expect(bars).toHaveCount(target);
+      await expect(bars.first()).toBeInViewport({ ratio: 1 });
+      await expect(bars.last()).toBeInViewport({ ratio: 1 });
+      const widths = await bars.evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().width));
+      expect(Math.max(...widths)).toBeLessThanOrEqual(MAX_BAR_PX);
+      expect(Math.min(...widths)).toBeGreaterThan(MAX_BAR_PX / 2);
+
+      await tv.reload();
+    }
+  },
+);
+
+test(
   'the rules open on the phone from the info icon, in English, and the back arrow returns',
   { tag: '@phone-only' },
   async ({ page, party }) => {
-    await setUpTable(party, page);
+    const { tv } = await setUpTable(party, page);
 
     await page.getByRole('radio', { name: 'EN', exact: true }).click();
     await page.getByTestId('rules-open').click();
     const rules = page.getByTestId('phone-rules');
     await expect(rules).toContainText('Rules');
     await expect(rules).toContainText('You have 60 s to select the position');
+    await tv.request.post('/api/host/game/target', { data: { target: 15 } });
+    await tv.request.post('/api/host/game/settings', { data: { times: { selection: 45 } } });
+    await expect(rules, 'a change by the host shows in the open rules').toContainText('Collect 15 cards');
+    await expect(rules).toContainText('You have 45 s to select the position');
     await page.setViewportSize({ width: 320, height: 700 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 

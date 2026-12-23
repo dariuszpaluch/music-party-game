@@ -271,6 +271,8 @@ export type PlayerView = {
   phase: Phase;
   answerMode: AnswerMode;
   answerMs: number;
+  target: number;
+  times: GameSettings['times'];
   me: PlayerWithSpends;
   players: PublicPlayer[];
   table: TableView | null;

@@ -723,6 +723,7 @@
 }
 
 .win {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -756,16 +757,18 @@
 
 .fills {
   display: flex;
+  justify-content: center;
+  width: 100%;
   gap: 10px;
 }
 
 .fill {
-  width: 64px;
+  flex: 0 1 64px;
   height: 84px;
   border-radius: var(--radius-sm);
   opacity: 0.15;
   animation: fill 30s infinite;
-  animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 0.28s);
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 2.8s / var(--bars));
 }
 
 @keyframes fill {

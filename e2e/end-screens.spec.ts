@@ -279,6 +279,8 @@ const openEnded = async (page: Page, places: number[]): Promise<void> => {
     phase: 'ended',
     answerMode: 'type',
     answerMs: 20_000,
+    target: 10,
+    times: DEFAULT_SETTINGS.times,
     me: players[0],
     players,
     table,
