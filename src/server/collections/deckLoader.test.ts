@@ -349,6 +349,27 @@ describe('deck loader', () => {
       expect(loader.progress()).toBeNull();
     });
 
+    it('starts with the loaded Cards when a guest joins during the last load and only the Cards ahead are missing', async () => {
+      const { loader } = setUp();
+      outage.set('E', forever);
+      whileLoading.D = () => game.update((state) => join(state, 'Ola'));
+      await game.set(lobby('Kasia'));
+      const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly));
+      expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'B', 'C', 'D']);
+      expect(upcoming).toEqual(['E', 'F']);
+      expect(loader.progress()).toBeNull();
+    });
+
+    it('refuses the start when a guest joins while Spotify fails and the first Turn gets no Card', async () => {
+      const { loader } = setUp();
+      outage.set('C', forever);
+      whileLoading.C = () => game.set(lobby('Kasia', 'Ola'));
+      await game.set(lobby('Kasia'));
+      await expect(loader.deal(['A', 'B', 'C', 'D'].map(linkOnly))).rejects.toMatchObject({
+        message: 'spotify-failed',
+      });
+    });
+
     it('survives a single failed request at the start', async () => {
       const { loader } = setUp();
       outage.set('B', 1);

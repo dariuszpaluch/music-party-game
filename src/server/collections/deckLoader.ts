@@ -1,4 +1,5 @@
 import type { Song } from '../../shared/collections';
+import { deckIsEnough } from '../../shared/game';
 import { takeLoaded } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
@@ -103,8 +104,9 @@ export const createDeckLoader = ({
   return {
     /**
      * The start of a game for the players who are in the Lobby when the loading ends: the loaded Cards, and the Spotify
-     * ids of the Songs that still load. Has too few Cards only when the Deck does. Refuses with `spotify-failed` when
-     * Spotify keeps failing.
+     * ids of the Songs that still load. Has too few Cards only when the Deck does. When Spotify keeps failing, it
+     * gives the loaded Cards if they are enough for the players and the first Turn, else it refuses with
+     * `spotify-failed`.
      */
     deal: async (deck: Song[]): Promise<{ cards: Card[]; upcoming: string[] }> => {
       if (deck.every(isComplete)) {
@@ -121,9 +123,15 @@ export const createDeckLoader = ({
           loaded = loaded.filter(({ spotifyId }) => !removed.has(spotifyId));
           queue = queue.filter(({ spotifyId }) => !removed.has(spotifyId));
 
-          const total = (await game.get()).players.length + 1 + LOOK_AHEAD;
+          const playerCount = (await game.get()).players.length;
+          const total = playerCount + 1 + LOOK_AHEAD;
+          const hasSpotifyFailed = failures >= MAX_SPOTIFY_FAILURES_IN_A_ROW;
 
-          if (loaded.length >= total || !queue.length) {
+          if (hasSpotifyFailed && !deckIsEnough(loaded.length, playerCount)) {
+            return refuse('spotify-failed');
+          }
+
+          if (hasSpotifyFailed || loaded.length >= total || !queue.length) {
             return { cards: loaded, upcoming: queue.map(({ spotifyId }) => spotifyId) };
           }
 
@@ -140,10 +148,6 @@ export const createDeckLoader = ({
             }
 
             failures += 1;
-
-            if (failures >= MAX_SPOTIFY_FAILURES_IN_A_ROW) {
-              return refuse('spotify-failed');
-            }
           }
         }
       } finally {
