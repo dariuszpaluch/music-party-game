@@ -3,20 +3,19 @@ import type { ReactNode } from 'react';
 import type { SongRow } from '../../../shared/songs';
 import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
-import { Chip } from '../../ui/Chip';
-import { Icon } from '../../ui/Icon';
 import { YearFill } from '../../ui/SongCard';
-import { Spinner } from '../../ui/Spinner';
 import { Switch } from '../../ui/Switch';
 import { useTvText } from '../tvLang';
+import { CheckCell, type CheckState } from './CheckCell';
+import { FoundYears } from './FoundYears';
 import styles from './SongListRow.module.css';
-import { CheckCell, FoundYears, type CheckState } from './SongYearCheck';
+import { SourceCell } from './SourceCell';
 import { YearChoices } from './YearChoices';
 
 /** The id of the first control of a row. */
 export const songRowInputId = (spotifyId: string): string => `song-select-${spotifyId}`;
 
-type SongListRowProps = {
+export type SongListRowProps = {
   song: SongRow;
   /** Without it, the row has no Collection column. */
   collectionName?: string;
@@ -31,45 +30,6 @@ type SongListRowProps = {
   onEdit: (song: SongRow) => void;
   /** Writes the year as a Confirmed year into the collection files. */
   onConfirmYear: (song: SongRow, year: number) => void;
-};
-
-const SourceCell = ({ song, check }: Pick<SongListRowProps, 'song' | 'check'>): ReactNode => {
-  const t = useTvText();
-
-  if (check === 'checking') {
-    return (
-      <span className={styles.working} data-testid="song-source">
-        <Spinner />
-        {t.songsChecking}
-      </span>
-    );
-  }
-
-  if (check === 'queued') {
-    return (
-      <span className={styles.waiting} data-testid="song-source">
-        <Icon name="clock" size={16} />
-        {t.songsQueued}
-      </span>
-    );
-  }
-
-  if (song.unsure) {
-    return (
-      <Chip tone="yellow" size="sm" icon="triangle-alert" data-testid="song-source">
-        {t.songEdit.status.unsure}
-      </Chip>
-    );
-  }
-
-  return (
-    <span className={styles[`source-${song.source}`]} data-testid="song-source">
-      {(song.source === 'confirmed' || song.source === 'auto-confirmed') && (
-        <Icon name="check" size={16} strokeWidth={2.6} />
-      )}
-      {t.songsSources[song.source]}
-    </span>
-  );
 };
 
 export const SongListRow = ({

@@ -1,12 +1,11 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 
 import { MAX_TARGET, MIN_TARGET, type GameSettings, type PublicPlayer, type TableView } from '../../../shared/game';
 import type { SongTab } from '../../../shared/songs';
 import { ConfirmDialog } from '../../hostControls/ConfirmDialog';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
-import { SettingsDialog, type SendChange } from '../../hostControls/settings/SettingsDialog';
+import { SettingsDialog } from '../../hostControls/settings/SettingsDialog';
 import windowStyles from '../../hostControls/settings/SettingsDialog.module.css';
-import { readJson } from '../../shared/readJson';
 import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -14,79 +13,16 @@ import { Icon } from '../../ui/Icon';
 import { InfoHint } from '../../ui/InfoHint';
 import { LangSwitch } from '../../ui/LangSwitch';
 import { RangeControl } from '../../ui/RangeControl';
-import { Select } from '../../ui/Select';
 import { SpeakerControls } from '../SettingsPanel';
 import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
 import { tvHost } from '../tvHost';
 import { TvLangContext, useTvText } from '../tvLang';
 import type { useMusic } from '../useMusic';
+import { PhoneHostField } from './PhoneHostField';
+import { SongsLink } from './SongsLink';
 import styles from './TvSettingsDialog.module.css';
 import { YearsPanel } from './YearsPanel';
-
-const PhoneHostField = ({
-  settings,
-  players,
-  sendChange,
-}: {
-  settings: GameSettings;
-  players: PublicPlayer[];
-  sendChange: SendChange;
-}): ReactNode => {
-  const t = useTvText();
-
-  return (
-    <div className={windowStyles.group}>
-      <Select
-        label={t.phoneHostLabel}
-        className={panelStyles.fill}
-        value={settings.phoneHost ?? ''}
-        data-testid="phone-host"
-        onChange={({ target }) => sendChange(() => tvHost.send({ name: 'settings', phoneHost: target.value || null }))}
-      >
-        <option value="">{t.phoneHostNobody}</option>
-        {players
-          .filter(({ phone }) => phone)
-          .map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-      </Select>
-      <span className={windowStyles.hint}>{t.phoneHostHint}</span>
-    </div>
-  );
-};
-
-const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void }): ReactNode => {
-  const t = useTvText();
-  const [off, setOff] = useState<number>();
-  useEffect(() => {
-    if (listOpen) {
-      return;
-    }
-
-    fetch('/api/host/songs/switched-off-count')
-      .then(readJson<{ count: number }>)
-      .then(({ count }) => setOff(count))
-      .catch(() => setOff(undefined));
-  }, [listOpen]);
-
-  return (
-    <Button
-      variant="tonal"
-      size="lg"
-      icon="music"
-      meta={off === undefined ? undefined : t.songsLinkOff(off)}
-      iconRight="chevron-right"
-      full
-      data-testid="songs-open"
-      onClick={onOpen}
-    >
-      {t.songsLink}
-    </Button>
-  );
-};
 
 type TvSettingsDialogProps = {
   settings: GameSettings;

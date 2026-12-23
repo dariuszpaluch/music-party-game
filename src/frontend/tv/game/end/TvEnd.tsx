@@ -11,8 +11,9 @@ import { Logo } from '../../../ui/Logo';
 import { tvHost } from '../../tvHost';
 import { useTvText } from '../../tvLang';
 import { EndChart } from './EndChart';
-import { Runners, WinnerCard } from './EndWinner';
+import { Runners } from './Runners';
 import styles from './TvEnd.module.css';
+import { WinnerCard } from './WinnerCard';
 
 const RUNNER_COUNT = 2;
 

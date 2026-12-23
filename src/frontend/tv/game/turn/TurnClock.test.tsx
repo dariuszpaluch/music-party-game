@@ -5,7 +5,8 @@
 import { DICTIONARY } from '../../../shared/i18n';
 import { mount } from '../../../testing/mount';
 import { TvLangContext } from '../../tvLang';
-import { HostStepTile, TurnClock } from './TurnClock';
+import { HostStepTile } from './HostStepTile';
+import { TurnClock } from './TurnClock';
 
 const t = DICTIONARY.pl;
 const CLOCK = { remainingMs: 7_000, frozen: false, durationMs: 20_000 };

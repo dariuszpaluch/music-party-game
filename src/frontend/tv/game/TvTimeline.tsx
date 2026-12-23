@@ -1,29 +1,11 @@
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { useTvText } from '../tvLang';
-import { timelineRowsOf, VISIBLE_ROWS, type RevealPlaces, type ScreenSize } from './timelineRows';
+import { timelineRowsOf, VISIBLE_ROWS, type RevealPlaces } from './timelineRows';
 import styles from './TvTimeline.module.css';
+import { useScreenSize } from './useScreenSize';
 
 export type TimelinePlace = (cardClassName: string) => ReactNode;
-
-const subscribeToResize = (onChange: () => void): (() => void) => {
-  window.addEventListener('resize', onChange);
-
-  return () => window.removeEventListener('resize', onChange);
-};
-
-const useScreenSize = (): ScreenSize => ({
-  width: useSyncExternalStore(
-    subscribeToResize,
-    () => innerWidth,
-    () => 0,
-  ),
-  height: useSyncExternalStore(
-    subscribeToResize,
-    () => innerHeight,
-    () => 0,
-  ),
-});
 
 /**
  * The TV Timeline of the Active player: up to 4 big cards in one row, more in rows of one card size, of which two show.

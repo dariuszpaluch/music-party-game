@@ -1,7 +1,7 @@
-import type { MarkSize } from './TimelineMarks';
-
 export const TALL_SCREEN = '(min-height: 901px)';
 export const LOW_SCREEN = '(max-height: 780px)';
+
+export type MarkSize = 'md' | 'sm' | 'xs' | 'xxs';
 
 export type ScreenTier = 'tall' | 'mid' | 'low';
 
