@@ -14,7 +14,6 @@ const REPLAY_SONG = '/api/host/game/replay-song';
 const START_GAME = '/api/host/game/start';
 const deviceId = 'sonos-salon';
 const TIME_TO_OVERTAKE_MS = 50;
-const MAX_IO_TURNS = 1_000;
 
 const volume = (percent: number): FakeCall => ({ action: 'setVolume', deviceId, percent });
 const play = (trackUri: string): FakeCall => ({ action: 'play', deviceId, trackUri, positionMs: 0 });
@@ -27,6 +26,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
   let music: FakeMusic;
   let tv: Response;
   let slowPlay: { started: () => void; finished: Promise<void> } | undefined;
+  let onPlayed: () => void;
 
   const statusOf = async (route: string, body?: unknown): Promise<number> => (await party.send(route, body)).status;
 
@@ -66,9 +66,18 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
 
   beforeEach(async () => {
     slowPlay = undefined;
+    onPlayed = () => undefined;
     const fake = createFakeMusic();
+    let refuseTvStart = (): void => undefined;
+    const tvStartRefused = new Promise<void>((resolve) => (refuseTvStart = resolve));
     music = {
       ...fake,
+      connected: async () => {
+        const isConnected = await fake.connected();
+        refuseTvStart();
+
+        return isConnected;
+      },
       player: {
         ...fake.player,
         play: async (...args) => {
@@ -77,12 +86,13 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
           slow?.started();
           await slow?.finished;
 
-          return fake.player.play(...args);
+          return fake.player.play(...args).finally(() => onPlayed());
         },
       },
     };
     party = await startTestParty({ music });
     tv = await fetch(`${party.url}/api/host/events`);
+    await tvStartRefused;
     await party.loginToSpotify();
   });
   afterEach(async () => {
@@ -212,11 +222,9 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
       music.player.devices = devices;
       expect(music.calls).toEqual(backgroundMusic);
 
+      const nextSongPlayed = new Promise<void>((resolve) => (onPlayed = resolve));
       await jest.advanceTimersByTimeAsync(SONG_LENGTH_FALLBACK_MS);
-
-      for (let tries = 0; music.calls.length < 4 && tries < MAX_IO_TURNS; tries++) {
-        await new Promise((resolve) => setImmediate(resolve));
-      }
+      await nextSongPlayed;
 
       expect(music.calls).toEqual([...backgroundMusic, ...backgroundMusic]);
     });
