@@ -1,24 +1,18 @@
-import type { AnswerMode, GameSettings, UndoView } from '../../shared/game';
+import type { GameSettings, UndoView } from '../../shared/game';
+import { HOST_MOVE_ADDRESSES, type HostMove, type PhoneHostMove } from '../../shared/moves';
 import type { GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 
-type TurnAction =
-  | { name: 'next' }
-  | { name: 'stopAutoAdvance' }
-  | { name: 'omitSong' }
-  | { name: 'repeatTurn' }
-  | { name: 'verdict'; accepted: boolean }
-  | { name: 'hostConfirm'; position: number }
-  | { name: 'hostAnswer'; position: number; title: string; artist: string; mode: AnswerMode }
-  | { name: 'hostClaimSteal'; playerId: string }
-  | { name: 'hostConfirmSteal'; playerId: string; position: number }
-  | { name: 'hostCloseStealWindow' };
+/** A Move as a screen names it. The sender adds the `turnId`. */
+type WithoutTurn<M> = M extends HostMove ? Omit<M, 'turnId'> : never;
+type TradeMove = Extract<HostMove, { name: 'hostTrade' }>;
+type TurnAction = WithoutTurn<Exclude<HostMove, TradeMove>>;
 
 export type SettingsChange = Partial<Pick<GameSettings, 'answerMode' | 'songStart' | 'phoneHost'>> & {
   times?: Partial<GameSettings['times']>;
 };
 
-/** An action that names no Turn: the TV can send it outside a game. */
+/** A host action that is not a Move. It names no Turn: the TV can send it outside a game. */
 export type NoTurnAction =
   | { name: 'start' }
   | { name: 'target'; target: number }
@@ -29,25 +23,14 @@ export type NoTurnAction =
   | { name: 'resume' }
   | { name: 'seek' }
   | { name: 'retry' }
-  | ({ name: 'undo' } & Pick<UndoView, 'move' | 'depth'>)
-  | { name: 'hostTrade'; playerId: string };
+  | ({ name: 'undo' } & Pick<UndoView, 'move' | 'depth'>);
 
-export type HostAction = TurnAction | NoTurnAction;
+export type HostAction = TurnAction | TradeMove | NoTurnAction;
+/** The host actions of the Host sheet: of the Moves, only those that the Phone host may send. */
+export type PhoneHostAction = Extract<HostAction, { name: PhoneHostMove['name'] }> | NoTurnAction;
 
-const TURN_ROUTES: Record<TurnAction['name'], string> = {
-  next: '/game/next',
-  stopAutoAdvance: '/game/stop-auto-advance',
-  omitSong: '/game/omit-song',
-  repeatTurn: '/game/repeat-turn',
-  verdict: '/game/verdict',
-  hostConfirm: '/game/host-play/confirm',
-  hostAnswer: '/game/host-play/answer',
-  hostClaimSteal: '/game/host-play/steal/claim',
-  hostConfirmSteal: '/game/host-play/steal',
-  hostCloseStealWindow: '/game/host-play/end-steal',
-};
-
-const NO_TURN_ROUTES: Record<NoTurnAction['name'], string> = {
+const ADDRESSES: Record<HostAction['name'], string> = {
+  ...HOST_MOVE_ADDRESSES,
   start: '/game/start',
   target: '/game/target',
   settings: '/game/settings',
@@ -58,10 +41,10 @@ const NO_TURN_ROUTES: Record<NoTurnAction['name'], string> = {
   seek: '/game/seek',
   retry: '/game/retry',
   undo: '/game/undo',
-  hostTrade: '/game/host-play/trade',
 };
 
-const isTurnAction = (action: HostAction): action is TurnAction => action.name in TURN_ROUTES;
+const isTurnAction = (action: HostAction): action is TurnAction =>
+  action.name in HOST_MOVE_ADDRESSES && action.name !== 'hostTrade';
 
 type SendHostAction = {
   (action: NoTurnAction): Promise<GameProblem | null>;
@@ -81,15 +64,10 @@ export const TV_ROUTE: HostRoute = { base: '/api/host', headers: {} };
 export const hostActionSender =
   ({ base, headers }: HostRoute): SendHostAction =>
   (action: HostAction, turnId?: string) => {
-    if (isTurnAction(action)) {
-      const { name, ...body } = action;
+    const sent: HostMove | NoTurnAction = isTurnAction(action) ? { ...action, turnId: turnId as string } : action;
+    const { name, ...body } = sent;
 
-      return postAction(`${base}${TURN_ROUTES[name]}`, { ...body, turnId }, headers);
-    }
-
-    const { name, ...body } = action;
-
-    return postAction(`${base}${NO_TURN_ROUTES[name]}`, body, headers);
+    return postAction(`${base}${ADDRESSES[name]}`, body, headers);
   };
 
 export const sendHostAction = hostActionSender(TV_ROUTE);

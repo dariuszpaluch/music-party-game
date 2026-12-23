@@ -127,10 +127,12 @@ describe('the Moves of the Host', () => {
 
   const turnId = async (): Promise<string> => (await party.game()).table!.turn.id;
   const switchedOffSongs = async () => (await party.store.get<string[]>('switchedOffSongs'))?.value ?? [];
+
   const reveal = async (): Promise<void> => {
     await party.send('/api/host/game/host-play/answer', { turnId: await turnId(), position: 0 });
     await party.send('/api/host/game/host-play/end-steal', { turnId: await turnId() });
   };
+
   const startWithPhoneHost = async (): Promise<JoinedPlayer> => {
     const [kasia] = await party.startGame({ players: ['Kasia', 'Ola'] });
     await party.send('/api/host/game/settings', { phoneHost: kasia.playerId });

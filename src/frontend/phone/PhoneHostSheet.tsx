@@ -4,7 +4,7 @@ import type { HostSheetView, PublicPlayer, TableView } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { useAction } from '../shared/useAction';
 import { HostNextButton } from '../tv/game/HostNextButton';
-import { hostActionSender, type HostAction, type HostRoute } from '../tv/hostActions';
+import { hostActionSender, type HostRoute, type PhoneHostAction } from '../tv/hostActions';
 import { PlayersDialog } from '../tv/PlayersDialog';
 import { SettingsDialog } from '../tv/SettingsDialog';
 import { TvLangContext } from '../tv/tvLang';
@@ -51,7 +51,7 @@ export const PhoneHostSheet = ({
     }
   }, []);
 
-  const sendAndClose = (hostAction: HostAction): Promise<GameProblem | null> =>
+  const sendAndClose = (hostAction: PhoneHostAction): Promise<GameProblem | null> =>
     send(hostAction, sheetView.turnId ?? '').then((refused) => {
       if (!refused) {
         onClose();
@@ -59,7 +59,7 @@ export const PhoneHostSheet = ({
 
       return refused;
     });
-  const run = (hostAction: HostAction) => () => void action.run(() => sendAndClose(hostAction));
+  const run = (hostAction: PhoneHostAction) => () => void action.run(() => sendAndClose(hostAction));
 
   return (
     <dialog

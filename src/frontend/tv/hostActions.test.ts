@@ -1,4 +1,5 @@
-import { sendHostAction, type HostAction, type NoTurnAction } from './hostActions';
+import type { HOST_MOVE_ADDRESSES } from '../../shared/moves';
+import { sendHostAction, type HostAction, type NoTurnAction, type PhoneHostAction } from './hostActions';
 
 let fetchMock: jest.Mock;
 beforeEach(() => {
@@ -72,5 +73,20 @@ describe('sendHostAction', () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'stale-turn' }) });
 
     await expect(sendHostAction({ name: 'next' }, 't7')).resolves.toBe('stale-turn');
+  });
+
+  it('has types that reject a wrong name, field or address of a Move, and a Move that the Phone host may not send', () => {
+    // @ts-expect-error a wrong name
+    const wrongName: HostAction = { name: 'omitSnog' };
+    // @ts-expect-error a wrong field
+    const wrongField: HostAction = { name: 'verdict', acepted: true };
+    // @ts-expect-error a field of another Move
+    const extraField: HostAction = { name: 'repeatTurn', position: 1 };
+    // @ts-expect-error a wrong address
+    const wrongAddress: (typeof HOST_MOVE_ADDRESSES)['next'] = '/game/nxt';
+    // @ts-expect-error a Move of the TV only
+    const tvOnly: PhoneHostAction = { name: 'stopAutoAdvance' };
+
+    expect([wrongName, wrongField, extraField, wrongAddress, tvOnly]).toHaveLength(5);
   });
 });
