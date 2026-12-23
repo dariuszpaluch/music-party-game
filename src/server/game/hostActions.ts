@@ -1,9 +1,11 @@
 import { STEAL_COST } from '../../shared/game';
+import { swapCard } from './cardsInPlay';
 import { freezeDeadline, resumeDeadline } from './deadline';
 import { addTokens, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Table } from './state';
-import { endedTurn, skipUnavailable, startNextTurn, tableOf } from './turn';
+import { tableOf, unpausedTableOf } from './table';
+import { endedTurn, startNextTurn } from './turn';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
@@ -25,21 +27,13 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
 
 /** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game runs. */
 export const repeatTurn = (state: GameState): GameState => {
-  const table = tableOf(state);
+  const { turn } = unpausedTableOf(state);
 
-  if (table.paused) {
-    return refuse('paused');
-  }
-
-  if (table.turn.step !== 'placing') {
+  if (turn.step !== 'placing') {
     return refuse('not-placing');
   }
 
-  if (!table.deck.length) {
-    return refuse('deck-empty');
-  }
-
-  return skipUnavailable(state, table.turn.card.spotifyId);
+  return swapCard(state) ?? refuse('deck-empty');
 };
 
 /** The same swap as `repeatTurn`. The caller must also add the song to the switched-off songs (`songs/`). */

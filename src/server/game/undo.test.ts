@@ -1,12 +1,13 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
+import { skipUnavailable } from './cardsInPlay';
 import { endGame } from './ending';
 import { omitSong, removePlayer, setPaused } from './hostActions';
 import { playMove } from './move';
 import { skip, trade } from './spend';
 import type { GameState } from './state';
 import { claimSteal, finishSteal, steal } from './steal';
-import { type GivenAnswer, judgeAnswer, giveAnswer, next, reveal, skipUnavailable } from './turn';
+import { type GivenAnswer, judgeAnswer, giveAnswer, next, reveal } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
 const NOW = 1_000_000;

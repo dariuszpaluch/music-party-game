@@ -1,7 +1,6 @@
 import { randomUUID } from 'crypto';
 
 import { deckIsEnough, MAX_TOKENS, START_TOKENS, type AnswerMode, type Verdict } from '../../shared/game';
-import type { MusicProblem } from '../../shared/music';
 import { shuffle } from '../collections/buildDeck';
 import { checkAnswer, type Answer } from './answer';
 import { isOver } from './deadline';
@@ -9,6 +8,7 @@ import { finishGame, leadersOf, targetReached } from './ending';
 import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { Card, GameState, Player, Table, Turn } from './state';
+import { tableOf, unpausedTableOf, withTurn } from './table';
 import { insertAt, insertSorted, isPosition, placementIsRight } from './timeline';
 
 type StartInput = {
@@ -84,25 +84,8 @@ export const start = (state: GameState, { cards, upcoming = [], collections, ran
   };
 };
 
-export const tableOf = (state: GameState): Table =>
-  state.phase === 'playing' && state.table ? state.table : refuse('not-playing');
-
-/** Null when no game runs. */
-export const turnStepOf = ({ phase, table }: GameState): Turn['step'] | null =>
-  phase === 'playing' && table ? table.turn.step : null;
-
-export const withTurn = (state: GameState, change: Partial<Turn>): GameState => {
-  const table = tableOf(state);
-
-  return { ...state, table: { ...table, turn: { ...table.turn, ...change } } };
-};
-
 const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
-  const { turn, paused } = tableOf(state);
-
-  if (paused) {
-    refuse('paused');
-  }
+  const { turn } = unpausedTableOf(state);
 
   if (turn.playerId !== playerId || turn.step !== 'placing') {
     refuse('not-your-turn');
@@ -361,11 +344,7 @@ export const endedTurn = (turn: Turn, outcome: 'timeout' | 'ended'): Turn => ({
 });
 
 export const next = (state: GameState): GameState => {
-  const table = tableOf(state);
-
-  if (table.paused) {
-    return refuse('paused');
-  }
+  const table = unpausedTableOf(state);
 
   if (table.turn.step !== 'revealed') {
     return refuse('not-revealed');
@@ -373,40 +352,3 @@ export const next = (state: GameState): GameState => {
 
   return startNextTurn(state, table, table.turnIndex + 1);
 };
-
-const isCurrent = (state: GameState, spotifyId: string, step: Turn['step']): boolean =>
-  state.table?.turn.card.spotifyId === spotifyId && state.table.turn.step === step;
-
-/** With no card left the card stays and the host sees the problem. Returns the same object when the turn moved on. */
-export const skipUnavailable = (state: GameState, spotifyId: string): GameState => {
-  if (!isCurrent(state, spotifyId, 'placing')) {
-    return state;
-  }
-
-  const table = tableOf(state);
-  const drawn = drawCard(table.deck);
-
-  if (!drawn) {
-    return withTurn(state, { problem: 'song-unavailable' });
-  }
-
-  return {
-    ...state,
-    table: {
-      ...table,
-      deck: drawn.deck,
-      droppedCards: [...table.droppedCards, table.turn.card],
-      turn: newTurn(table.turn.playerId, drawn.card),
-    },
-  };
-};
-
-export const setProblem = (state: GameState, spotifyId: string, problem: MusicProblem | null): GameState =>
-  state.table?.turn.card.spotifyId === spotifyId ? withTurn(state, { problem }) : state;
-
-export const setDuration = (state: GameState, spotifyId: string, durationMs: number | null): GameState =>
-  state.table?.turn.card.spotifyId === spotifyId ? withTurn(state, { durationMs }) : state;
-
-/** Ignored before the reveal or when the turn moved on. */
-export const setCover = (state: GameState, spotifyId: string, cover: string): GameState =>
-  isCurrent(state, spotifyId, 'revealed') ? withTurn(state, { cover }) : state;

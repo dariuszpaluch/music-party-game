@@ -5,8 +5,9 @@ import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
+import { tableOf, unpausedTableOf, withTurn } from './table';
 import { isPosition } from './timeline';
-import { reveal, tableOf, withTurn } from './turn';
+import { reveal } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
@@ -27,12 +28,7 @@ export const startSteal = (state: GameState, nowMs: number): GameState => {
 };
 
 const checkWindow = (state: GameState, playerId: string, nowMs: number): Player => {
-  const table = tableOf(state);
-  const { turn } = table;
-
-  if (table.paused) {
-    return refuse('paused');
-  }
+  const { turn } = unpausedTableOf(state);
 
   if (turn.step !== 'stealing') {
     return refuse('not-stealing');
@@ -111,12 +107,7 @@ const resumeWindow = (state: GameState, nowMs: number): GameState => {
 };
 
 export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
-  const table = tableOf(state);
-  const { turn } = table;
-
-  if (table.paused) {
-    return refuse('paused');
-  }
+  const { turn } = unpausedTableOf(state);
 
   if (turn.step !== 'stealing') {
     return refuse('not-stealing');
@@ -161,13 +152,9 @@ export const finishSteal = (state: GameState, nowMs: number): GameState => {
 
 /** Refused while a thief selects: the thief has paid and the thiefSelection clock decides. */
 export const endSteal = (state: GameState): GameState => {
-  const table = tableOf(state);
+  const { turn } = unpausedTableOf(state);
 
-  if (table.paused) {
-    return refuse('paused');
-  }
-
-  if (table.turn.step !== 'stealing' || table.turn.thief?.selecting) {
+  if (turn.step !== 'stealing' || turn.thief?.selecting) {
     return refuse('not-stealing');
   }
 

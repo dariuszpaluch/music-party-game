@@ -19,7 +19,7 @@ import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { playMove, type MoveInput } from './move';
 import type { GameState } from './state';
-import { tableOf } from './turn';
+import { tableOf } from './table';
 
 /** `null`: the Move carries no data, and the server does not read the body. */
 type Fields<Data> = keyof Data extends never ? null : { [Field in keyof Data]-?: z.ZodType<Data[Field]> };

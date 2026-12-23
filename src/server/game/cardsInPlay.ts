@@ -1,4 +1,7 @@
-import type { Card, GameState, Table } from './state';
+import type { MusicProblem } from '../../shared/music';
+import type { Card, GameState, Table, Turn } from './state';
+import { tableOf, withTurn } from './table';
+import { drawCard, newTurn } from './turn';
 
 export type CardEdit = Partial<Pick<Card, 'title' | 'artist' | 'year'>>;
 
@@ -62,3 +65,48 @@ export const takeLoaded = (state: GameState, spotifyId: string, card: Card | nul
 
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };
+
+/**
+ * The same Player gets the next Card in a new Turn, and the old Card becomes a Dropped card. Undefined when the Deck has
+ * no Card to draw. Refused with `not-playing` when no game runs.
+ */
+export const swapCard = (state: GameState): GameState | undefined => {
+  const table = tableOf(state);
+  const drawn = drawCard(table.deck);
+
+  if (!drawn) {
+    return undefined;
+  }
+
+  return {
+    ...state,
+    table: {
+      ...table,
+      deck: drawn.deck,
+      droppedCards: [...table.droppedCards, table.turn.card],
+      turn: newTurn(table.turn.playerId, drawn.card),
+    },
+  };
+};
+
+const isCurrent = (state: GameState, spotifyId: string, step: Turn['step']): boolean =>
+  state.table?.turn.card.spotifyId === spotifyId && state.table.turn.step === step;
+
+/** With no card left the card stays and the host sees the problem. Returns the same object when the turn moved on. */
+export const skipUnavailable = (state: GameState, spotifyId: string): GameState => {
+  if (!isCurrent(state, spotifyId, 'placing')) {
+    return state;
+  }
+
+  return swapCard(state) ?? withTurn(state, { problem: 'song-unavailable' });
+};
+
+export const setProblem = (state: GameState, spotifyId: string, problem: MusicProblem | null): GameState =>
+  state.table?.turn.card.spotifyId === spotifyId ? withTurn(state, { problem }) : state;
+
+export const setDuration = (state: GameState, spotifyId: string, durationMs: number | null): GameState =>
+  state.table?.turn.card.spotifyId === spotifyId ? withTurn(state, { durationMs }) : state;
+
+/** Ignored before the reveal or when the turn moved on. */
+export const setCover = (state: GameState, spotifyId: string, cover: string): GameState =>
+  isCurrent(state, spotifyId, 'revealed') ? withTurn(state, { cover }) : state;

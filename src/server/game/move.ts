@@ -6,7 +6,8 @@ import { refuse } from './refusal';
 import { skip, trade } from './spend';
 import type { GameState } from './state';
 import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
-import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, next, select, tableOf } from './turn';
+import { tableOf } from './table';
+import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, next, select } from './turn';
 import { recordUndo } from './undo';
 
 /** The host plays for a Phoneless player. `turnId` names the Turn the host saw. */

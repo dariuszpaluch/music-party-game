@@ -7,7 +7,7 @@ import { Refusal } from './refusal';
 import { trade } from './spend';
 import type { GameState, Player } from './state';
 import { allPassed, claimSteal, endSteal, finishSteal, passSteal, steal as thiefConfirms, thiefTimeout } from './steal';
-import { withTurn } from './turn';
+import { withTurn } from './table';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 

@@ -12,7 +12,7 @@ import { playMove, type MoveInput } from './move';
 import { withMusic, type MusicRequest } from './musicEffect';
 import { setSettings } from './settings';
 import type { GameState } from './state';
-import { turnStepOf } from './turn';
+import { turnStepOf } from './table';
 import { createTurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 

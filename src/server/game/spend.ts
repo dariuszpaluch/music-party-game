@@ -1,27 +1,18 @@
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
+import { swapCard } from './cardsInPlay';
 import { addTokens, changePlayer } from './players';
 import { refuse } from './refusal';
 import { checkSpend } from './spendRules';
 import type { GameState } from './state';
+import { tableOf } from './table';
 import { insertSorted } from './timeline';
-import { drawCard, newTurn, tableOf } from './turn';
+import { drawCard } from './turn';
 
 export const skip = (state: GameState, playerId: string): GameState => {
   checkSpend(state, { spend: 'skip', playerId });
-  const table = tableOf(state);
-  const { turn } = table;
-  const drawn = drawCard(table.deck) ?? refuse('deck-empty');
-  const paid = changePlayer(state, playerId, (player) => addTokens(player, -SKIP_COST));
+  const swapped = swapCard(state) ?? refuse('deck-empty');
 
-  return {
-    ...paid,
-    table: {
-      ...table,
-      deck: drawn.deck,
-      droppedCards: [...table.droppedCards, turn.card],
-      turn: newTurn(playerId, drawn.card),
-    },
-  };
+  return changePlayer(swapped, playerId, (player) => addTokens(player, -SKIP_COST));
 };
 
 export const trade = (state: GameState, playerId: string): GameState => {

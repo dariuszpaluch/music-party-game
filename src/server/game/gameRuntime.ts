@@ -12,7 +12,7 @@ import type { Log } from './gameLog';
 import { createChangeGame, createGameDocument, type ChangeGame } from './gameStore';
 import { withMusic } from './musicEffect';
 import { withClockOverride } from './settings';
-import { turnStepOf } from './turn';
+import { turnStepOf } from './table';
 import { createTurnEffects } from './turnEffects';
 
 export const NO_TV_GRACE_MS = 10_000;

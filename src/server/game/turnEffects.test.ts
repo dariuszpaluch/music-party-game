@@ -11,7 +11,8 @@ import { setPaused } from './hostActions';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import type { Card, GameState } from './state';
-import { giveAnswer, next, reveal, turnStepOf } from './turn';
+import { turnStepOf } from './table';
+import { giveAnswer, next, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
