@@ -2,10 +2,11 @@ import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '
 import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
 import { removePlayer } from './hostActions';
 import { playMove } from './move';
+import { next } from './nextTurn';
 import { skip, trade } from './spend';
 import { newGame, type GameState, type Player } from './state';
 import { claimSteal } from './steal';
-import { giveAnswer, next, reveal } from './turn';
+import { giveAnswer, reveal } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView } from './views';
 

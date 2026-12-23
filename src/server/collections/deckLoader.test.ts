@@ -3,18 +3,20 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { Song } from '../../shared/collections';
+import { shuffle } from '../../shared/shuffle';
 import { KvStore } from '../core';
 import { editCard } from '../game/cardsInPlay';
 import { createChangeGame, createGameDocument, type GameDocument } from '../game/gameStore';
 import { joinLobby } from '../game/lobby';
+import { next } from '../game/nextTurn';
+import { start } from '../game/startGame';
 import { newGame, type Card, type GameState } from '../game/state';
-import { newTurn, next, start } from '../game/turn';
+import { newTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack, type FakeMusic } from '../music/fakeMusic';
 import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
 import { LINK_ONLY_GUESTS, LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { errorOf, type TestParty } from '../testing/testParty';
-import { shuffle } from './buildDeck';
 import { createDeckLoader } from './deckLoader';
 
 const linkOnly = (spotifyId: string): Song => ({

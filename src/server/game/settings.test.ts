@@ -1,9 +1,10 @@
 import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
+import { next } from './nextTurn';
 import { setSettings, clockSettingMs } from './settings';
 import { gameSchema, newGame, type GameState } from './state';
 import { finishSteal, startSteal } from './steal';
-import { giveAnswer, next } from './turn';
+import { giveAnswer } from './turn';
 
 const NOW = 1_000_000;
 

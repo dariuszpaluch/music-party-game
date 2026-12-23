@@ -1,0 +1,62 @@
+import { card, lobby, refusal, runningGame } from '../testing/gameFixtures';
+import { next, startNextTurn, whoComesNext } from './nextTurn';
+import type { GameState } from './state';
+import { giveAnswer, reveal } from './turn';
+
+const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
+
+describe('the next Turn', () => {
+  const revealed = reveal(giveAnswer(runningGame(lobby('Kasia', 'Ola'), DECK), 'p2', 1));
+
+  it('tells who plays next and with which card, and changes nothing', () => {
+    const copy = structuredClone(revealed);
+    const coming = whoComesNext(revealed, revealed.table!, 1);
+    const after = startNextTurn(revealed, revealed.table!, 1);
+
+    expect(coming).toMatchObject({ kind: 'turn', playerId: 'p1' });
+    expect(after.table!.turn.card).toEqual(card(4, 2018));
+    expect(revealed).toEqual(copy);
+  });
+
+  it('starts that Turn', () => {
+    const after = startNextTurn(revealed, revealed.table!, 1);
+
+    expect(after.table).toMatchObject({ turnIndex: 1, deck: DECK.slice(4) });
+    expect(after.table!.turn).toMatchObject({ playerId: 'p1', card: card(4, 2018), step: 'placing' });
+  });
+
+  it('tells that the game ends when no card is left, and ends it', () => {
+    const empty = { ...revealed.table!, deck: [] };
+
+    expect(whoComesNext(revealed, empty, 1)).toEqual({ kind: 'end' });
+    expect(startNextTurn(revealed, empty, 1).phase).toBe('ended');
+  });
+
+  it('tells that nobody can play, and refuses to start a Turn', () => {
+    const nobody = { ...revealed.table!, order: [], turnSkip: [] };
+
+    expect(whoComesNext(revealed, nobody, 0)).toEqual({ kind: 'nobody' });
+    expect(refusal(() => startNextTurn(revealed, nobody, 0))).toBe('no-players');
+  });
+
+  it('gives the next player a new card on "Next", and a new round after the last player', () => {
+    const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
+    const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
+
+    const second = next(reveal(giveAnswer(started, 'p2', 1)));
+    expect(second.table).toMatchObject({ turnIndex: 1, round: 1 });
+    expect(second.table!.turn).toMatchObject({ playerId: 'p3', card: card(5, 1990), step: 'placing', position: null });
+
+    const third = next(reveal(giveAnswer(second, 'p3', 0)));
+    expect(third.table!.turn).toMatchObject({ playerId: 'p1', card: card(6, 1975) });
+    expect(timelineOf(third, 'p3')).toEqual([card(2, 1983)]);
+    expect(third.table!.droppedCards).toEqual([card(5, 1990)]);
+
+    const revealedThird = reveal(giveAnswer(third, 'p1', 0));
+    expect(timelineOf(revealedThird, 'p1')).toEqual([card(6, 1975), card(3, 1992)]);
+    expect(next(revealedThird).phase).toBe('ended');
+    const longer = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [...DECK, card(7, 2001)]);
+    const round2 = [0, 1, 2].reduce((state) => next(reveal(giveAnswer(state, state.table!.turn.playerId, 0))), longer);
+    expect(round2.table).toMatchObject({ turnIndex: 0, round: 2, turn: { playerId: 'p2', card: card(7, 2001) } });
+  });
+});

@@ -1,9 +1,9 @@
 import { SKIP_COST, STEAL_COST, TRADE_COST, type GameError, type Spends } from '../../shared/game';
 import { isOver } from './deadline';
+import { deckIsEmpty } from './deck';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
-import { deckIsEmpty } from './turn';
 
 /** `nowMs` (milliseconds since 1970) only matters for a Steal: the Steal window has a deadline. */
 export type SpendRequest =

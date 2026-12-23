@@ -1,76 +1,10 @@
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
+import { next } from './nextTurn';
 import { newGame, type GameState } from './state';
 import { withTurn } from './table';
-import {
-  endedTurn,
-  judgeAnswer,
-  giveAnswer,
-  next,
-  confirmSelection,
-  reveal,
-  start,
-  startNextTurn,
-  whatComesNext,
-} from './turn';
+import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal } from './turn';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
-
-describe('start', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['fx-oldies'], random: () => 0 });
-
-  it('sets a random turn order and deals one face-up starting card per player in that order', () => {
-    const table = started.table!;
-    expect(started.phase).toBe('playing');
-    expect(table.order).toEqual(['p2', 'p3', 'p1']);
-    expect(started.players.map(({ id, timeline }) => [id, timeline])).toEqual([
-      ['p1', [card(3, 1992)]],
-      ['p2', [card(1, 1977)]],
-      ['p3', [card(2, 1983)]],
-    ]);
-  });
-
-  it('starts round 1 with the first player of the order placing the next card', () => {
-    const table = started.table!;
-    expect(table.round).toBe(1);
-    expect(table.turnIndex).toBe(0);
-    expect(table.turn).toEqual({
-      id: expect.any(String),
-      playerId: 'p2',
-      card: card(4, 2018),
-      step: 'placing',
-      position: null,
-      selection: null,
-      outcome: null,
-      cover: null,
-      problem: null,
-      durationMs: null,
-      answer: null,
-      steals: [],
-      stealWindow: null,
-      thief: null,
-      passed: [],
-      stolenBy: null,
-      autoAdvanceStopped: false,
-      ask: null,
-      clock: null,
-    });
-    expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
-    expect(table.droppedCards).toEqual([]);
-    expect(table.collections).toEqual(['fx-oldies']);
-  });
-
-  it('refuses without players, with too few cards and when the game runs already', () => {
-    expect(refusal(() => start(newGame(), { cards: DECK, collections: [], random: () => 0 }))).toBe('no-players');
-    expect(
-      refusal(() => start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 2), collections: [], random: () => 0 })),
-    ).toBe('deck-empty');
-    expect(refusal(() => start(started, { cards: DECK, collections: [], random: () => 0 }))).toBe('already-started');
-  });
-
-  it('lets one player play alone', () => {
-    expect(start(lobby('Kasia'), { cards: DECK, collections: [], random: () => 0 }).table!.order).toEqual(['p1']);
-  });
-});
 
 describe('a full turn: Answer, reveal, next', () => {
   const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
@@ -101,24 +35,6 @@ describe('a full turn: Answer, reveal, next', () => {
     expect(revealed.table!.droppedCards).toEqual([card(4, 2018)]);
   });
 
-  it('gives the next player a new card on "Next", and a new round after the last player', () => {
-    const second = next(reveal(giveAnswer(started, 'p2', 1)));
-    expect(second.table).toMatchObject({ turnIndex: 1, round: 1 });
-    expect(second.table!.turn).toMatchObject({ playerId: 'p3', card: card(5, 1990), step: 'placing', position: null });
-
-    const third = next(reveal(giveAnswer(second, 'p3', 0)));
-    expect(third.table!.turn).toMatchObject({ playerId: 'p1', card: card(6, 1975) });
-    expect(timelineOf(third, 'p3')).toEqual([card(2, 1983)]);
-    expect(third.table!.droppedCards).toEqual([card(5, 1990)]);
-
-    const revealedThird = reveal(giveAnswer(third, 'p1', 0));
-    expect(timelineOf(revealedThird, 'p1')).toEqual([card(6, 1975), card(3, 1992)]);
-    expect(next(revealedThird).phase).toBe('ended');
-    const longer = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [...DECK, card(7, 2001)]);
-    const round2 = [0, 1, 2].reduce((state) => next(reveal(giveAnswer(state, state.table!.turn.playerId, 0))), longer);
-    expect(round2.table).toMatchObject({ turnIndex: 0, round: 2, turn: { playerId: 'p2', card: card(7, 2001) } });
-  });
-
   it('refuses moves out of turn', () => {
     expect(refusal(() => giveAnswer(newGame(), 'p1', 0))).toBe('not-playing');
     expect(refusal(() => giveAnswer(started, 'p1', 0))).toBe('not-your-turn');
@@ -146,39 +62,6 @@ describe('a full turn: Answer, reveal, next', () => {
     expect(refusal(() => confirmSelection(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => confirmSelection(started, 'p2', 2))).toBe('bad-position');
     expect(refusal(() => confirmSelection(reveal(giveAnswer(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
-  });
-});
-
-describe('the next Turn', () => {
-  const revealed = reveal(giveAnswer(runningGame(lobby('Kasia', 'Ola'), DECK), 'p2', 1));
-
-  it('tells who plays next and with which card, and changes nothing', () => {
-    const copy = structuredClone(revealed);
-    const coming = whatComesNext(revealed, revealed.table!, 1);
-
-    expect(coming).toMatchObject({ kind: 'turn', playerId: 'p1', card: card(4, 2018) });
-    expect(revealed).toEqual(copy);
-  });
-
-  it('starts that Turn', () => {
-    const after = startNextTurn(revealed, revealed.table!, 1);
-
-    expect(after.table).toMatchObject({ turnIndex: 1, deck: DECK.slice(4) });
-    expect(after.table!.turn).toMatchObject({ playerId: 'p1', card: card(4, 2018), step: 'placing' });
-  });
-
-  it('tells that the game ends when no card is left, and ends it', () => {
-    const empty = { ...revealed.table!, deck: [] };
-
-    expect(whatComesNext(revealed, empty, 1)).toEqual({ kind: 'end' });
-    expect(startNextTurn(revealed, empty, 1).phase).toBe('ended');
-  });
-
-  it('tells that nobody can play, and refuses to start a Turn', () => {
-    const nobody = { ...revealed.table!, order: [], turnSkip: [] };
-
-    expect(whatComesNext(revealed, nobody, 0)).toEqual({ kind: 'nobody' });
-    expect(refusal(() => startNextTurn(revealed, nobody, 0))).toBe('no-players');
   });
 });
 
@@ -235,12 +118,6 @@ describe('tokens and the title and artist answer', () => {
   const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
   const right = { title: 'song 4', artist: 'ARTIST 4' };
   const tokensOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.tokens;
-
-  it('gives each player 2 tokens at the start and the table a target of 10', () => {
-    expect(started.players.map(({ tokens }) => tokens)).toEqual([2, 2, 2]);
-    expect(started.table!.target).toBe(10);
-    expect(lobby('Kasia').players[0].tokens).toBe(2);
-  });
 
   it('keeps the answer in the turn with an open verdict before the reveal', () => {
     const answered = giveAnswer(started, 'p2', 1, { title: '  song 4 ', artist: 'ARTIST 4' });

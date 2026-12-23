@@ -1,8 +1,10 @@
 import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { setProblem } from './cardsInPlay';
 import { describeChange } from './gameLog';
+import { next } from './nextTurn';
+import { start } from './startGame';
 import { newGame } from './state';
-import { giveAnswer, next, confirmSelection, reveal, start } from './turn';
+import { giveAnswer, confirmSelection, reveal } from './turn';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990)];
 

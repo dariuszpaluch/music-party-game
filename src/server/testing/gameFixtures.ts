@@ -1,7 +1,7 @@
 import { joinLobby } from '../game/lobby';
 import { Refusal } from '../game/refusal';
+import { start } from '../game/startGame';
 import { newGame, type Card, type GameState, type Player } from '../game/state';
-import { start } from '../game/turn';
 
 export const JOINED_AT = '2026-12-07T18:00:00.000Z';
 

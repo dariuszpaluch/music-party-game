@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { buildDeck, shuffle } from './buildDeck';
+import { buildDeck } from './buildDeck';
 import { loadCollections } from './loadCollections';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -131,11 +131,5 @@ describe('buildDeck', () => {
         1984,
       );
     });
-  });
-
-  it('shuffle does not change its input', () => {
-    const input = [1, 2, 3, 4];
-    expect(shuffle(input, () => 0)).toHaveLength(4);
-    expect(input).toEqual([1, 2, 3, 4]);
   });
 });

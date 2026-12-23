@@ -4,9 +4,10 @@ import { startDeadline } from './deadline';
 import { finishGame } from './ending';
 import { playMove } from './move';
 import { skip } from './spend';
+import { start } from './startGame';
 import type { GameState } from './state';
 import { withTurn } from './table';
-import { giveAnswer, newTurn, confirmSelection, reveal, select, start } from './turn';
+import { giveAnswer, newTurn, confirmSelection, reveal, select } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 

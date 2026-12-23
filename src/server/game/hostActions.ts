@@ -1,11 +1,12 @@
 import { STEAL_COST } from '../../shared/game';
 import { swapCard } from './cardsInPlay';
 import { freezeDeadline, resumeDeadline } from './deadline';
+import { startNextTurn } from './nextTurn';
 import { addTokens, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Table } from './state';
 import { tableOf, unpausedTableOf } from './table';
-import { endedTurn, startNextTurn } from './turn';
+import { endedTurn } from './turn';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {

@@ -1,16 +1,6 @@
 import type { Song, CollectionCode } from '../../shared/collections';
+import { shuffle } from '../../shared/shuffle';
 import type { LoadedCollection } from './loadCollections';
-
-export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
-  const result = [...items];
-
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-
-  return result;
-};
 
 export const isComplete = (card: Song): card is Song & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;

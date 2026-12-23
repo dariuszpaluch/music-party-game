@@ -1,8 +1,8 @@
 import { OLD_PLAYER_COLORS, PLAYER_COLORS } from '../../shared/game';
 import { KvStore } from '../core';
 import { createGameDocument } from './gameStore';
+import { start } from './startGame';
 import { gameSchema, newGame } from './state';
-import { start } from './turn';
 import { nextUndo } from './undo';
 
 const player = (id: string, avatar?: string) => ({

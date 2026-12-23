@@ -4,10 +4,11 @@ import { skipUnavailable } from './cardsInPlay';
 import { endGame } from './ending';
 import { omitSong, removePlayer, setPaused } from './hostActions';
 import { playMove } from './move';
+import { next } from './nextTurn';
 import { skip, trade } from './spend';
 import type { GameState } from './state';
 import { claimSteal, finishSteal, steal } from './steal';
-import { type GivenAnswer, judgeAnswer, giveAnswer, next, reveal } from './turn';
+import { type GivenAnswer, judgeAnswer, giveAnswer, reveal } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
 const NOW = 1_000_000;

@@ -3,9 +3,10 @@ import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock, stopAutoAdvance } from './clock';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
+import { next } from './nextTurn';
 import { setSettings } from './settings';
 import { newGame, type GameState } from './state';
-import { judgeAnswer, giveAnswer, next, confirmSelection, select } from './turn';
+import { judgeAnswer, giveAnswer, confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 import { tvView, playerView } from './views';
 

@@ -11,8 +11,9 @@ import {
 } from './cardsInPlay';
 import { joinLobby } from './lobby';
 import { playMove } from './move';
+import { start } from './startGame';
 import { newGame, type Card, type GameState } from './state';
-import { giveAnswer, reveal, start } from './turn';
+import { giveAnswer, reveal } from './turn';
 import { undoLast } from './undo';
 
 const NOW = 1_000_000;

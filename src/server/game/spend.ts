@@ -1,12 +1,12 @@
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
 import { swapCard } from './cardsInPlay';
+import { drawCard } from './deck';
 import { addTokens, changePlayer } from './players';
 import { refuse } from './refusal';
 import { checkSpend } from './spendRules';
 import type { GameState } from './state';
 import { tableOf } from './table';
 import { insertSorted } from './timeline';
-import { drawCard } from './turn';
 
 export const skip = (state: GameState, playerId: string): GameState => {
   checkSpend(state, { spend: 'skip', playerId });

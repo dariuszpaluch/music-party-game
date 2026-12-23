@@ -15,8 +15,8 @@ import { setPaused } from './hostActions';
 import { addHostMoves, createPlayerMoveRoutes } from './moveIntake';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
+import { start } from './startGame';
 import { songStartSchema, clockSettingSchema } from './state';
-import { start } from './turn';
 import { undoLast } from './undo';
 
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });

@@ -8,11 +8,12 @@ import { lobby, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
+import { next } from './nextTurn';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import type { Card, GameState } from './state';
 import { turnStepOf } from './table';
-import { giveAnswer, next, reveal } from './turn';
+import { giveAnswer, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };

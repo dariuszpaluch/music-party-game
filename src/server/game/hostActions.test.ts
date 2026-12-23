@@ -2,9 +2,10 @@ import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '
 import { nextDeadline, settleClock } from './clock';
 import { omitSong, removePlayer, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
+import { next } from './nextTurn';
 import type { GameState } from './state';
 import { withTurn } from './table';
-import { judgeAnswer, giveAnswer, next, reveal } from './turn';
+import { judgeAnswer, giveAnswer, reveal } from './turn';
 
 const DECK = [
   card(1, 1977),

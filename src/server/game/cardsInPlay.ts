@@ -1,7 +1,8 @@
 import type { MusicProblem } from '../../shared/music';
+import { drawCard } from './deck';
 import type { Card, GameState, Table, Turn } from './state';
 import { tableOf, withTurn } from './table';
-import { drawCard, newTurn } from './turn';
+import { newTurn } from './turn';
 
 export type CardEdit = Partial<Pick<Card, 'title' | 'artist' | 'year'>>;
 

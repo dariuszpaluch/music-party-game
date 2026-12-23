@@ -1,12 +1,13 @@
 import type { ClockName, ClockView } from '../../shared/game';
 import { giveUp } from './ask';
 import { isFrozen, isOver, startDeadline, timeLeft } from './deadline';
+import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { clockMs } from './settings';
 import type { GameState, Turn } from './state';
 import { finishSteal, thiefTimeout } from './steal';
 import { tableOf, withTurn } from './table';
-import { endedTurn, toConfirmedSelection, giveAnswer, next } from './turn';
+import { endedTurn, toConfirmedSelection, giveAnswer } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
   if (turn.step === 'revealed') {
