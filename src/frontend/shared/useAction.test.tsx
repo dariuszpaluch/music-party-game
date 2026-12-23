@@ -81,4 +81,23 @@ describe('useAction', () => {
       problem: null,
     });
   });
+
+  it.each<[string, GameProblem | null, GameProblem | null]>([
+    ['refused', 'failed', null],
+    ['accepted', null, 'failed'],
+  ])('keeps the problem of the newest run when an older one is %s later', async (_name, ofOlder, ofNewest) => {
+    const action = mountAction();
+    const older = answerLater();
+    const newest = answerLater();
+
+    let results: Promise<ActionResult[]> | undefined;
+    act(() => {
+      results = Promise.all([action().runAlways(older.send), action().runAlways(newest.send)]);
+    });
+    await act(async () => newest.answer(ofNewest));
+    await act(async () => older.answer(ofOlder));
+
+    expect(action().problem).toBe(ofNewest);
+    await expect(results).resolves.toEqual([ofOlder, ofNewest].map((problem) => (problem ? 'refused' : 'accepted')));
+  });
 });

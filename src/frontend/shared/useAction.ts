@@ -13,7 +13,7 @@ export type Act<Data> = (...data: keyof Data extends never ? [] : [data: Data]) 
 /**
  * The "in flight" and "problem" state of one action button (or a group of buttons that must not send at the same time).
  * `send` resolves to the refusal, or to null when the server took the request. `run` and `runAlways` clear the last
- * problem, send, and keep the refusal in `problem`. `run` sends nothing while its last request is in flight.
+ * problem, send, and give their own result. `problem` keeps only the refusal of the newest of them. `run` sends nothing while its last request is in flight.
  * `runAlways` never gives `busy` and does not touch `sending`: it is for a saved value, where each change counts.
  * `clear` drops the shown problem.
  */
@@ -25,13 +25,19 @@ export const useAction = <Problem extends string = GameProblem>(): {
   clear: () => void;
 } => {
   const inFlight = useRef(false);
+  const newestRun = useRef(0);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
 
   const runAlways = async (send: Send<Problem>): Promise<ActionResult> => {
+    newestRun.current += 1;
+    const thisRun = newestRun.current;
     setProblem(null);
     const refusal = await send();
-    setProblem(refusal);
+
+    if (thisRun === newestRun.current) {
+      setProblem(refusal);
+    }
 
     return refusal === null ? 'accepted' : 'refused';
   };
