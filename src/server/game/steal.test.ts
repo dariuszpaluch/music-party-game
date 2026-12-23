@@ -1,4 +1,4 @@
-import { STEAL_MS, type PlayerView } from '../../shared/game';
+import { MAX_TOKENS, STEAL_MS, type PlayerView } from '../../shared/game';
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishClocks, settleClock } from './clock';
 import { removePlayer, setPaused } from './hostActions';
@@ -180,6 +180,12 @@ describe('the window and other changes', () => {
     expect(playerOf(after, 'p3').tokens).toBe(2);
     expect(turnOf(after)).toMatchObject({ step: 'placing', playerId: 'p3', steals: [] });
     expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
+  });
+
+  it('keeps a refunded thief at the maximum of tokens', () => {
+    const full = withPlayer(steal(window(1, offline()), 'p3', 0), 'p3', { tokens: MAX_TOKENS });
+
+    expect(playerOf(removePlayer(full, 'p2'), 'p3').tokens).toBe(5);
   });
 
   it('does not refund the thieves when the active player is removed after the reveal', () => {
