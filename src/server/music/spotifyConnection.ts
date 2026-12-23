@@ -30,7 +30,7 @@ export type SpotifyConnectionOptions = {
 
 type SpotifyConnection = Pick<MusicBackend, 'connected' | 'loginUrl' | 'completeLogin'> & {
   /**
-   * Sends `body` as JSON, with the token of the host. Gives the answer of every status, also an error one: a 401 only
+   * Sends `body` as JSON, with the host's token. Gives the answer of every status, also an error one: a 401 only
    * after one more try with a new token. Throws `MusicError`: 'not-connected' before the login, 'token-invalid' when
    * Spotify refuses the refresh, 'failed' when Spotify does not answer.
    */
