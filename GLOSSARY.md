@@ -43,7 +43,7 @@ The second of the recording at which the **Song** of a **Turn** starts to play.
 _PL_: start piosenki
 
 **Card**:
-An entry of a **Deck**: a copy of a **Song** for one game. A card leaves the **Deck** when it is drawn, and goes into a **Turn**. Then it lands on a **Timeline** or becomes a **Dropped card**. An edit of its **Song** does not change a card that already landed or dropped.
+An entry of a **Deck**: a copy of a **Song** for one game. A card leaves the **Deck** when it is drawn, and goes into a **Turn**. Then it lands on a **Timeline** or becomes a **Dropped card**. An edit of its **Song** does not change a card that already landed or dropped. When an **Undo** puts that card back into the **Turn** or the **Deck**, it has the edited data.
 _Avoid_: song (for the game piece), track
 _PL_: karta
 

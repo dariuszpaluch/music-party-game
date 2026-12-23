@@ -1,20 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { HostSheetView, PublicPlayer, TableView } from '../../shared/game';
-import type { Dictionary, GameProblem } from '../shared/i18n';
+import { createHostSender, type PhoneHostAction } from '../hostControls/hostActions';
+import { HostControlsContext } from '../hostControls/hostControls';
+import { HostNextButton } from '../hostControls/HostNextButton';
+import { PlayersDialog } from '../hostControls/PlayersDialog';
+import { SettingsDialog } from '../hostControls/SettingsDialog';
+import { UndoButton } from '../hostControls/UndoButton';
+import type { Dictionary } from '../shared/i18n';
 import { useAction } from '../shared/useAction';
-import { HostNextButton } from '../tv/game/HostNextButton';
-import { hostActionSender, type HostAction, type HostRoute } from '../tv/hostActions';
-import { PlayersDialog } from '../tv/PlayersDialog';
-import { SettingsDialog } from '../tv/SettingsDialog';
-import { TvLangContext } from '../tv/tvLang';
-import { UndoButton } from '../tv/UndoButton';
 import { Button } from '../ui/Button';
 import styles from './PhoneHostSheet.module.css';
 import { PLAYER_KEY_HEADER } from './playerActions';
 
 const PHONE_HOST_BASE = '/api/player/phone-host';
-const keepLang = (): void => undefined;
 
 /**
  * The Host sheet of the Phone host: the host actions of the TV, sent with the Player key. A native `<dialog>`; mount
@@ -38,11 +37,16 @@ export const PhoneHostSheet = ({
   const ref = useRef<HTMLDialogElement>(null);
   const action = useAction();
   const [hostWindow, setHostWindow] = useState<'players' | 'settings' | null>(null);
-  const route: HostRoute = {
-    base: PHONE_HOST_BASE,
-    headers: { [PLAYER_KEY_HEADER]: playerKey },
-  };
-  const send = hostActionSender(route);
+  const hostControls = useMemo(
+    () => ({
+      t,
+      sender: createHostSender<PhoneHostAction>({
+        base: PHONE_HOST_BASE,
+        headers: { [PLAYER_KEY_HEADER]: playerKey },
+      }),
+    }),
+    [t, playerKey],
+  );
   const { paused } = table;
   const canChangeSong = table.turn.step === 'placing' && !paused;
   useEffect(() => {
@@ -51,15 +55,14 @@ export const PhoneHostSheet = ({
     }
   }, []);
 
-  const sendAndClose = (hostAction: HostAction): Promise<GameProblem | null> =>
-    send(hostAction, sheetView.turnId ?? '').then((refused) => {
-      if (!refused) {
-        onClose();
-      }
-
-      return refused;
-    });
-  const run = (hostAction: HostAction) => () => void action.run(() => sendAndClose(hostAction));
+  const run = (hostAction: PhoneHostAction) => () =>
+    void action
+      .run(() => hostControls.sender.send(hostAction, sheetView.turnId ?? ''))
+      ?.then((refused) => {
+        if (!refused) {
+          onClose();
+        }
+      });
 
   return (
     <dialog
@@ -69,7 +72,7 @@ export const PhoneHostSheet = ({
       data-testid="host-sheet"
       onClose={onClose}
     >
-      <TvLangContext.Provider value={{ lang: t.lang, setLang: keepLang }}>
+      <HostControlsContext.Provider value={hostControls}>
         <div className={styles.head}>
           <h2 id="host-sheet-title" className={styles.title}>
             {t.hostSheet}
@@ -98,7 +101,7 @@ export const PhoneHostSheet = ({
           >
             {paused ? t.resume : t.pause}
           </Button>
-          <UndoButton undo={sheetView.undo} paused={paused} action={action} send={sendAndClose} />
+          <UndoButton undo={sheetView.undo} paused={paused} action={action} onUndone={onClose} />
           {canChangeSong && (
             <Button
               icon="skip-forward"
@@ -132,19 +135,12 @@ export const PhoneHostSheet = ({
           </p>
         )}
         {hostWindow === 'players' && (
-          <PlayersDialog players={players} table={table} route={route} onClose={() => setHostWindow(null)} />
+          <PlayersDialog players={players} table={table} onClose={() => setHostWindow(null)} />
         )}
         {hostWindow === 'settings' && (
-          <SettingsDialog
-            variant="phone-host"
-            settings={sheetView.settings}
-            players={players}
-            table={table}
-            send={send}
-            onClose={() => setHostWindow(null)}
-          />
+          <SettingsDialog settings={sheetView.settings} onClose={() => setHostWindow(null)} />
         )}
-      </TvLangContext.Provider>
+      </HostControlsContext.Provider>
     </dialog>
   );
 };

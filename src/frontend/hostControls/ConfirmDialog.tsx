@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 import styles from './ConfirmDialog.module.css';
-import { Modal } from './Modal';
-import { useTvText } from './tvLang';
+import { useHostControls } from './hostControls';
 
 export const ConfirmDialog = ({
   title,
@@ -18,7 +18,7 @@ export const ConfirmDialog = ({
   onConfirm: () => void;
   onCancel: () => void;
 }): ReactNode => {
-  const t = useTvText();
+  const { t } = useHostControls();
 
   return (
     <Modal title={title} onClose={onCancel} testId="confirm-dialog" small>

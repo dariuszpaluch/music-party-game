@@ -1,14 +1,11 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import type { SongRow, SongsPage } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearsStatus } from '../../shared/years';
-import { createApp, stopApp } from '../app';
-import { KvStore } from '../core';
 import { captureError } from '../core/errorTracking';
+import { startTestParty, type TestParty } from '../testing/testParty';
 import { createFakeAiYears } from './fakeAiYears';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
 
@@ -26,18 +23,9 @@ const ids = (count: number): string[] => Array.from({ length: count }, (_, index
 
 describe('the AI second opinion of the Year check', () => {
   let dir: string;
-  let store: KvStore;
-  let app: ReturnType<typeof createApp>;
-  let server: Server;
-  let url: string;
+  let party: TestParty;
   let musicBrainz: ReturnType<typeof createFakeMusicBrainz>;
   let ai: ReturnType<typeof createFakeAiYears>;
-
-  const stop = async (): Promise<void> => {
-    stopApp(app);
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-  };
 
   type Found = { musicBrainzYears?: Record<string, number>; aiYears?: Record<string, AiAnswer> };
 
@@ -55,30 +43,19 @@ describe('the AI second opinion of the Year check', () => {
       ),
     );
     ai = createFakeAiYears(Object.fromEntries(Object.entries(aiYears).map(([id, year]) => [keyOf(id), year])));
-    app = createApp({
-      store,
-      rootDir: path.join(__dirname, '../..'),
-      version: 'test',
-      pageAssets: () => ({ js: '/x.js', css: [] }),
+    party = await startTestParty({
       collectionsDir: dir,
       hostKey,
       musicBrainz,
       yearAi: hasKey ? { client: ai, limit } : undefined,
     });
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/host/years`;
   };
 
-  const post = (route: string, body: object = {}): Promise<Response> =>
-    fetch(`${url}/${route}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+  const hostUrl = (route: string): string => `${party.url}/api/host/${route}`;
+  const post = (route: string, body?: object): Promise<Response> => party.send(`/api/host/years/${route}`, body);
+  const setYear = (year: number): Promise<Response> => party.put('/api/host/songs/A/year', { year });
 
-  const job = async (): Promise<YearCheckStatus> => ((await (await fetch(url)).json()) as YearsStatus).job;
+  const job = async (): Promise<YearCheckStatus> => ((await (await fetch(hostUrl('years'))).json()) as YearsStatus).job;
 
   const untilIdle = async (): Promise<YearCheckStatus> => {
     for (let i = 0; i < 200; i += 1) {
@@ -105,12 +82,11 @@ describe('the AI second opinion of the Year check', () => {
 
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), 'ai-years-'));
-    store = new KvStore(':memory:');
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     jest.mocked(captureError).mockClear();
   });
   afterEach(async () => {
-    await stop();
+    await party.stop();
     jest.restoreAllMocks();
     rmSync(dir, { recursive: true });
   });
@@ -330,13 +306,7 @@ describe('the AI second opinion of the Year check', () => {
   it('asks nothing about a song that the host confirms while MusicBrainz answers, and goes on', async () => {
     save(song('A', 2004) + song('B', 2004));
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
-    duringLookUp(() =>
-      fetch(url.replace('years', `songs/A/year`), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ year: 1999 }),
-      }),
-    );
+    duringLookUp(() => setYear(1999));
     expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
     expect(ai.asked).toEqual([keyOf('B')]);
     expect(read()).toBe(song('A', 1999, 'confirmed,,') + song('B', 2004, 'to-confirm,,unknown'));
@@ -474,11 +444,7 @@ describe('the AI second opinion of the Year check', () => {
       await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
       duringLookUp(async () => {
         await stopAndCheck()();
-        await fetch(url.replace('years', 'songs/A/year'), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ year: 1999 }),
-        });
+        await setYear(1999);
       });
       expect(await runCheck()).toMatchObject({ stopped: null, left: 0, run: { done: 1, left: 0 } });
       expect(musicBrainz.asked).toEqual([keyOf('A'), keyOf('B')]);
@@ -507,7 +473,7 @@ describe('the AI second opinion of the Year check', () => {
   });
 
   const unsureSongs = async (): Promise<SongRow[]> =>
-    ((await (await fetch(url.replace('years', 'songs?collection=all&tab=unsure'))).json()) as SongsPage).items;
+    ((await (await fetch(hostUrl('songs?collection=all&tab=unsure'))).json()) as SongsPage).items;
 
   it('gives the TV every `to-confirm` song with both proposals', async () => {
     save(
@@ -539,7 +505,7 @@ describe('the AI second opinion of the Year check', () => {
     save(song('A', 1990, 'to-confirm,1973,') + song('B', 1990, 'to-confirm,1973,unknown') + song('C', 1990));
     save(song('D', 1990, 'to-confirm,1973,'), 'b.csv');
     await start({}, { hasKey });
-    const page = (await (await fetch(url.replace('years', 'songs?collection=a'))).json()) as SongsPage;
+    const page = (await (await fetch(hostUrl('songs?collection=a'))).json()) as SongsPage;
     expect(page.toCheck).toBe(toCheck);
     await post('check', { collection: 'a' });
     expect(await untilIdle()).toMatchObject({ stopped: null, left: leftInAll, run: { done: toCheck, left: 0 } });
@@ -552,17 +518,12 @@ describe('the AI second opinion of the Year check', () => {
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
     await runCheck();
     expect((await unsureSongs()).map(({ spotifyId }) => spotifyId)).toEqual(['A']);
-    const chosen = await fetch(url.replace('years', 'songs/A/year'), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ year: 1980 }),
-    });
+    const chosen = await setYear(1980);
     expect(chosen.status).toBe(204);
 
-    await stop();
-    store = new KvStore(':memory:');
+    await party.stop();
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
-    const all = (await (await fetch(url.replace('years', 'songs?collection=all'))).json()) as SongsPage;
+    const all = (await (await fetch(hostUrl('songs?collection=all'))).json()) as SongsPage;
     expect(all).toMatchObject({
       unsure: 0,
       items: [{ spotifyId: 'A', year: 1980, source: 'confirmed', unsure: false }],
@@ -682,7 +643,7 @@ describe('the AI second opinion of the Year check', () => {
     ['no-host-key', { hasKey: false }],
   ])('says if AI is on: %s', async (state, options) => {
     await start({}, options);
-    const res = await fetch(url, { headers: { Cookie: 'mp_host_key=secret' } });
+    const res = await fetch(hostUrl('years'), { headers: { Cookie: 'mp_host_key=secret' } });
     expect(await res.json()).toMatchObject({ ai: state });
   });
 });

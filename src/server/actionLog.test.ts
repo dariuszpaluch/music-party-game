@@ -1,11 +1,5 @@
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
-import path from 'path';
-
-import type { JoinedPlayer } from '../shared/game';
 import { actionLine } from './actionLog';
-import { createApp, stopApp } from './app';
-import { KvStore } from './core';
+import { startTestParty, type TestParty } from './testing/testParty';
 
 describe('actionLine', () => {
   it('names who did what, with the payload and the answer', () => {
@@ -63,41 +57,14 @@ describe('actionLine', () => {
 });
 
 describe('request log of the app', () => {
-  let store: KvStore;
-  let app: ReturnType<typeof createApp>;
-  let server: Server;
-  let url: string;
+  let party: TestParty;
   let lines: string[];
 
   beforeEach(async () => {
-    store = new KvStore(':memory:');
     lines = [];
-    app = createApp({
-      store,
-      rootDir: path.join(__dirname, '..'),
-      version: 'test',
-      pageAssets: () => ({ js: '/x.js', css: [] }),
-      collectionsDir: path.join(__dirname, 'collections/fixtures'),
-      log: (line) => lines.push(line),
-    });
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    party = await startTestParty({ log: (line) => lines.push(line) });
   });
-  afterEach(async () => {
-    stopApp(app);
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    store.close();
-  });
-
-  const post = (to: string, body: unknown, headers: Record<string, string> = {}) =>
-    fetch(`${url}${to}`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+  afterEach(() => party.stop());
 
   const lineOf = async (action: string): Promise<string> => {
     for (let tries = 0; tries < 50; tries += 1) {
@@ -114,9 +81,9 @@ describe('request log of the app', () => {
   };
 
   it('logs the player, the host and a refusal, and never the Player key', async () => {
-    const joinedPlayer = (await (await post('/api/join', { name: 'Ola' })).json()) as JoinedPlayer;
-    await post('/api/player/select', { position: 0 }, { 'X-Player-Key': joinedPlayer.playerKey });
-    await post('/api/host/game/next', {});
+    const joinedPlayer = await party.join('Ola');
+    await party.send('/api/player/select', { position: 0 }, joinedPlayer);
+    await party.send('/api/host/game/next');
 
     expect(await lineOf('join')).toMatch(/^guest POST join \{"name":"Ola"\} -> 200 \d+ms$/);
     expect(await lineOf('player/select')).toMatch(

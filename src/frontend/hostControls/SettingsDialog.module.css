@@ -77,34 +77,6 @@
   width: 72px;
 }
 
-.years {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--raised);
-}
-
-.yearsHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.yearsTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.yearsTitle svg {
-  color: var(--blue);
-}
-
 .footer {
   display: flex;
   flex-wrap: wrap;
@@ -116,6 +88,11 @@
   margin-left: auto;
 }
 
-.langSwitch {
-  margin-left: auto;
+.problem {
+  padding: 12px 14px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--red);
 }

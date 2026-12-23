@@ -1,46 +1,28 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
-import { createApp, stopApp } from '../app';
 import { KvDocument, KvStore } from '../core';
+import { startTestParty, type TestParty } from '../testing/testParty';
 import { createCollections } from './collectionRoutes';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 
 describe('collection routes (host settings, fixture collections)', () => {
-  let app: ReturnType<typeof createApp>;
-  let server: Server;
-  let url: string;
+  let party: TestParty;
 
   const start = async (collectionsDir: string): Promise<void> => {
-    app = createApp({
-      store: new KvStore(':memory:'),
-      rootDir: path.join(__dirname, '../..'),
-      version: 'test',
-      pageAssets: () => ({ js: '/x.js', css: [] }),
-      collectionsDir,
-    });
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    party = await startTestParty({ collectionsDir });
   };
 
   const host = (method: string, body?: unknown) =>
-    fetch(`${url}/api/host/collections`, {
+    fetch(`${party.url}/api/host/collections`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  afterEach(async () => {
-    stopApp(app);
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-  });
+  afterEach(() => party.stop());
 
   it('lists the collections of the folder with counts; uses the first one until the host chooses', async () => {
     await start(FIXTURES);

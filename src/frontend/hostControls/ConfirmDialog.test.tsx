@@ -4,7 +4,12 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { DICTIONARY } from '../shared/i18n';
 import { ConfirmDialog } from './ConfirmDialog';
+import { createHostSender } from './hostActions';
+import { HostControlsContext } from './hostControls';
+
+const controls = { t: DICTIONARY.pl, sender: createHostSender({ base: '', headers: {} }) };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -32,7 +37,15 @@ describe('ConfirmDialog', () => {
   const render = (onConfirm = jest.fn(), onCancel = jest.fn(), busy = false): void =>
     act(() =>
       root.render(
-        <ConfirmDialog title="Cofnąć: ruch?" lead="Gra wróci." busy={busy} onConfirm={onConfirm} onCancel={onCancel} />,
+        <HostControlsContext.Provider value={controls}>
+          <ConfirmDialog
+            title="Cofnąć: ruch?"
+            lead="Gra wróci."
+            busy={busy}
+            onConfirm={onConfirm}
+            onCancel={onCancel}
+          />
+        </HostControlsContext.Provider>,
       ),
     );
 

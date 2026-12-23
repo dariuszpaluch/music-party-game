@@ -3,7 +3,7 @@
 The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), the ticket of the architecture cleanup (AC 08), or a ticket of the year status feature (YS).
 
 - Use the new word in all new code, tests and docs.
-- Code names are camelCase. Routes, test ids, error codes and move names are kebab-case.
+- Code names are camelCase. Routes, test ids, error codes and move names (the kinds of `MoveInput`) are kebab-case. The names in `src/shared/moves.ts` are code names of the list that the browser and the server share: camelCase.
 - A rename keeps old saved data readable: an old key of a kv document, a cookie or the phone's local storage still loads.
 
 ## Renames
@@ -101,12 +101,12 @@ These keep the old word:
 - The TV page address `/admin`.
 - `host` for the HTTP `Host` header (`req.get('host')`, `isAllowedHost`).
 - `pick` of a speaker (`pickSpeaker`, `speakerPick`, "pick a speaker"), of an avatar ("pick an avatar", "picks a free one") and of the picked Collections (`CollectionPickStatus`, `CollectionPickSettings`, `lobbyPickTitle`, `pickSchema` of `collectionRoutes.ts`, the `pick` function of `useCollections`), "the Host picks" in `GLOSSARY.md`, and the TypeScript `Pick<>` type. Other plain-English uses of "pick" now say "choose".
-- `pending` in other senses: a Verdict, a login token of Spotify, an input that waits to be sent (`SettingsDialog.tsx`, `SettingsPanel.tsx`) and a font that loads (`NeonSign`).
-- `late` for too late: the timeout in `deckLoader.ts` and "a late click" (`src/shared/game.ts`).
-- `restart` of the server, the app or a shown time (`app.test.ts`, `musicRoutes.test.ts`, `deckLoader.ts`, `SongControls.tsx`, `docs/party.md`, `docs/architecture.md`), and the Docker `restart: unless-stopped` of `docker-compose.yml`.
+- `pending` in other senses: a Verdict, a login token of Spotify, an input that waits to be sent (`SettingsDialog.tsx`, `RangeControl.tsx`) and a font that loads (`NeonSign`).
+- `late` for too late: "a late click" (`src/shared/game.ts`).
+- `restart` of the server, the app or a shown time (`app.test.ts`, `musicRoutes.test.ts`, `SongControls.tsx`, `docs/party.md`, `docs/architecture.md`), and the Docker `restart: unless-stopped` of `docker-compose.yml`.
 - `replay` of a simulator run: `SIM_REPLAY`, `replayPath`.
 - `guess` for working out a value: "guess a key", "not guessed from it".
-- JavaScript timers: `setTimeout` and its `timer` (`SettingsPanel.tsx`, `deckLoader.ts`, "the pause timer" of `speaker.spec.ts`), `clockTimer.ts` and every name with `ClockTimer` ("the clock timer" in prose), Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
+- JavaScript timers: `setTimeout` and its `timer` (`RangeControl.tsx`, "the pause timer" of `speaker.spec.ts`), `clockTimer.ts` and every name with `ClockTimer` ("the clock timer" in prose), Jest fake timers, and `timerOf` and `restarted` in `clockTimer.test.ts`.
 - The ARIA role `timer` of a countdown (`role="timer"`, `getByRole('timer')`).
 - The `_Avoid_` lines of `GLOSSARY.md`. The check also skips this file, its own rules (`scripts/name-check/`), the lockfile and `vendor/`. The name of the game that inspired the app is still banned there.
 - The name of the game that inspired the app: in `README.md`, and in the addresses of the two song list sources of `docs/collections.md`.

@@ -1,11 +1,10 @@
 import type { AvatarId } from '../../shared/avatars';
-import { JOIN_ERRORS, type JoinError, type JoinedPlayer } from '../../shared/game';
+import { JOIN_ERRORS, type JoinedPlayer } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
+import { jsonPost, refusalOf } from '../shared/postAction';
 import { PLAYER_KEY_HEADER } from './playerActions';
 
 const HTTP_NOT_FOUND = 404;
-
-const isJoinError = (value: unknown): value is JoinError => JOIN_ERRORS.some((code) => code === value);
 
 export class JoinFailure extends Error {
   constructor(readonly problem: JoinProblem) {
@@ -18,24 +17,16 @@ export const joinGame = async (name: string, avatar?: AvatarId): Promise<JoinedP
   let res: Response;
 
   try {
-    res = await fetch('/api/join', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, avatar }),
-    });
+    res = await fetch('/api/join', jsonPost({ name, avatar }));
   } catch {
     throw new JoinFailure('failed');
   }
 
-  const body: unknown = await res.json().catch(() => undefined);
-
-  if (res.ok) {
-    return body as JoinedPlayer;
+  if (!res.ok) {
+    throw new JoinFailure(await refusalOf(res, JOIN_ERRORS));
   }
 
-  const code = typeof body === 'object' && body !== null && 'error' in body ? body.error : undefined;
-
-  throw new JoinFailure(isJoinError(code) ? code : 'failed');
+  return (await res.json().catch(() => undefined)) as JoinedPlayer;
 };
 
 /** The player may have been removed or the game reset. False only when the server said so; true also when offline. */

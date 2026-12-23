@@ -1,76 +1,21 @@
-import type { Server } from 'http';
-import type { AddressInfo } from 'net';
-import path from 'path';
-
-import type { TvView, PlayerView, JoinedPlayer } from '../../shared/game';
-import { createApp, stopApp } from '../app';
-import { KvStore } from '../core';
-import { createFakeMusic } from '../music/fakeMusic';
-import { createGameDocument } from './gameStore';
+import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { placementIsRight } from './turn';
 
-const HOST: Record<string, string> = {};
 const WINDOW_MS = 400;
 
 describe('undo routes (a real window of 400 ms)', () => {
-  let store: KvStore;
-  let app: ReturnType<typeof createApp>;
-  let server: Server;
-  let url: string;
+  let party: TestParty;
 
   beforeEach(async () => {
-    store = new KvStore(':memory:');
-    app = createApp({
-      store,
-      rootDir: path.join(__dirname, '../..'),
-      version: 'test',
-      pageAssets: () => ({ js: '/x.js', css: [] }),
-      music: createFakeMusic(),
-      collectionsDir: path.join(__dirname, '../collections/fixtures'),
-      random: () => 0,
-      stealMs: WINDOW_MS,
-    });
-    server = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
-    });
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    party = await startTestParty({ stealMs: WINDOW_MS });
   });
-  afterEach(async () => {
-    stopApp(app);
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    store.close();
-  });
+  afterEach(() => party.stop());
 
-  const send = (path: string, body: unknown = {}, headers: Record<string, string> = HOST) =>
-    fetch(`${url}${path}`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  const as = (joinedPlayer: JoinedPlayer) => ({ 'X-Player-Key': joinedPlayer.playerKey });
-  const join = async (name: string): Promise<JoinedPlayer> =>
-    (await (await send('/api/join', { name }, {})).json()) as JoinedPlayer;
-  const phoneView = async (joinedPlayer: JoinedPlayer): Promise<PlayerView> =>
-    (await (await fetch(`${url}/api/player/view`, { headers: as(joinedPlayer) })).json()) as PlayerView;
-  const errorOf = async (res: Response) => [res.status, ((await res.json()) as { error: string }).error];
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const started = async (phoneless: string[] = []) => {
-    const joinedPlayers = [await join('Kasia'), await join('Ola'), await join('Tomek')];
-
-    for (const name of phoneless) {
-      await send('/api/host/players', { name });
-    }
-
-    const toSpotify = await fetch(`${url}/api/host/spotify/login`, { headers: HOST, redirect: 'manual' });
-    const callback = new URL(toSpotify.headers.get('location')!);
-    await fetch(`${url}${callback.pathname}${callback.search}`, { headers: HOST, redirect: 'manual' });
-    await send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
-    await send('/api/host/collections', { picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'] });
-    await send('/api/host/game/start');
-    const state = await createGameDocument(store).get();
+    const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'], phoneless });
+    const state = await party.game();
     const active = joinedPlayers.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
     const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
     const wrong = [0, 1].find((position) => !placementIsRight(timeline, position, state.table!.turn.card.year))!;
@@ -79,7 +24,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   };
 
   const snapshotOf = async () => {
-    const { undo, table, ...rest } = await createGameDocument(store).get();
+    const { undo, table, ...rest } = await party.game();
     const turn = { ...table!.turn, clock: table!.turn.clock?.name };
 
     return { rest, table: { ...table!, deck: undefined, turn }, undo: undo.length };
@@ -87,51 +32,36 @@ describe('undo routes (a real window of 400 ms)', () => {
 
   const host = async (path: string) =>
     path === 'undo'
-      ? send('/api/host/game/undo', (await tvView()).undo ?? { move: 'next', depth: 1 })
-      : send(`/api/host/game/${path}`);
-
-  const tvView = async (): Promise<TvView> => {
-    const abort = new AbortController();
-    const res = await fetch(`${url}/api/host/events`, { headers: HOST, signal: abort.signal });
-    const reader = res.body!.getReader();
-    let text = '';
-
-    while (!text.includes('event: view')) {
-      text += new TextDecoder().decode((await reader.read()).value);
-    }
-
-    abort.abort();
-
-    return JSON.parse(/event: view\ndata: (.*)\n\n/.exec(text)![1]) as TvView;
-  };
+      ? party.send('/api/host/game/undo', (await party.tvView()).undo ?? { move: 'next', depth: 1 })
+      : party.send(`/api/host/game/${path}`);
 
   it('refuses with nothing-to-undo', async () => {
     await started();
 
-    expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
+    expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
   it('Answer, steal and the reveal by the clock: four undos go back to the start', async () => {
     const { active, others, wrong } = await started(['Babcia']);
     const start = await snapshotOf();
 
-    await send('/api/player/answer', { position: wrong }, as(active));
+    await party.send('/api/player/answer', { position: wrong }, active);
     const answered = await snapshotOf();
-    await send('/api/player/steal/claim', {}, as(others[0]));
-    await send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, as(others[0]));
+    await party.send('/api/player/steal/claim', {}, others[0]);
+    await party.send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, others[0]);
     await wait(WINDOW_MS + 300);
-    expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+    expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
 
     expect((await host('undo')).status).toBe(204);
-    expect((await phoneView(active)).table!.turn.step).toBe('stealing');
-    expect(((await phoneView(active)).table!.turn.steal ?? { remainingMs: 0 }).remainingMs).toBeGreaterThan(
+    expect((await party.phoneView(active)).table!.turn.step).toBe('stealing');
+    expect(((await party.phoneView(active)).table!.turn.steal ?? { remainingMs: 0 }).remainingMs).toBeGreaterThan(
       WINDOW_MS - 100,
     );
     await wait(WINDOW_MS + 300);
-    expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+    expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
 
     await host('undo');
-    expect((await phoneView(active)).table!.turn.step).toBe('stealing');
+    expect((await party.phoneView(active)).table!.turn.step).toBe('stealing');
     await host('undo');
     expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', steals: [] });
     await host('undo');
@@ -139,61 +69,64 @@ describe('undo routes (a real window of 400 ms)', () => {
     await host('undo');
     expect(await snapshotOf()).toEqual(start);
     expect(answered.undo).toBe(1);
-    expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
+    expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
   it('"Next" then undo: the TV view names the move, the old song comes back', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/answer', { position: wrong }, as(active));
+    await party.send('/api/player/answer', { position: wrong }, active);
     await wait(WINDOW_MS + 300);
     const revealed = await snapshotOf();
     await host('next');
-    expect((await tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
-    const song = (await createGameDocument(store).get()).table!.turn.card.spotifyId;
+    expect((await party.tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
+    const song = (await party.game()).table!.turn.card.spotifyId;
 
     expect((await host('undo')).status).toBe(204);
 
     expect(await snapshotOf()).toEqual(revealed);
-    expect((await createGameDocument(store).get()).table!.turn.card.spotifyId).not.toBe(song);
+    expect((await party.game()).table!.turn.card.spotifyId).not.toBe(song);
   });
 
   it('removing a player clears the steps and the player stays removed', async () => {
     const { active, others, wrong } = await started();
-    await send('/api/player/answer', { position: wrong }, as(active));
+    await party.send('/api/player/answer', { position: wrong }, active);
     await wait(WINDOW_MS + 300);
 
-    const gone = await fetch(`${url}/api/host/players/${others[1].playerId}`, { method: 'DELETE', headers: HOST });
+    const gone = await party.remove(`/api/host/players/${others[1].playerId}`);
     expect(gone.status).toBe(204);
 
-    expect(await errorOf(await host('undo'))).toEqual([400, 'nothing-to-undo']);
-    expect((await tvView()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
+    expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
+    expect((await party.tvView()).players.map(({ id }) => id)).not.toContain(others[1].playerId);
   });
 
   it('refuses a step the host did not confirm: the clock revealed meanwhile, and a double tap (stale-undo)', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/answer', { position: wrong }, as(active));
-    const asked = (await tvView()).undo;
+    await party.send('/api/player/answer', { position: wrong }, active);
+    const asked = (await party.tvView()).undo;
     expect(asked).toMatchObject({ move: 'answer', depth: 1 });
     await wait(WINDOW_MS + 300);
 
-    expect(await errorOf(await send('/api/host/game/undo', asked))).toEqual([400, 'stale-undo']);
-    expect((await phoneView(active)).table!.turn.step).toBe('revealed');
+    expect(await errorOf(await party.send('/api/host/game/undo', asked))).toEqual({ status: 400, error: 'stale-undo' });
+    expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
 
-    const second = (await tvView()).undo;
-    expect((await send('/api/host/game/undo', second)).status).toBe(204);
-    expect(await errorOf(await send('/api/host/game/undo', second))).toEqual([400, 'stale-undo']);
-    expect((await tvView()).undo).toMatchObject({ move: 'answer', depth: 1 });
+    const second = (await party.tvView()).undo;
+    expect((await party.send('/api/host/game/undo', second)).status).toBe(204);
+    expect(await errorOf(await party.send('/api/host/game/undo', second))).toEqual({
+      status: 400,
+      error: 'stale-undo',
+    });
+    expect((await party.tvView()).undo).toMatchObject({ move: 'answer', depth: 1 });
   });
 
   it('undo of the Answer stops the steal clock: no reveal and no new step after the old deadline', async () => {
     const { active, wrong } = await started();
-    await send('/api/player/answer', { position: wrong }, as(active));
+    await party.send('/api/player/answer', { position: wrong }, active);
     await wait(WINDOW_MS - 150);
 
     expect((await host('undo')).status).toBe(204);
     await wait(300);
 
-    expect((await phoneView(active)).table!.turn.step).toBe('placing');
-    expect((await tvView()).undo).toBeNull();
+    expect((await party.phoneView(active)).table!.turn.step).toBe('placing');
+    expect((await party.tvView()).undo).toBeNull();
   });
 });

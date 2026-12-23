@@ -6,13 +6,13 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { CollectionPicker } from './CollectionPicker';
 import styles from './LobbyPanel.module.css';
-import { SettingsDialog } from './SettingsDialog';
 import { SpeakerControls } from './SettingsPanel';
 import panelStyles from './SettingsPanel.module.css';
 import { SongListScreen } from './SongListScreen';
 import { StartButton } from './StartButton';
 import { startMissing } from './startMissing';
 import { useTvText } from './tvLang';
+import { TvSettingsDialog } from './TvSettingsDialog';
 import type { useCollections } from './useCollections';
 import type { useMusic } from './useMusic';
 
@@ -123,7 +123,7 @@ export const LobbyPanel = ({
       </div>
       <StartButton missing={missing} target={target} settings={settings} onSettings={() => setDialog('settings')} />
       {dialog === 'settings' && (
-        <SettingsDialog
+        <TvSettingsDialog
           variant="lobby"
           settings={settings}
           target={target}

@@ -1,12 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { medalOf } from '../../shared/medal';
+import type { Row } from '../../shared/standingRows';
 import { Avatar } from '../../ui/Avatar';
 import { NeonSign } from '../../ui/NeonSign';
 import { YearFill } from '../../ui/SongCard';
 import { useTvText } from '../tvLang';
 import styles from './EndChart.module.css';
-import { barHeightOf, type Row } from './endScreen';
+import { barHeightOf } from './endScreen';
 
 const ROW_START_S = 0.6;
 const ROW_STEP_S = 0.12;

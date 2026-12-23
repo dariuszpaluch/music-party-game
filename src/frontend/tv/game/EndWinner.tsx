@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { medalOf, type Medal } from '../../shared/medal';
+import type { Row } from '../../shared/standingRows';
 import { Chip } from '../../ui/Chip';
 import { FloatingNotes } from '../../ui/FloatingNotes';
 import { Icon } from '../../ui/Icon';
@@ -8,7 +9,7 @@ import { NeonSign } from '../../ui/NeonSign';
 import { Record as LedRecord } from '../../ui/Record';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTvText } from '../tvLang';
-import { nameSignSize, type Row } from './endScreen';
+import { nameSignSize } from './endScreen';
 import styles from './EndWinner.module.css';
 
 const SHORT_SCREEN = '(max-height: 800px)';
