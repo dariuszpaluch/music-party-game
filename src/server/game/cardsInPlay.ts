@@ -23,25 +23,25 @@ export const editCard = (state: GameState, spotifyId: string, edit: CardEdit): G
 };
 
 /**
- * Takes the Songs that the host switched off out of the Cards still to come: the Deck, the Cards that still load and
- * what an Undo puts back into the Deck. The Song in play stays.
+ * Takes the Songs out of the Cards still to come: the Deck, the Cards that still load and what an Undo puts back into
+ * the Deck. The Song in play stays.
  */
 export const removeFromDeck = (state: GameState, spotifyIds: readonly string[]): GameState => {
   const removed = new Set(spotifyIds);
-  const stays = (card: Card): boolean => !removed.has(card.spotifyId);
+  const isKept = (card: Card): boolean => !removed.has(card.spotifyId);
 
   return {
     ...state,
     table: state.table && {
       ...state.table,
-      deck: state.table.deck.filter(stays),
+      deck: state.table.deck.filter(isKept),
       upcoming: state.table.upcoming.filter((spotifyId) => !removed.has(spotifyId)),
     },
-    undo: state.undo.map((entry) => ({ ...entry, drawn: entry.drawn.filter(stays) })),
+    undo: state.undo.map((entry) => ({ ...entry, drawn: entry.drawn.filter(isKept) })),
   };
 };
 
-const inGame = ({ table, players }: GameState, spotifyId: string): boolean =>
+const isInGame = ({ table, players }: GameState, spotifyId: string): boolean =>
   !!table &&
   [table.deck, table.droppedCards, [table.turn.card], ...players.map(({ timeline }) => timeline)].some((cards) =>
     cards.some((card) => card.spotifyId === spotifyId),
@@ -58,7 +58,7 @@ export const takeLoaded = (state: GameState, spotifyId: string, card: Card | nul
     return state;
   }
 
-  const add = card && !inGame(state, spotifyId) ? [card] : [];
+  const add = card && !isInGame(state, spotifyId) ? [card] : [];
 
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };

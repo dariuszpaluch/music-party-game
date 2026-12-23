@@ -10,7 +10,6 @@ const settingsSchema = z.object({
 });
 type MusicSettings = z.infer<typeof settingsSchema>;
 
-/** The speaker and the two volumes that the host chose. */
 export const createMusicSettings = (store: Kv) =>
   new KvDocument<MusicSettings>(store, 'music', settingsSchema, () => ({
     speaker: null,
