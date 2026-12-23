@@ -116,6 +116,7 @@ export const createYearCheck = ({
   const loggedSongs = new Set<string>();
   let run = createRun({ state: 'ended' });
   let nextRun: Run | undefined;
+  let stopCount = 0;
 
   const isWaitingForAi = ({ yearStatus, proposedAi }: SongToCheck): boolean =>
     ai !== undefined && yearStatus === 'to-confirm' && proposedAi === undefined;
@@ -350,8 +351,14 @@ export const createYearCheck = ({
   };
 
   const start = async (choice: SongChoice): Promise<void> => {
+    const stopCountBeforeRead = stopCount;
     dropCachedSongs();
     const list = await songList();
+
+    if (stopCountBeforeRead !== stopCount) {
+      return;
+    }
+
     const chosenIds = 'spotifyIds' in choice ? choice.spotifyIds : undefined;
     const filteredIds = findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
     const openRun = findOpenRun();
@@ -393,10 +400,14 @@ export const createYearCheck = ({
 
   return {
     status,
-    /** Adds the songs to the current run. After `stop` it makes a new run, which waits for the song in progress. */
+    /**
+     * Adds the songs to the current run. After `stop` it makes a new run, which waits for the song in progress. A `stop`
+     * before it resolves cancels it: it takes no song.
+     */
     start,
     /** The song in progress still gets its result, but no new question goes to AI. */
     stop: (): void => {
+      stopCount += 1;
       nextRun = undefined;
       run.queue = [];
 
