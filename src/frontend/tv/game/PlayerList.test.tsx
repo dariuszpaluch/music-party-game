@@ -7,7 +7,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { TableView, TvPlayer } from '../../../shared/game';
 import { PlayerList } from './PlayerList';
 
-const playerWith = (id: string, name: string, cardCount: number, tokens: number): TvPlayer => ({
+const playerWith = ({
+  id,
+  name,
+  cardCount,
+  tokens,
+}: Pick<TvPlayer, 'id' | 'name' | 'tokens'> & { cardCount: number }): TvPlayer => ({
   id,
   name,
   color: '#fff',
@@ -23,10 +28,10 @@ const playerWith = (id: string, name: string, cardCount: number, tokens: number)
 });
 
 const PLAYERS = [
-  playerWith('p1', 'Ola', 7, 3),
-  playerWith('p2', 'Kasia', 3, 2),
-  playerWith('p3', 'Tomek', 4, 1),
-  playerWith('p4', 'Marta', 4, 2),
+  playerWith({ id: 'p1', name: 'Ola', cardCount: 7, tokens: 3 }),
+  playerWith({ id: 'p2', name: 'Kasia', cardCount: 3, tokens: 2 }),
+  playerWith({ id: 'p3', name: 'Tomek', cardCount: 4, tokens: 1 }),
+  playerWith({ id: 'p4', name: 'Marta', cardCount: 4, tokens: 2 }),
 ];
 
 const TABLE: TableView = {
@@ -85,6 +90,16 @@ describe('PlayerList', () => {
 
   it('marks only the player of the next Turn', () => {
     expect(textsOf('[data-testid="tv-next"]')).toEqual([undefined, undefined, undefined, 'następny']);
+  });
+
+  it('tags only the player who waits for the next Round', () => {
+    act(() =>
+      root.render(
+        <PlayerList active={PLAYERS[1]} players={PLAYERS} table={{ ...TABLE, turnSkip: ['p4'] }} nextId="p1" />,
+      ),
+    );
+
+    expect(textsOf('[data-testid="tv-turn-skip"]')).toEqual([undefined, 'od następnej rundy', undefined, undefined]);
   });
 
   it('says how many cards win', () => {
