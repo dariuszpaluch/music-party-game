@@ -191,6 +191,13 @@ export const PhoneGame = ({
     position: null,
   });
   const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
+  const acceptedSteals = turn.steal?.confirmedSelections ?? turn.reveal?.steals ?? [];
+  const isMyStealAccepted = acceptedSteals.some(({ playerId }) => playerId === me.id);
+
+  if (isMyStealAccepted && stealPosition !== null) {
+    setThiefSelection({ key: stealKey, position: null });
+  }
+
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(kind)) {

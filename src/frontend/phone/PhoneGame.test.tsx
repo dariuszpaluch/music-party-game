@@ -357,6 +357,23 @@ describe('PhoneGame frame', () => {
       expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
     });
 
+    const MY_STEAL = [{ playerId: 'Ola', position: 0 }];
+
+    it.each<[string, TurnView]>([
+      ['the Steal window', { ...STEAL_OPEN, steal: { ...STEAL_OPEN.steal!, confirmedSelections: MY_STEAL } }],
+      ['the Reveal', { ...SELECTING, step: 'revealed', position: 1, reveal: makeReveal({ steals: MY_STEAL }) }],
+    ])('has no Selection after an Undo when only %s showed that my Steal was accepted', async (_place, accepted) => {
+      jest.mocked(sendPlayerAction).mockResolvedValueOnce('failed');
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      await act(async () => byId('steal-confirm')?.click());
+      show(gameView(accepted));
+      show(gameView(THIEF_SELECTING));
+
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
+
     it('starts with no Selection when the same player has another Card in the same Round', () => {
       show(gameView(THIEF_SELECTING));
       act(() => byId('steal-position-0')?.click());
