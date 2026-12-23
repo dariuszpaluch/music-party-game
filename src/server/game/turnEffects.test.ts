@@ -312,6 +312,22 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
+  it('plays the song of a Turn at the Quiet volume after a preview, also when the caller did not end the preview', async () => {
+    await setUp([card('start', 1980), card('song', 1990)]);
+    const placing = await game.get();
+    await game.update(endGame);
+    await chosenSpeaker.playOverBackground('spotify:track:preview');
+    await game.set(placing);
+    music.calls.length = 0;
+
+    await chosenSpeaker.playTurnMusic(async (findDevice) => (await findDevice()).play('spotify:track:song', 0));
+
+    expect(music.calls).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 0 },
+    ]);
+  });
+
   it('gives the Quiet volume before the reveal, also when the song after a preview found the speaker offline', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     const placing = await game.get();
