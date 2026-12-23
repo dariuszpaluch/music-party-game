@@ -53,7 +53,7 @@ describe('useDebounce', () => {
     expect(send.mock.calls).toEqual([['ab']]);
   });
 
-  it('sends the pending value now, and not again after the wait or when the component goes away', () => {
+  it('sends the value that waits now, and not again after the wait or when the component goes away', () => {
     const { send, debounce, unmount } = mountDebounce();
 
     debounce().sendLater('a');
@@ -78,7 +78,7 @@ describe('useDebounce', () => {
     expect(send.mock.calls).toEqual([]);
   });
 
-  it('sends the pending value once when the component goes away', () => {
+  it('sends the value that waits once when the component goes away', () => {
     const { send, debounce, unmount } = mountDebounce();
 
     debounce().sendLater('a');

@@ -240,7 +240,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
   {
     words: ['pending'],
-    files: /(TimeField|RangeControl|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
+    files: /NeonSign(\.test)?\.tsx$|NeonSign\.module\.css$/,
     text: /\bpending(\.current\b| = useRef\b)|\bstyles\.pending\b|'\.pending'|^\.pending\b/g,
   },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
@@ -277,7 +277,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\b\w*(clockTimer|ClockTimer)\w*\b|\bclock timer\b/g,
   },
   { words: ['timer'], text: /\brole="timer"|\bgetByRole\('timer'\)/g },
-  { words: ['timer'], files: /RangeControl\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
   { words: ['timer'], files: /^e2e\/speaker\.spec\.ts$/, text: /\bthe pause timer\b/g },
   { words: ['host end'], text: /\bhost-end-steal\b/g },
   { words: ['lock in'], files: /^src\/server\/core\/kv\/savedData\.test\.ts$/, text: /'lock-in'/g },
