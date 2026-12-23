@@ -504,6 +504,19 @@ describe('PhoneGame frame', () => {
       expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors.paused);
     });
 
+    it('keeps the refusal of the confirm when the answer to an earlier tap comes after it', async () => {
+      let answerTap: (refusal: null) => void = () => undefined;
+      jest.mocked(postAction).mockReturnValueOnce(new Promise((resolve) => (answerTap = resolve)));
+      show({ ...gameView(mine, SKIP), selection: 1 });
+      act(() => byId('position-0')?.click());
+      jest.mocked(postAction).mockResolvedValueOnce('time-over');
+      await act(async () => byId('confirm-selection')?.click());
+
+      await act(async () => answerTap(null));
+
+      expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors['time-over']);
+    });
+
     it('clears the last skip refusal when I open the skip question again', async () => {
       jest.mocked(postAction).mockResolvedValueOnce('paused');
       show(gameView(mine, SKIP));

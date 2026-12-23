@@ -36,7 +36,6 @@ export const SelectionTimeline = ({
   const { timeline } = me;
   const [mySelection, setMySelection] = useState(selection);
   const unanswered = useRef(0);
-  // Two groups: the answer to an earlier tap must not clear the refusal of the confirm.
   const selecting = usePlayerActions();
   const confirming = usePlayerActions();
   const problem = confirming.problem ?? selecting.problem;
