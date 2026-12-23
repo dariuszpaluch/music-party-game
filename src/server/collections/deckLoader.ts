@@ -1,6 +1,6 @@
 import type { Song } from '../../shared/collections';
 import { deckIsEnough } from '../../shared/game';
-import { takeLoaded } from '../game/cardsInPlay';
+import { removeFromDeck, takeLoaded } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
@@ -30,8 +30,8 @@ class CardStillLoads extends Error {}
 type EmptyDeck = 'wait-or-refuse' | 'wait-or-accept' | 'accept';
 
 /**
- * A card whose data cannot be fetched leaves the deck, so the rules only ever see complete cards. A song without a year
- * in its collection file gets the Spotify year.
+ * A Song that Spotify cannot play leaves the Deck, so the rules only ever see complete Cards. A Song whose request
+ * failed stays queued. A Song without a year in its Collection file gets the Spotify year.
  */
 export const createDeckLoader = ({
   game,
@@ -48,6 +48,7 @@ export const createDeckLoader = ({
 }) => {
   let progress: { done: number; total: number } | null = null;
   let filling: Promise<'done' | 'stopped'> | undefined;
+  let changeCount = 0;
 
   const loadCard = async (card: Song): Promise<Card | null> => {
     if (isComplete(card)) {
@@ -71,7 +72,8 @@ export const createDeckLoader = ({
 
   const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
     let failures = 0;
-    let deck = await cards();
+    let deck: Song[] = [];
+    let changeCountOfDeck: number | undefined;
 
     for (;;) {
       const state = await game.get();
@@ -80,19 +82,26 @@ export const createDeckLoader = ({
         return 'done';
       }
 
-      const spotifyId = state.table.upcoming[0];
-      const isNext = (song: Song): boolean => song.spotifyId === spotifyId;
-
-      // A new game with other Collections may have started during this fill.
-      if (!deck.some(isNext)) {
+      if (changeCountOfDeck !== changeCount) {
+        changeCountOfDeck = changeCount;
         deck = await cards();
       }
 
-      const stillInDeck = deck.find(isNext);
+      const { upcoming } = state.table;
+      const song = deck.find(({ spotifyId }) => spotifyId === upcoming[0]);
+
+      if (!song) {
+        const idsInDeck = new Set(deck.map(({ spotifyId }) => spotifyId));
+        const missing = upcoming.filter((spotifyId) => !idsInDeck.has(spotifyId));
+        await saveChange((current) => removeFromDeck(current, missing));
+
+        continue;
+      }
+
       let loaded: Card | null = null;
 
       try {
-        loaded = stillInDeck ? await loadCard(stillInDeck) : null;
+        loaded = await loadCard(song);
       } catch (error) {
         if (!(error instanceof MusicError)) {
           throw error;
@@ -108,7 +117,7 @@ export const createDeckLoader = ({
       }
 
       failures = 0;
-      await saveChange((state) => takeLoaded(state, spotifyId, loaded));
+      await saveChange((current) => takeLoaded(current, song.spotifyId, loaded));
     }
   };
 
@@ -185,6 +194,8 @@ export const createDeckLoader = ({
         let hasSpotifyFailed = false;
 
         const changeWithCard = (state: GameState): GameState => {
+          changeCount += 1;
+
           if (emptyDeck === 'accept' || !canLoadUpTo(state, 1)) {
             return change(state);
           }

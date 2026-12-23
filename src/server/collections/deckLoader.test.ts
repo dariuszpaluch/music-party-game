@@ -4,6 +4,7 @@ import path from 'path';
 
 import type { Song } from '../../shared/collections';
 import { KvStore } from '../core';
+import { editCard } from '../game/cardsInPlay';
 import { createChangeGame, createGameDocument, type GameDocument } from '../game/gameStore';
 import { joinLobby } from '../game/lobby';
 import { newGame, type Card, type GameState } from '../game/state';
@@ -300,6 +301,39 @@ describe('deck loader', () => {
     await loader.idle();
     expect(idsIn((await game.get()).table!.deck)).toEqual(['A', 'B']);
     expect(deckReads).toBe(1);
+  });
+
+  it('drops all queued Songs that left the Collections in one saved change, after one read of the files', async () => {
+    const { loader, changeAtOnce } = setUp();
+    deck = ['C', 'E'].map(linkOnly);
+    await game.set(playing([], ['A', 'B', 'C', 'D', 'E', 'F']));
+    const update = jest.spyOn(game, 'update');
+    await changeAtOnce(unchanged);
+    await loader.idle();
+    const table = (await game.get()).table!;
+    expect({ deck: idsIn(table.deck), upcoming: table.upcoming }).toEqual({ deck: ['C', 'E'], upcoming: [] });
+    expect({ deckReads, saves: update.mock.calls.length }).toEqual({ deckReads: 1, saves: 4 });
+  });
+
+  it('gives a queued Song the edit that the host makes while the Card before it loads', async () => {
+    const { loader, changeAtOnce } = setUp();
+    const edited = { ...full('B', 1999), title: 'New title' };
+    deck = [linkOnly('A'), full('B', 1980)];
+
+    whileLoading.A = async () => {
+      deck = [linkOnly('A'), edited];
+      await changeAtOnce((state) => editCard(state, 'B', { title: edited.title, year: edited.year }));
+    };
+
+    await game.set(playing([], ['A', 'B']));
+    await changeAtOnce(unchanged);
+    await loader.idle();
+    expect((await game.get()).table!.deck[1]).toEqual({
+      spotifyId: 'B',
+      title: 'New title',
+      artist: 'Artist B',
+      year: 1999,
+    });
   });
 
   it('loads the Songs of a new game with another Collection when the fill of the old game still runs', async () => {
@@ -698,7 +732,10 @@ describe('"Start gry" while Spotify is down', () => {
 
     await party.whenDeckIdle();
     const before = await party.game();
-    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual({ status: 400, error: 'spotify-failed' });
+    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual({
+      status: 400,
+      error: 'spotify-failed',
+    });
     expect(await party.game()).toEqual(before);
   });
 
