@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import type { JoinedPlayer, PlayerView, RemovedView } from '../../shared/game';
 import { DICTIONARY, useLang } from '../shared/i18n';
-import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
 import { openSession, playerExists } from './api';
 import { clearDraft } from './draft';
-import { FullscreenCard, useFullscreenLeft } from './FullscreenCard';
 import { JoinForm } from './JoinForm';
 import { PhoneEnd } from './PhoneEnd';
 import { PhoneGame } from './PhoneGame';
@@ -23,8 +21,6 @@ export const PhoneScreen = (): ReactNode => {
   const [lang, setLang] = useLang();
   const t = DICTIONARY[lang];
   const [rules, setRules] = useState(false);
-  const fullscreen = useFullscreen();
-  const fullscreenLeft = useFullscreenLeft(fullscreen.active);
   const [joinedPlayer, setJoinedPlayer] = useState<JoinedPlayer | undefined>(readPlayerKey);
   const forgetPlayerKey = useCallback(() => {
     savePlayerKey(undefined);
@@ -111,14 +107,7 @@ export const PhoneScreen = (): ReactNode => {
     }
 
     if (!joinedPlayer) {
-      return (
-        <>
-          {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
-            <FullscreenCard texts={t} onEnable={fullscreen.toggle} />
-          )}
-          <JoinForm t={t} onJoined={joined} />
-        </>
-      );
+      return <JoinForm t={t} onJoined={joined} />;
     }
 
     if (view && 'removed' in view) {

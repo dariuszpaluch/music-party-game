@@ -25,7 +25,7 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 6. Players scan the QR code on the TV (or open the join link under it), type a name and tap "Dołącz do gry" at the bottom of the screen. They appear in "Przy stole" with a phone icon. For a Phoneless player (a guest without a phone), type the name in "Dodaj gracza bez telefonu" and press Enter. On their turn you play for them in 4 steps on the TV (see "A turn of a Phoneless player" below).
 7. "Start gry" stays grey until everything is ready. Under it the TV says "Brakuje: ..." (Spotify, a speaker, a Collection, players). Press "Start gry". The TV first plays a short animated intro (6 scenes in a loop: the song, the timeline, title and artist, steal, trade, win). "Zaczynamy" or "Pomiń" ends it and the game starts. Nothing plays and no clock runs until then. With "reduce motion" set on the TV, the scenes stand still and you switch them by the steps at the top.
 
-Guests can also play full screen: the join screen offers "Graj na pełnym ekranie" (it can be closed), and the header has a full screen button. Where the browser cannot do it (iPhone Safari) there is no button.
+Guests can also play full screen: the header has a full screen button on the join screen, in the Lobby and at the end. Where the browser cannot do it (iPhone Safari) there is no button.
 
 You can play from your own phone like any guest. Typed answers are on phones only, never on the TV.
 

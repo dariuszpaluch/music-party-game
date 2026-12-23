@@ -4,6 +4,7 @@
 
 - The host opens `/admin` on the TV: the **Join link** (a QR code and the address), the players, the Collection tiles, the speaker and "Start gry".
 - A guest scans the code, types a name, chooses one of 24 avatars ("Wylosuj" chooses a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 24 avatars are enough.
+- The join form asks only for the name and the avatar. A taken avatar is grey, and a screen reader reads "zajęty" after its name.
 - "Dołącz do gry" stands in a bar at the bottom of the screen and is always in view, also above an open keyboard. The form scrolls behind the bar to its end. When a join is refused, the form scrolls to the name field and the error text.
 - Players choose PL / EN on the join and lobby screens (kept in localStorage). The TV has its own PL / EN switch in its settings window (`host-controls.md`).
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.

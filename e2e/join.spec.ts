@@ -85,6 +85,7 @@ test(
 
     await expect(page.getByTestId('avatar-option')).toHaveCount(24);
     await expect(option('avatar-1')).toBeDisabled();
+    await expect(option('avatar-1')).toHaveAccessibleName('Awatar 1, zajęty');
     await expect(option('avatar-12')).toBeEnabled();
     await option('avatar-12').click();
     await expect(option('avatar-12')).toHaveAttribute('aria-pressed', 'true');
@@ -186,6 +187,53 @@ test(
   },
 );
 
+for (const { width, titlePx } of [
+  { width: 390, titlePx: 40 },
+  { width: 360, titlePx: 40 },
+  { width: 320, titlePx: 32 },
+]) {
+  test(
+    `at ${width} px the join form has its title in one line in the middle, and the full logo next to the header buttons`,
+    { tag: '@phone-only' },
+    async ({ page, party: _game }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto('/');
+
+      for (const [lang, text] of [
+        ['PL', 'Jak masz na imię?'],
+        ['EN', "What's your name?"],
+      ]) {
+        await page.getByRole('radio', { name: lang, exact: true }).click();
+        const title = page.getByRole('heading', { level: 1 });
+        await expect(title).toHaveText(text);
+        await expect(title).toHaveCSS('font-size', `${titlePx}px`);
+        const line = await title.evaluate(async (heading) => {
+          await document.fonts.ready;
+          const range = document.createRange();
+          range.selectNodeContents(heading);
+          const { left, right, height } = range.getBoundingClientRect();
+
+          return { left, right, height };
+        });
+        expect(line.height).toBeLessThan(titlePx * 1.5);
+        expect(line.left).toBeGreaterThanOrEqual(0);
+        expect((line.left + line.right) / 2).toBeCloseTo(width / 2, 0);
+
+        const logo = page.getByRole('img', { name: 'Music Party' });
+        await expect(logo.getByText('MUSIC')).toBeVisible();
+        await expect(logo.getByText('PARTY')).toBeVisible();
+        const logoBox = await boxOf(logo);
+        const switchBox = await boxOf(page.getByRole('radiogroup'));
+        const buttonBox = await boxOf(page.getByTestId('fullscreen-toggle'));
+        expect(logoBox.x).toBeGreaterThanOrEqual(0);
+        expect(logoBox.x + logoBox.width).toBeLessThanOrEqual(switchBox.x);
+        expect(switchBox.x + switchBox.width).toBeLessThanOrEqual(buttonBox.x);
+        expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(width);
+      }
+    },
+  );
+}
+
 for (const { width, height } of [
   { width: 390, height: 844 },
   { width: 360, height: 640 },
@@ -214,8 +262,8 @@ for (const { width, height } of [
 
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expectAtBottom();
-      const lastText = await boxOf(page.getByTestId('join-start'));
-      expect(lastText.y + lastText.height).toBeLessThanOrEqual((await boxOf(bar)).y);
+      const lastAvatar = await boxOf(page.getByTestId('avatar-option').last());
+      expect(lastAvatar.y + lastAvatar.height).toBeLessThanOrEqual((await boxOf(bar)).y);
 
       await button.click();
       await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');

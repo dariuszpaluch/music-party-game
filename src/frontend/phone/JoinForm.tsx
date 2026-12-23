@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 
 import { AVATARS, rollAvatar, type AvatarId } from '../../shared/avatars';
-import { NAME_MAX_LENGTH, START_TOKENS, type JoinedPlayer } from '../../shared/game';
+import { NAME_MAX_LENGTH, type JoinedPlayer } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import { Tokens } from '../ui/Tokens';
 import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
 import styles from './JoinForm.module.css';
 import { useVisibleArea } from './useVisibleArea';
@@ -109,23 +108,22 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
       <form id="join" className={styles.form} onSubmit={submit} noValidate>
         <div className={styles.intro}>
           <h1 className={styles.title}>{t.joinTitle}</h1>
-          <p className={styles.lead}>{t.joinLead}</p>
-        </div>
-        <div ref={nameRef}>
-          <Input
-            id="name"
-            size="lg"
-            counter
-            maxLength={NAME_MAX_LENGTH}
-            aria-label={t.nameLabel}
-            value={name}
-            onChange={(event) => setName(shapeName(event.target.value))}
-            placeholder={t.namePlaceholder}
-            autoComplete="given-name"
-            enterKeyHint="go"
-            error={problem ? t.joinErrors[problem] : undefined}
-            data-testid="name-input"
-          />
+          <div ref={nameRef}>
+            <Input
+              id="name"
+              size="lg"
+              counter
+              maxLength={NAME_MAX_LENGTH}
+              aria-label={t.nameLabel}
+              value={name}
+              onChange={(event) => setName(shapeName(event.target.value))}
+              placeholder={t.namePlaceholder}
+              autoComplete="given-name"
+              enterKeyHint="go"
+              error={problem ? t.joinErrors[problem] : undefined}
+              data-testid="name-input"
+            />
+          </div>
         </div>
         <section className={styles.avatars} aria-labelledby="avatar-title">
           <div className={styles.avatarsHead}>
@@ -164,21 +162,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
               );
             })}
           </div>
-          <span className={styles.avatarsHint}>{t.avatarHint}</span>
         </section>
-        <div className={styles.startBox} data-testid="join-start">
-          <span className={styles.startLabel}>{t.startGets}</span>
-          <div className={styles.startItems}>
-            <span className={styles.startItem}>
-              <span className={styles.card} />
-              {t.oneCard}
-            </span>
-            <span className={styles.startItem}>
-              <Tokens count={START_TOKENS} max={START_TOKENS} size="lg" lang={t.lang} />
-              {t.twoTokens}
-            </span>
-          </div>
-        </div>
       </form>
       {/* Outside the form: a sticky bar cannot go above the top of its parent, and with a keyboard it has to */}
       <div
