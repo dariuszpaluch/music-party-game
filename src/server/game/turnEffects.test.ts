@@ -30,6 +30,7 @@ describe('turn effects (fake speaker)', () => {
   let chosenSpeaker: Speaker;
   let covers: string[];
   let tvOpen: boolean;
+  let waitsForNextCard: number;
 
   const setUp = async (cards: Card[]) => {
     await game.set(runningGame(lobby('Kasia'), cards));
@@ -51,7 +52,11 @@ describe('turn effects (fake speaker)', () => {
     return createTurnEffects({
       game,
       changeGame,
-      changeWithNextCard: changeGame,
+      changeWithNextCard: (change) => {
+        waitsForNextCard += 1;
+
+        return changeGame(change);
+      },
       speaker: chosenSpeaker,
       cover: async (spotifyId) => {
         covers.push(spotifyId);
@@ -71,6 +76,7 @@ describe('turn effects (fake speaker)', () => {
     speaker = async () => SALON;
     covers = [];
     tvOpen = true;
+    waitsForNextCard = 0;
   });
   afterEach(() => store.close());
 
@@ -105,6 +111,17 @@ describe('turn effects (fake speaker)', () => {
     };
 
     await effects.playTurn();
+
+    expect((await turn()).durationMs).toBe(225_000);
+  });
+
+  it('keeps the known song length when a later play of the same Song reports none', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    const lengths = [225_000, null];
+    music.player.play = async () => lengths.shift() ?? null;
+
+    await effects.playTurn();
+    await effects.retryTurn();
 
     expect((await turn()).durationMs).toBe(225_000);
   });
@@ -274,15 +291,19 @@ describe('turn effects (fake speaker)', () => {
       expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'rate-limited', ...cover });
     });
 
-    it.each(steps.slice(1))('keeps the Card of a Song that cannot play in the step $step', async ({ step, inStep }) => {
-      const effects = await withProblem(inStep);
-      music.player.play = failWith('song-unavailable');
+    it.each(steps.slice(1))(
+      'keeps the Card and waits for no Card when a Song cannot play in the step $step',
+      async ({ step, inStep }) => {
+        const effects = await withProblem(inStep);
+        music.player.play = failWith('song-unavailable');
 
-      await effects.retryTurn();
+        await effects.retryTurn();
 
-      expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'song-unavailable' });
-      expect(startedGame(await game.get()).table.deck).toEqual([DECK[2]]);
-    });
+        expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'song-unavailable' });
+        expect(startedGame(await game.get()).table.deck).toEqual([DECK[2]]);
+        expect(waitsForNextCard).toBe(0);
+      },
+    );
 
     it('swaps a Song that cannot play for the next Card in the placing step', async () => {
       const effects = await withProblem((state) => state, [DECK[0], card(UNAVAILABLE_ID, 1976), DECK[2]]);

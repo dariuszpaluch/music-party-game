@@ -14,7 +14,7 @@ type TurnEffectsOptions = {
   game: GameDocument;
   /** Saves what the speaker or Spotify said. The speaker queue waits for it, so it must not wait for a Card. */
   changeGame: ChangeGame;
-  /** Swaps a Song that Spotify cannot play. It may wait for the next Card. */
+  /** Swaps a Song that Spotify cannot play, only in the placing step. It may wait for the next Card. */
   changeWithNextCard: ChangeGame;
   speaker: Pick<Speaker, 'playTurnMusic' | 'backgroundMusic'>;
   cover: (spotifyId: string) => Promise<string | null>;
@@ -56,7 +56,8 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
           return;
         }
 
-        const durationMs = await device.play(`spotify:track:${spotifyId}`, state.settings.songStart * MS_PER_S);
+        const reportedMs = await device.play(`spotify:track:${spotifyId}`, state.settings.songStart * MS_PER_S);
+        const durationMs = reportedMs ?? turn.durationMs;
 
         if (turn.problem || turn.durationMs !== durationMs) {
           await changeGame((current) => setDuration(setProblem(current, spotifyId, null), spotifyId, durationMs));
@@ -72,7 +73,8 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
           return;
         }
 
-        const { after } = await changeWithNextCard((current) =>
+        const canSwap = turnOf(await game.get())?.step === 'placing';
+        const { after } = await (canSwap ? changeWithNextCard : changeGame)((current) =>
           current.phase === 'playing' ? keepDrawn(current, skipUnavailable(current, spotifyId)) : current,
         );
 
