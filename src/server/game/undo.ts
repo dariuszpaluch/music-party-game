@@ -72,6 +72,7 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
 
   const { snapshot } = entry;
   const { turn } = snapshot.table;
+  const { id, problem, durationMs } = state.table.turn;
   const table = {
     ...snapshot.table,
     deck: [...entry.drawn, ...state.table.deck],
@@ -80,6 +81,7 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     turn: {
       ...turn,
       clock: null,
+      ...(turn.id === id ? { problem, durationMs } : {}),
       ...(turn.step === 'stealing' && turn.stealWindow && !turn.thief?.selecting
         ? { stealWindow: startDeadline(turn.stealWindow.ms, nowMs) }
         : {}),

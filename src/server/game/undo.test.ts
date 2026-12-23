@@ -9,7 +9,7 @@ import { removePlayer } from './removal';
 import { skip, trade } from './spend';
 import type { PlayingGame } from './state';
 import { claimSteal, finishSteal, steal } from './steal';
-import { playingGame } from './table';
+import { playingGame, withTurn } from './table';
 import { type GivenAnswer, judgeAnswer, giveAnswer, reveal } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
@@ -200,6 +200,13 @@ describe('undo: the stack', () => {
 
     expect(refusal(() => undoLast(paused, NOW))).toBe('paused');
     expect(paused.undo).toHaveLength(1);
+  });
+
+  it('keeps what the speaker last said about the same Song, so an old problem does not come back', () => {
+    const failing = withTurn(playing(), { problem: 'speaker-offline' });
+    const played = withTurn(answered(failing, 0), { problem: null, durationMs: 225_000 });
+
+    expect(undoLast(played, NOW).table.turn).toMatchObject({ step: 'placing', problem: null, durationMs: 225_000 });
   });
 
   it('takes the trade notice back with the trade, so the TV can hide it', () => {
