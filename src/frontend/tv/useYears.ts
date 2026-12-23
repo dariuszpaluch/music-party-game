@@ -2,24 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { SongCollectionFilter } from '../../shared/songs';
 import type { YearsStatus } from '../../shared/years';
+import { readJson } from '../shared/readJson';
 
 const POLL_MS = 1500;
 
 type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
 
-const request = async (path: string, post: boolean, body?: unknown): Promise<YearsStatus> => {
-  const res = await fetch(`/api/host/years${path}`, {
+const request = (path: string, post: boolean, body?: unknown): Promise<YearsStatus> =>
+  fetch(`/api/host/years${path}`, {
     method: post ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    throw new Error(String(res.status));
-  }
-
-  return (await res.json()) as YearsStatus;
-};
+  }).then(readJson<YearsStatus>);
 
 /**
  * The TV polls instead of using the game stream: the check is a host tool, outside the game state. A new `refreshKey`

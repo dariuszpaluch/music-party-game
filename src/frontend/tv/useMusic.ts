@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { MUSIC_PROBLEMS, type MusicProblem, type MusicStatus } from '../../shared/music';
 import { jsonPost, sendRequest } from '../shared/postAction';
+import { readJson } from '../shared/readJson';
 
 const REFRESH_EVENT = 'focus';
 
@@ -12,7 +13,7 @@ export const useMusic = () => {
 
   const refresh = useCallback((): void => {
     fetch('/api/host/music')
-      .then((res) => (res.ok ? (res.json() as Promise<MusicStatus>) : Promise.reject(new Error(String(res.status)))))
+      .then(readJson<MusicStatus>)
       .then((nextStatus) => {
         setStatus(nextStatus);
         setHasReadFailed(false);

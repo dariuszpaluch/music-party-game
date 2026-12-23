@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../hostControls/ConfirmDialog';
 import { PlayersDialog } from '../hostControls/PlayersDialog';
 import { SettingsDialog, type SendChange } from '../hostControls/SettingsDialog';
 import windowStyles from '../hostControls/SettingsDialog.module.css';
+import { readJson } from '../shared/readJson';
 import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
@@ -66,9 +67,7 @@ const SongsLink = ({ listOpen, onOpen }: { listOpen: boolean; onOpen: () => void
     }
 
     fetch('/api/host/songs/switched-off-count')
-      .then((res) =>
-        res.ok ? (res.json() as Promise<{ count: number }>) : Promise.reject(new Error(String(res.status))),
-      )
+      .then(readJson<{ count: number }>)
       .then(({ count }) => setOff(count))
       .catch(() => setOff(undefined));
   }, [listOpen]);
