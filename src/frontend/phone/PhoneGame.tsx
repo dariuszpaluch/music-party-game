@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { ConfirmedSelection, PlayingPlayerView, TurnView } from '../../shared/game';
-import { HostControlsContext, type HostControls } from '../hostControls/hostControls';
+import { HostControlsContext, hostedGameOf, type HostControls } from '../hostControls/hostControls';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -215,12 +215,7 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
     t,
     sender: 'phoneHost',
     playerKey,
-    game: {
-      turnId: phoneHost.turnId,
-      next: phoneHost.next,
-      canChangeSong: phoneHost.canChangeSong,
-      paused: table.paused,
-    },
+    game: hostedGameOf(phoneHost, table),
   };
 
   return (

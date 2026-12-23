@@ -1,10 +1,25 @@
 import { createContext, useContext } from 'react';
 
-import type { PlayingTvView } from '../../shared/game';
+import type { PlayingTvView, TableView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 
 /** The running game that the screen shows now, as the view of the server says. */
-export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'> & { paused: boolean };
+export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'> & {
+  paused: boolean;
+  /** `next` does not always say it: with no Card to draw it ends the game, also with nobody left. */
+  isNobodyLeft: boolean;
+};
+
+export const hostedGameOf = (
+  { turnId, next, canChangeSong }: Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'>,
+  { paused, order, turnSkip }: TableView,
+): HostedGame => ({
+  turnId,
+  next,
+  canChangeSong,
+  paused,
+  isNobodyLeft: !order.length && !turnSkip.length,
+});
 
 /** `game` is null when no game runs: in the lobby and after the end. */
 type ScreenOfHost = { t: Dictionary; game: HostedGame | null };

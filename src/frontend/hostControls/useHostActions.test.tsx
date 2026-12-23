@@ -14,6 +14,7 @@ const IN_GAME = {
   turnId: 't7',
   next: { kind: 'turn', playerId: 'p2' },
   canChangeSong: true,
+  isNobodyLeft: false,
   paused: false,
 } as const satisfies HostedGame;
 const TV: TvControls = { t, sender: 'tv', game: IN_GAME };
@@ -263,7 +264,12 @@ describe('what is possible now', () => {
       ],
     ],
     ['no Card left to draw', { canChangeSong: false }, ['omitSong', 'repeatTurn']],
-    ['nobody left to play', { next: { kind: 'nobody' } }, ['next', 'retry']],
+    ['nobody left', { next: { kind: 'nobody' }, isNobodyLeft: true }, ['next', 'replaySong', 'retry', 'seek']],
+    [
+      'nobody left and no Card left to draw',
+      { next: { kind: 'end' }, isNobodyLeft: true, canChangeSong: false },
+      ['omitSong', 'repeatTurn', 'replaySong', 'retry', 'seek'],
+    ],
     ['a Next that ends the game', { next: { kind: 'end' } }, []],
   ])('blocks the right actions: %s', (_name, now, blocked) => {
     expect(blockedOf(mountTv({ ...TV, game: { ...IN_GAME, ...now } })())).toEqual(blocked);

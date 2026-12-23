@@ -59,8 +59,11 @@ const isPossibleNow = (name: HostActionName, game: HostedGame | null): boolean =
 
   switch (name) {
     case 'next':
-    case 'retry':
       return game.next.kind !== 'nobody';
+    case 'retry':
+    case 'replaySong':
+    case 'seek':
+      return !game.isNobodyLeft;
     case 'omitSong':
     case 'repeatTurn':
       return game.canChangeSong;

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { DEFAULT_SETTINGS, type PlayingTvView, type TableView } from '../../shared/game';
+import { DEFAULT_SETTINGS, type NextView, type PlayingTvView, type TableView } from '../../shared/game';
 import { useViewStream } from '../shared/useViewStream';
 import { mount } from '../testing/mount';
 import {
@@ -108,15 +108,21 @@ describe('the host buttons of the TV', () => {
     });
   });
 
-  it('do not go to the next Turn when nobody is left to play', () => {
+  it.each<{ deck: string; next: NextView; nextButton: ButtonState }>([
+    { deck: 'a Card to draw', next: { kind: 'nobody' }, nextButton: 'locked' },
+    { deck: 'no Card to draw', next: { kind: 'end' }, nextButton: 'active' },
+  ])('do not play the Song when nobody is left, with $deck', ({ next, nextButton }) => {
     const nobodyLeft: Partial<PlayingTvView> = {
       players: [],
       table: makeTable({ order: [], turn: REVEALED }),
-      next: { kind: 'nobody' },
+      next,
+      canChangeSong: false,
     };
 
-    expect(buttonsOf(nobodyLeft, ['next-turn', 'pause-toggle'])).toEqual({
-      'next-turn': 'locked',
+    expect(buttonsOf(nobodyLeft, ['next-turn', 'retry-music', 'seek-forward', 'pause-toggle'])).toEqual({
+      'next-turn': nextButton,
+      'retry-music': 'locked',
+      'seek-forward': 'locked',
       'pause-toggle': 'active',
     });
   });

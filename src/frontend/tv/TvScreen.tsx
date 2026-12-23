@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { TvView } from '../../shared/game';
-import { HostControlsContext, type HostedGame } from '../hostControls/hostControls';
+import { HostControlsContext, hostedGameOf } from '../hostControls/hostControls';
 import { useViewStream } from '../shared/useViewStream';
 import { TvEnd } from './game/end/TvEnd';
 import { TvGame } from './game/TvGame';
@@ -28,17 +28,13 @@ const screenOf = (view: TvView | undefined): ReactNode => {
   }
 };
 
-const hostedGameOf = (view: TvView | undefined): HostedGame | null =>
-  view?.phase === 'playing'
-    ? { turnId: view.turnId, next: view.next, canChangeSong: view.canChangeSong, paused: view.table.paused }
-    : null;
-
 export const TvScreen = (): ReactNode => {
   const t = useTvText();
   const view = useViewStream<TvView>('/api/host/events');
+  const game = view?.phase === 'playing' ? hostedGameOf(view, view.table) : null;
 
   return (
-    <HostControlsContext.Provider value={{ t, sender: 'tv', game: hostedGameOf(view) }}>
+    <HostControlsContext.Provider value={{ t, sender: 'tv', game }}>
       {screenOf(view)}
     </HostControlsContext.Provider>
   );
