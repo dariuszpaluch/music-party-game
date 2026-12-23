@@ -1,5 +1,5 @@
 import type { ClockView, PlayerView, PublicPlayer, RevealView, StealWindow, TableView } from '../../shared/game';
-import type { SpendAction } from './SpendActions';
+import type { SpendAction } from './turn/SpendActions';
 
 export type GameView = PlayerView & { table: TableView };
 

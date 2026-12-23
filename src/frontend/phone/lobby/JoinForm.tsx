@@ -1,0 +1,152 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+
+import { AVATARS, rollAvatar, type AvatarId } from '../../../shared/avatars';
+import { NAME_MAX_LENGTH, START_TOKENS, type JoinedPlayer } from '../../../shared/game';
+import type { Dictionary, JoinProblem } from '../../shared/i18n';
+import { shapeName } from '../../shared/name';
+import { PlayerAvatar } from '../../shared/PlayerAvatar';
+import { Button } from '../../ui/Button';
+import { Input } from '../../ui/Input';
+import { Tokens } from '../../ui/Tokens';
+import { JoinFailure, fetchTakenAvatars, joinGame } from '../api';
+import styles from './JoinForm.module.css';
+
+type JoinFormProps = { t: Dictionary; onJoined: (joinedPlayer: JoinedPlayer) => void };
+
+export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
+  const [name, setName] = useState('');
+  const [avatar, setAvatar] = useState<AvatarId>();
+  const [isAvatarChosen, setIsAvatarChosen] = useState(false);
+  const [taken, setTaken] = useState<AvatarId[]>([]);
+  const [problem, setProblem] = useState<JoinProblem>();
+  const [busy, setBusy] = useState(false);
+
+  const refreshTaken = (): Promise<{ now: AvatarId[]; free?: AvatarId }> =>
+    fetchTakenAvatars().then((now) => {
+      const free = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
+      setTaken(now);
+      setAvatar(free);
+
+      return { now, free };
+    });
+  useEffect(() => {
+    void refreshTaken();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const chooseAvatar = (next: AvatarId | undefined): void => {
+    setAvatar(next);
+    setIsAvatarChosen(true);
+  };
+
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+
+    if (busy) {
+      return;
+    }
+
+    setBusy(true);
+    void refreshTaken().then(({ free }) => {
+      if (isAvatarChosen && free !== avatar) {
+        setProblem('avatar-taken');
+        setBusy(false);
+
+        return;
+      }
+
+      joinGame(name, free)
+        .then(onJoined)
+        .catch((error: unknown) => {
+          setProblem(error instanceof JoinFailure ? error.problem : 'failed');
+          setBusy(false);
+        });
+    });
+  };
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate>
+      <div className={styles.intro}>
+        <h1 className={styles.title}>{t.joinTitle}</h1>
+        <p className={styles.lead}>{t.joinLead}</p>
+      </div>
+      <Input
+        id="name"
+        size="lg"
+        counter
+        maxLength={NAME_MAX_LENGTH}
+        aria-label={t.nameLabel}
+        value={name}
+        onChange={(event) => setName(shapeName(event.target.value))}
+        placeholder={t.namePlaceholder}
+        autoComplete="given-name"
+        enterKeyHint="go"
+        error={problem ? t.joinErrors[problem] : undefined}
+        data-testid="name-input"
+      />
+      <section className={styles.avatars} aria-labelledby="avatar-title">
+        <div className={styles.avatarsHead}>
+          <h2 id="avatar-title" className={styles.avatarsTitle}>
+            {t.avatarTitle}
+          </h2>
+          <Button
+            variant="tonal"
+            shape="pill"
+            icon="dice-5"
+            data-testid="avatar-roll"
+            onClick={() => chooseAvatar(rollAvatar(taken, avatar))}
+          >
+            {t.avatarRoll}
+          </Button>
+        </div>
+        <div className={styles.grid} role="group" aria-labelledby="avatar-title">
+          {AVATARS.map((id, i) => {
+            const isTaken = taken.includes(id);
+            const picked = id === avatar;
+
+            return (
+              <button
+                key={id}
+                type="button"
+                className={styles.avatar}
+                aria-pressed={picked}
+                aria-label={`${t.avatarName} ${i + 1}${isTaken ? `, ${t.avatarTakenLabel}` : ''}`}
+                disabled={isTaken}
+                data-testid="avatar-option"
+                data-avatar={id}
+                onClick={() => chooseAvatar(id)}
+              >
+                <PlayerAvatar avatar={id} className={styles.avatarImage} />
+              </button>
+            );
+          })}
+        </div>
+        <span className={styles.avatarsHint}>{t.avatarHint}</span>
+      </section>
+      <div className={styles.startBox}>
+        <span className={styles.startLabel}>{t.startGets}</span>
+        <div className={styles.startItems}>
+          <span className={styles.startItem}>
+            <span className={styles.card} />
+            {t.oneCard}
+          </span>
+          <span className={styles.startItem}>
+            <Tokens count={START_TOKENS} max={START_TOKENS} size="lg" lang={t.lang} />
+            {t.twoTokens}
+          </span>
+        </div>
+      </div>
+      <Button
+        type="submit"
+        variant="primary"
+        size="xl"
+        full
+        className={styles.join}
+        disabled={busy}
+        data-testid="join-button"
+      >
+        {t.joinButton}
+      </Button>
+    </form>
+  );
+};

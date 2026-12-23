@@ -25,8 +25,8 @@ jest.mock('./playerKey', () => ({
 }));
 jest.mock('./api', () => ({ playerExists: async () => true, openSession: async () => 'ok' }));
 jest.mock('./PhoneGame', () => ({ PhoneGame: () => <div data-testid="phone-game-stub" /> }));
-jest.mock('./PhoneEnd', () => ({ PhoneEnd: () => <div data-testid="phone-end-stub" /> }));
-jest.mock('./PhoneLobby', () => ({ PhoneLobby: () => <div data-testid="phone-lobby-stub" /> }));
+jest.mock('./end/PhoneEnd', () => ({ PhoneEnd: () => <div data-testid="phone-end-stub" /> }));
+jest.mock('./lobby/PhoneLobby', () => ({ PhoneLobby: () => <div data-testid="phone-lobby-stub" /> }));
 
 const LOBBY: Fake = { phase: 'lobby', table: null, standings: null };
 const PLAYING: Fake = { phase: 'playing', table: { target: 10 }, standings: null };
