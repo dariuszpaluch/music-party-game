@@ -44,6 +44,8 @@ Rules:
 - `NeonSign` waits for the Monoton font (`useNeonFont`): the fallback font has another width, so a sign drawn earlier would jump. A browser without the font API, or a failed load, counts as ready, so the sign is never lost. Only colour and shadow animate, so the width never changes.
 - `Segmented`: when no enabled option is chosen, the first enabled one takes the tab stop, so the group stays reachable by keyboard.
 - `Slider`: the thumb does not travel the full width of the bar. Each mark sits under the middle of the thumb at its value, for a thumb 16 px wide (Chrome). The Target slider has the marks 5, 10, 15 and 20.
+- `Modal` with a `footer` keeps the title and the footer in view, and only the part between them scrolls. Without a `footer` the whole dialog scrolls. Its scroll bar uses the `::-webkit-scrollbar` rules, because a Mac hides a bar with the standard rules. Firefox gets the standard rules. Safari on iOS supports neither, so there the bar shows only during a scroll.
+- `Modal` takes its largest height from `dvh`, so the address bar of a phone does not push the footer out of view.
 - `Select` hides the browser's own arrow and draws an icon inside the padding, because the native arrow sits on the frame line.
 - `Logo`: the phone mark (`sm`) is wider than the TV mark (`md`) on purpose.
 - TV heights: above 900 px is a 1080p TV (`TALL_SCREEN`), up to 780 px is a small laptop of 1280x720 (`LOW_SCREEN`), between them is a 1440x810 laptop. A low screen has no room for the 140 px clock ring next to two rows of cards, so the clock is smaller (128 px). The Lobby has its own limit for smaller player cards (`lobby-and-join.md`).

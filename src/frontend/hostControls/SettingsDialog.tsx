@@ -161,6 +161,22 @@ export const SettingsDialog = ({
       testId={lobby ? 'lobby-settings' : 'game-settings'}
       className={lobby ? styles.lobbyDialog : styles.gameDialog}
       titleExtra={tv?.titleExtra}
+      footer={
+        <>
+          {tv?.musicProblem}
+          {problem && (
+            <p className={styles.problem} role="alert" data-testid="game-settings-problem">
+              {t.gameErrors[problem]}
+            </p>
+          )}
+          <div className={styles.footer}>
+            {tv?.buttons}
+            <Button variant="primary" className={styles.close} data-testid="settings-close" onClick={onClose}>
+              {lobby ? t.lobbySettingsClose : t.gameSettingsClose}
+            </Button>
+          </div>
+        </>
+      }
     >
       <div className={styles.columns}>
         <div className={styles.column}>
@@ -186,18 +202,6 @@ export const SettingsDialog = ({
           <span className={styles.hint}>{t.timesNote}</span>
         </fieldset>
         {tv?.lobbyColumn(sendChange)}
-      </div>
-      {tv?.musicProblem}
-      {problem && (
-        <p className={styles.problem} role="alert" data-testid="game-settings-problem">
-          {t.gameErrors[problem]}
-        </p>
-      )}
-      <div className={styles.footer}>
-        {tv?.buttons}
-        <Button variant="primary" className={styles.close} data-testid="settings-close" onClick={onClose}>
-          {lobby ? t.lobbySettingsClose : t.gameSettingsClose}
-        </Button>
       </div>
       {tv?.windows}
     </Modal>
