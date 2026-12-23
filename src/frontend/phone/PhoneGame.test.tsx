@@ -6,6 +6,7 @@ import { act } from 'react';
 import {
   DEFAULT_SETTINGS,
   type HostSheetView,
+  type PlayingPlayerView,
   type RevealView,
   type Spends,
   type TableView,
@@ -15,7 +16,7 @@ import { DICTIONARY } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { mount, type Mounted, typeInto } from '../testing/mount';
 import { makePhoneView, makePlayer, makeReveal, makeTimeline, makeTurn } from '../testing/viewFixtures';
-import { PhoneGame, type PhoneGameView } from './PhoneGame';
+import { PhoneGame } from './PhoneGame';
 import { PlayerKeyContext } from './usePlayerActions';
 
 jest.mock('../shared/postAction', () => ({ postAction: jest.fn(async () => null) }));
@@ -48,7 +49,7 @@ const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false
 const TRADE = { canTrade: true };
 const SKIP = { canSkipSong: true };
 
-const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): PhoneGameView =>
+const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): PlayingPlayerView =>
   makePhoneView({
     answerMode: 'voice',
     answerMs: 10_000,
@@ -61,7 +62,7 @@ const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<T
 describe('PhoneGame frame', () => {
   let screen: Mounted;
   const byId = (id: string) => screen.byTestId(id);
-  const show = (view: PhoneGameView): void =>
+  const show = (view: PlayingPlayerView): void =>
     screen.rerender(
       <PlayerKeyContext.Provider value="x">
         <PhoneGame t={t} view={view} />
@@ -84,7 +85,7 @@ describe('PhoneGame frame', () => {
       outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
     });
-    const revealedFor = (playerId: string): PhoneGameView => ({
+    const revealedFor = (playerId: string): PlayingPlayerView => ({
       ...gameView({ ...STEAL_OPEN, playerId, step: 'revealed', steal: null, reveal: REVEAL }),
       phoneHost: PHONE_HOST,
     });
@@ -122,9 +123,9 @@ describe('PhoneGame frame', () => {
       outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
     });
-    const asPhoneHost = (view: PhoneGameView): PhoneGameView => ({ ...view, phoneHost: PHONE_HOST });
+    const asPhoneHost = (view: PlayingPlayerView): PlayingPlayerView => ({ ...view, phoneHost: PHONE_HOST });
 
-    const openSheet = (view: PhoneGameView): void => {
+    const openSheet = (view: PlayingPlayerView): void => {
       show(asPhoneHost(view));
       act(() => byId('host-sheet-open')?.click());
     };
@@ -165,7 +166,7 @@ describe('PhoneGame frame', () => {
 
     const CHANGE_BUTTONS = ['undo', 'omit-song', 'repeat-turn'];
 
-    const buttonLocks = (view: PhoneGameView, phoneHost: Partial<HostSheetView> = {}): unknown[] => {
+    const buttonLocks = (view: PlayingPlayerView, phoneHost: Partial<HostSheetView> = {}): unknown[] => {
       show({ ...view, phoneHost: { ...PHONE_HOST, ...phoneHost } });
 
       return CHANGE_BUTTONS.map((id) => byId(id) && (byId(id) as HTMLButtonElement).disabled);
@@ -569,7 +570,7 @@ describe('PhoneGame frame', () => {
       ask: 'yes',
       clock: { name: 'answerStep', remainingMs: 7_200, frozen: false, durationMs: 10_000 },
     };
-    const typing = (view: PhoneGameView): PhoneGameView => ({ ...view, answerMode: 'type' });
+    const typing = (view: PlayingPlayerView): PlayingPlayerView => ({ ...view, answerMode: 'type' });
 
     const titleField = (): HTMLInputElement => screen.byTestId<HTMLInputElement>('answer-title')!;
     const typeTitle = (title: string): void => typeInto(titleField(), title);

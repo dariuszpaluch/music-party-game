@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
-import type { PlayerWithSpends } from '../../../shared/game';
+import type { PlayerWithSpends, PlayingTvView } from '../../../shared/game';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useFullscreen } from '../../shared/useFullscreen';
@@ -14,7 +14,7 @@ import { TvSettingsDialog } from '../settings/TvSettingsDialog';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
-import { mainScreen, type GameView } from './mainScreen';
+import { mainScreen } from './mainScreen';
 import { podiumOf } from './podium';
 import { RevealAnimation } from './reveal/RevealAnimation';
 import { RevealMain } from './reveal/RevealMain';
@@ -26,7 +26,7 @@ import styles from './TvGame.module.css';
 
 const MS_PER_S = 1_000;
 
-export const TvGame = ({ view }: { view: GameView }): ReactNode => {
+export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const t = useTvText();
   const { table, players } = view;
   const { turn } = table;
@@ -47,7 +47,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
 
   const quietVolumePlays = turn.step !== 'revealed';
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
-  const nextId = view.next?.kind === 'turn' ? view.next.playerId : undefined;
+  const nextId = view.next.kind === 'turn' ? view.next.playerId : undefined;
 
   const main = (): ReactNode => {
     switch (screen.kind) {

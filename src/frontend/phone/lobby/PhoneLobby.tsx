@@ -1,13 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { START_TOKENS, type PlayerView } from '../../../shared/game';
+import { START_TOKENS, type LobbyPlayerView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { Avatar } from '../../ui/Avatar';
 import { Record } from '../../ui/Record';
 import { Tokens } from '../../ui/Tokens';
 import styles from './PhoneLobby.module.css';
 
-export const PhoneLobby = ({ t, view }: { t: Dictionary; view: PlayerView }): ReactNode => (
+export const PhoneLobby = ({ t, view }: { t: Dictionary; view: LobbyPlayerView }): ReactNode => (
   <section className={styles.lobby} data-testid="phone-lobby" data-player-id={view.me.id}>
     <div className={styles.me} style={{ '--player': view.me.color } as CSSProperties}>
       <Record size={132} color={view.me.color} player={view.me} avatarClassName={styles.land} />

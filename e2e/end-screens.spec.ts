@@ -79,7 +79,7 @@ const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvVie
   undo: null,
   players: Array.from({ length: count }, (_, i) => ({ ...player(i), away: false, ...(i === 0 && name && { name }) })),
   table,
-  turnId: null,
+  turnId: 'turn-1',
   problem: null,
   songDurationMs: null,
   revealedSpotifyId: null,

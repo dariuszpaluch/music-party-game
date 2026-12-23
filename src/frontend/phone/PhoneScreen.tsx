@@ -82,14 +82,15 @@ export const PhoneScreen = (): ReactNode => {
     joinedPlayer && cookiePlayerKey === joinedPlayer.playerKey ? '/api/player/events' : null,
     { onRefused: checkPlayer, closeWhenHidden: true },
   );
-  const phase = view && !('removed' in view) ? view.phase : undefined;
+  const removed = view !== undefined && 'removed' in view;
+  const playerView = removed ? undefined : view;
+  const phase = playerView?.phase;
   useEffect(() => {
     if (phase && phase !== 'playing') {
       clearDraft();
     }
   }, [phase]);
-  const inGame = !!view && !('removed' in view) && !!view.table && view.phase !== 'ended';
-  const removed = !!view && 'removed' in view;
+  const inGame = phase === 'playing';
   useEffect(() => {
     if (inGame || removed) {
       setRules(false);
@@ -108,7 +109,7 @@ export const PhoneScreen = (): ReactNode => {
         <PhoneRules
           lang={lang}
           times={DEFAULT_SETTINGS.times}
-          target={view && !('removed' in view) && view.table ? view.table.target : DEFAULT_TARGET}
+          target={playerView?.table?.target ?? DEFAULT_TARGET}
           title={t.rulesTitle}
           backLabel={t.rulesBack}
           onBack={() => setRules(false)}
@@ -127,23 +128,24 @@ export const PhoneScreen = (): ReactNode => {
       );
     }
 
-    if (view && 'removed' in view) {
+    if (removed) {
       return <PhoneRemoved t={t} onRejoin={forgetPlayerKey} />;
     }
 
-    if (view?.phase === 'ended' && view.table && view.standings) {
-      return <PhoneEnd t={t} view={view} table={view.table} standings={view.standings} />;
+    switch (playerView?.phase) {
+      case 'lobby':
+        return <PhoneLobby t={t} view={playerView} />;
+      case 'playing':
+        return (
+          <PlayerKeyContext.Provider value={joinedPlayer.playerKey}>
+            <PhoneGame t={t} view={playerView} />
+          </PlayerKeyContext.Provider>
+        );
+      case 'ended':
+        return <PhoneEnd t={t} view={playerView} />;
+      case undefined:
+        return <p className={styles.connecting}>{t.connecting}</p>;
     }
-
-    if (view?.table) {
-      return (
-        <PlayerKeyContext.Provider value={joinedPlayer.playerKey}>
-          <PhoneGame t={t} view={{ ...view, table: view.table }} />
-        </PlayerKeyContext.Provider>
-      );
-    }
-
-    return view ? <PhoneLobby t={t} view={view} /> : <p className={styles.connecting}>{t.connecting}</p>;
   };
 
   return (
@@ -153,8 +155,8 @@ export const PhoneScreen = (): ReactNode => {
           lang={lang}
           onLangChange={setLang}
           compact={!joinedPlayer}
-          langSwitch={!rules && (!joinedPlayer || (!!view && !('removed' in view) && !view.table))}
-          onInfo={joinedPlayer && view && !('removed' in view) ? () => setRules(true) : undefined}
+          langSwitch={!rules && (!joinedPlayer || phase === 'lobby')}
+          onInfo={joinedPlayer && playerView ? () => setRules(true) : undefined}
         />
       )}
       {screen()}

@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  type PlayingPlayerView,
   type RevealView,
   type Spends,
   type StealWindow,
@@ -7,7 +8,7 @@ import {
   type TurnView,
 } from '../../shared/game';
 import { makePhoneView, makePlayer, makeReveal, makeTurn } from '../testing/viewFixtures';
-import { gameScreen as screenOf, type GameView } from './gameScreen';
+import { gameScreen as screenOf } from './gameScreen';
 
 const gameScreen = (...args: Parameters<typeof screenOf>) => screenOf(...args)?.kind;
 
@@ -37,7 +38,7 @@ const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal:
 const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
 const TRADE = { canTrade: true };
 
-const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): GameView =>
+const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): PlayingPlayerView =>
   makePhoneView({
     answerMode: 'voice',
     me: { id: 'Ola', ...NO_SPENDS, ...spends },
@@ -100,7 +101,7 @@ describe('gameScreen', () => {
   });
 
   describe('after the reveal', () => {
-    const revealed = (reveal: Partial<RevealView>, playerId = 'Kasia'): GameView =>
+    const revealed = (reveal: Partial<RevealView>, playerId = 'Kasia'): PlayingPlayerView =>
       view({ ...REVEALED, playerId, reveal: { ...REVEAL, ...reveal } });
     const MINE_STEAL = { playerId: 'Ola', position: 0 };
     const OTHER_STEAL = { playerId: 'Kasia', position: 0 };
@@ -127,9 +128,15 @@ describe('gameScreen', () => {
       const open = {
         answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
       } as const;
-      const asPhoneHost = (gameView: GameView): GameView => ({
+      const asPhoneHost = (gameView: PlayingPlayerView): PlayingPlayerView => ({
         ...gameView,
-        phoneHost: { turnId: null, undo: null, next: null, canChangeSong: false, settings: DEFAULT_SETTINGS },
+        phoneHost: {
+          turnId: 'turn-1',
+          undo: null,
+          next: { kind: 'turn', playerId: 'Ola' },
+          canChangeSong: false,
+          settings: DEFAULT_SETTINGS,
+        },
       });
 
       expect(gameScreen(asPhoneHost(revealed(open)))).toBe('verdict');

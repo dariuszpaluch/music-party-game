@@ -6,19 +6,18 @@ import { act } from 'react';
 import { DICTIONARY } from '../shared/i18n';
 import type { ActionResult } from '../shared/useAction';
 import { mount } from '../testing/mount';
-import { HostControlsContext, type HostControls, type TvControls } from './hostControls';
+import { HostControlsContext, type HostControls, type HostedGame, type TvControls } from './hostControls';
 import { useHostActions, useHostActionsFor, type HostActionGroup, type HostActions } from './useHostActions';
 
 const t = DICTIONARY.pl;
 const IN_GAME = {
-  t,
   turnId: 't7',
   next: { kind: 'turn', playerId: 'p2' },
   canChangeSong: true,
   paused: false,
-} as const;
-const TV: TvControls = { ...IN_GAME, sender: 'tv' };
-const PHONE_HOST: HostControls = { ...IN_GAME, sender: 'phoneHost', playerKey: 'key-1' };
+} as const satisfies HostedGame;
+const TV: TvControls = { t, sender: 'tv', game: IN_GAME };
+const PHONE_HOST: HostControls = { t, game: IN_GAME, sender: 'phoneHost', playerKey: 'key-1' };
 const JSON_TYPE = { 'Content-Type': 'application/json' };
 
 /** Never called: the typecheck of the tests fails when one of these lines compiles. */
@@ -140,7 +139,7 @@ describe('the host actions', () => {
   });
 
   it('throws for a Move that names a Turn outside a game, and the next action still goes out', async () => {
-    const tv = mountTv({ ...TV, turnId: null });
+    const tv = mountTv({ ...TV, game: null });
 
     await act(async () => expect(tv().actions.omitSong()).rejects.toThrow('omitSong'));
     expect(fetchMock).not.toHaveBeenCalled();
@@ -240,7 +239,7 @@ describe('what is possible now', () => {
       .map(([name]) => name)
       .sort();
 
-  it.each<[string, Partial<TvControls>, string[]]>([
+  it.each<[string, Partial<HostedGame>, string[]]>([
     ['a running game', {}, []],
     [
       'a Pause',
@@ -267,7 +266,23 @@ describe('what is possible now', () => {
     ['nobody left to play', { next: { kind: 'nobody' } }, ['next']],
     ['a Next that ends the game', { next: { kind: 'end' } }, []],
   ])('blocks the right actions: %s', (_name, now, blocked) => {
-    expect(blockedOf(mountTv({ ...TV, ...now })())).toEqual(blocked);
+    expect(blockedOf(mountTv({ ...TV, game: { ...IN_GAME, ...now } })())).toEqual(blocked);
+  });
+
+  it('blocks every Move of the Host when no game runs', () => {
+    expect(blockedOf(mountTv({ ...TV, game: null })())).toEqual([
+      'hostAnswer',
+      'hostClaimSteal',
+      'hostCloseStealWindow',
+      'hostConfirm',
+      'hostConfirmSteal',
+      'hostTrade',
+      'next',
+      'omitSong',
+      'repeatTurn',
+      'stopAutoAdvance',
+      'verdict',
+    ]);
   });
 });
 

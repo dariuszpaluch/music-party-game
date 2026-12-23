@@ -16,7 +16,7 @@ const TABLE = makeTable({ order: ['ola'], turn: makeTurn({ playerId: 'ola' }) })
 const SHEET_VIEW: HostSheetView = {
   turnId: 'turn-1',
   undo: { move: 'trade', player: 'Ola', depth: 1 },
-  next: null,
+  next: { kind: 'turn', playerId: 'ola' },
   canChangeSong: true,
   settings: { ...DEFAULT_SETTINGS, phoneHost: 'ola' },
 };
@@ -35,7 +35,9 @@ beforeEach(() => {
 
 const openSheet = (sheetView = SHEET_VIEW): void =>
   screen.rerender(
-    <HostControlsContext.Provider value={{ ...sheetView, t, sender: 'phoneHost', playerKey: 'key-1', paused: false }}>
+    <HostControlsContext.Provider
+      value={{ t, sender: 'phoneHost', playerKey: 'key-1', game: { ...sheetView, paused: false } }}
+    >
       <PhoneHostSheet table={TABLE} players={[OLA]} sheetView={sheetView} onClose={onClose} />
     </HostControlsContext.Provider>,
   );

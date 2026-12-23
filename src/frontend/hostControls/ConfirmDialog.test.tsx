@@ -5,11 +5,10 @@ import { act } from 'react';
 
 import { DICTIONARY } from '../shared/i18n';
 import { mount, type Mounted } from '../testing/mount';
-import { NO_GAME } from '../testing/viewFixtures';
 import { ConfirmDialog } from './ConfirmDialog';
 import { HostControlsContext, type HostControls } from './hostControls';
 
-const controls: HostControls = { t: DICTIONARY.pl, sender: 'tv', ...NO_GAME };
+const controls: HostControls = { t: DICTIONARY.pl, sender: 'tv', game: null };
 
 describe('ConfirmDialog', () => {
   const render = (onConfirm = jest.fn(), onCancel = jest.fn(), busy = false): Mounted =>

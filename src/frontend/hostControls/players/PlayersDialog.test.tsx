@@ -5,7 +5,6 @@ import { act } from 'react';
 
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
-import { NO_GAME } from '../../testing/viewFixtures';
 import { HostControlsContext } from '../hostControls';
 import { PlayersDialog } from './PlayersDialog';
 
@@ -23,7 +22,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   Object.assign(globalThis, { fetch: fetchMock });
   screen = mount(
-    <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', ...NO_GAME }}>
+    <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', game: null }}>
       <PlayersDialog players={[]} table={null} onClose={() => undefined} />
     </HostControlsContext.Provider>,
   );

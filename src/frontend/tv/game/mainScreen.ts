@@ -1,8 +1,6 @@
-import type { PlayerWithSpends, PublicPlayer, RevealView, TableView, TvView } from '../../../shared/game';
+import type { PlayerWithSpends, PlayingTvView, PublicPlayer, RevealView } from '../../../shared/game';
 import { revealKind, type RevealKind } from '../../shared/reveal';
 import { positionBounds, type PositionBounds } from '../../shared/timeline';
-
-export type GameView = TvView & { table: TableView; turnId: string };
 
 /**
  * The main part of the TV game screen and the data it shows. `nobody`: the active player is not at the table.
@@ -22,7 +20,7 @@ export type MainScreen =
     };
 
 /** `shownTurnId`: the Turn whose Reveal animation the TV has already played. */
-export const mainScreen = ({ table: { turn }, players }: GameView, shownTurnId: string | null): MainScreen => {
+export const mainScreen = ({ table: { turn }, players }: PlayingTvView, shownTurnId: string | null): MainScreen => {
   const active = players.find(({ id }) => id === turn.playerId);
 
   if (!active) {

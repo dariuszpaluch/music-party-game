@@ -1,6 +1,6 @@
-import { DEFAULT_SETTINGS, type NextView, type TurnView } from '../../../shared/game';
+import { DEFAULT_SETTINGS, type PlayingTvView, type TurnView } from '../../../shared/game';
 import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../testing/viewFixtures';
-import { mainScreen, type GameView } from './mainScreen';
+import { mainScreen } from './mainScreen';
 
 const PLACING = makeTurn({ playerId: 'Kasia', step: 'placing' });
 const REVEAL = makeReveal({
@@ -10,7 +10,7 @@ const REVEAL = makeReveal({
 });
 const REVEALED: TurnView = { ...PLACING, step: 'revealed', position: 1, reveal: REVEAL };
 
-const view = (turn: TurnView, next: NextView | null = null): GameView => ({
+const view = (turn: TurnView): PlayingTvView => ({
   phase: 'playing',
   undo: null,
   players: [makeTvPlayer({ id: 'Kasia', timeline: makeTimeline([1980, 1992, 2000]) }), makeTvPlayer({ id: 'Ola' })],
@@ -22,7 +22,7 @@ const view = (turn: TurnView, next: NextView | null = null): GameView => ({
   target: 10,
   settings: DEFAULT_SETTINGS,
   standings: null,
-  next,
+  next: { kind: 'turn', playerId: 'Ola' },
   canChangeSong: false,
 });
 

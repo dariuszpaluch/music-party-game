@@ -11,7 +11,7 @@ import {
 import type { GameProblem, JoinProblem } from '../shared/i18n';
 import { jsonPost, postAction, sendRequest } from '../shared/postAction';
 import { useAction, type Act } from '../shared/useAction';
-import { useHostControls, type HostControls, type TvControls } from './hostControls';
+import { useHostControls, type HostControls, type HostedGame, type TvControls } from './hostControls';
 
 export type HostActions<Sender extends HostSender> = {
   [Name in HostActionNameOf<Sender>]: Act<Omit<HostActionData<Sender>[Name], 'turnId'>>;
@@ -19,10 +19,10 @@ export type HostActions<Sender extends HostSender> = {
 
 /**
  * The host actions of one screen or window. `can`: false while a Pause, a table with nobody left or a Deck with no Card
- * blocks the action. Then its button is locked and stays in its place. `can` does not check the step of the Turn: the
- * screen has no button in a wrong step. The buttons share `sending`: a second click before the answer gives `busy` and
- * sends nothing. Only `changeSettings` and `changeTarget` never give `busy`. `problem`: the last refusal.
- * `joinProblem`: the last refusal of `addPlayer`.
+ * blocks the action, and for a Move of the Host when no game runs. Then its button is locked and stays in its place.
+ * `can` does not check the step of the Turn: the screen has no button in a wrong step. The buttons share `sending`: a
+ * second click before the answer gives `busy` and sends nothing. Only `changeSettings` and `changeTarget` never give
+ * `busy`. `problem`: the last refusal. `joinProblem`: the last refusal of `addPlayer`.
  */
 export type HostActionGroup<Sender extends HostSender> = {
   actions: HostActions<Sender>;
@@ -35,29 +35,33 @@ export type HostActionGroup<Sender extends HostSender> = {
 
 const ACTION_NAMES = Object.keys(HOST_ACTIONS) as HostActionName[];
 
-const turnOf = (name: HostActionName, turnId: string | null): { turnId?: string } => {
+const turnOf = (name: HostActionName, game: HostedGame | null): { turnId?: string } => {
   if (!(name in HOST_MOVE_ACTIONS) || name === 'hostTrade') {
     return {};
   }
 
-  if (turnId === null) {
-    throw new Error(`the Move ${name} needs the id of its Turn`);
+  if (!game) {
+    throw new Error(`the Move ${name} needs a running game`);
   }
 
-  return { turnId };
+  return { turnId: game.turnId };
 };
 
-const isPossibleNow = (name: HostActionName, { paused, next, canChangeSong }: HostControls): boolean => {
-  if (paused && !HOST_ACTIONS[name].worksInPause) {
+const isPossibleNow = (name: HostActionName, game: HostedGame | null): boolean => {
+  if (!game) {
+    return !(name in HOST_MOVE_ACTIONS);
+  }
+
+  if (game.paused && !HOST_ACTIONS[name].worksInPause) {
     return false;
   }
 
   switch (name) {
     case 'next':
-      return next?.kind !== 'nobody';
+      return game.next.kind !== 'nobody';
     case 'omitSong':
     case 'repeatTurn':
-      return canChangeSong;
+      return game.canChangeSong;
     default:
       return true;
   }
@@ -77,7 +81,7 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
   const urlOf = (name: HostActionName): string =>
     `/api${HOST_SENDER_PATHS[controls.sender]}${HOST_ACTIONS[name].address}`;
   const post = (name: HostActionName, data?: object): Promise<GameProblem | null> =>
-    postAction(urlOf(name), { ...data, ...turnOf(name, controls.turnId) }, headers);
+    postAction(urlOf(name), { ...data, ...turnOf(name, controls.game) }, headers);
 
   const actions = {
     ...Object.fromEntries(ACTION_NAMES.map((name) => [name, (data?: object) => game.run(() => post(name, data))])),
@@ -94,7 +98,7 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
       ),
   } as HostActions<'tv'>;
 
-  const can = Object.fromEntries(ACTION_NAMES.map((name) => [name, isPossibleNow(name, controls)])) as Record<
+  const can = Object.fromEntries(ACTION_NAMES.map((name) => [name, isPossibleNow(name, controls.game)])) as Record<
     HostActionName,
     boolean
   >;

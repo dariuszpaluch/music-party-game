@@ -1,7 +1,5 @@
-import type { ClockView, PlayerView, PublicPlayer, RevealView, StealWindow, TableView } from '../../shared/game';
+import type { ClockView, PlayingPlayerView, PublicPlayer, RevealView, StealWindow } from '../../shared/game';
 import type { SpendAction } from './turn/SpendActions';
-
-export type GameView = PlayerView & { table: TableView };
 
 type Result = { reveal: RevealView; active: PublicPlayer };
 type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelection: number };
@@ -35,13 +33,13 @@ const resultKind = (reveal: RevealView, meId: string): Extract<GameScreenKind, '
   return reveal.steals.some(({ playerId }) => playerId === meId) ? 'stealLost' : 'reveal';
 };
 
-const otherThief = (view: GameView, steal: StealWindow): GameScreen => ({
+const otherThief = (view: PlayingPlayerView, steal: StealWindow): GameScreen => ({
   kind: 'otherThief',
   steal,
   thief: view.players.find(({ id }) => id === steal.thief?.playerId),
 });
 
-const myTurn = (view: GameView, asking: SpendAction | null): GameScreen | null => {
+const myTurn = (view: PlayingPlayerView, asking: SpendAction | null): GameScreen | null => {
   const { me, table } = view;
   const { turn } = table;
 
@@ -70,7 +68,7 @@ const myTurn = (view: GameView, asking: SpendAction | null): GameScreen | null =
   return asking === 'skip' && me.canSkipSong ? { kind: 'skip' } : { kind: 'selection', clock };
 };
 
-const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => {
+const othersTurn = (view: PlayingPlayerView, active: PublicPlayer): GameScreen | null => {
   const { me, table } = view;
   const { steal, reveal, clock } = table.turn;
   const activeConfirmedSelection = table.turn.position ?? 0;
@@ -103,7 +101,7 @@ const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => 
 };
 
 /** Chooses the phone screen. `asking` is the Skip or Trade question that I opened. Null: the view has no active player or no reveal yet to show. */
-export const gameScreen = (view: GameView, asking: SpendAction | null = null): GameScreen | null => {
+export const gameScreen = (view: PlayingPlayerView, asking: SpendAction | null = null): GameScreen | null => {
   const { me, players, table } = view;
   const { turn } = table;
 

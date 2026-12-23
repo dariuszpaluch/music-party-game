@@ -218,7 +218,11 @@ describe('views', () => {
     };
 
     expect(seenBy((state) => tvView(state).canChangeSong)).toEqual(expected);
-    expect(seenBy((state) => (playerView(state, 'p1') as PlayerView).phoneHost?.canChangeSong)).toEqual(expected);
+    expect(seenBy((state) => (playerView(state, 'p1') as PlayerView).phoneHost?.canChangeSong)).toEqual({
+      ...expected,
+      lobby: undefined,
+      ended: undefined,
+    });
     expect(JSON.stringify(playerView(withDeck, 'p2'))).not.toContain('canChangeSong');
   });
 

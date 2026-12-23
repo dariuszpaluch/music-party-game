@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import type { PlayingPlayerView } from '../../shared/game';
 import { HostControlsContext, type HostControls } from '../hostControls/hostControls';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { clearDraft } from './draft';
-import { gameScreen, type GameScreenKind, type GameView } from './gameScreen';
+import { gameScreen, type GameScreenKind } from './gameScreen';
 import { PhoneHostButton } from './host/PhoneHostButton';
 import { VerdictScreen } from './host/VerdictScreen';
 import { InfoScreen } from './InfoScreen';
@@ -28,11 +29,9 @@ import { TypeScreen } from './turn/TypeScreen';
 import { WaitScreen } from './turn/WaitScreen';
 import { usePlayerKey } from './usePlayerActions';
 
-export type PhoneGameView = GameView;
-
 const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
-export const PhoneGame = ({ t, view }: { t: Dictionary; view: PhoneGameView }): ReactNode => {
+export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView }): ReactNode => {
   const playerKey = usePlayerKey();
   const { me, players, table, phoneHost } = view;
   const { turn } = table;
@@ -206,10 +205,12 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PhoneGameView }): 
     t,
     sender: 'phoneHost',
     playerKey,
-    turnId: phoneHost.turnId,
-    next: phoneHost.next,
-    canChangeSong: phoneHost.canChangeSong,
-    paused: table.paused,
+    game: {
+      turnId: phoneHost.turnId,
+      next: phoneHost.next,
+      canChangeSong: phoneHost.canChangeSong,
+      paused: table.paused,
+    },
   };
 
   return (

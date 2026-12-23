@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react';
 
-import type { TvView } from '../../shared/game';
+import type { PlayingTvView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 
-/** The game that the screen shows now, as the view of the server says. */
-type ScreenOfHost = Pick<TvView, 'turnId' | 'next' | 'canChangeSong'> & { t: Dictionary; paused: boolean };
+/** The running game that the screen shows now, as the view of the server says. */
+export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'> & { paused: boolean };
+
+/** `game` is null when no game runs: in the lobby and after the end. */
+type ScreenOfHost = { t: Dictionary; game: HostedGame | null };
 
 export type TvControls = ScreenOfHost & { sender: 'tv' };
 export type HostControls = TvControls | (ScreenOfHost & { sender: 'phoneHost'; playerKey: string });

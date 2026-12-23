@@ -39,7 +39,7 @@ const songChangeRefusal = ({ table }: PlayingGame): GameError | null => {
 };
 
 /** If `repeatTurn` and `omitSong` are possible now. A Card that still loads counts as a Card of the Deck. */
-export const canChangeSong = (state: GameState): boolean => state.phase === 'playing' && !songChangeRefusal(state);
+export const canChangeSong = (state: PlayingGame): boolean => !songChangeRefusal(state);
 
 /** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game is not paused. */
 export const repeatTurn = (state: PlayingGame): PlayingGame => {

@@ -1,5 +1,6 @@
 import type {
   PlayerWithSpends,
+  PlayingPlayerView,
   PublicCard,
   PublicPlayer,
   RevealView,
@@ -8,11 +9,9 @@ import type {
   TurnView,
   TvPlayer,
 } from '../../shared/game';
-import type { HostControls } from '../hostControls/hostControls';
-import type { GameView } from '../phone/gameScreen';
 
 type WithId<T extends { id: string }> = Partial<T> & Pick<T, 'id'>;
-type PhoneViewChanges = Partial<Omit<GameView, 'me' | 'players' | 'table'>> & {
+type PhoneViewChanges = Partial<Omit<PlayingPlayerView, 'me' | 'players' | 'table'>> & {
   me?: Partial<PlayerWithSpends>;
   others?: PublicPlayer[];
   table?: Partial<TableView>;
@@ -39,14 +38,6 @@ export const makeTvPlayer = (changes: WithId<TvPlayer>): TvPlayer => ({
   away: false,
   ...changes,
 });
-
-/** The part of the host controls that a screen outside a game has. */
-export const NO_GAME = {
-  turnId: null,
-  next: null,
-  canChangeSong: false,
-  paused: false,
-} as const satisfies Partial<HostControls>;
 
 /** One Card for each year, with the title `T<year>` and the artist `A<year>`. */
 export const makeTimeline = (sortedYears: number[]): PublicCard[] =>
@@ -100,7 +91,7 @@ export const makePhoneView = ({
   others = [makePlayer({ id: 'Kasia' })],
   table,
   ...changes
-}: PhoneViewChanges = {}): GameView => {
+}: PhoneViewChanges = {}): PlayingPlayerView => {
   const me = { ...makePlayer({ id: 'Ola' }), ...NO_SPENDS, ...myChanges };
 
   return {

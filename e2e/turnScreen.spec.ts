@@ -5,7 +5,7 @@ import type {
   AnswerView,
   AskStep,
   ClockView,
-  TvView,
+  PlayingTvView,
   PublicCard,
   RevealView,
   StealWindow,
@@ -62,7 +62,7 @@ const view = ({
   ask?: AskStep | null;
   paused?: boolean;
   activePhone?: boolean;
-}): TvView => {
+}): PlayingTvView => {
   const list = players(activeCards, activePhone);
   const playerAfterKasia = list[list.findIndex(({ id }) => id === 'kasia') + 1].id;
   const table: TableView = {
@@ -106,7 +106,7 @@ const view = ({
   };
 };
 
-const showTurn = async (tv: Page, tvView: TvView, size = { width: 1440, height: 810 }): Promise<void> => {
+const showTurn = async (tv: Page, tvView: PlayingTvView, size = { width: 1440, height: 810 }): Promise<void> => {
   await tv.setViewportSize(size);
   await tv.route('**/api/host/events', (route) =>
     route.fulfill({
@@ -339,12 +339,12 @@ const revealView = ({
   activeCards: number;
   layout: RevealLayout;
   answer: { title: string; artist: string };
-}): TvView => {
+}): PlayingTvView => {
   const tvView = view({ activeCards, activePhone: false, confirmedSelection: REVEAL_POSITION });
 
   return {
     ...tvView,
-    table: tvView.table && {
+    table: {
       ...tvView.table,
       turn: {
         ...tvView.table.turn,
@@ -548,7 +548,7 @@ const revealOf = ({
   stolenBy?: string | null;
   activeCards?: number;
   position?: number;
-}): TvView => {
+}): PlayingTvView => {
   const tvView = view({ activeCards, confirmedSelection: position });
   const ownerTimelineAfterReveal = [
     ...cards(activeCards).slice(0, position),
@@ -564,7 +564,7 @@ const revealOf = ({
   return {
     ...tvView,
     players: playersOfReveal,
-    table: tvView.table && {
+    table: {
       ...tvView.table,
       turn: {
         ...tvView.table.turn,
@@ -707,7 +707,7 @@ for (const size of SIZES) {
   );
 }
 
-const withActiveName = (tvView: TvView, name: string, phone: boolean): TvView => ({
+const withActiveName = (tvView: PlayingTvView, name: string, phone: boolean): PlayingTvView => ({
   ...tvView,
   players: tvView.players.map((player) => (player.id === 'kasia' ? { ...player, name, phone } : player)),
 });

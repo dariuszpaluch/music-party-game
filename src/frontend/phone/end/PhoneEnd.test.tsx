@@ -2,21 +2,27 @@
  * @jest-environment jsdom
  */
 
+import type { EndedPlayerView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePhoneView, makePlayer, makeTable, makeTimeline } from '../../testing/viewFixtures';
 import { PhoneEnd } from './PhoneEnd';
 
-const table = makeTable({ target: 10 });
-
 const render = (me: string, places: number[]): Mounted => {
   const players = places.map((_, i) =>
     makePlayer({ id: `P${i + 1}`, timeline: makeTimeline(Array<number>(10 - i).fill(1990)) }),
   );
-  const view = { ...makePhoneView({ phase: 'ended', me: players.find(({ id }) => id === me)! }), players };
-  const standings = players.map(({ id }, i) => ({ playerId: id, place: places[i]! }));
+  const view: EndedPlayerView = {
+    ...makePhoneView({ me: players.find(({ id }) => id === me)! }),
+    phase: 'ended',
+    players,
+    table: makeTable({ target: 10 }),
+    standings: players.map(({ id }, i) => ({ playerId: id, place: places[i]! })),
+    selection: null,
+    phoneHost: null,
+  };
 
-  return mount(<PhoneEnd t={DICTIONARY.pl} view={view} table={table} standings={standings} />);
+  return mount(<PhoneEnd t={DICTIONARY.pl} view={view} />);
 };
 
 const tag = ({ byTestId }: Mounted): string | null | undefined => byTestId('phone-end-tag')?.textContent;

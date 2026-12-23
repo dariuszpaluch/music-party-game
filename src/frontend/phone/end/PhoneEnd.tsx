@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { PlayerView, Standing, TableView } from '../../../shared/game';
+import type { EndedPlayerView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { medalOf, type Medal } from '../../shared/medal';
 import { rowsOf } from '../../shared/standingRows';
@@ -32,18 +32,8 @@ const NOTES: Record<Medal, { count: number; seconds: number; shapes: NoteShape[]
 const NOTE_RISE_PX = 900;
 
 /** A player who joined after the end has no place. */
-export const PhoneEnd = ({
-  t,
-  view,
-  table,
-  standings,
-}: {
-  t: Dictionary;
-  view: PlayerView;
-  table: TableView;
-  standings: Standing[];
-}): ReactNode => {
-  const { me, players } = view;
+export const PhoneEnd = ({ t, view }: { t: Dictionary; view: EndedPlayerView }): ReactNode => {
+  const { me, players, table, standings } = view;
   const rows = rowsOf(players, standings);
   const mine = rows.find(({ player }) => player.id === me.id);
   const myMedal = mine ? medalOf(mine.place) : null;

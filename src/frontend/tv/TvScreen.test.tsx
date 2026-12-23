@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { DEFAULT_SETTINGS, type TableView, type TvView } from '../../shared/game';
+import { DEFAULT_SETTINGS, type PlayingTvView, type TableView } from '../../shared/game';
 import { useViewStream } from '../shared/useViewStream';
 import { mount } from '../testing/mount';
 import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../testing/viewFixtures';
@@ -12,7 +12,7 @@ jest.mock('./game/turn/useFlip', () => ({ useFlip: () => undefined }));
 
 const KASIA = makeTvPlayer({ id: 'Kasia', phone: false, timeline: makeTimeline([1980]) });
 const OLA = makeTvPlayer({ id: 'Ola', phone: false, timeline: makeTimeline([1990]) });
-const VIEW: TvView = {
+const VIEW: PlayingTvView = {
   phase: 'playing',
   undo: { move: 'next', player: null, depth: 1 },
   players: [KASIA, OLA],
@@ -48,7 +48,7 @@ beforeEach(() => {
   Object.assign(globalThis, { fetch: () => new Promise(() => undefined) });
 });
 
-const buttonsOf = (view: Partial<TvView>, testIds: string[]): Record<string, ButtonState> => {
+const buttonsOf = (view: Partial<PlayingTvView>, testIds: string[]): Record<string, ButtonState> => {
   jest.mocked(useViewStream).mockReturnValue({ ...VIEW, ...view });
   const { byTestId } = mount(<TvScreen />);
 
@@ -106,7 +106,7 @@ describe('the host buttons of the TV', () => {
   });
 
   it('do not go to the next Turn when nobody is left to play', () => {
-    const nobodyLeft: Partial<TvView> = {
+    const nobodyLeft: Partial<PlayingTvView> = {
       players: [],
       table: makeTable({ order: [], turn: REVEALED }),
       next: { kind: 'nobody' },

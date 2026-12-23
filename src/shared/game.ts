@@ -230,44 +230,90 @@ export const UNDO_LIMIT = 20;
 /** What the host's Next does: start the Turn of `playerId`, end the game, or nothing, as nobody can play. */
 export type NextView = { kind: 'turn'; playerId: string } | { kind: 'end' } | { kind: 'nobody' };
 
-/** `standings` is set when the phase is `ended`. */
-export type TvView = {
-  phase: Phase;
+type TvEveryPhase = {
   undo: UndoView | null;
   players: TvPlayer[];
-  table: TableView | null;
-  /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. Null in the lobby. */
-  turnId: string | null;
+  target: number;
+  settings: GameSettings;
+};
+
+/** What only the TV gets about the Turn. An ended game keeps its last Turn. */
+type TvTurn = {
+  /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. */
+  turnId: string;
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
   songDurationMs: number | null;
   /** Only after the reveal. */
   revealedSpotifyId: string | null;
-  target: number;
-  settings: GameSettings;
-  standings: Standing[] | null;
-  /** Null when no game is playing. */
-  next: NextView | null;
-  /** If the Host may use Omit song and Repeat turn now. False in a Pause, after the Answer and with no Card to draw. */
-  canChangeSong: boolean;
 };
 
-/** The host data of the TV view that the Host sheet of the Phone host needs. */
-export type HostSheetView = Pick<TvView, 'turnId' | 'undo' | 'next' | 'canChangeSong' | 'settings'>;
+export type LobbyTvView = TvEveryPhase & { [Field in keyof TvTurn]: null } & {
+  phase: 'lobby';
+  table: null;
+  standings: null;
+  next: null;
+  canChangeSong: false;
+};
 
-export type PlayerView = {
-  phase: Phase;
+export type PlayingTvView = TvEveryPhase &
+  TvTurn & {
+    phase: 'playing';
+    table: TableView;
+    standings: null;
+    next: NextView;
+    /** If the Host may use Omit song and Repeat turn now. False in a Pause, after the Answer and with no Card to draw. */
+    canChangeSong: boolean;
+  };
+
+export type EndedTvView = TvEveryPhase &
+  TvTurn & {
+    phase: 'ended';
+    table: TableView;
+    standings: Standing[];
+    next: null;
+    canChangeSong: false;
+  };
+
+export type TvView = LobbyTvView | PlayingTvView | EndedTvView;
+
+/** The host data of the TV view that the Host sheet of the Phone host needs. */
+export type HostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'canChangeSong' | 'settings'>;
+
+type PlayerEveryPhase = {
   answerMode: AnswerMode;
   answerMs: number;
   me: PlayerWithSpends;
   players: PublicPlayer[];
-  table: TableView | null;
-  standings: Standing[] | null;
+};
+
+export type LobbyPlayerView = PlayerEveryPhase & {
+  phase: 'lobby';
+  table: null;
+  standings: null;
+  selection: null;
+  phoneHost: null;
+};
+
+export type PlayingPlayerView = PlayerEveryPhase & {
+  phase: 'playing';
+  table: TableView;
+  standings: null;
   /** My own turn only. Never on the TV. */
   selection: number | null;
   /** Set only on the phone of the Phone host: what its Host sheet needs. */
   phoneHost: HostSheetView | null;
 };
+
+export type EndedPlayerView = PlayerEveryPhase & {
+  phase: 'ended';
+  table: TableView;
+  standings: Standing[];
+  selection: null;
+  phoneHost: null;
+};
+
+export type PlayerView = LobbyPlayerView | PlayingPlayerView | EndedPlayerView;
 
 export type RemovedView = { removed: true };
 

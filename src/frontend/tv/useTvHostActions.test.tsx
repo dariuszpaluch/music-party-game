@@ -4,7 +4,6 @@
 import { HostControlsContext } from '../hostControls/hostControls';
 import { DICTIONARY } from '../shared/i18n';
 import { mount } from '../testing/mount';
-import { NO_GAME } from '../testing/viewFixtures';
 import { useTvHostActions } from './useTvHostActions';
 
 describe('useTvHostActions', () => {
@@ -19,7 +18,7 @@ describe('useTvHostActions', () => {
 
     expect(() =>
       mount(
-        <HostControlsContext.Provider value={{ ...NO_GAME, t: DICTIONARY.pl, sender: 'phoneHost', playerKey: 'key-1' }}>
+        <HostControlsContext.Provider value={{ game: null, t: DICTIONARY.pl, sender: 'phoneHost', playerKey: 'key-1' }}>
           <Probe />
         </HostControlsContext.Provider>,
       ),
