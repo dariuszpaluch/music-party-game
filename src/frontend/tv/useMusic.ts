@@ -7,13 +7,17 @@ const REFRESH_EVENT = 'focus';
 
 export const useMusic = () => {
   const [status, setStatus] = useState<MusicStatus>();
+  const [hasReadFailed, setHasReadFailed] = useState(false);
   const [actionProblem, setActionProblem] = useState<MusicProblem | null>(null);
 
   const refresh = useCallback((): void => {
     fetch('/api/host/music')
       .then((res) => (res.ok ? (res.json() as Promise<MusicStatus>) : Promise.reject(new Error(String(res.status)))))
-      .then(setStatus)
-      .catch(() => setActionProblem('failed'));
+      .then((nextStatus) => {
+        setStatus(nextStatus);
+        setHasReadFailed(false);
+      })
+      .catch(() => setHasReadFailed(true));
   }, []);
 
   useEffect(() => {
@@ -31,9 +35,11 @@ export const useMusic = () => {
     [refresh],
   );
 
+  const readProblem = hasReadFailed ? 'failed' : (status?.problem ?? null);
+
   return {
     status,
-    problem: actionProblem ?? status?.problem ?? null,
+    problem: actionProblem ?? readProblem,
     pickSpeaker: (deviceId: string) => post('speaker', { deviceId }),
     setRevealVolume: (percent: number) => post('reveal-volume', { percent }),
     setQuietVolume: (percent: number) => post('quiet-volume', { percent }),
