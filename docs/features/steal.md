@@ -27,6 +27,7 @@ Design notes:
 
 - `src/server/game/steal.ts` - `claimSteal`, `steal` (the Thief's Confirmed selection), `allPassed` (when the window may end early).
 - `src/server/game/deadline.ts` - the Steal window is a Deadline (`table.turn.stealWindow`), as a Clock is. "Kradnę!" freezes it, and the Thief's Confirmed selection or timeout resumes it.
+- `src/server/game/stealWindow.ts` - `checkStealWindow`: whether the window is open for this player. A Steal and a pass both start with it. After it they differ on purpose: a player may pass while another one is the thief.
 - `src/server/game/spendRules.ts` - `spendRefusal`: who may claim a Steal now. The view's `canSteal` comes from it, so the phone's "Kradnę!" and the host's "Kradnij za" never differ from the rule.
 
 ## Decisions and limits

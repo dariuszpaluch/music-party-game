@@ -5,6 +5,7 @@ import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
+import { checkStealWindow } from './stealWindow';
 import { tableOf, unpausedTableOf, withTurn } from './table';
 import { isPosition } from './timeline';
 import { reveal } from './turn';
@@ -27,24 +28,6 @@ export const startSteal = (state: GameState, nowMs: number): GameState => {
   });
 };
 
-const checkWindow = (state: GameState, playerId: string, nowMs: number): Player => {
-  const { turn } = unpausedTableOf(state);
-
-  if (turn.step !== 'stealing') {
-    return refuse('not-stealing');
-  }
-
-  if (turn.stealWindow && isOver(turn.stealWindow, nowMs)) {
-    return refuse('not-stealing');
-  }
-
-  if (turn.playerId === playerId) {
-    return refuse('own-turn');
-  }
-
-  return findPlayer(state, playerId) ?? refuse('no-player');
-};
-
 /** The token is paid here. Works for any player id, so the host can steal for a Phoneless player. */
 export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
   checkSpend(state, { spend: 'steal', playerId, nowMs });
@@ -59,8 +42,12 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
 };
 
 export const passSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
-  const me = checkWindow(state, playerId, nowMs);
-  const { turn } = tableOf(state);
+  const { turn } = unpausedTableOf(state);
+  const checked = checkStealWindow(turn, findPlayer(state, playerId), { playerId, nowMs });
+
+  if (!checked.ok) {
+    return refuse(checked.error);
+  }
 
   if (turn.thief?.playerId === playerId) {
     return refuse('already-stole');
@@ -70,7 +57,7 @@ export const passSteal = (state: GameState, playerId: string, nowMs: number): Ga
     return refuse('already-passed');
   }
 
-  if (me.tokens < STEAL_COST) {
+  if (checked.player.tokens < STEAL_COST) {
     return refuse('no-tokens');
   }
 
