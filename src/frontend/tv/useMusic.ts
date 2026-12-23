@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { MUSIC_PROBLEMS, type MusicProblem, type MusicStatus } from '../../shared/music';
 import { jsonPost, sendRequest } from '../shared/postAction';
@@ -10,15 +10,26 @@ export const useMusic = () => {
   const [status, setStatus] = useState<MusicStatus>();
   const [hasReadFailed, setHasReadFailed] = useState(false);
   const [actionProblem, setActionProblem] = useState<MusicProblem | null>(null);
+  const latestRead = useRef(0);
 
   const refresh = useCallback((): void => {
+    latestRead.current += 1;
+    const read = latestRead.current;
+    const isLatest = (): boolean => read === latestRead.current;
+
     fetch('/api/host/music')
       .then(readJson<MusicStatus>)
       .then((nextStatus) => {
-        setStatus(nextStatus);
-        setHasReadFailed(false);
+        if (isLatest()) {
+          setStatus(nextStatus);
+          setHasReadFailed(false);
+        }
       })
-      .catch(() => setHasReadFailed(true));
+      .catch(() => {
+        if (isLatest()) {
+          setHasReadFailed(true);
+        }
+      });
   }, []);
 
   useEffect(() => {

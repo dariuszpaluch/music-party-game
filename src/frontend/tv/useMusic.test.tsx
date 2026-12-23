@@ -61,6 +61,19 @@ describe('useMusic', () => {
     expect({ status: music().status, problem: music().problem }).toEqual({ status: WORKING_MUSIC, problem: null });
   });
 
+  it('ignores a read that fails after a newer good read', async () => {
+    let failOldRead = (): void => undefined;
+    fetchMock.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => (failOldRead = () => reject(new Error('offline')))),
+    );
+    const music = await mountMusic();
+    await returnToTv();
+
+    await act(async () => failOldRead());
+
+    expect({ status: music().status, problem: music().problem }).toEqual({ status: WORKING_MUSIC, problem: null });
+  });
+
   it.each<[string, (music: Music) => Promise<void>, MusicProblem]>([
     ['the choice of the speaker', (music) => music.pickSpeaker('kitchen'), 'speaker-offline'],
     ['a change of the volume', (music) => music.setRevealVolume(60), 'no-volume'],
