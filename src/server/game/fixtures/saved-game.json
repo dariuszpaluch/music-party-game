@@ -1,0 +1,888 @@
+{
+  "dataVersion": 12,
+  "data": {
+    "phase": "playing",
+    "players": [
+      {
+        "id": "p1",
+        "name": "Kasia",
+        "color": "#33C0E4",
+        "avatar": "avatar-1",
+        "phone": true,
+        "playerKey": "t1",
+        "joinedAt": "2026-12-07T18:00:00.000Z",
+        "tokens": 0,
+        "timeline": [
+          { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+          { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+        ],
+        "stats": { "steals": 0, "right": 0 }
+      },
+      {
+        "id": "p2",
+        "name": "Ola",
+        "color": "#72F175",
+        "avatar": "avatar-2",
+        "phone": true,
+        "playerKey": "t2",
+        "joinedAt": "2026-12-07T18:00:00.000Z",
+        "tokens": 3,
+        "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+        "stats": { "steals": 0, "right": 0 }
+      },
+      {
+        "id": "p3",
+        "name": "Tomek",
+        "color": "#FFA43A",
+        "avatar": "avatar-3",
+        "phone": false,
+        "playerKey": "t3",
+        "joinedAt": "2026-12-07T18:00:00.000Z",
+        "tokens": 2,
+        "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+        "stats": { "steals": 0, "right": 0 }
+      },
+      {
+        "id": "p5",
+        "name": "Jan",
+        "color": "#31E1C7",
+        "avatar": "avatar-4",
+        "phone": true,
+        "playerKey": "t5",
+        "joinedAt": "2026-12-07T18:00:00.000Z",
+        "tokens": 2,
+        "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+        "stats": { "steals": 0, "right": 0 }
+      }
+    ],
+    "removed": [{ "id": "p4", "playerKey": "t4" }],
+    "table": {
+      "paused": false,
+      "turnSkip": ["p5"],
+      "collections": ["Testowa"],
+      "deck": [
+        { "spotifyId": "song-9", "title": "Song 9", "artist": "Artist 9", "year": 2011 },
+        { "spotifyId": "song-10", "title": "Song 10", "artist": "Artist 10", "year": 1977 },
+        { "spotifyId": "song-11", "title": "Song 11", "artist": "Artist 11", "year": 1999 },
+        { "spotifyId": "song-12", "title": "Song 12", "artist": "Artist 12", "year": 2015 }
+      ],
+      "upcoming": ["song-13", "song-14"],
+      "droppedCards": [
+        { "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
+        { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+      ],
+      "order": ["p2", "p3", "p1"],
+      "turnIndex": 1,
+      "round": 1,
+      "target": 10,
+      "turn": {
+        "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
+        "playerId": "p3",
+        "card": { "spotifyId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+        "problem": null,
+        "durationMs": null,
+        "clock": { "name": "thiefSelection", "endsAt": 1796668245000, "leftMs": null, "ms": 10000 },
+        "step": "stealing",
+        "position": 1,
+        "ask": null,
+        "answer": { "title": "Song", "artist": "", "mode": "type", "verdict": "pending", "tokenGranted": false },
+        "steals": [],
+        "stealWindow": { "endsAt": null, "leftMs": 5000, "ms": 10000 },
+        "thief": { "playerId": "p1", "selecting": true },
+        "passed": ["p5"]
+      },
+      "tieBreak": null,
+      "lastTrade": {
+        "id": 1,
+        "playerId": "p1",
+        "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+      }
+    },
+    "target": 10,
+    "settings": {
+      "times": {
+        "selection": 60,
+        "answerVoice": 10,
+        "answerType": 20,
+        "steal": 10,
+        "thiefSelection": 10,
+        "autoAdvance": 20
+      },
+      "answerMode": "type",
+      "songStart": 30,
+      "phoneHost": "p1"
+    },
+    "result": null,
+    "undo": [
+      {
+        "move": "trade",
+        "player": "Kasia",
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 4,
+              "timeline": [{ "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [{ "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 }],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 0,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "cd314794-0091-419f-8997-51677a17e93e",
+              "playerId": "p2",
+              "card": { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "step": "placing",
+              "position": null,
+              "selection": null,
+              "problem": null,
+              "durationMs": null,
+              "answer": null,
+              "ask": null,
+              "clock": { "name": "selection", "endsAt": 1796668260000, "leftMs": null, "ms": 60000 }
+            },
+            "tieBreak": null,
+            "lastTrade": null
+          },
+          "result": null
+        },
+        "drawn": [{ "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }]
+      },
+      {
+        "move": "answer",
+        "player": "Ola",
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 1,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [{ "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 }],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 0,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "cd314794-0091-419f-8997-51677a17e93e",
+              "playerId": "p2",
+              "card": { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "step": "placing",
+              "position": null,
+              "selection": null,
+              "problem": null,
+              "durationMs": null,
+              "answer": null,
+              "ask": null,
+              "clock": { "name": "selection", "endsAt": 1796668260000, "leftMs": null, "ms": 60000 }
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": []
+      },
+      {
+        "move": "reveal",
+        "player": null,
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 1,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [{ "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 }],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 0,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "cd314794-0091-419f-8997-51677a17e93e",
+              "playerId": "p2",
+              "card": { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "problem": null,
+              "durationMs": null,
+              "clock": null,
+              "step": "stealing",
+              "position": 0,
+              "ask": null,
+              "answer": { "title": "x", "artist": "y", "mode": "type", "verdict": "pending", "tokenGranted": false },
+              "steals": [],
+              "stealWindow": { "endsAt": 1796668220000, "leftMs": null, "ms": 10000 },
+              "thief": null,
+              "passed": []
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": []
+      },
+      {
+        "move": "verdict",
+        "player": "Ola",
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 1,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [
+              { "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
+              { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+            ],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 0,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "cd314794-0091-419f-8997-51677a17e93e",
+              "playerId": "p2",
+              "card": { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "problem": null,
+              "durationMs": 215000,
+              "clock": null,
+              "step": "revealed",
+              "outcome": "wrong",
+              "position": 0,
+              "ask": null,
+              "answer": { "title": "x", "artist": "y", "mode": "type", "verdict": "pending", "tokenGranted": false },
+              "steals": [],
+              "stolenBy": null,
+              "cover": "https://img.example/cover.jpg",
+              "autoAdvanceStopped": false
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": []
+      },
+      {
+        "move": "next",
+        "player": null,
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 1,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 3,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [
+              { "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
+              { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+            ],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 0,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "cd314794-0091-419f-8997-51677a17e93e",
+              "playerId": "p2",
+              "card": { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "problem": null,
+              "durationMs": 215000,
+              "clock": { "name": "autoAdvance", "endsAt": 1796668240000, "leftMs": null, "ms": 20000 },
+              "step": "revealed",
+              "outcome": "wrong",
+              "position": 0,
+              "ask": null,
+              "answer": { "title": "x", "artist": "y", "mode": "type", "verdict": "given", "tokenGranted": true },
+              "steals": [],
+              "stolenBy": null,
+              "cover": "https://img.example/cover.jpg",
+              "autoAdvanceStopped": false
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": [{ "spotifyId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }]
+      },
+      {
+        "move": "answer",
+        "player": "Tomek",
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 1,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 3,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [
+              { "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
+              { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+            ],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 1,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
+              "playerId": "p3",
+              "card": { "spotifyId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "step": "placing",
+              "position": null,
+              "selection": null,
+              "problem": null,
+              "durationMs": null,
+              "answer": null,
+              "ask": null,
+              "clock": { "name": "selection", "endsAt": 1796668285000, "leftMs": null, "ms": 60000 }
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": []
+      },
+      {
+        "move": "steal",
+        "player": "Kasia",
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 1,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 3,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [
+              { "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
+              { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+            ],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 1,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
+              "playerId": "p3",
+              "card": { "spotifyId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "problem": null,
+              "durationMs": null,
+              "clock": null,
+              "step": "stealing",
+              "position": 1,
+              "ask": null,
+              "answer": { "title": "Song", "artist": "", "mode": "type", "verdict": "pending", "tokenGranted": false },
+              "steals": [],
+              "stealWindow": { "endsAt": 1796668240000, "leftMs": null, "ms": 10000 },
+              "thief": null,
+              "passed": []
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": []
+      },
+      {
+        "move": "pass",
+        "player": "Jan",
+        "snapshot": {
+          "phase": "playing",
+          "players": [
+            {
+              "id": "p1",
+              "name": "Kasia",
+              "color": "#33C0E4",
+              "avatar": "avatar-1",
+              "phone": true,
+              "playerKey": "t1",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 0,
+              "timeline": [
+                { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
+                { "spotifyId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+              ],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p2",
+              "name": "Ola",
+              "color": "#72F175",
+              "avatar": "avatar-2",
+              "phone": true,
+              "playerKey": "t2",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 3,
+              "timeline": [{ "spotifyId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p3",
+              "name": "Tomek",
+              "color": "#FFA43A",
+              "avatar": "avatar-3",
+              "phone": false,
+              "playerKey": "t3",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "stats": { "steals": 0, "right": 0 }
+            },
+            {
+              "id": "p5",
+              "name": "Jan",
+              "color": "#31E1C7",
+              "avatar": "avatar-4",
+              "phone": true,
+              "playerKey": "t5",
+              "joinedAt": "2026-12-07T18:00:00.000Z",
+              "tokens": 2,
+              "timeline": [{ "spotifyId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "stats": { "steals": 0, "right": 0 }
+            }
+          ],
+          "table": {
+            "paused": false,
+            "turnSkip": ["p5"],
+            "collections": ["Testowa"],
+            "deck": [],
+            "upcoming": [],
+            "droppedCards": [
+              { "spotifyId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
+              { "spotifyId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+            ],
+            "order": ["p2", "p3", "p1"],
+            "turnIndex": 1,
+            "round": 1,
+            "target": 10,
+            "turn": {
+              "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
+              "playerId": "p3",
+              "card": { "spotifyId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "problem": null,
+              "durationMs": null,
+              "clock": { "name": "thiefSelection", "endsAt": 1796668245000, "leftMs": null, "ms": 10000 },
+              "step": "stealing",
+              "position": 1,
+              "ask": null,
+              "answer": { "title": "Song", "artist": "", "mode": "type", "verdict": "pending", "tokenGranted": false },
+              "steals": [],
+              "stealWindow": { "endsAt": null, "leftMs": 5000, "ms": 10000 },
+              "thief": { "playerId": "p1", "selecting": true },
+              "passed": []
+            },
+            "tieBreak": null,
+            "lastTrade": {
+              "id": 1,
+              "playerId": "p1",
+              "card": { "spotifyId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+            }
+          },
+          "result": null
+        },
+        "drawn": []
+      }
+    ]
+  }
+}

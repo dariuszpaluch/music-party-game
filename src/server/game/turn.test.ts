@@ -1,6 +1,7 @@
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { next } from './nextTurn';
 import { newGame, type PlayingGame } from './state';
+import { startSteal } from './steal';
 import { withTurn, playingGame, placingTurnOf } from './table';
 import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal } from './turn';
 
@@ -62,6 +63,20 @@ describe('a full turn: Answer, reveal, next', () => {
     expect(refusal(() => confirmSelection(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => confirmSelection(started, 'p2', 2))).toBe('bad-position');
     expect(refusal(() => confirmSelection(reveal(giveAnswer(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
+  });
+});
+
+describe('the next step of a Turn', () => {
+  it('keeps the Music problem and the song length', () => {
+    const started = runningGame(lobby('Kasia', 'Ola'), DECK);
+    const music = { problem: 'speaker-offline', durationMs: 215_000 } as const;
+    const stealing = startSteal(
+      giveAnswer(withTurn(started, { ...placingTurnOf(started.table), ...music }), 'p2', 1),
+      1_000,
+    );
+
+    expect(stealing.table.turn).toMatchObject({ step: 'stealing', ...music });
+    expect(reveal(stealing).table.turn).toMatchObject({ step: 'revealed', ...music });
   });
 });
 

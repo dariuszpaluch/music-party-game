@@ -1,22 +1,25 @@
 import { KvStore } from '../core';
 import * as errorTracking from '../core/errorTracking';
 import { card, lobby, runningGame } from '../testing/gameFixtures';
+import savedGame from './fixtures/saved-game.json';
 import { createGameDocument } from './gameStore';
-import { newGame, type GameState } from './state';
+import { newGame, type GameState, type PlayingGame, type Turn } from './state';
 import { startSteal } from './steal';
-import { giveAnswer } from './turn';
+import { withTurn } from './table';
+import { endedTurn, giveAnswer, reveal } from './turn';
 
 type SavedGame = { dataVersion: number; data: Record<string, unknown> };
 
 const NOW = 1_000_000;
 
-const gameInStealWindow = (): GameState => {
-  const placing = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [
-    card(1, 1980),
-    card(2, 1970),
-    card(3, 2000),
-    card(4, 1990),
-  ]);
+const placing = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [
+  card(1, 1980),
+  card(2, 1970),
+  card(3, 2000),
+  card(4, 1990),
+]);
+
+const gameInStealWindow = (): PlayingGame => {
   const { phase, players, table, result } = placing;
 
   return {
@@ -49,6 +52,26 @@ describe('the saved game document', () => {
     expect(await readAgain()).toEqual(game);
     expect(logged).not.toHaveBeenCalled();
     expect(captured).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Turn]>([
+    ['placing', placing.table.turn],
+    ['stealing', game.table.turn],
+    ['revealed with an Answer', reveal(giveAnswer(placing, 'p2', 1)).table.turn],
+    ['revealed with no Answer', endedTurn(placing.table.turn, 'timeout')],
+  ])('reads a Turn back in the step %s', async (_step, turn) => {
+    const inStep = withTurn(game, turn);
+    await createGameDocument(store).set(inStep);
+
+    expect(await readAgain()).toEqual(inStep);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it('reads the saved game of the repo. When this fails, raise `oldestVersion` of `game` and save fixtures/saved-game.json in the new shape', async () => {
+    await store.put('game', savedGame);
+
+    expect(await readAgain()).toMatchObject(savedGame.data);
+    expect(logged).not.toHaveBeenCalled();
   });
 
   it('opens an empty lobby for a game of an older version, also when all its fields fit', async () => {

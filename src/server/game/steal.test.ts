@@ -460,6 +460,14 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(turnOf(done.state).step).toBe('revealed');
   });
 
+  it('reveals at the next pass when the host removed the Phoneless thief after the Confirmed selection', () => {
+    const phonelessThief = window(1, withPlayer(playing(), 'p3', { phone: false }));
+    const removed = removePlayer(steal(phonelessThief, 'p3', 0), 'p3');
+
+    expect(turnOf(playingGame(removed)).step).toBe('stealing');
+    expect(playMove(removed, { kind: 'pass', playerId: 'p1' }, NOW + 2_000).table?.turn.step).toBe('revealed');
+  });
+
   it('keeps the window open after the Confirmed selection of the thief while a Phoneless player has a token', () => {
     const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
     const confirmed = thiefConfirms(claim(open, 'p3'), 'p3', 0, NOW + 3_000);
