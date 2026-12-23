@@ -357,6 +357,31 @@ describe('endSteal', () => {
   });
 });
 
+describe.each([
+  ['a Steal', claimSteal],
+  ['a pass', passSteal],
+])('the open Steal window for %s', (_move, play) => {
+  const CLOSED = NOW + STEAL_MS;
+
+  it.each<[string, () => GameState, string, number, string]>([
+    ['with no game', () => lobby('Kasia'), 'p1', NOW, 'not-playing'],
+    ['while paused, also before the window', () => setPaused(playing(), true, NOW), 'p2', NOW, 'paused'],
+    ['before the window', playing, 'p3', NOW, 'not-stealing'],
+    ['after the deadline', () => window(1), 'p3', CLOSED, 'not-stealing'],
+    ['for the active player after the deadline', () => window(1), 'p2', CLOSED, 'not-stealing'],
+    ['for an unknown player after the deadline', () => window(1), 'nobody', CLOSED, 'not-stealing'],
+    ['after the reveal', () => end(window(1)), 'p3', NOW, 'not-stealing'],
+    ['for the active player', () => window(1), 'p2', NOW, 'own-turn'],
+    ['for an unknown player', () => window(1), 'nobody', NOW, 'no-player'],
+  ])('is refused %s', (_case, state, playerId, nowMs, code) => {
+    expect(refusal(() => play(state(), playerId, nowMs))).toBe(code);
+  });
+
+  it('is open for another player until the deadline', () => {
+    expect(() => play(window(1), 'p3', CLOSED - 1)).not.toThrow();
+  });
+});
+
 describe('passSteal ("Nie kradnę")', () => {
   const pass = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
     recordUndo(state, 'pass', playerId, passSteal(state, playerId, at));
@@ -370,16 +395,11 @@ describe('passSteal ("Nie kradnę")', () => {
     expect((playerView(passed, 'p1') as PlayerView).table?.turn.steal?.passed).toEqual(['p3']);
   });
 
-  it('is refused outside the window, for the active player, twice, after a claim and while paused', () => {
+  it('is refused twice, after the own claim and with no token', () => {
     const open = window(1);
 
-    expect(refusal(() => passSteal(playing(), 'p3', NOW))).toBe('not-stealing');
-    expect(refusal(() => passSteal(open, 'p3', NOW + STEAL_MS))).toBe('not-stealing');
-    expect(refusal(() => passSteal(open, 'p2', NOW))).toBe('own-turn');
-    expect(refusal(() => passSteal(open, 'zz', NOW))).toBe('no-player');
     expect(refusal(() => passSteal(passSteal(open, 'p3', NOW), 'p3', NOW))).toBe('already-passed');
     expect(refusal(() => passSteal(claimSteal(open, 'p3', NOW), 'p3', NOW))).toBe('already-stole');
-    expect(refusal(() => passSteal(setPaused(open, true, NOW), 'p3', NOW))).toBe('paused');
     expect(refusal(() => passSteal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', NOW))).toBe('no-tokens');
   });
 
