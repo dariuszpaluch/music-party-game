@@ -33,7 +33,7 @@
 .steps {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
   margin: 0 0 0 24px;
   padding: 0;
@@ -85,7 +85,7 @@
     0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
   transform-origin: 0 50%;
   transform: scaleX(0);
-  animation: bar 30s linear infinite;
+  animation: bar 35s linear infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -98,11 +98,11 @@
     transform: scaleX(0);
   }
 
-  16.6% {
+  14.23% {
     transform: scaleX(1);
   }
 
-  16.7%,
+  14.31%,
   100% {
     transform: scaleX(0);
   }
@@ -122,7 +122,7 @@
   justify-content: center;
   gap: 56px;
   opacity: 0;
-  animation: scene 30s linear infinite;
+  animation: scene 35s linear infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -132,13 +132,13 @@
     transform: translateY(24px);
   }
 
-  1.5%,
-  15% {
+  1.29%,
+  12.86% {
     opacity: 1;
     transform: none;
   }
 
-  16.6% {
+  14.23% {
     opacity: 0;
     transform: translateY(-16px);
   }
@@ -172,7 +172,8 @@
 }
 
 .sceneText {
-  max-width: 900px;
+  max-width: 1080px;
+  text-wrap: balance;
   font-size: 26px;
   line-height: 1.35;
   color: var(--text-2);
@@ -203,6 +204,32 @@
   box-shadow:
     0 0 8px var(--c),
     0 0 20px color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+.start {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+}
+
+.startToken {
+  opacity: 0.15;
+  animation: fill 35s infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 0.56s);
+}
+
+.plus {
+  font-family: var(--font-display);
+  font-size: 84px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.startCard {
+  opacity: 0;
+  animation: born 35s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 .listen {
@@ -360,17 +387,17 @@
   width: 0;
   height: 170px;
   flex: none;
-  animation: open-position 30s ease-out infinite;
+  animation: open-position 35s ease-out infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes open-position {
   0%,
-  3% {
+  2.57% {
     width: 0;
   }
 
-  6%,
+  5.14%,
   100% {
     width: 150px;
   }
@@ -380,17 +407,17 @@
   position: absolute;
   top: 0;
   left: 0;
-  animation: drop 30s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
+  animation: drop 35s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes drop {
   0%,
-  4% {
+  3.43% {
     transform: translate(0, -230px) rotate(-10deg);
   }
 
-  8.5%,
+  7.29%,
   100% {
     transform: none;
   }
@@ -412,21 +439,21 @@
     0 0 22px color-mix(in srgb, var(--teal) 50%, transparent);
   color: var(--bg);
   transform: scale(0);
-  animation: check 30s infinite;
+  animation: check 35s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes check {
   0%,
-  9% {
+  7.71% {
     transform: scale(0);
   }
 
-  10.5% {
+  9% {
     transform: scale(1.25);
   }
 
-  11.5%,
+  9.86%,
   100% {
     transform: scale(1);
   }
@@ -473,17 +500,17 @@
   vertical-align: bottom;
   white-space: nowrap;
   overflow: hidden;
-  animation: type 30s steps(18) infinite;
+  animation: type 35s steps(18) infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes type {
   0%,
-  2% {
+  1.71% {
     width: 0;
   }
 
-  8%,
+  6.86%,
   100% {
     width: 11.5em;
   }
@@ -495,18 +522,18 @@
   gap: 14px;
   margin-top: 6px;
   opacity: 0;
-  animation: voice 30s infinite;
+  animation: voice 35s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes voice {
   0%,
-  5% {
+  4.29% {
     opacity: 0;
     transform: translateY(10px);
   }
 
-  7%,
+  6%,
   100% {
     opacity: 1;
     transform: none;
@@ -570,23 +597,23 @@
     0 0 10px var(--yellow),
     0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
   opacity: 0;
-  animation: token-pop 30s infinite;
+  animation: token-pop 35s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes token-pop {
   0%,
-  9% {
+  7.71% {
     opacity: 0;
     transform: scale(0.3);
   }
 
-  10.5% {
+  9% {
     opacity: 1;
     transform: scale(1.2);
   }
 
-  11.5%,
+  9.86%,
   100% {
     opacity: 1;
     transform: none;
@@ -624,18 +651,18 @@
 
 .tokenOut {
   display: block;
-  animation: token-out 30s infinite;
+  animation: token-out 35s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes token-out {
   0%,
-  3% {
+  2.57% {
     opacity: 1;
     transform: none;
   }
 
-  6%,
+  5.14%,
   100% {
     opacity: 0;
     transform: translateY(-70px) scale(0.5);
@@ -646,17 +673,17 @@
   position: absolute;
   top: -170px;
   left: -5px;
-  animation: fly 30s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
+  animation: fly 35s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes fly {
   0%,
-  5% {
+  4.29% {
     transform: translateX(0) rotate(-6deg);
   }
 
-  11%,
+  9.43%,
   100% {
     transform: translateX(400px) rotate(4deg);
   }
@@ -673,23 +700,23 @@
 
 .merge {
   position: absolute;
-  animation: merge 30s ease-in infinite;
+  animation: merge 35s ease-in infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes merge {
   0%,
-  3% {
+  2.57% {
     opacity: 1;
     transform: translateX(var(--x));
   }
 
-  7.5% {
+  6.43% {
     opacity: 1;
     transform: translateX(0) scale(0.8);
   }
 
-  8.5%,
+  7.29%,
   100% {
     opacity: 0;
     transform: scale(0.4);
@@ -699,23 +726,23 @@
 .born {
   position: absolute;
   opacity: 0;
-  animation: born 30s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation: born 35s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes born {
   0%,
-  8% {
+  6.86% {
     opacity: 0;
     transform: scale(0.3) rotate(-20deg);
   }
 
-  10.5% {
+  9% {
     opacity: 1;
     transform: scale(1.08);
   }
 
-  11.5%,
+  9.86%,
   100% {
     opacity: 1;
     transform: none;
@@ -732,23 +759,23 @@
 
 .goldRecord {
   opacity: 0;
-  animation: crown 30s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+  animation: crown 35s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
 @keyframes crown {
   0%,
-  11% {
+  9.43% {
     opacity: 0;
     transform: scale(0.3) rotate(-30deg);
   }
 
-  12.5% {
+  10.71% {
     opacity: 1;
     transform: scale(1.15) rotate(6deg);
   }
 
-  13.5%,
+  11.57%,
   100% {
     opacity: 1;
     transform: rotate(-6deg);
@@ -767,18 +794,18 @@
   height: 84px;
   border-radius: var(--radius-sm);
   opacity: 0.15;
-  animation: fill 30s infinite;
+  animation: fill 35s infinite;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 2.8s / var(--bars));
 }
 
 @keyframes fill {
   0%,
-  1.5% {
+  1.29% {
     opacity: 0.15;
     transform: translateY(10px);
   }
 
-  2.5%,
+  2.14%,
   100% {
     opacity: 1;
     transform: none;
@@ -796,9 +823,26 @@
     0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
 }
 
+@media (max-height: 780px) {
+  .dot {
+    font-size: 14px;
+  }
+
+  .scene {
+    gap: 32px;
+  }
+
+  .sceneText {
+    max-width: 1160px;
+    font-size: 22px;
+  }
+}
+
 /* No motion: every animated part shows its end state, one scene at a time (the steps above switch them) */
 @media (prefers-reduced-motion: reduce) {
   .bar::after,
+  .startToken,
+  .startCard,
   .eqBar,
   .mystery,
   .newPosition,
@@ -847,6 +891,8 @@
     width: auto;
   }
 
+  .startToken,
+  .startCard,
   .voice,
   .tokenPop,
   .born,

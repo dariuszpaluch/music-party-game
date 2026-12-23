@@ -11,6 +11,7 @@ test(
 
     await tv.getByTestId('start-game').click();
     await expect(tv.getByTestId('intro')).toBeVisible();
+    await expect(tv.getByTestId('intro-scene-start')).toContainText('Na start: 2 żetony i 1 karta');
     await expect(tv.getByTestId('intro-scene-listen')).toContainText('Masz 60 s');
     await expect(tv.getByTestId('intro-scene-win')).toContainText('zdobywa złotą płytę!');
     await expect(tv.getByTestId('tv-game')).toBeHidden();
@@ -37,14 +38,18 @@ test.describe('with motion', () => {
       const delay = (id: string) =>
         tv.getByTestId(`intro-scene-${id}`).evaluate((scene) => getComputedStyle(scene).animationDelay);
 
-      await tv.getByTestId('intro-step-3').click();
+      await tv.getByTestId('intro-step-4').click();
       expect(await delay('steal')).toBe('0s');
       expect(await delay('trade')).toBe('5s');
-      expect(await delay('listen')).toBe('-15s');
+      expect(await delay('start')).toBe('-20s');
 
       await tv.getByTestId('intro-step-0').click();
-      expect(await delay('listen')).toBe('0s');
-      expect(await delay('steal')).toBe('15s');
+      expect(await delay('start')).toBe('0s');
+      expect(await delay('win'), 'the last of seven scenes starts after 30 s').toBe('30s');
+      const loop = await tv
+        .getByTestId('intro-scene-start')
+        .evaluate((scene) => getComputedStyle(scene).animationDuration);
+      expect(loop).toBe('35s');
     },
   );
 });
@@ -113,7 +118,7 @@ test(
       expect((await tv.request.post('/api/host/game/target', { data: { target } })).ok()).toBe(true);
       await expect(tv.getByTestId('target-summary')).toHaveText(`Gramy do ${target} kart`);
       await tv.getByTestId('start-game').click();
-      await tv.getByTestId('intro-step-5').click();
+      await tv.getByTestId('intro-step-6').click();
 
       const scene = tv.getByTestId('intro-scene-win');
       await expect(scene).toContainText(`${target} / ${target}`);
@@ -162,10 +167,10 @@ test.describe('reduced motion', () => {
     await tv.emulateMedia({ reducedMotion: 'reduce' });
     await tv.getByTestId('start-game').click();
 
-    await expect(tv.getByTestId('intro-scene-listen')).toBeVisible();
+    await expect(tv.getByTestId('intro-scene-start')).toBeVisible();
     await expect(tv.getByTestId('intro-scene-steal')).toBeHidden();
 
-    const scene = tv.getByTestId('intro-scene-listen');
+    const scene = tv.getByTestId('intro-scene-start');
     const stage = await scene.boundingBox();
     const picture = await scene.getByTestId('intro-picture').locator(':scope > *').boundingBox();
     const caption = await scene.getByTestId('intro-caption').boundingBox();
@@ -180,8 +185,46 @@ test.describe('reduced motion', () => {
     const spaceUnderCaption = stage.y + stage.height - (caption.y + caption.height);
     expect(Math.abs(spaceAbovePicture - spaceUnderCaption)).toBeLessThanOrEqual(2);
 
-    await tv.getByTestId('intro-step-3').click();
+    await tv.getByTestId('intro-step-4').click();
     await expect(tv.getByTestId('intro-scene-steal')).toBeVisible();
-    await expect(tv.getByTestId('intro-scene-listen')).toBeHidden();
+    await expect(tv.getByTestId('intro-scene-start')).toBeHidden();
   });
+
+  for (const { lang, wrong } of [
+    { lang: 'PL', wrong: 'złe miejsce' },
+    { lang: 'EN', wrong: 'wrong position' },
+  ]) {
+    test(
+      `the card of the steal scene stays between the steps and the title at 1440x810 and 1280x720 (${lang})`,
+      { tag: '@phone-only' },
+      async ({ page, party }) => {
+        const { tv } = await setUpTable(party, page);
+        await tv.emulateMedia({ reducedMotion: 'reduce' });
+        await tv.getByTestId('settings-open').click();
+        await tv.getByRole('radio', { name: lang, exact: true }).click();
+        await tv.getByTestId('settings-close').click();
+        await tv.getByTestId('start-game').click();
+        await tv.getByTestId('intro-step-4').click();
+        const scene = tv.getByTestId('intro-scene-steal');
+
+        for (const size of [
+          { width: 1440, height: 810 },
+          { width: 1280, height: 720 },
+        ]) {
+          await tv.setViewportSize(size);
+          const steps = await tv.getByTestId('intro').getByRole('list').boundingBox();
+          const card = await scene.getByText('Obywatel G.C.').locator('..').boundingBox();
+          const player = await scene.getByText(wrong, { exact: true }).boundingBox();
+          const title = await scene.getByRole('heading').boundingBox();
+
+          if (!steps || !card || !player || !title) {
+            throw new Error('the scene is not laid out');
+          }
+
+          expect(card.y, `under the steps at ${size.width}`).toBeGreaterThan(steps.y + steps.height);
+          expect(title.y - (player.y + player.height), `title under the players at ${size.width}`).toBeGreaterThan(24);
+        }
+      },
+    );
+  }
 });

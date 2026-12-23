@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
-import { DEFAULT_SETTINGS, type GameSettings } from '../../shared/game';
+import { DEFAULT_SETTINGS, START_TOKENS, type GameSettings } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { buildIntroScenes, type SceneId } from '../shared/rules';
 import { yearColor } from '../shared/timeline';
@@ -50,6 +50,21 @@ const EQ_COLORS = [
 ];
 
 const PICTURES: Record<SceneId, (t: Dictionary, target: number) => ReactNode> = {
+  start: () => (
+    <div className={styles.start}>
+      {Array.from({ length: START_TOKENS }, (_, k) => (
+        <span key={k} className={styles.startToken} style={{ '--k': k } as Vars}>
+          <Token size={150} />
+        </span>
+      ))}
+      <span className={styles.plus} aria-hidden="true">
+        +
+      </span>
+      <div className={styles.startCard}>
+        <Card artist="Mr. Zoob" year={1983} />
+      </div>
+    </div>
+  ),
   listen: () => (
     <div className={styles.listen}>
       <div className={styles.eq} aria-hidden="true">

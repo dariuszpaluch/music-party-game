@@ -2,7 +2,7 @@
 
 ## What it does
 
-- "Start gry" opens the intro on the TV: 6 scenes in a 30 s loop. Each scene has a picture with its text just under it, both in the middle of the screen. A click on a step bar shows that scene. "Pomiń" or "Zaczynamy" closes it, and then the start request goes out. Nothing plays and no clock runs before.
+- "Start gry" opens the intro on the TV: 7 scenes of 5 s in a 35 s loop. The first scene says what every player starts with: 2 Tokens and 1 Card. Each scene has a picture with its text just under it, both in the middle of the screen. A click on a step bar shows that scene. "Pomiń" or "Zaczynamy" closes it, and then the start request goes out. Nothing plays and no clock runs before.
 - "Zasady" in the TV header, the lobby and the phone header, and "Zasady gry" in the phone lobby, open the rules screen: the same texts, with "Pokaż animację" and "Wróć do gry". It has 8 rules in the order of the game, on the TV and the phone: goal, start, your turn, skip the song, title, steal, reveal, trade. The TV shows them in 4 columns and 2 rows; all fit at 1440x810, and a lower screen scrolls.
 - Texts are built from settings: times from `TvView.settings`, target from `TvView.target` in the lobby and `table.target` in a game. The phone gets both in its own view (`PlayerView.target`, `PlayerView.times`), so a change by the host shows at once in open rules.
 - The last scene shows "N / N" and one bar for each card of the target. A bar is 64 px wide at most and gets narrower when they do not all fit. All bars fill in the same time for every target, before the gold record comes.

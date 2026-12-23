@@ -108,20 +108,43 @@ describe('buildRules', () => {
 });
 
 describe('buildIntroScenes', () => {
-  it('has 6 scenes: listen, timeline, title and artist, steal, trade, win', () => {
+  it('has 7 scenes: start, listen, timeline, title and artist, steal, trade, win', () => {
     const scenes = buildIntroScenes('pl', times, 15);
-    expect(scenes.map(({ id }) => id)).toEqual(['listen', 'timeline', 'title', 'steal', 'trade', 'win']);
-    expect(scenes[0].text).toContain('60 s');
-    expect(scenes[2].text).toContain('20 s');
-    expect(scenes[3].text).toContain('10 s');
-    expect(scenes[5].text).toContain('15 kart');
+    expect(scenes.map(({ id }) => id)).toEqual(['start', 'listen', 'timeline', 'title', 'steal', 'trade', 'win']);
+    expect(scenes[1].text).toContain('60 s');
+    expect(scenes[3].text).toContain('20 s');
+    expect(scenes[4].text).toContain('10 s');
+    expect(scenes[6].text).toContain('15 kart');
+  });
+
+  it.each([
+    [
+      'pl' as const,
+      {
+        id: 'start',
+        step: 'Na start',
+        title: 'Na start: 2 żetony i 1 karta',
+        text: 'Każdy gracz zaczyna tak samo. Pierwsza karta leży już na Twojej osi.',
+      },
+    ],
+    [
+      'en' as const,
+      {
+        id: 'start',
+        step: 'The start',
+        title: 'You start with 2 tokens and 1 card',
+        text: 'Every player starts the same. The first card is already on your timeline.',
+      },
+    ],
+  ])('says first what every player starts with (%s)', (lang, scene) => {
+    expect(buildIntroScenes(lang, times, 10)[0]).toEqual(scene);
   });
 
   it('names the gold record in the last scene, and the rules screen keeps its own goal text', () => {
-    expect(buildIntroScenes('pl', times, 10)[5].text).toContain(
+    expect(buildIntroScenes('pl', times, 10)[6].text).toContain(
       'Kto pierwszy zbierze 10 kart na osi, zdobywa złotą płytę!',
     );
-    expect(buildIntroScenes('en', times, 10)[5].text).toContain(
+    expect(buildIntroScenes('en', times, 10)[6].text).toContain(
       'The first to collect 10 cards on the timeline wins the gold record!',
     );
     expect(buildRules('pl', times, 10)[0].text).toContain('Zbierz 10 kart na osi.');

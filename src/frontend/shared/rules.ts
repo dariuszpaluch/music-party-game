@@ -7,7 +7,7 @@ const ASK_S = ASK_MS / 1_000;
 
 export type Rule = { icon: IconName; color: string; title: string; text: string };
 
-export const SCENE_IDS = ['listen', 'timeline', 'title', 'steal', 'trade', 'win'] as const;
+export const SCENE_IDS = ['start', 'listen', 'timeline', 'title', 'steal', 'trade', 'win'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 export type IntroScene = { id: SceneId; step: string; title: string; text: string };
 
@@ -118,6 +118,12 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
   lang === 'pl'
     ? [
         {
+          id: 'start',
+          step: 'Na start',
+          title: `Na start: ${START_TOKENS} żetony i 1 karta`,
+          text: 'Każdy gracz zaczyna tak samo. Pierwsza karta leży już na Twojej osi.',
+        },
+        {
           id: 'listen',
           step: 'Słuchaj piosenki',
           title: 'Słuchaj piosenki',
@@ -155,6 +161,12 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
         },
       ]
     : [
+        {
+          id: 'start',
+          step: 'The start',
+          title: `You start with ${START_TOKENS} tokens and 1 card`,
+          text: 'Every player starts the same. The first card is already on your timeline.',
+        },
         {
           id: 'listen',
           step: 'Listen',
