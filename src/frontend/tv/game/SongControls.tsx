@@ -17,6 +17,7 @@ export const SongControls = ({
   setRevealVolume,
   setQuietVolume,
   paused,
+  hasProblem,
   songId,
   startMs,
   durationMs,
@@ -36,6 +37,7 @@ export const SongControls = ({
   setRevealVolume: (percent: number) => Promise<void>;
   setQuietVolume: (percent: number) => Promise<void>;
   paused: boolean;
+  hasProblem: boolean;
   /** A new song restarts the shown time at `startMs`. */
   songId: string | null;
   startMs: number;
@@ -55,7 +57,7 @@ export const SongControls = ({
   onOmitSong: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const song = useSongTime(songId, paused, startMs);
+  const song = useSongTime({ songId, paused, startMs, hasProblem });
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;

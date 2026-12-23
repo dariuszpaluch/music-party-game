@@ -178,17 +178,15 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       {view.problem && (
         <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
           <span>{t.musicProblems[view.problem]}</span>
-          {!revealed && (
-            <Button
-              variant="secondary"
-              icon="refresh-cw"
-              data-testid="retry-music"
-              disabled={sending || !can.retry}
-              onClick={() => void actions.retry()}
-            >
-              {t.retryMusic}
-            </Button>
-          )}
+          <Button
+            variant="secondary"
+            icon="refresh-cw"
+            data-testid="retry-music"
+            disabled={sending || !can.retry}
+            onClick={() => void actions.retry()}
+          >
+            {t.retryMusic}
+          </Button>
         </div>
       )}
 
@@ -201,6 +199,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           setRevealVolume={music.setRevealVolume}
           setQuietVolume={music.setQuietVolume}
           paused={paused}
+          hasProblem={view.problem !== null}
           songId={view.turnId}
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}

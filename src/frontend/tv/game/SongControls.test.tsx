@@ -14,6 +14,7 @@ const base: Props = {
   setRevealVolume: async () => undefined,
   setQuietVolume: async () => undefined,
   paused: false,
+  hasProblem: false,
   songId: 'song-1',
   startMs: 0,
   durationMs: null,
@@ -73,6 +74,25 @@ describe('SongControls', () => {
       await Promise.resolve();
     });
     expect(status()).toBe('0:18');
+    jest.useRealTimers();
+  });
+
+  it('starts the time again when a Music problem goes away, but not when a Pause clears it', () => {
+    jest.useFakeTimers();
+    const { byTestId, rerender } = render({ startMs: 30_000, hasProblem: true });
+    const status = (): string | undefined => byTestId('song-status')?.textContent ?? undefined;
+    const show = (props: Partial<Props>): void => rerender(<SongControls {...base} startMs={30_000} {...props} />);
+    act(() => jest.advanceTimersByTime(5_000));
+    expect(status()).toBe('0:35');
+
+    show({});
+    expect(status()).toBe('0:30');
+
+    act(() => jest.advanceTimersByTime(5_000));
+    show({ hasProblem: true });
+    show({ hasProblem: true, paused: true });
+    show({ paused: true });
+    expect(status()).toBe('0:35');
     jest.useRealTimers();
   });
 

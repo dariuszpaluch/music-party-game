@@ -75,15 +75,15 @@ describe('the host buttons of the TV', () => {
     {
       step: 'the Answer step',
       turn: makeTurn({ confirmedSelection: 0 }),
-      testIds: ['host-voice', 'host-next', 'host-position-0'],
+      testIds: ['retry-music', 'host-voice', 'host-next', 'host-position-0'],
     },
-    { step: 'the Steal window', turn: STEALING, testIds: ['host-end-steal'] },
+    { step: 'the Steal window', turn: STEALING, testIds: ['retry-music', 'host-end-steal'] },
     {
       step: 'the Selection of a Phoneless Thief',
       turn: { ...STEALING, steal: { ...STEALING.steal!, thief: { playerId: 'Ola', selecting: true } } },
-      testIds: ['host-position-1'],
+      testIds: ['retry-music', 'host-position-1'],
     },
-    { step: 'the Reveal', turn: REVEALED, testIds: ['next-turn', 'undo', 'seek-forward'] },
+    { step: 'the Reveal', turn: REVEALED, testIds: ['retry-music', 'next-turn', 'undo', 'seek-forward'] },
   ])('are disabled in their place during a Pause: $step', ({ turn, testIds }) => {
     expect(buttonsOf({ table: makeTable({ turn }) }, testIds)).toEqual(all(testIds, 'active'));
     expect(buttonsOf({ table: makeTable({ turn, paused: true }), canChangeSong: false }, testIds)).toEqual(
