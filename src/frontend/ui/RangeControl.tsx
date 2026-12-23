@@ -13,7 +13,7 @@ type RangeControlProps = {
   unit?: string;
   saved: number;
   disabled?: boolean;
-  ticks?: boolean;
+  tickStep?: number;
   onChange: (value: number) => void;
 };
 
@@ -59,7 +59,7 @@ export const RangeControl = ({
   unit = '',
   saved,
   disabled = false,
-  ticks = false,
+  tickStep,
   onChange,
 }: RangeControlProps): ReactNode => {
   const inputProps = useSlider(saved, onChange);
@@ -72,7 +72,7 @@ export const RangeControl = ({
       max={max}
       step={step}
       unit={unit}
-      ticks={ticks}
+      tickStep={tickStep}
       disabled={disabled}
       data-testid={id}
       valueTestId={`${id}-value`}

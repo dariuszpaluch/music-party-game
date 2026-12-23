@@ -24,6 +24,8 @@ import styles from './TvSettingsDialog.module.css';
 import type { useMusic } from './useMusic';
 import { YearsPanel } from './YearsPanel';
 
+const TARGET_TICK_STEP = 5;
+
 const PhoneHostField = ({
   settings,
   players,
@@ -154,7 +156,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
                 min={MIN_TARGET}
                 max={MAX_TARGET}
                 unit={` ${t.cardsUnit(props.target)}`}
-                ticks
+                tickStep={TARGET_TICK_STEP}
                 saved={props.target}
                 onChange={(value) => sendChange(() => tvHost.send({ name: 'target', target: value }))}
               />

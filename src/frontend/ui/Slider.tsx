@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 
 import styles from './Forms.module.css';
 
@@ -8,19 +8,21 @@ export type SliderProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'min'
   min: number;
   max: number;
   unit?: string;
-  ticks?: boolean;
+  tickStep?: number;
   valueTestId?: string;
 };
 
-const middleOf = (min: number, max: number, step: number): number => min + Math.round((max - min) / 2 / step) * step;
+const ticksOf = (min: number, max: number, tickStep: number): number[] =>
+  Array.from({ length: Math.floor((max - min) / tickStep) + 1 }, (_, index) => min + index * tickStep);
 
+/** Without `tickStep` the slider has no marks. The first mark is at `min`. */
 export const Slider = ({
   label,
   value,
   min,
   max,
   unit = '',
-  ticks = false,
+  tickStep,
   valueTestId,
   id,
   className,
@@ -41,11 +43,13 @@ export const Slider = ({
         </span>
       </div>
       <input {...rest} id={inputId} type="range" min={min} max={max} value={value} className={styles.range} />
-      {ticks && (
+      {tickStep && (
         <div className={styles.ticks} aria-hidden="true">
-          <span>{min}</span>
-          <span>{middleOf(min, max, Number(rest.step) || 1)}</span>
-          <span>{max}</span>
+          {ticksOf(min, max, tickStep).map((tick) => (
+            <span key={tick} style={{ '--share': (tick - min) / (max - min) } as CSSProperties}>
+              {tick}
+            </span>
+          ))}
         </div>
       )}
     </div>
