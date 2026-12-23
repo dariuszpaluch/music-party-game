@@ -41,7 +41,7 @@ test(
     await songs.getByTestId('songs-switch-on').click();
     await expect(songs.getByTestId('songs-count')).toHaveText('10 piosenek · 0 wyłączonych');
     await songs.getByTestId('songs-unselect').click();
-    await expect(songs.getByTestId('songs-selection')).toHaveCount(0);
+    await expect(songs.getByTestId('selected-songs-bar')).toHaveCount(0);
     await songs.getByTestId('songs-collection').selectOption('picked');
     await expect(rows).toHaveCount(3);
 

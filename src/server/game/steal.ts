@@ -1,10 +1,14 @@
 import { STEAL_COST } from '../../shared/game';
 import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
+import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
-import { reveal, tableOf, withTurn } from './turn';
+import { checkStealWindow } from './stealWindow';
+import { tableOf, unpausedTableOf, withTurn } from './table';
+import { isPosition } from './timeline';
+import { reveal } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
@@ -24,40 +28,12 @@ export const startSteal = (state: GameState, nowMs: number): GameState => {
   });
 };
 
-const checkWindow = (state: GameState, playerId: string, nowMs: number): Player => {
-  const table = tableOf(state);
-  const { turn } = table;
-
-  if (table.paused) {
-    return refuse('paused');
-  }
-
-  if (turn.step !== 'stealing') {
-    return refuse('not-stealing');
-  }
-
-  if (turn.stealWindow && isOver(turn.stealWindow, nowMs)) {
-    return refuse('not-stealing');
-  }
-
-  if (turn.playerId === playerId) {
-    return refuse('own-turn');
-  }
-
-  return state.players.find(({ id }) => id === playerId) ?? refuse('no-player');
-};
-
 /** The token is paid here. Works for any player id, so the host can steal for a Phoneless player. */
 export const claimSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
   checkSpend(state, { spend: 'steal', playerId, nowMs });
   const { turn } = tableOf(state);
 
-  const paid: GameState = {
-    ...state,
-    players: state.players.map((player) =>
-      player.id === playerId ? { ...player, tokens: player.tokens - STEAL_COST } : player,
-    ),
-  };
+  const paid = changePlayer(state, playerId, (player) => addTokens(player, -STEAL_COST));
 
   return withTurn(paid, {
     thief: { playerId, selecting: true },
@@ -66,8 +42,12 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
 };
 
 export const passSteal = (state: GameState, playerId: string, nowMs: number): GameState => {
-  const me = checkWindow(state, playerId, nowMs);
-  const { turn } = tableOf(state);
+  const { turn } = unpausedTableOf(state);
+  const checked = checkStealWindow(turn, findPlayer(state, playerId), nowMs);
+
+  if (!checked.ok) {
+    return refuse(checked.error);
+  }
 
   if (turn.thief?.playerId === playerId) {
     return refuse('already-stole');
@@ -77,7 +57,7 @@ export const passSteal = (state: GameState, playerId: string, nowMs: number): Ga
     return refuse('already-passed');
   }
 
-  if (me.tokens < STEAL_COST) {
+  if (checked.player.tokens < STEAL_COST) {
     return refuse('no-tokens');
   }
 
@@ -114,12 +94,7 @@ const resumeWindow = (state: GameState, nowMs: number): GameState => {
 };
 
 export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
-  const table = tableOf(state);
-  const { turn } = table;
-
-  if (table.paused) {
-    return refuse('paused');
-  }
+  const { turn } = unpausedTableOf(state);
 
   if (turn.step !== 'stealing') {
     return refuse('not-stealing');
@@ -137,9 +112,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
     return refuse('time-over');
   }
 
-  const length = state.players.find(({ id }) => id === turn.playerId)?.timeline.length ?? 0;
-
-  if (!Number.isInteger(position) || position < 0 || position > length) {
+  if (!isPosition(activePlayer(state)?.timeline ?? [], position)) {
     return refuse('bad-position');
   }
 
@@ -166,13 +139,9 @@ export const finishSteal = (state: GameState, nowMs: number): GameState => {
 
 /** Refused while a thief selects: the thief has paid and the thiefSelection clock decides. */
 export const endSteal = (state: GameState): GameState => {
-  const table = tableOf(state);
+  const { turn } = unpausedTableOf(state);
 
-  if (table.paused) {
-    return refuse('paused');
-  }
-
-  if (table.turn.step !== 'stealing' || table.turn.thief?.selecting) {
+  if (turn.step !== 'stealing' || turn.thief?.selecting) {
     return refuse('not-stealing');
   }
 

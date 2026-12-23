@@ -1,7 +1,9 @@
 import type { Request, Response } from 'express';
+import { constants } from 'http2';
 
 import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
+import { findPlayer } from '../game/players';
 import type { GameState } from '../game/state';
 import { tvView, playerView } from '../game/views';
 import { MAX_OPEN_STREAMS } from '../security/limits';
@@ -27,7 +29,6 @@ export type HubOptions = {
 // A browser drops an event with no data, and a comment line never reaches the page.
 const PING = `event: ${PING_EVENT}\ndata: 1\n\n`;
 const RECONNECT_RETRY_MS = 2_000;
-const HTTP_UNAVAILABLE = 503;
 const AWAY_AFTER_MS = 60_000;
 
 export const createHub = ({
@@ -109,10 +110,10 @@ export const createHub = ({
       if (clients.size >= maxStreams) {
         log(`stream refused: ${clients.size} are open`);
 
-        return void res.status(HTTP_UNAVAILABLE).json({ error: 'busy' });
+        return void res.status(constants.HTTP_STATUS_SERVICE_UNAVAILABLE).json({ error: 'busy' });
       }
 
-      res.writeHead(200, {
+      res.writeHead(constants.HTTP_STATUS_OK, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
@@ -128,9 +129,7 @@ export const createHub = ({
 
       send(res, viewer, state);
       const screen =
-        viewer.kind === 'tv'
-          ? 'TV'
-          : `phone of ${state.players.find(({ id }) => id === viewer.playerId)?.name ?? 'a removed player'}`;
+        viewer.kind === 'tv' ? 'TV' : `phone of ${findPlayer(state, viewer.playerId)?.name ?? 'a removed player'}`;
       log(`${screen} connected (${clients.size} open)`);
       const ping = setInterval(() => res.write(PING), PING_MS);
       req.on('close', () => {

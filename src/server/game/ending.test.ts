@@ -1,53 +1,18 @@
+import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
-import { removePlayer } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
-import { Refusal } from './refusal';
+import { next } from './nextTurn';
+import { removePlayer } from './removal';
 import { skip, trade } from './spend';
-import { newGame, type Card, type GameState, type Player } from './state';
+import { newGame, type GameState, type Player } from './state';
 import { claimSteal } from './steal';
-import { giveAnswer, next, reveal, start } from './turn';
+import { giveAnswer, reveal } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView } from './views';
 
-const AT = '2026-12-07T18:00:00.000Z';
-const FIRST = () => 0;
-
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = Array.from({ length: 30 }, (_, i) => card(i + 1, 1950 + i));
 
-const lobby = (names: string[], target = 5): GameState =>
-  names.reduce(
-    (state, name, i) => {
-      const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      return result.state;
-    },
-    setTarget(newGame(), target),
-  );
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  throw new Error('not refused');
-};
+const lobbyWithTarget5 = (...names: string[]): GameState => setTarget(lobby(...names), 5);
 
 const play = (state: GameState): GameState => {
   const table = state.table!;
@@ -56,12 +21,8 @@ const play = (state: GameState): GameState => {
   return reveal(giveAnswer(state, active.id, active.timeline.length));
 };
 
-const score = (state: GameState, id: string, cards: number, tokens: number): GameState => ({
-  ...state,
-  players: state.players.map((player) =>
-    player.id === id ? { ...player, tokens, timeline: DECK.slice(0, cards) } : player,
-  ),
-});
+const score = (state: GameState, id: string, cards: number, tokens: number): GameState =>
+  withPlayer(state, id, { tokens, timeline: DECK.slice(0, cards) });
 
 const player = (id: string, cards: number, tokens: number): Player => ({
   id,
@@ -69,7 +30,7 @@ const player = (id: string, cards: number, tokens: number): Player => ({
   color: '#fff',
   avatar: 'avatar-1',
   playerKey: id,
-  joinedAt: AT,
+  joinedAt: JOINED_AT,
   phone: true,
   tokens,
   timeline: DECK.slice(0, cards),
@@ -86,7 +47,7 @@ describe('the target setting', () => {
   });
 
   it('goes into the game and cannot change during it', () => {
-    const started = start(lobby(['Kasia', 'Ola'], 8), { cards: DECK, collections: [], random: FIRST });
+    const started = runningGame(setTarget(lobby('Kasia', 'Ola'), 8), DECK);
 
     expect(started.table?.target).toBe(8);
     expect(refusal(() => setTarget(started, 6))).toBe('already-started');
@@ -94,7 +55,7 @@ describe('the target setting', () => {
 });
 
 describe('the end of the round', () => {
-  const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: [], random: FIRST });
+  const started = runningGame(lobbyWithTarget5('Kasia', 'Ola'), DECK);
 
   it('does not end the game in the middle of a round: a player at the target is not enough', () => {
     const first = play(score(started, 'p2', 5, 2));
@@ -135,13 +96,13 @@ describe('the end of the round', () => {
   });
 
   it('ends the game at "Next" when the deck is used up, even in the middle of a round', () => {
-    const small = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
+    const small = runningGame(lobbyWithTarget5('Kasia', 'Ola', 'Tomek'), DECK.slice(0, 4));
 
     expect(next(play(small)).phase).toBe('ended');
   });
 
   it('tells the TV that Next ends the game when the deck is used up in the middle of a round', () => {
-    const small = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
+    const small = runningGame(lobbyWithTarget5('Kasia', 'Ola', 'Tomek'), DECK.slice(0, 4));
 
     expect(tvView(play(small)).next).toEqual({ kind: 'end' });
   });
@@ -168,7 +129,7 @@ describe('the tie-break', () => {
   };
 
   const tied = (cards = DECK) => {
-    const started = start(lobby(['Kasia', 'Ola', 'Tomek']), { cards, collections: [], random: FIRST });
+    const started = runningGame(lobbyWithTarget5('Kasia', 'Ola', 'Tomek'), cards);
 
     return ['p1', 'p2'].reduce((state, id) => score(state, id, 4, 2), score(started, 'p3', 1, 2));
   };
@@ -227,7 +188,7 @@ describe('the tie-break', () => {
   });
 
   it('tells the TV that Next starts the tie-break with the first tied player, not the next player in the order', () => {
-    const started = start(lobby(['Kasia', 'Ola', 'Tomek', 'Ala']), { cards: DECK, collections: [], random: FIRST });
+    const started = runningGame(lobbyWithTarget5('Kasia', 'Ola', 'Tomek', 'Ala'), DECK);
     const scored = [
       ['p1', 5],
       ['p2', 5],
@@ -267,13 +228,9 @@ describe('the tie-break', () => {
 
     it('gives Turns to a player who is added after all players are removed', () => {
       const empty = remove(finishRound(tied()), 'p3', 'p1', 'p2');
-      const joined = joinLobby(empty, { name: 'Ala', id: 'p4', playerKey: 't4', joinedAt: AT });
+      const joined = join(empty, 'Ala', 4);
 
-      if (!joined.ok) {
-        throw new Error(joined.error);
-      }
-
-      const first = next(joined.state);
+      const first = next(joined);
       expect(first).toMatchObject({ phase: 'playing', table: { turn: { playerId: 'p4', step: 'placing' } } });
 
       const second = next(play(first));
@@ -303,7 +260,7 @@ describe('the tie-break', () => {
   });
 
   it('keeps a shared place below 1st with no extra turns', () => {
-    const started = start(lobby(['Kasia', 'Ola', 'Tomek', 'Ala']), { cards: DECK, collections: [], random: FIRST });
+    const started = runningGame(lobbyWithTarget5('Kasia', 'Ola', 'Tomek', 'Ala'), DECK);
     const state = [
       ['p1', 4, 2],
       ['p2', 3, 2],
@@ -369,7 +326,7 @@ describe('the ranking', () => {
   });
 
   it('ranks the players who are left, not the removed ones', () => {
-    const state = { ...lobby(['Kasia', 'Ola']), removed: [{ id: 'gone', playerKey: 'x' }] };
+    const state = { ...lobbyWithTarget5('Kasia', 'Ola'), removed: [{ id: 'gone', playerKey: 'x' }] };
 
     expect(finishGame(state).result).toHaveLength(2);
   });
@@ -377,7 +334,7 @@ describe('the ranking', () => {
 
 describe('endGame', () => {
   const ended = (() => {
-    const started = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: ['fx-oldies'], random: FIRST });
+    const started = runningGame(lobbyWithTarget5('Kasia', 'Ola'), DECK);
     const last = score(play(started), 'p1', 6, 4);
 
     return finishGame({ ...last, removed: [{ id: 'gone', playerKey: 'x' }] });
@@ -395,40 +352,36 @@ describe('endGame', () => {
   });
 
   it('can start the next game at once', () => {
-    const again = start(endGame(ended), { cards: DECK, collections: [], random: FIRST });
+    const again = runningGame(endGame(ended), DECK);
 
     expect(again.phase).toBe('playing');
     expect(again.players.every((p) => p.timeline.length === 1)).toBe(true);
   });
 
   it('is refused in the lobby', () => {
-    expect(refusal(() => endGame(lobby(['Kasia'])))).toBe('not-playing');
+    expect(refusal(() => endGame(lobbyWithTarget5('Kasia')))).toBe('not-playing');
   });
 
   it('ends a running game too', () => {
-    const playing = start(lobby(['Kasia', 'Ola']), { cards: DECK, collections: [], random: FIRST });
+    const playing = runningGame(lobbyWithTarget5('Kasia', 'Ola'), DECK);
 
     expect(endGame(playing)).toMatchObject({ phase: 'lobby', table: null, result: null, undo: [] });
   });
 
   it('ends the Turn skip of a player', () => {
-    const playing = start(lobby(['Kasia']), { cards: DECK, collections: [], random: FIRST });
-    const joined = joinLobby(playing, { name: 'Ola', id: 'p2', playerKey: 't2', joinedAt: AT });
+    const playing = runningGame(lobbyWithTarget5('Kasia'), DECK);
+    const joined = join(playing, 'Ola');
 
-    if (!joined.ok) {
-      throw new Error(joined.error);
-    }
-
-    expect(endGame(finishGame(joined.state)).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
+    expect(endGame(finishGame(joined)).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
   });
 });
 
 describe('after the end', () => {
   it('adds a new player without a card, as in the lobby', () => {
-    const ended = finishGame(start(lobby(['Kasia']), { cards: DECK, collections: [], random: FIRST }));
-    const joined = joinLobby(ended, { name: 'Ola', id: 'p2', playerKey: 't2', joinedAt: AT });
+    const ended = finishGame(runningGame(lobbyWithTarget5('Kasia'), DECK));
+    const joined = join(ended, 'Ola');
 
-    expect(joined.ok && joined.player.timeline).toEqual([]);
-    expect(joined.ok && joined.state.table?.turnSkip).toEqual([]);
+    expect(joined.players[1].timeline).toEqual([]);
+    expect(joined.table?.turnSkip).toEqual([]);
   });
 });

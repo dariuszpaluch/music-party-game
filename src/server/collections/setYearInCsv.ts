@@ -4,13 +4,13 @@ import {
   PROPOSED_MUSICBRAINZ_COLUMN,
   proposedYearOf,
   readCsvCells,
+  SPOTIFY_COLUMN,
   spotifyIdOf,
   STATUS_COLUMN,
+  YEAR_COLUMN,
   yearStatusOf,
 } from './parseCsv';
 import type { SongYear } from './songYear';
-
-const YEAR_COLUMN = 'year';
 
 type Cell = { start: number; end: number };
 type CsvRecord = { cells: Cell[]; end: number };
@@ -178,7 +178,7 @@ export const setYearsInCsv = (
   };
 
   const rows = records.flatMap((record) => {
-    const spotifyId = spotifyIdOf(lastValueOf(record, 'spotify'));
+    const spotifyId = spotifyIdOf(lastValueOf(record, SPOTIFY_COLUMN));
     const songYear = spotifyId === undefined ? undefined : songYears.get(spotifyId);
 
     return spotifyId !== undefined && songYear ? [{ record, spotifyId, songYear }] : [];
@@ -236,7 +236,7 @@ const areOnlyYearsChanged = (before: string, after: string, songYears: SongYears
     row.filter((_, column) => names[column] === name).at(-1) ?? '';
 
   const expectedRow = (row: string[]): string[] => {
-    const songYear = songYears.get(spotifyIdOf(lastCellOf(row, 'spotify')) ?? '');
+    const songYear = songYears.get(spotifyIdOf(lastCellOf(row, SPOTIFY_COLUMN)) ?? '');
 
     if (!songYear) {
       return row;

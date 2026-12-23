@@ -1,15 +1,16 @@
 import type { Server } from 'http';
+import { constants } from 'http2';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { CollectionCode } from '../../shared/collections';
-import type { JoinedPlayer, PlayerView, TvView } from '../../shared/game';
+import { PLAYER_KEY_HEADER, type JoinedPlayer, type PlayerView, type TvView } from '../../shared/game';
 import { createApp, stopApp, whenDeckIdle, type AppOptions } from '../app';
 import { KvStore } from '../core';
 import { createGameDocument } from '../game/gameStore';
 import type { GameState } from '../game/state';
+import { createFakeMusicBrainz } from './fakeMusicBrainz';
 
-const HTTP_BAD_REQUEST = 400;
 const SPEAKER = 'sonos-salon';
 const LOGIN_DONE_PAGE = '/admin';
 const FIXTURE_COLLECTIONS: CollectionCode[] = ['fx-oldies', 'fx-mixed', 'fx-sunny'];
@@ -53,12 +54,13 @@ export type TestParty = {
   stop: () => Promise<void>;
 };
 
-const keyHeader = (sender?: Sender): Record<string, string> => (sender ? { 'X-Player-Key': sender.playerKey } : {});
+const keyHeader = (sender?: Sender): Record<string, string> =>
+  sender ? { [PLAYER_KEY_HEADER]: sender.playerKey } : {};
 
 const accepted = async (request: Promise<Response>): Promise<Response> => {
   const res = await request;
 
-  if (res.status >= HTTP_BAD_REQUEST) {
+  if (res.status >= constants.HTTP_STATUS_BAD_REQUEST) {
     throw new Error(`test party set-up failed: ${res.url} ${res.status} ${await res.text()}`);
   }
 
@@ -82,6 +84,7 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     version: 'test',
     pageAssets: () => ({ js: '/x.js', css: [] }),
     collectionsDir: path.join(__dirname, '../collections/fixtures'),
+    musicBrainz: createFakeMusicBrainz(),
     random: () => 0,
     ...options,
     store,

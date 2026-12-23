@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
+import { mount, type Mounted } from '../testing/mount';
 import { PhoneScreen } from './PhoneScreen';
 
 type Fake =
@@ -33,26 +33,16 @@ const PLAYING: Fake = { phase: 'playing', table: { target: 10 }, standings: null
 const ENDED: Fake = { phase: 'ended', table: { target: 10 }, standings: [] };
 
 describe('PhoneScreen rules', () => {
-  let host: HTMLElement;
-  let root: Root;
-  const byId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  let screen: Mounted;
+  const byId = (id: string) => screen.byTestId(id);
 
   const show = (view: Fake): void => {
     current = view;
-    act(() => root.render(<PhoneScreen />));
+    screen.rerender(<PhoneScreen />);
   };
 
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
   beforeEach(() => {
-    host = document.createElement('div');
-    document.body.append(host);
-    root = createRoot(host);
-  });
-  afterEach(() => {
-    act(() => root.unmount());
-    host.remove();
+    screen = mount(null);
   });
 
   it('opens the rules in the lobby', () => {

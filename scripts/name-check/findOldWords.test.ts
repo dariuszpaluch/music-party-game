@@ -166,6 +166,7 @@ describe('the old names of docs/code-names.md', () => {
     'e2e/table.ts',
     'HostPlayPanel.tsx',
     'stealMoves.ts',
+    'stealRules.ts',
     'endMoves.ts',
     'pauseProbes.ts',
     'StealDone',

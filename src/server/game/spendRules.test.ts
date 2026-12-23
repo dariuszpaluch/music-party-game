@@ -1,40 +1,19 @@
+import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
 import { setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
 import { spendRefusal, spendsOf } from './spendRules';
-import { newGame, type Card, type GameState, type Player } from './state';
+import { newGame, type GameState } from './state';
 import { claimSteal, passSteal } from './steal';
-import { confirmSelection, reveal, select, start } from './turn';
+import { confirmSelection, reveal, select } from './turn';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
-
-const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
-});
 
 /** p2 is the Active player. Everybody has 3 tokens. */
 const playing = (): GameState => {
-  const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-  const started = start(lobby, { cards: DECK, collections: [], random: () => 0 });
+  const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
   return ['p1', 'p2', 'p3'].reduce((state, id) => withPlayer(state, id, { tokens: 3 }), started);
 };

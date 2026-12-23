@@ -1,67 +1,30 @@
-import { STEAL_MS, type PlayerView } from '../../shared/game';
+import { MAX_TOKENS, STEAL_MS, type PlayerView } from '../../shared/game';
+import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishClocks, settleClock } from './clock';
-import { removePlayer, setPaused } from './hostActions';
-import { joinLobby } from './lobby';
+import { setPaused } from './hostActions';
 import { playMove } from './move';
 import { Refusal } from './refusal';
+import { removePlayer } from './removal';
 import { trade } from './spend';
-import { newGame, type Card, type GameState, type Player } from './state';
+import type { GameState, Player } from './state';
 import { allPassed, claimSteal, endSteal, finishSteal, passSteal, steal as thiefConfirms, thiefTimeout } from './steal';
-import { start, withTurn } from './turn';
+import { withTurn } from './table';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 
-const AT = '2026-12-07T18:00:00.000Z';
-const FIRST = () => 0;
 const NOW = 1_000_000;
 
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
-const playing = (): GameState => {
-  const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-
-  return start(lobby, { cards: DECK, collections: [], random: FIRST });
-};
+const playing = (): GameState => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
 const window = (position: number, state = playing(), answer = { title: '', artist: '' }): GameState =>
   playMove(state, { kind: 'answer', playerId: 'p2', position, answer, by: 'player' }, NOW);
 
 const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
 
-const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
-});
 const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
 const turnOf = (state: GameState) => state.table!.turn;
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  throw new Error('not refused');
-};
 
 const claim = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
   settleClock(claimSteal(state, playerId, at), at);
@@ -133,8 +96,6 @@ describe('steal', () => {
 
   it('refuses with a clear code', () => {
     const open = window(1);
-    expect(refusal(() => steal(playing(), 'p3', 0))).toBe('not-stealing');
-    expect(refusal(() => steal(open, 'p2', 0))).toBe('own-turn');
     expect(refusal(() => steal(open, 'p3', 1))).toBe('position-taken');
     expect(refusal(() => claim(claim(open, 'p3'), 'p1'))).toBe('steal-taken');
     expect(refusal(() => thiefConfirms(steal(window(1, offline()), 'p3', 0), 'p3', 0, NOW + 2_000))).toBe(
@@ -145,7 +106,6 @@ describe('steal', () => {
     expect(refusal(() => steal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', 0))).toBe('no-tokens');
     expect(refusal(() => steal(open, 'p3', 5))).toBe('bad-position');
     expect(refusal(() => steal(setPaused(open, true, NOW), 'p3', 0))).toBe('paused');
-    expect(refusal(() => steal(end(open), 'p3', 0))).toBe('not-stealing');
   });
 
   it('refuses a trade by the active player, but not by others', () => {
@@ -220,15 +180,17 @@ describe('the window and other changes', () => {
     expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
   });
 
+  it('keeps a refunded thief at the maximum of tokens', () => {
+    const full = withPlayer(steal(window(1, offline()), 'p3', 0), 'p3', { tokens: MAX_TOKENS });
+
+    expect(playerOf(removePlayer(full, 'p2'), 'p3').tokens).toBe(5);
+  });
+
   it('does not refund the thieves when the active player is removed after the reveal', () => {
     const revealed = end(steal(window(1), 'p3', 0));
     const after = removePlayer(revealed, 'p2');
 
     expect(playerOf(after, 'p3').tokens).toBe(1);
-  });
-
-  it('refuses "Kradnę!" after the deadline, before the ClockTimer fires', () => {
-    expect(refusal(() => claim(window(1), 'p3', NOW + STEAL_MS))).toBe('not-stealing');
   });
 
   it('ignores the Confirmed selection of a thief who was removed', () => {
@@ -297,7 +259,6 @@ describe('"Kradnę!": the steal that stops the clock', () => {
 
   it('lets only the first player steal in the window', () => {
     expect(refusal(() => claim(thief(), 'p1', T + 1))).toBe('steal-taken');
-    expect(refusal(() => claim(window(0), 'p2'))).toBe('own-turn');
     expect(refusal(() => claim(withPlayer(window(0), 'p1', { tokens: 0 }), 'p1'))).toBe('no-tokens');
   });
 
@@ -389,6 +350,31 @@ describe('endSteal', () => {
   });
 });
 
+describe.each([
+  ['a Steal', claimSteal],
+  ['a pass', passSteal],
+])('the open Steal window for %s', (_move, play) => {
+  const CLOSED = NOW + STEAL_MS;
+
+  it.each<[string, () => GameState, string, number, string]>([
+    ['with no game', () => lobby('Kasia'), 'p1', NOW, 'not-playing'],
+    ['while paused, also before the window', () => setPaused(playing(), true, NOW), 'p2', NOW, 'paused'],
+    ['before the window', playing, 'p3', NOW, 'not-stealing'],
+    ['after the deadline', () => window(1), 'p3', CLOSED, 'not-stealing'],
+    ['for the active player after the deadline', () => window(1), 'p2', CLOSED, 'not-stealing'],
+    ['for an unknown player after the deadline', () => window(1), 'nobody', CLOSED, 'not-stealing'],
+    ['after the reveal', () => end(window(1)), 'p3', NOW, 'not-stealing'],
+    ['for the active player', () => window(1), 'p2', NOW, 'own-turn'],
+    ['for an unknown player', () => window(1), 'nobody', NOW, 'no-player'],
+  ])('is refused %s', (_case, state, playerId, nowMs, code) => {
+    expect(refusal(() => play(state(), playerId, nowMs))).toBe(code);
+  });
+
+  it('is open for another player until the deadline', () => {
+    expect(() => play(window(1), 'p3', CLOSED - 1)).not.toThrow();
+  });
+});
+
 describe('passSteal ("Nie kradnę")', () => {
   const pass = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
     recordUndo(state, 'pass', playerId, passSteal(state, playerId, at));
@@ -402,16 +388,11 @@ describe('passSteal ("Nie kradnę")', () => {
     expect((playerView(passed, 'p1') as PlayerView).table?.turn.steal?.passed).toEqual(['p3']);
   });
 
-  it('is refused outside the window, for the active player, twice, after a claim and while paused', () => {
+  it('is refused twice, after the own claim and with no token', () => {
     const open = window(1);
 
-    expect(refusal(() => passSteal(playing(), 'p3', NOW))).toBe('not-stealing');
-    expect(refusal(() => passSteal(open, 'p3', NOW + STEAL_MS))).toBe('not-stealing');
-    expect(refusal(() => passSteal(open, 'p2', NOW))).toBe('own-turn');
-    expect(refusal(() => passSteal(open, 'zz', NOW))).toBe('no-player');
     expect(refusal(() => passSteal(passSteal(open, 'p3', NOW), 'p3', NOW))).toBe('already-passed');
     expect(refusal(() => passSteal(claimSteal(open, 'p3', NOW), 'p3', NOW))).toBe('already-stole');
-    expect(refusal(() => passSteal(setPaused(open, true, NOW), 'p3', NOW))).toBe('paused');
     expect(refusal(() => passSteal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', NOW))).toBe('no-tokens');
   });
 

@@ -1,8 +1,7 @@
 import type { AvatarId } from '../../shared/avatars';
-import { JOIN_ERRORS, type JoinedPlayer } from '../../shared/game';
+import { JOIN_ERRORS, PLAYER_KEY_HEADER, type JoinedPlayer } from '../../shared/game';
 import type { JoinProblem } from '../shared/i18n';
 import { jsonPost, refusalOf } from '../shared/postAction';
-import { PLAYER_KEY_HEADER } from './playerActions';
 
 const HTTP_NOT_FOUND = 404;
 

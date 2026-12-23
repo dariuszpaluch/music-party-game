@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SongCollectionFilter, SongRow, SongsPage, SongTab } from '../../shared/songs';
 import type { Dictionary } from '../shared/i18n';
 import { errorOf } from '../shared/postAction';
+import { readJson } from '../shared/readJson';
 import { useTvText } from './tvLang';
 
 /** `null` when the song was saved, otherwise a text for the failure. */
@@ -55,7 +56,7 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
     const abort = new AbortController();
     const params = new URLSearchParams({ q, collection, tab, limit: String(limit), ...(edited && { edited }) });
     fetch(`/api/host/songs?${params}`, { signal: abort.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<SongsPage>) : Promise.reject(new Error(String(res.status)))))
+      .then(readJson<SongsPage>)
       .then((next) => {
         const layout = yearButtonLayoutOf(next);
 
@@ -137,7 +138,10 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
     },
     [t, reload],
   );
-  const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
+  const save = useCallback(
+    ({ spotifyId, collections: [collection] }: SongRow, edit: SongEdit) => send(spotifyId, { ...edit, collection }),
+    [send],
+  );
   const confirmYear = useCallback(
     async ({ spotifyId }: SongRow, year: number): Promise<void> => {
       setIsSavingYear(true);

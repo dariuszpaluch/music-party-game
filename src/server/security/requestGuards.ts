@@ -1,8 +1,7 @@
 import type { RequestHandler } from 'express';
+import { constants } from 'http2';
 import { isIP } from 'net';
 
-const HTTP_FORBIDDEN = 403;
-const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
 const ERROR_TUNNEL_PATH = '/api/errors';
 
 const HOST_HEADER = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/i;
@@ -50,7 +49,7 @@ export const requestGuards = ({ publicUrl, loginUrl }: { publicUrl?: string; log
   (req, res, next) =>
     isAllowedHost(req.get('host'), publicUrl, loginUrl)
       ? next()
-      : void res.status(HTTP_FORBIDDEN).json({ error: 'forbidden-host' }),
+      : void res.status(constants.HTTP_STATUS_FORBIDDEN).json({ error: 'forbidden-host' }),
   (req, res, next) => {
     const origin = req.get('origin');
 
@@ -58,13 +57,13 @@ export const requestGuards = ({ publicUrl, loginUrl }: { publicUrl?: string; log
       return next();
     }
 
-    res.status(HTTP_FORBIDDEN).json({ error: 'forbidden-origin' });
+    res.status(constants.HTTP_STATUS_FORBIDDEN).json({ error: 'forbidden-origin' });
   },
   (req, res, next) => {
     if (req.method !== 'POST' || req.path === ERROR_TUNNEL_PATH || req.is('application/json')) {
       return next();
     }
 
-    res.status(HTTP_UNSUPPORTED_MEDIA_TYPE).json({ error: 'unsupported-media-type' });
+    res.status(constants.HTTP_STATUS_UNSUPPORTED_MEDIA_TYPE).json({ error: 'unsupported-media-type' });
   },
 ];

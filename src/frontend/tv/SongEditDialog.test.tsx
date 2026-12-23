@@ -2,11 +2,11 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
+import { mount, type Mounted, typeInto } from '../testing/mount';
 import { SongEditDialog, yearChipOf } from './SongEditDialog';
-import type { CheckState } from './SongListRow';
+import type { CheckState } from './SongYearCheck';
 
 const SONG: SongRow = {
   spotifyId: 'T1',
@@ -21,8 +21,7 @@ const SONG: SongRow = {
   switchedOn: true,
 };
 
-let container: HTMLDivElement;
-let root: Root;
+let screen: Mounted;
 const onCheck = jest.fn();
 const onSave = jest.fn();
 const onPreview = jest.fn();
@@ -30,37 +29,30 @@ const onStopPreview = jest.fn();
 const onClose = jest.fn();
 
 const render = (song: Partial<SongRow> = {}, check: CheckState = 'idle', checkProblem?: string): void =>
-  act(() =>
-    root.render(
-      <SongEditDialog
-        song={{ ...SONG, ...song }}
-        canPreview
-        check={check}
-        checkProblem={checkProblem}
-        onCheck={onCheck}
-        onSave={onSave}
-        onPreview={onPreview}
-        onStopPreview={onStopPreview}
-        onClose={onClose}
-      />,
-    ),
+  screen.rerender(
+    <SongEditDialog
+      song={{ ...SONG, ...song }}
+      canPreview
+      check={check}
+      checkProblem={checkProblem}
+      onCheck={onCheck}
+      onSave={onSave}
+      onPreview={onPreview}
+      onStopPreview={onStopPreview}
+      onClose={onClose}
+    />,
   );
-const el = (testId: string): HTMLElement | null => container.querySelector(`[data-testid="${testId}"]`);
+const el = (testId: string): HTMLElement | null => screen.byTestId(testId);
 const click = (testId: string): void => act(() => el(testId)!.click());
 const choiceButtons = (): HTMLButtonElement[] => [
-  ...container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
+  ...screen.container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
 ];
 const choices = (): (string | null)[] => choiceButtons().map(({ textContent }) => textContent);
 const pressed = (): (string | null)[] =>
   choiceButtons()
     .filter((button) => button.getAttribute('aria-pressed') === 'true')
     .map(({ textContent }) => textContent);
-const type = (testId: string, value: string): void =>
-  act(() => {
-    const input = el(testId) as HTMLInputElement;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+const type = (testId: string, value: string): void => typeInto(screen.byTestId<HTMLInputElement>(testId)!, value);
 
 describe('year chip', () => {
   it('says a typed or confirmed year is confirmed, and warns about an Unsure year', () => {
@@ -72,25 +64,12 @@ describe('year chip', () => {
 });
 
 describe('SongEditDialog', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-  });
   beforeEach(() => {
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
+    screen = mount(null);
     jest.clearAllMocks();
     onSave.mockResolvedValue(null);
     onPreview.mockResolvedValue(null);
     onStopPreview.mockResolvedValue(null);
-  });
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
   });
 
   it('offers the same years as the Song list, and saves the one that the host chose', async () => {

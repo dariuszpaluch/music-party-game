@@ -1,7 +1,7 @@
 import { freeAvatars, isAvatarId, type AvatarId } from '../../shared/avatars';
 import { NAME_MAX_LENGTH, PLAYER_COLORS, START_TOKENS, type JoinError } from '../../shared/game';
+import { drawCard } from './deck';
 import type { GameState, Player } from './state';
-import { drawCard } from './turn';
 
 export type JoinInput = {
   name: string;

@@ -8,7 +8,7 @@ Some game rules are ported from, or follow, two MIT-licensed projects.
 
 | Project | Licence | Used in |
 | --- | --- | --- |
-| [Needledrop](https://github.com/Tjabooo/needledrop), Copyright (c) 2026 Tjabooo | MIT | `src/server/game/turn.ts` (`insertSorted`, `placementIsRight`), `ending.ts`, `undo.ts` |
+| [Needledrop](https://github.com/Tjabooo/needledrop), Copyright (c) 2026 Tjabooo | MIT | `src/server/game/timeline.ts` (`insertSorted`, `placementIsRight`), `ending.ts`, `undo.ts` |
 | [Songline](https://github.com/Tom13372448/Songline), Copyright (c) 2026 Tom13372448 | MIT | `src/server/game/answer.ts` (the title and artist matching follows its `game-logic.js`) |
 
 The MIT licence text is the same as in [LICENSE](LICENSE), with the copyright line above.

@@ -1,24 +1,22 @@
 import express from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { Song } from '../../shared/collections';
 import { ANSWER_MODES, MAX_TARGET, MIN_TARGET, MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
-import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { HostActionRoutes } from '../player/hostActionRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
-import { endGame, setTarget } from './ending';
-import type { ChangeGame, GameDocument } from './gameStore';
+import { setTarget } from './ending';
+import type { GameRuntime } from './gameRuntime';
 import { setPaused } from './hostActions';
 import { addHostMoves, createPlayerMoveRoutes } from './moveIntake';
-import type { MusicChangeGame } from './musicEffect';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
+import { start } from './startGame';
 import { songStartSchema, clockSettingSchema } from './state';
-import { start } from './turn';
-import type { TurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
@@ -41,17 +39,12 @@ const settingsSchema = z.object({
 const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 
-type GameRouteOptions = {
-  game: GameDocument;
-  changeGame: MusicChangeGame;
-  endGameChange: ChangeGame;
+type GameRouteOptions = Pick<GameRuntime, 'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'effects'> & {
+  deckLoader: Pick<GameRuntime['deckLoader'], 'deal' | 'progress'>;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
-  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'deal' | 'progress'> & { forget: () => Promise<void> };
   switchedOffSongs: SwitchedOffSongs;
-  /** Only for the host's music commands: Replay song, retry and seek. */
-  effects: TurnEffects;
   now: () => number;
   random: () => number;
   hostActions: HostActionRoutes;
@@ -64,7 +57,8 @@ type GameRouteOptions = {
 export const createGameRoutes = ({
   game,
   changeGame,
-  endGameChange,
+  endGame,
+  forgetSpotifyData,
   music,
   speakerPicked,
   buildGameDeck,
@@ -106,11 +100,11 @@ export const createGameRoutes = ({
       }
 
       const { cards, names } = await buildGameDeck(random);
-      await deckLoader.forget();
+      forgetSpotifyData();
       const dealt = await deckLoader.deal(cards);
       await changeGame((current) => start(current, { ...dealt, collections: names, random }));
       effects.backgroundMusic.stop();
-      res.status(204).end();
+      res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     } finally {
       starting = false;
     }
@@ -119,28 +113,27 @@ export const createGameRoutes = ({
   host.post('/game/target', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/settings', async (req, res, { by, guard }) => {
     const change = parseWith(by === 'tv' ? settingsSchema : phoneHostSettingsSchema, req.body);
     await changeGame(guard((state) => setSettings(state, change)));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/end-game', async (_req, res) => {
-    await endGameChange(endGame);
-    await deckLoader.forget();
-    res.status(204).end();
+    await endGame();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/pause', async (_req, res, { guard }) => {
     await changeGame(guard((state) => setPaused(state, true, now())));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/resume', async (_req, res, { guard }) => {
     await changeGame(
       guard((state) => setPaused(state, false, now())),
       'resume',
     );
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/seek', async (_req, res) => {
     if ((await game.get()).table?.paused) {
@@ -148,7 +141,7 @@ export const createGameRoutes = ({
     }
 
     await effects.seekTurn(SEEK_STEP_MS);
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   hostActions.add('post', '/game/undo', async (req, res, { guard }) => {
@@ -161,7 +154,7 @@ export const createGameRoutes = ({
       await switchedOffSongs.remove(switchOn);
     }
 
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/replay-song', async (_req, res) => {
     if ((await game.get()).table?.paused) {
@@ -169,7 +162,7 @@ export const createGameRoutes = ({
     }
 
     await effects.replaySong();
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/retry', async (_req, res) => {
     if ((await game.get()).table?.paused) {
@@ -177,7 +170,7 @@ export const createGameRoutes = ({
     }
 
     await effects.retryTurn();
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   return { host, player: createPlayerMoveRoutes({ game, changeGame, now }) };

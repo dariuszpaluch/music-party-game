@@ -2,8 +2,8 @@ import type { MusicProblem } from '../../shared/music';
 import { MusicError } from '../music/musicPlayer';
 import type { Speaker } from '../music/speaker';
 import type { ChangeGame, GameDocument } from './gameStore';
+import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
 import type { GameState } from './state';
-import { setCover, setDuration, setProblem, skipUnavailable } from './turn';
 import { keepDrawn } from './undo';
 
 export const MAX_SKIPS = 5;

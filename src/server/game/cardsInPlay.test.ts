@@ -1,9 +1,9 @@
 import { STEAL_MS } from '../../shared/game';
+import { lobby } from '../testing/gameFixtures';
 import { editCard, removeFromDeck, takeLoaded } from './cardsInPlay';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
+import { start } from './startGame';
 import { newGame, type Card, type GameState } from './state';
-import { start } from './turn';
 import { undoLast } from './undo';
 
 const NOW = 1_000_000;
@@ -16,17 +16,7 @@ const NEXT = card('next', 2000);
 const LAST = card('last', 2010);
 
 const playing = (): GameState => {
-  const lobby = ['Kasia', 'Ola'].reduce((state, name) => {
-    const id = name.toLowerCase();
-    const result = joinLobby(state, { name, id, playerKey: `key-${id}`, joinedAt: '2026-12-07T18:00:00.000Z' });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-  const started = start(lobby, {
+  const started = start(lobby('Kasia', 'Ola'), {
     cards: [START_OLA, START_KASIA, IN_PLAY, NEXT, LAST],
     collections: [],
     random: () => 0,
@@ -84,17 +74,17 @@ describe('editCard', () => {
     expect(revealed.undo.at(-1)!.move).toBe('reveal');
     const edited = editCard(revealed, 'in-play', NEW_DATA);
 
-    expect(timelineOf(edited, 'ola')).toEqual([START_OLA, IN_PLAY]);
+    expect(timelineOf(edited, 'p2')).toEqual([START_OLA, IN_PLAY]);
     const undone = undoLast(edited, NOW);
     expect(undone.table!.turn).toMatchObject({ step: 'stealing', card: { ...IN_PLAY, ...NEW_DATA } });
-    expect(timelineOf(undone, 'ola')).toEqual([START_OLA]);
+    expect(timelineOf(undone, 'p2')).toEqual([START_OLA]);
   });
 
   it('keeps the old data of a Card that is on a Timeline also after the Undo', () => {
     const edited = editCard(skipped(playing()), 'start-ola', NEW_DATA);
 
-    expect(timelineOf(edited, 'ola')).toEqual([START_OLA]);
-    expect(timelineOf(undoLast(edited, NOW), 'ola')).toEqual([START_OLA]);
+    expect(timelineOf(edited, 'p2')).toEqual([START_OLA]);
+    expect(timelineOf(undoLast(edited, NOW), 'p2')).toEqual([START_OLA]);
   });
 
   it('keeps the old data of a Dropped card', () => {

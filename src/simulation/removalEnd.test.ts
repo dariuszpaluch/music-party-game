@@ -4,8 +4,9 @@ import type { GameState } from '../server/game/state';
 import { MAX_TARGET, MIN_TARGET } from '../shared/game';
 import { allInvariants } from './allInvariants';
 import { fairStep, type Typist } from './endMoves';
-import { startSim, writeTestCollections, type GameSetup, type Sim } from './harness';
+import { startSim, type GameSetup, type Sim } from './harness';
 import { everybodyLeaves, joining, removal } from './playerMoves';
+import { writeTestCollections } from './testCollections';
 import { activeId } from './turnMoves';
 
 const MAX_STEPS = 200;

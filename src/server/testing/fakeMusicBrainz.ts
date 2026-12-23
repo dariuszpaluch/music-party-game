@@ -1,4 +1,4 @@
-import type { MbRecording, MusicBrainzClient } from './musicBrainz';
+import type { MbRecording, MusicBrainzClient } from '../years/musicBrainz';
 
 /** `answers` are keyed `title|artist`, as asked (the CSV text). */
 export const createFakeMusicBrainz = (

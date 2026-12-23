@@ -1,54 +1,14 @@
+import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { setPaused } from './hostActions';
-import { joinLobby } from './lobby';
-import { Refusal } from './refusal';
 import { skip, trade } from './spend';
 import { newGame, type Card, type GameState, type Player } from './state';
-import { giveAnswer, reveal, select, start } from './turn';
+import { giveAnswer, reveal, select } from './turn';
 
-const AT = '2026-12-07T18:00:00.000Z';
-const FIRST = () => 0;
-
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
 
-const playing = (cards: Card[] = DECK): GameState => {
-  const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
+const playing = (cards: Card[] = DECK): GameState => runningGame(lobby('Kasia', 'Ola'), cards);
 
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-
-  return start(lobby, { cards, collections: [], random: FIRST });
-};
-
-const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
-});
 const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  throw new Error('not refused');
-};
 
 describe('skip', () => {
   it('costs 1 token, drops the card and gives the same player the next card', () => {

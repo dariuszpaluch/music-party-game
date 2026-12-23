@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 
 import type { GameDocument } from '../game/gameStore';
 import type { GameState } from '../game/state';
-import { playerKeyOf, requirePhoneHost } from './playerRoutes';
+import { playerKeyOf, requirePhoneHost } from './playerKey';
 
 type Change = (state: GameState) => GameState;
 

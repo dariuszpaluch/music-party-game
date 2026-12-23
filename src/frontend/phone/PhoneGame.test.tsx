@@ -2,12 +2,10 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import {
   DEFAULT_SETTINGS,
   type HostSheetView,
-  type PublicPlayer,
   type RevealView,
   type Spends,
   type TableView,
@@ -15,6 +13,8 @@ import {
 } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
+import { mount, type Mounted, typeInto } from '../testing/mount';
+import { makePhoneView, makePlayer, makeReveal, makeTimeline, makeTurn } from '../testing/viewFixtures';
 import { PhoneGame, type PhoneGameView } from './PhoneGame';
 import { sendPlayerAction } from './playerActions';
 
@@ -26,28 +26,12 @@ jest.mock('../shared/postAction', () => ({ postAction: jest.fn(async () => null)
 
 const t = DICTIONARY.pl;
 
-const player = (id: string): PublicPlayer => ({
-  id,
-  name: id,
-  color: '#33c0e4',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 2,
-  timeline: [{ year: 1990, title: 'T', artist: 'A' }],
-  stats: { steals: 0, right: 0 },
-});
-const SELECTING: TurnView = {
+const TIMELINE = makeTimeline([1990]);
+const SELECTING = makeTurn({
   playerId: 'Kasia',
   cardKey: 'card-1',
-  step: 'placing',
-  position: null,
-  confirmedSelection: null,
-  selection: null,
-  steal: null,
   clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
-  ask: null,
-  reveal: null,
-};
+});
 const STEAL_OPEN: TurnView = {
   ...SELECTING,
   step: 'stealing',
@@ -67,67 +51,32 @@ const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false
 const TRADE = { canTrade: true };
 const SKIP = { canSkipSong: true };
 
-const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): PhoneGameView => {
-  const me = { ...player('Ola'), ...NO_SPENDS, ...spends };
-
-  return {
-    phase: 'playing',
+const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<TableView> = {}): PhoneGameView =>
+  makePhoneView({
     answerMode: 'voice',
     answerMs: 10_000,
-    me,
-    players: [player('Kasia'), me],
-    standings: null,
-    selection: null,
+    me: { id: 'Ola', tokens: 2, timeline: TIMELINE, ...NO_SPENDS, ...spends },
+    others: [makePlayer({ id: 'Kasia', tokens: 2, timeline: TIMELINE })],
+    table: { turn, ...table },
     phoneHost: null,
-    table: {
-      paused: false,
-      turnSkip: [],
-      round: 1,
-      target: 10,
-      order: ['Kasia', 'Ola'],
-      collections: [],
-      turn,
-      trade: null,
-      lastRound: false,
-      tieBreak: null,
-      ...table,
-    },
-  };
-};
+  });
 
 describe('PhoneGame frame', () => {
-  let host: HTMLElement;
-  let root: Root;
-  const byId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-  const show = (view: PhoneGameView): void => act(() => root.render(<PhoneGame t={t} view={view} playerKey="x" />));
+  let screen: Mounted;
+  const byId = (id: string) => screen.byTestId(id);
+  const show = (view: PhoneGameView): void => screen.rerender(<PhoneGame t={t} view={view} playerKey="x" />);
 
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-  });
   beforeEach(() => {
-    host = document.createElement('div');
-    document.body.append(host);
-    root = createRoot(host);
-  });
-  afterEach(() => {
-    act(() => root.unmount());
-    host.remove();
+    screen = mount(null);
   });
 
   describe('the Verdict of the Phone host', () => {
-    const REVEAL: RevealView = {
+    const REVEAL = makeReveal({
       turnId: 'turn-1',
       card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-      cover: null,
       outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
-      steals: [],
-      stolenBy: null,
-    };
+    });
     const revealedFor = (playerId: string): PhoneGameView => ({
       ...gameView({ ...STEAL_OPEN, playerId, step: 'revealed', steal: null, reveal: REVEAL }),
       phoneHost: PHONE_HOST,
@@ -158,15 +107,10 @@ describe('PhoneGame frame', () => {
 
   describe('the Host sheet of the Phone host', () => {
     const KEY = { 'X-Player-Key': 'x' };
-    const REVEAL: RevealView = {
-      turnId: 'turn-1',
-      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-      cover: null,
+    const REVEAL = makeReveal({
       outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
-      steals: [],
-      stolenBy: null,
-    };
+    });
     const asPhoneHost = (view: PhoneGameView): PhoneGameView => ({ ...view, phoneHost: PHONE_HOST });
 
     const openSheet = (view: PhoneGameView): void => {
@@ -242,7 +186,7 @@ describe('PhoneGame frame', () => {
 
       expect(byId('phone-host')).toBeNull();
       expect(byId('time-selection')).not.toBeNull();
-      act(() => host.querySelector<HTMLElement>('[role="radio"][aria-checked="false"]')?.click());
+      act(() => screen.container.querySelector<HTMLElement>('[role="radio"][aria-checked="false"]')?.click());
 
       expect(postAction).toHaveBeenCalledWith('/api/player/phone-host/game/settings', { answerMode: 'voice' }, KEY);
     });
@@ -251,7 +195,7 @@ describe('PhoneGame frame', () => {
       openSheet(gameView(SELECTING));
       act(() => byId('host-sheet-players')?.click());
 
-      expect(host.querySelectorAll('[data-testid="dialog-player"]')).toHaveLength(2);
+      expect(screen.container.querySelectorAll('[data-testid="dialog-player"]')).toHaveLength(2);
     });
   });
 
@@ -288,21 +232,13 @@ describe('PhoneGame frame', () => {
   });
 
   describe('the Trade after the reveal of my own Turn', () => {
-    const REVEAL: RevealView = {
-      turnId: 'turn-1',
-      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-      cover: null,
-      outcome: 'right',
-      answer: null,
-      steals: [],
-      stolenBy: null,
-    };
     const openVerdict = {
+      outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
     } as const;
 
     it.each<{ name: string; screen: string; reveal: Partial<RevealView>; phoneHost?: HostSheetView }>([
-      { name: 'right', screen: 'good', reveal: {} },
+      { name: 'right', screen: 'good', reveal: { outcome: 'right' } },
       { name: 'wrong', screen: 'bad', reveal: { outcome: 'wrong' } },
       {
         name: 'stolen',
@@ -319,7 +255,7 @@ describe('PhoneGame frame', () => {
         step: 'revealed',
         position: 1,
         clock: null,
-        reveal: { ...REVEAL, ...reveal },
+        reveal: makeReveal(reveal),
       };
       show({ ...gameView(turn, TRADE), phoneHost });
 
@@ -337,7 +273,7 @@ describe('PhoneGame frame', () => {
 
     expect(byId('phone-paused')?.textContent).toContain('Gra wstrzymana');
     expect(byId('phone-paused')?.textContent).toContain('Host wstrzymał grę.');
-    expect([...host.querySelectorAll('button')].map((b) => b.dataset.testid)).toEqual(['me-bar']);
+    expect([...screen.container.querySelectorAll('button')].map((b) => b.dataset.testid)).toEqual(['me-bar']);
 
     show(gameView(SELECTING, TRADE));
 
@@ -390,21 +326,81 @@ describe('PhoneGame frame', () => {
       expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
     });
+
+    it.each(['failed', 'paused'] as const)(
+      'keeps my Selection and shows the problem after "%s", and I can confirm it again',
+      async (problem) => {
+        jest.mocked(sendPlayerAction).mockResolvedValueOnce(problem);
+        show(gameView(THIEF_SELECTING));
+        act(() => byId('steal-position-0')?.click());
+        await act(async () => byId('steal-confirm')?.click());
+
+        expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
+        expect(byId('steal-problem')?.textContent).toBe(t.gameErrors[problem]);
+
+        await act(async () => byId('steal-confirm')?.click());
+
+        const confirmSteal = ['x', { name: 'confirmSteal', position: 0 }];
+        expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([confirmSteal, confirmSteal]);
+        expect(byId('steal-problem')).toBeNull();
+      },
+    );
+
+    it('has no Selection after an accepted Steal, also when an Undo brings the same Steal back', async () => {
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      await act(async () => byId('steal-confirm')?.click());
+      show(gameView(SELECTING));
+      show(gameView(THIEF_SELECTING));
+
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
+
+    const MY_STEAL = [{ playerId: 'Ola', position: 0 }];
+
+    it.each<[string, TurnView]>([
+      ['the Steal window', { ...STEAL_OPEN, steal: { ...STEAL_OPEN.steal!, confirmedSelections: MY_STEAL } }],
+      ['the Reveal', { ...SELECTING, step: 'revealed', position: 1, reveal: makeReveal({ steals: MY_STEAL }) }],
+    ])('has no Selection after an Undo when only %s showed that my Steal was accepted', async (_place, accepted) => {
+      jest.mocked(sendPlayerAction).mockResolvedValueOnce('failed');
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      await act(async () => byId('steal-confirm')?.click());
+      show(gameView(accepted));
+      show(gameView(THIEF_SELECTING));
+
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('starts with no Selection when the same player has another Card in the same Round', () => {
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      show(gameView({ ...SELECTING, cardKey: 'card-2' }));
+      show(gameView({ ...THIEF_SELECTING, cardKey: 'card-2' }));
+
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('drops my Selection when the active player confirms that Position after an Undo', () => {
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      show(gameView(SELECTING));
+      show(gameView({ ...THIEF_SELECTING, position: 0 }));
+
+      expect(byId('steal-position-confirmed')).not.toBeNull();
+      expect(byId('steal-position-1')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
   });
 
   it('shows one result screen after the reveal of another player', () => {
-    const reveal: RevealView = {
-      turnId: 'x',
-      card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-      cover: null,
-      outcome: 'right',
-      answer: null,
-      steals: [],
-      stolenBy: null,
-    };
+    const reveal = makeReveal({ card: { title: 'Baśka', artist: 'Wilki', year: 1992 }, outcome: 'right' });
     show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal }, TRADE));
 
-    expect(host.querySelector('[data-screen="reveal"]')).not.toBeNull();
+    expect(screen.container.querySelector('[data-screen="reveal"]')).not.toBeNull();
     expect(byId('phone-result')?.textContent).toContain(t.resultKept('Kasia'));
     expect(byId('phone-card')?.textContent).toContain('Baśka');
   });
@@ -499,7 +495,7 @@ describe('PhoneGame frame', () => {
       };
       show(gameView(asking));
 
-      expect(host.querySelector('[data-screen="ask"]')).not.toBeNull();
+      expect(screen.container.querySelector('[data-screen="ask"]')).not.toBeNull();
       expect(byId('ask')?.textContent).toContain(t.askStep);
       expect(byId('ask')?.textContent).toContain(t.askStepLead('voice', 10));
       expect(byId('ask-clock')).not.toBeNull();
@@ -542,12 +538,15 @@ describe('PhoneGame frame', () => {
     };
     const typing = (view: PhoneGameView): PhoneGameView => ({ ...view, answerMode: 'type' });
 
+    const titleField = (): HTMLInputElement => screen.byTestId<HTMLInputElement>('answer-title')!;
+    const typeTitle = (title: string): void => typeInto(titleField(), title);
+
     beforeEach(() => sessionStorage.clear());
 
     it('says it out loud with a big countdown, "Gotowe" and no sheet when the host chose voice', () => {
       show(gameView(answering));
 
-      expect(host.querySelector('[data-screen="say"]')).not.toBeNull();
+      expect(screen.container.querySelector('[data-screen="say"]')).not.toBeNull();
       expect(byId('answer-step-clock')?.textContent).toBe('8');
       expect(byId('answer-step-clock')?.getAttribute('aria-label')).toBe(t.sayLeft(8));
       expect(byId('voice-screen')?.textContent).toContain(t.sayNow);
@@ -568,7 +567,7 @@ describe('PhoneGame frame', () => {
     it('shows two fields, the ring and "Wyślij" when the host chose typing', () => {
       show(typing(gameView(answering)));
 
-      expect(host.querySelector('[data-screen="type"]')).not.toBeNull();
+      expect(screen.container.querySelector('[data-screen="type"]')).not.toBeNull();
       expect(byId('type-screen')?.textContent).toContain(t.typeHead);
       expect(byId('type-screen')?.textContent).toContain(t.typeSub);
       expect(byId('answer-step-clock')).not.toBeNull();
@@ -579,25 +578,13 @@ describe('PhoneGame frame', () => {
 
     it('keeps what I typed across a reload', () => {
       show(typing(gameView(answering)));
-      const field = byId('answer-title') as HTMLInputElement;
-      act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'Baśka');
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      act(() => root.unmount());
-      root = createRoot(host);
+      typeTitle('Baśka');
+      screen.unmount();
+      screen = mount(null);
       show(typing(gameView(answering)));
 
-      expect((byId('answer-title') as HTMLInputElement).value).toBe('Baśka');
+      expect(titleField().value).toBe('Baśka');
     });
-
-    const typeTitle = (title: string): void => {
-      const field = byId('answer-title') as HTMLInputElement;
-      act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, title);
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-    };
 
     it('drops what I typed when Repeat turn, Omit song or a Skip brings a new Card in the same Round', () => {
       show(typing(gameView(answering)));
@@ -605,7 +592,7 @@ describe('PhoneGame frame', () => {
       show(typing(gameView({ ...SELECTING, playerId: 'Ola', cardKey: 'card-2' })));
       show(typing(gameView({ ...answering, cardKey: 'card-2' })));
 
-      expect((byId('answer-title') as HTMLInputElement).value).toBe('');
+      expect(titleField().value).toBe('');
     });
 
     it('keeps what I typed when an Undo brings back the Selection of the same Card', () => {
@@ -614,7 +601,7 @@ describe('PhoneGame frame', () => {
       show(typing(gameView({ ...SELECTING, playerId: 'Ola' })));
       show(typing(gameView(answering)));
 
-      expect((byId('answer-title') as HTMLInputElement).value).toBe('Baśka');
+      expect(titleField().value).toBe('Baśka');
     });
   });
 });

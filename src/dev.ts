@@ -1,6 +1,7 @@
 import express, { type RequestHandler } from 'express';
 import fs from 'fs';
 import http from 'http';
+import { constants } from 'http2';
 import path from 'path';
 import { createServer } from 'vite';
 import { z } from 'zod';
@@ -28,7 +29,7 @@ const redirectLocalhostToLoopback: RequestHandler = (req, res, next) => {
     return next();
   }
 
-  res.redirect(307, `http://${LOOPBACK_HOST}:${config.port}${req.originalUrl}`);
+  res.redirect(constants.HTTP_STATUS_TEMPORARY_REDIRECT, `http://${LOOPBACK_HOST}:${config.port}${req.originalUrl}`);
 };
 
 const startDev = async (): Promise<void> => {
@@ -49,7 +50,7 @@ const startDev = async (): Promise<void> => {
       devLog(`click ${click.data.screen}: "${click.data.name}" (${click.data.role})`);
     }
 
-    res.status(click.success ? 204 : 400).end();
+    res.status(click.success ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_BAD_REQUEST).end();
   };
 
   root.post('/api/dev/click', clickGuards, logClick);

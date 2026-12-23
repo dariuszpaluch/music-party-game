@@ -2,10 +2,11 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow } from '../../shared/songs';
-import { SongListRow, type CheckState } from './SongListRow';
+import { mount, type Mounted } from '../testing/mount';
+import { SongListRow } from './SongListRow';
+import type { CheckState } from './SongYearCheck';
 
 const SONG: SongRow = {
   spotifyId: 'T1',
@@ -19,54 +20,40 @@ const SONG: SongRow = {
   switchedOn: true,
 };
 
-let container: HTMLDivElement;
-let root: Root;
+let screen: Mounted;
 const onCheck = jest.fn();
 const onEdit = jest.fn();
 const onConfirmYear = jest.fn();
 
 const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
-  act(() =>
-    root.render(
-      <SongListRow
-        song={{ ...SONG, ...song }}
-        collectionName="Mixed"
-        check={check}
-        isSelected={false}
-        canPreview
-        canConfirmYear
-        onSelect={jest.fn()}
-        onToggle={jest.fn()}
-        onPreview={jest.fn()}
-        onCheck={onCheck}
-        onEdit={onEdit}
-        onConfirmYear={onConfirmYear}
-      />,
-    ),
+  screen.rerender(
+    <SongListRow
+      song={{ ...SONG, ...song }}
+      collectionName="Mixed"
+      check={check}
+      isSelected={false}
+      canPreview
+      canConfirmYear
+      onSelect={jest.fn()}
+      onToggle={jest.fn()}
+      onPreview={jest.fn()}
+      onCheck={onCheck}
+      onEdit={onEdit}
+      onConfirmYear={onConfirmYear}
+    />,
   );
-const button = (testId: string): HTMLButtonElement =>
-  container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
-const source = (): string =>
-  button('song-source')?.textContent ?? container.querySelector('[data-testid="song-source"]')!.textContent!;
+const button = (testId: string): HTMLButtonElement => screen.byTestId<HTMLButtonElement>(testId)!;
+const source = (): string => screen.byTestId('song-source')!.textContent!;
 const choiceButtons = (): HTMLButtonElement[] => [
-  ...container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
+  ...screen.container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
 ];
 const choices = (): (string | null)[] => choiceButtons().map(({ textContent }) => textContent);
 const choice = (name: string): HTMLButtonElement => choiceButtons().find(({ textContent }) => textContent === name)!;
 
 describe('SongListRow', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
   beforeEach(() => {
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
+    screen = mount(null);
     jest.clearAllMocks();
-  });
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
   });
 
   it('offers "Sprawdź" for an unchecked song and queues it on click', () => {
@@ -105,14 +92,14 @@ describe('SongListRow', () => {
   it('names the year source once, in "Status roku", and has no check button for a Confirmed year', () => {
     const name = 'potwierdzony';
     render({ source: 'confirmed' });
-    expect(container.querySelector('[data-testid="song-check"]')).toBeNull();
-    expect(container.querySelector('[data-testid="song-source"]')?.textContent).toBe(name);
-    expect(container.textContent?.split(name)).toHaveLength(2);
+    expect(screen.byTestId('song-check')).toBeNull();
+    expect(screen.byTestId('song-source')?.textContent).toBe(name);
+    expect(screen.container.textContent?.split(name)).toHaveLength(2);
   });
 
   it('shows the year inside its pill, over the year colour', () => {
     render({});
-    const year = container.querySelector('[data-testid="song-year"]');
+    const year = screen.byTestId('song-year');
     expect(year?.textContent).toBe('2006');
     expect(year?.firstElementChild?.className).toContain('yearFill');
   });
@@ -147,13 +134,13 @@ describe('SongListRow', () => {
   ])('has one button for each year: %s', (_, proposed, expected) => {
     render({ isChecked: true, unsure: true, ...proposed });
     expect(choices()).toEqual(expected);
-    expect(container.querySelector('[data-testid="song-year-choice"]')!.textContent).toBe(expected.join(''));
+    expect(screen.byTestId('song-year-choice')!.textContent).toBe(expected.join(''));
   });
 
   it('shows no match and an unknown AI answer as text, not as a button', () => {
     render({ isChecked: true, unsure: true, proposedAi: 'unknown' });
     expect(choices()).toEqual(['Zostaw 2006 · CSV', 'Wpisz rok']);
-    const text = container.querySelector('[data-testid="song-year-choice"]')!.textContent;
+    const text = screen.byTestId('song-year-choice')!.textContent;
     expect(text).toContain('MusicBrainz: brak');
     expect(text).toContain('AI: nie zna roku');
   });
@@ -175,12 +162,12 @@ describe('SongListRow', () => {
     ['an Unsure year, which has buttons', { unsure: true, proposedMusicBrainz: 2004 }, undefined],
   ])('shows the years of MusicBrainz and AI: %s', (_, song, expected) => {
     render(song);
-    expect(container.querySelector('[data-testid="song-found-years"]')?.textContent).toBe(expected);
+    expect(screen.byTestId('song-found-years')?.textContent).toBe(expected);
   });
 
   it('has no warning and no year choice for a Confirmed year, also when the file keeps the Proposed years', () => {
     render({ source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 2001 });
     expect(source()).toBe('potwierdzony');
-    expect(container.querySelector('[data-testid="song-year-choice"]')).toBeNull();
+    expect(screen.byTestId('song-year-choice')).toBeNull();
   });
 });

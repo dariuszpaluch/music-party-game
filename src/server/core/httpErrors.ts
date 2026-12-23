@@ -1,24 +1,22 @@
 import type { ErrorRequestHandler } from 'express';
 import { STATUS_CODES } from 'http';
+import { constants } from 'http2';
 import type { ZodError, ZodType } from 'zod';
 
 import { captureError } from './errorTracking';
 import { KvValueTooLargeError } from './kv/errors';
 
-const FIRST_CLIENT_ERROR = 400;
+const FIRST_CLIENT_ERROR = constants.HTTP_STATUS_BAD_REQUEST;
 const LAST_CLIENT_ERROR = 499;
-const HTTP_BAD_REQUEST = 400;
-const HTTP_TOO_LARGE = 413;
-const HTTP_SERVER_ERROR = 500;
 const BODY_ERROR_STATUS: Record<string, number> = {
-  'entity.parse.failed': HTTP_BAD_REQUEST,
-  'entity.too.large': HTTP_TOO_LARGE,
+  'entity.parse.failed': constants.HTTP_STATUS_BAD_REQUEST,
+  'entity.too.large': constants.HTTP_STATUS_PAYLOAD_TOO_LARGE,
 };
 export const DATA_TOO_LARGE_MESSAGE = 'Za dużo danych do zapisania. Usuń część danych i spróbuj ponownie.';
 
 const BODY_ERROR_MESSAGE: Record<number, string> = {
-  [HTTP_BAD_REQUEST]: 'Invalid JSON',
-  [HTTP_TOO_LARGE]: DATA_TOO_LARGE_MESSAGE,
+  [constants.HTTP_STATUS_BAD_REQUEST]: 'Invalid JSON',
+  [constants.HTTP_STATUS_PAYLOAD_TOO_LARGE]: DATA_TOO_LARGE_MESSAGE,
 };
 
 /** An error that `jsonErrorHandler` turns into a response with this status. */
@@ -40,7 +38,7 @@ export const parseWith = <T>(schema: ZodType<T>, value: unknown): T => {
   const parsed = schema.safeParse(value);
 
   if (!parsed.success) {
-    throw new HttpError(HTTP_BAD_REQUEST, formatZodError(parsed.error));
+    throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, formatZodError(parsed.error));
   }
 
   return parsed.data;
@@ -87,7 +85,7 @@ export const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, next) =>
   if (error instanceof KvValueTooLargeError) {
     console.error('[Server] kv value too large:', error.message);
     captureError(error);
-    res.status(HTTP_TOO_LARGE).json({ error: DATA_TOO_LARGE_MESSAGE });
+    res.status(constants.HTTP_STATUS_PAYLOAD_TOO_LARGE).json({ error: DATA_TOO_LARGE_MESSAGE });
 
     return;
   }
@@ -110,5 +108,5 @@ export const jsonErrorHandler: ErrorRequestHandler = (error, _req, res, next) =>
 
   console.error('[Server] unhandled error:', error);
   captureError(error);
-  res.status(HTTP_SERVER_ERROR).json({ error: 'Internal server error' });
+  res.status(constants.HTTP_STATUS_INTERNAL_SERVER_ERROR).json({ error: 'Internal server error' });
 };

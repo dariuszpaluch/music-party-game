@@ -5,7 +5,7 @@ import { noSongBeforeReveal } from './leaks';
 import { clockFitsStep, clocksFollowPause } from './pauseRules';
 import { removedPhonesKnow, playerRules } from './playerRules';
 import { viewShowsSpends } from './spendViews';
-import { oneThiefPerWindow, stealWindowOpens } from './stealMoves';
+import { oneThiefPerWindow, stealWindowOpens } from './stealRules';
 import { verdictRespectsCap } from './tokenRules';
 import { undoSteps } from './undoRules';
 

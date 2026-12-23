@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import type { GameSettings, TvView, JoinLink, PublicPlayer } from '../../shared/game';
 import { PlayersDialog } from '../hostControls/PlayersDialog';
+import { readJson } from '../shared/readJson';
 import { useFullscreen } from '../shared/useFullscreen';
 import { useViewStream } from '../shared/useViewStream';
 import { Button } from '../ui/Button';
@@ -27,7 +28,7 @@ const useJoinLink = (): JoinLink | undefined => {
 
     const load = (): void => {
       fetch('/api/host/join')
-        .then((res) => (res.ok ? (res.json() as Promise<JoinLink>) : Promise.reject(new Error(String(res.status)))))
+        .then(readJson<JoinLink>)
         .then((next) => !stopped && setLink(next))
         .catch(() => {
           if (!stopped) {

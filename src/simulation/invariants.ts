@@ -1,5 +1,6 @@
 import { MAX_TOKENS } from '../shared/game';
-import { spotifyFails, type Invariant } from './harness';
+import type { Invariant } from './harness';
+import { spotifyFails } from './testCollections';
 
 /**
  * Every card is in exactly one place: the deck, the Dropped cards, a timeline, the open turn or the queue (`upcoming`).

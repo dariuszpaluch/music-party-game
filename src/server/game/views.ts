@@ -14,10 +14,11 @@ import type {
 import { clockView } from './clock';
 import { isFrozen, timeLeft } from './deadline';
 import { targetReached } from './ending';
+import { whoComesNext } from './nextTurn';
+import { findPlayer } from './players';
 import { clockMs } from './settings';
 import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, Table, Turn } from './state';
-import { whoComesNext } from './turn';
 import { nextUndo } from './undo';
 
 const CARD_KEY_LENGTH = 16;
@@ -133,7 +134,7 @@ export const playerView = (
   playerId: string,
   nowMs: number = Date.now(),
 ): PlayerView | RemovedView | undefined => {
-  const me = state.players.find((player) => player.id === playerId);
+  const me = findPlayer(state, playerId);
 
   if (!me) {
     return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;

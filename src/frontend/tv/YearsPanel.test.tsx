@@ -2,9 +2,9 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import type { YearAiState, YearCheckStatus } from '../../shared/years';
+import { mount, type Mounted } from '../testing/mount';
 import { YearsPanel } from './YearsPanel';
 
 const JOB: YearCheckStatus = {
@@ -21,29 +21,19 @@ const JOB: YearCheckStatus = {
   run: { done: 0, left: 0 },
 };
 
-let root: Root;
-let container: HTMLDivElement;
+let screen: Mounted;
 
 const render = async (job: Partial<YearCheckStatus>, ai: YearAiState = 'on'): Promise<void> => {
   globalThis.fetch = jest
     .fn()
     .mockResolvedValue({ ok: true, json: () => Promise.resolve({ job: { ...JOB, ...job }, ai }) }) as typeof fetch;
-  await act(async () => root.render(<YearsPanel onShowUnsure={jest.fn()} />));
+  screen = mount(<YearsPanel onShowUnsure={jest.fn()} />);
+  await act(async () => undefined);
 };
 
-const textOf = (testId: string): string | undefined =>
-  container.querySelector(`[data-testid="${testId}"]`)?.textContent ?? undefined;
+const textOf = (testId: string): string | undefined => screen.byTestId(testId)?.textContent ?? undefined;
 
 describe('YearsPanel', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-  beforeEach(() => {
-    container = document.createElement('div');
-    root = createRoot(container);
-  });
-  afterEach(() => act(() => root.unmount()));
-
   it('shows how many songs the check still has to take', async () => {
     await render({});
     expect(textOf('years-left')).toBe('Do sprawdzenia: 5');
@@ -57,7 +47,7 @@ describe('YearsPanel', () => {
   });
 
   const lightOf = (provider: string): string | null | undefined =>
-    container.querySelector(`[data-testid="year-provider-${provider}"]`)?.getAttribute('data-light');
+    screen.byTestId(`year-provider-${provider}`)?.getAttribute('data-light');
 
   it.each([
     ['on', 'on', 'klucz API ustawiony'],
@@ -82,7 +72,7 @@ describe('YearsPanel', () => {
 
   it('starts a check of all Collections', async () => {
     await render({});
-    await act(async () => container.querySelector<HTMLElement>('[data-testid="year-check"]')?.click());
+    await act(async () => screen.byTestId('year-check')?.click());
     expect(jest.mocked(globalThis.fetch).mock.calls.at(-1)).toEqual([
       '/api/host/years/check',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ collection: 'all' }) }),
@@ -98,6 +88,6 @@ describe('YearsPanel', () => {
   ] as const)('says why the check stopped, and lets the host start it again: %s', async (stopped, reason) => {
     await render({ stopped });
     expect(textOf('years-stopped')).toContain(reason);
-    expect(container.querySelector<HTMLButtonElement>('[data-testid="year-check"]')!.disabled).toBe(false);
+    expect(screen.byTestId<HTMLButtonElement>('year-check')!.disabled).toBe(false);
   });
 });

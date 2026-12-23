@@ -4,7 +4,8 @@ import type { GameState } from '../server/game/state';
 import type { JoinedPlayer } from '../shared/game';
 import { toPlacing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
-import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
+import { countPlayerCase, guestName, joinChange, mayJoin } from './playerRules';
+import { removeChange } from './removalRules';
 import { claim, thiefConfirmsSelection, wrongAnswer } from './stealMoves';
 import { mayTrade, tradeChange } from './tokenMoves';
 import {
@@ -165,7 +166,7 @@ export const everybodyLeaves: SimCommand = {
     const now = await sim.game();
 
     if (now.phase === 'playing' && now.table?.turn.step === 'placing' && now.players.length === 1) {
-      playerCounts.everybodyThenAdd += 1;
+      countPlayerCase('everybodyThenAdd');
     }
   },
   toString: () => 'removeEverybody',

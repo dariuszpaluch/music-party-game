@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { constants } from 'http2';
 
 import { ERROR_TUNNEL_PATH, parseDsn } from './errorTracking';
 
@@ -8,9 +9,6 @@ export const ERROR_TUNNEL_RATE_PER_MINUTE = 30;
 export const ERROR_TUNNEL_TIMEOUT_MS = 5000;
 const NEWLINE = 0x0a;
 const MINUTE_MS = 60_000;
-const HTTP_BAD_REQUEST = 400;
-const HTTP_BAD_GATEWAY = 502;
-const HTTP_GATEWAY_TIMEOUT = 504;
 const BACKOFF_HEADERS = ['retry-after', 'x-sentry-rate-limits'];
 
 type Fetch = typeof fetch;
@@ -85,7 +83,7 @@ export const createErrorTunnel = (
     const body: unknown = req.body;
 
     if (!Buffer.isBuffer(body) || envelopeDsn(body) !== dsn) {
-      res.status(HTTP_BAD_REQUEST).json({ error: 'Invalid envelope' });
+      res.status(constants.HTTP_STATUS_BAD_REQUEST).json({ error: 'Invalid envelope' });
 
       return;
     }
@@ -105,7 +103,7 @@ export const createErrorTunnel = (
       .catch((error: unknown) => {
         console.warn('[ErrorTunnel] forward failed:', error);
         const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
-        res.status(timedOut ? HTTP_GATEWAY_TIMEOUT : HTTP_BAD_GATEWAY).end();
+        res.status(timedOut ? constants.HTTP_STATUS_GATEWAY_TIMEOUT : constants.HTTP_STATUS_BAD_GATEWAY).end();
       });
   });
 

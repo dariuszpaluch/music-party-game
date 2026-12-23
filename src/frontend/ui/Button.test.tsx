@@ -2,16 +2,12 @@
  * @jest-environment jsdom
  */
 import { act, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
+import { mount } from '../testing/mount';
 import { Button } from './Button';
 
-let container: HTMLDivElement;
-let root: Root;
-
 const render = (node: ReactNode): HTMLButtonElement => {
-  act(() => root.render(node));
-  const button = container.querySelector('button');
+  const button = mount(node).container.querySelector('button');
 
   if (!button) {
     throw new Error('no button rendered');
@@ -21,21 +17,6 @@ const render = (node: ReactNode): HTMLButtonElement => {
 };
 
 describe('Button', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
-  beforeEach(() => {
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
-  });
-
   it('runs onClick when pressed', () => {
     const onClick = jest.fn();
     const button = render(<Button onClick={onClick}>Dalej</Button>);
@@ -59,14 +40,12 @@ describe('Button', () => {
   it('while loading is busy, keeps its label and does not run onClick or submit the form', () => {
     const onClick = jest.fn();
     const onSubmit = jest.fn((event: SubmitEvent) => event.preventDefault());
-    act(() =>
-      root.render(
-        <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
-          <Button type="submit" variant="primary" loading onClick={onClick}>
-            Dołącz
-          </Button>
-        </form>,
-      ),
+    const { container } = mount(
+      <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+        <Button type="submit" variant="primary" loading onClick={onClick}>
+          Dołącz
+        </Button>
+      </form>,
     );
     const button = container.querySelector('button')!;
     act(() => button.click());

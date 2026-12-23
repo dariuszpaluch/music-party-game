@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
-import express, { type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
+import express, { type Request, type RequestHandler } from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import { LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
@@ -10,7 +11,6 @@ import type { MusicSettingsDocument } from './musicSettings';
 import type { Speaker, VolumeName } from './speaker';
 
 export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
-const HTTP_CONFLICT = 409;
 const LOGIN_STATE_BYTES = 16;
 const LOGIN_STATE_TTL_MS = 10 * 60 * 1000;
 const CALLBACK_PATH = 'api/spotify/callback';
@@ -89,7 +89,7 @@ export const createMusicRoutes = ({
 
   host.post('/music/test', async (_req, res) => {
     await speaker.playOverBackground(TEST_TRACK_URI);
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   host.get('/spotify/login', (req, res) => {
@@ -104,16 +104,12 @@ export const createMusicRoutes = ({
     res.redirect(music.loginUrl(state, redirectUriOf(req)));
   });
 
-  const musicErrorsAsConflict: ErrorRequestHandler = (error, _req, _res, next) =>
-    next(error instanceof MusicError ? new HttpError(HTTP_CONFLICT, error.code) : error);
-  host.use(musicErrorsAsConflict);
-
   const callback: RequestHandler = async (req, res) => {
     const { state, code } = req.query;
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
 
     if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
-      throw new HttpError(400, 'bad-state');
+      throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'bad-state');
     }
 
     pendingStates.delete(state);

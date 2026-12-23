@@ -1,3 +1,4 @@
+import { constants } from 'http2';
 import { isDeepStrictEqual } from 'util';
 
 import type { GameState } from '../server/game/state';
@@ -134,7 +135,7 @@ const nothingToUndo = async (sim: Sim): Promise<void> => {
   const res = await sim.send('/host/game/undo', { move: 'next', depth: 1 });
   const body = await res.text();
 
-  if (res.status !== 400 || !body.includes('nothing-to-undo')) {
+  if (res.status !== constants.HTTP_STATUS_BAD_REQUEST || !body.includes('nothing-to-undo')) {
     throw new Error(`after ${sim.lastMove} an undo answered ${res.status} ${body}, not nothing-to-undo`);
   }
 };

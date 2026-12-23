@@ -1,0 +1,16 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.search {
+  flex: 0 1 300px;
+  min-width: 200px;
+}
+
+.collectionLabel {
+  font-size: 15px;
+  color: var(--text-2);
+}

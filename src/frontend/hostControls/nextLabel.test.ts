@@ -1,52 +1,12 @@
-import type { NextView, PublicPlayer, RevealView, TableView, TurnView } from '../../shared/game';
+import type { NextView, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
+import { makePlayer, makeReveal, makeTable, makeTurn } from '../testing/viewFixtures';
 import { nextLabelOf, type NextInput } from './nextLabel';
 
-const OLA: PublicPlayer = {
-  id: 'Ola',
-  name: 'Ola',
-  color: '#33c0e4',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 2,
-  timeline: [],
-  stats: { steals: 0, right: 0 },
-};
-const PLACING: TurnView = {
-  playerId: 'Kasia',
-  cardKey: 'card-1',
-  step: 'placing',
-  position: null,
-  confirmedSelection: null,
-  selection: null,
-  steal: null,
-  clock: null,
-  ask: null,
-  reveal: null,
-};
-const REVEAL: RevealView = {
-  turnId: 'turn-1',
-  card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
-  cover: null,
-  outcome: 'right',
-  answer: null,
-  steals: [],
-  stolenBy: null,
-};
-const REVEALED: TurnView = { ...PLACING, step: 'revealed', position: 1, reveal: REVEAL };
-const tableOf = (turn: TurnView): TableView => ({
-  paused: false,
-  turnSkip: [],
-  round: 1,
-  target: 10,
-  order: ['Kasia', 'Ola'],
-  collections: [],
-  turn,
-  trade: null,
-  lastRound: false,
-  tieBreak: null,
-});
-const view = (turn: TurnView, next: NextView): NextInput => ({ table: tableOf(turn), players: [OLA], next });
+const OLA = makePlayer({ id: 'Ola' });
+const PLACING = makeTurn({ step: 'placing' });
+const REVEALED = makeTurn({ step: 'revealed', position: 1, reveal: makeReveal() });
+const view = (turn: TurnView, next: NextView): NextInput => ({ table: makeTable({ turn }), players: [OLA], next });
 
 describe('nextLabelOf', () => {
   const t = DICTIONARY.en;

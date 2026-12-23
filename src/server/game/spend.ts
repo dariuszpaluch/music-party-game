@@ -1,30 +1,18 @@
 import { SKIP_COST, TRADE_COST } from '../../shared/game';
+import { swapCard } from './cardsInPlay';
+import { drawCard } from './deck';
+import { addTokens, changePlayer } from './players';
 import { refuse } from './refusal';
 import { checkSpend } from './spendRules';
-import type { GameState, Player } from './state';
-import { drawCard, insertSorted, newTurn, tableOf } from './turn';
-
-const changePlayer = (state: GameState, playerId: string, change: (player: Player) => Player): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === playerId ? change(player) : player)),
-});
+import type { GameState } from './state';
+import { tableOf } from './table';
+import { insertSorted } from './timeline';
 
 export const skip = (state: GameState, playerId: string): GameState => {
   checkSpend(state, { spend: 'skip', playerId });
-  const table = tableOf(state);
-  const { turn } = table;
-  const drawn = drawCard(table.deck) ?? refuse('deck-empty');
-  const paid = changePlayer(state, playerId, (player) => ({ ...player, tokens: player.tokens - SKIP_COST }));
+  const swapped = swapCard(state) ?? refuse('deck-empty');
 
-  return {
-    ...paid,
-    table: {
-      ...table,
-      deck: drawn.deck,
-      droppedCards: [...table.droppedCards, turn.card],
-      turn: newTurn(playerId, drawn.card),
-    },
-  };
+  return changePlayer(swapped, playerId, (player) => addTokens(player, -SKIP_COST));
 };
 
 export const trade = (state: GameState, playerId: string): GameState => {
@@ -32,8 +20,7 @@ export const trade = (state: GameState, playerId: string): GameState => {
   const table = tableOf(state);
   const drawn = drawCard(table.deck) ?? refuse('deck-empty');
   const paid = changePlayer(state, playerId, (player) => ({
-    ...player,
-    tokens: player.tokens - TRADE_COST,
+    ...addTokens(player, -TRADE_COST),
     timeline: insertSorted(player.timeline, drawn.card),
   }));
 

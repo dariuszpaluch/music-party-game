@@ -2,20 +2,12 @@ import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/g
 import { startDeadline } from './deadline';
 import { finishGame } from './ending';
 import { playMove } from './move';
+import { setCover, setDuration, setProblem } from './musicResults';
 import { skip } from './spend';
+import { start } from './startGame';
 import type { GameState } from './state';
-import {
-  giveAnswer,
-  newTurn,
-  confirmSelection,
-  reveal,
-  select,
-  setCover,
-  setDuration,
-  setProblem,
-  start,
-  withTurn,
-} from './turn';
+import { withTurn } from './table';
+import { giveAnswer, newTurn, confirmSelection, reveal, select } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 

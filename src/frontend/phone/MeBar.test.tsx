@@ -2,41 +2,17 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
-import type { PublicPlayer } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
+import { mount } from '../testing/mount';
+import { makePlayer, makeTimeline } from '../testing/viewFixtures';
 import { MeBar } from './MeBar';
 
-const ME: PublicPlayer = {
-  id: 'Ola',
-  name: 'Ola',
-  color: '#33c0e4',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 2,
-  timeline: [1967, 1988, 2008, 2016].map((year) => ({ year, title: 'T', artist: 'A' })),
-  stats: { steals: 0, right: 0 },
-};
-
-let host: HTMLElement;
-let root: Root;
-
-beforeAll(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }));
-beforeEach(() => {
-  host = document.createElement('div');
-  document.body.append(host);
-  root = createRoot(host);
-});
-afterEach(() => {
-  act(() => root.unmount());
-  host.remove();
-});
+const ME = makePlayer({ id: 'Ola', tokens: 2, timeline: makeTimeline([1967, 1988, 2008, 2016]) });
 
 describe('MeBar', () => {
   it('shows my name and card count, and tells a screen reader my cards and tokens', () => {
-    act(() => root.render(<MeBar t={DICTIONARY.pl} me={ME} onOpen={jest.fn()} />));
-    const bar = host.querySelector('[data-testid="me-bar"]');
+    const bar = mount(<MeBar t={DICTIONARY.pl} me={ME} onOpen={jest.fn()} />).byTestId('me-bar');
 
     expect(bar?.textContent).toContain('Ola');
     expect(bar?.textContent).toContain('4');
@@ -45,10 +21,8 @@ describe('MeBar', () => {
 
   it('opens my timeline on a tap and gives the button to the caller, for the focus later', () => {
     const onOpen = jest.fn();
-    act(() =>
-      root.render(<MeBar t={DICTIONARY.pl} me={{ ...ME, timeline: ME.timeline.slice(0, 1) }} onOpen={onOpen} />),
-    );
-    const bar = host.querySelector<HTMLButtonElement>('[data-testid="me-bar"]');
+    const me = { ...ME, timeline: makeTimeline([1967]) };
+    const bar = mount(<MeBar t={DICTIONARY.pl} me={me} onOpen={onOpen} />).byTestId('me-bar');
 
     act(() => bar?.click());
 

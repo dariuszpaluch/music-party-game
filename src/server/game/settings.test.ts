@@ -1,30 +1,16 @@
+import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
-import { joinLobby } from './lobby';
+import { next } from './nextTurn';
 import { setSettings, clockSettingMs } from './settings';
-import { gameSchema, newGame, type Card, type GameState } from './state';
+import { gameSchema, newGame, type GameState } from './state';
 import { finishSteal, startSteal } from './steal';
-import { giveAnswer, next, start } from './turn';
+import { giveAnswer } from './turn';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
-const FIRST = () => 0;
 
-const card = (n: number, year: number): Card => ({ spotifyId: `t-${n}`, title: `S${n}`, artist: `A${n}`, year });
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
-const playing = (lobby: GameState = newGame()): GameState => {
-  const joined = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, lobby);
-
-  return start(joined, { cards: DECK, collections: [], random: FIRST });
-};
+const playing = (): GameState => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
 describe('game settings', () => {
   it('start with the default times and the typed answer', () => {

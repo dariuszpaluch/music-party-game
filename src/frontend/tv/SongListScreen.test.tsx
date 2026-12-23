@@ -2,10 +2,10 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import type { SongRow, SongsPage } from '../../shared/songs';
 import type { YearCheckStatus } from '../../shared/years';
+import { mount, typeInto, type Mounted } from '../testing/mount';
 import { SongListScreen } from './SongListScreen';
 
 const song = (spotifyId: string, title: string): SongRow => ({
@@ -47,10 +47,10 @@ const SEARCH_WAIT_MS = 300;
 
 type Call = { url: string; method: string; body: unknown };
 
-let container: HTMLDivElement;
-let root: Root;
+let screen: Mounted;
 let calls: Call[];
 let job: YearCheckStatus;
+let scrollToEnd: () => void;
 
 const answer = (body: unknown): Response => ({ ok: true, status: 200, json: () => Promise.resolve(body) }) as Response;
 
@@ -66,8 +66,8 @@ const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respon
   return Promise.resolve(method === 'GET' ? answer(PAGE) : ({ ok: true, status: 204 } as Response));
 };
 
-const byTestId = <T extends HTMLElement>(testId: string): T[] => [
-  ...container.querySelectorAll<T>(`[data-testid="${testId}"]`),
+const allByTestId = <T extends HTMLElement>(testId: string): T[] => [
+  ...screen.container.querySelectorAll<T>(`[data-testid="${testId}"]`),
 ];
 const posts = (): Call[] => calls.filter(({ method }) => method === 'POST');
 
@@ -76,21 +76,21 @@ const click = async (element: HTMLElement): Promise<void> => {
 };
 
 const open = async (): Promise<void> => {
-  await act(async () => root.render(<SongListScreen canPreview onClose={() => undefined} />));
+  screen = mount(<SongListScreen canPreview onClose={() => undefined} />);
+  await act(async () => undefined);
 };
 
 describe('SongListScreen', () => {
   beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-
     Object.assign(globalThis, {
       IntersectionObserver: class {
-        observe = (): void => undefined;
-        disconnect = (): void => undefined;
+        constructor(private readonly onChange: (entries: { isIntersecting: boolean }[]) => void) {}
+        observe = (): void => {
+          scrollToEnd = () => this.onChange([{ isIntersecting: true }]);
+        };
+        disconnect = (): void => {
+          scrollToEnd = () => undefined;
+        };
       },
     });
   });
@@ -98,35 +98,28 @@ describe('SongListScreen', () => {
   beforeEach(() => {
     calls = [];
     job = IDLE;
+    scrollToEnd = () => undefined;
     globalThis.fetch = jest.fn(fakeFetch) as typeof fetch;
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
   });
 
   it('starts no Year check by itself when it opens', async () => {
     await open();
-    expect(byTestId('song-row')).toHaveLength(3);
+    expect(allByTestId('song-row')).toHaveLength(3);
     expect(posts()).toEqual([]);
-    expect(byTestId('year-check-progress')).toEqual([]);
+    expect(allByTestId('year-check-progress')).toEqual([]);
   });
 
   it('switches off, switches on and checks the years of the ticked songs only', async () => {
     await open();
-    expect(byTestId('songs-selection')).toEqual([]);
-    const [first, , third] = byTestId<HTMLInputElement>('song-select');
+    expect(allByTestId('selected-songs-bar')).toEqual([]);
+    const [first, , third] = allByTestId<HTMLInputElement>('song-select');
     await click(first);
     await click(third);
-    expect(byTestId('songs-selected')[0].textContent).toBe('2 zaznaczone');
+    expect(allByTestId('songs-selected')[0].textContent).toBe('2 zaznaczone');
 
-    await click(byTestId('songs-switch-off')[0]);
-    await click(byTestId('songs-switch-on')[0]);
-    await click(byTestId('songs-check-years')[0]);
+    await click(allByTestId('songs-switch-off')[0]);
+    await click(allByTestId('songs-switch-on')[0]);
+    await click(allByTestId('songs-check-years')[0]);
     expect(posts()).toEqual([
       { url: '/api/host/songs/switch', method: 'POST', body: { spotifyIds: ['T1', 'T3'], switchedOn: false } },
       { url: '/api/host/songs/switch', method: 'POST', body: { spotifyIds: ['T1', 'T3'], switchedOn: true } },
@@ -136,43 +129,43 @@ describe('SongListScreen', () => {
 
   it('keeps a selection made right after the list opens', async () => {
     await open();
-    await click(byTestId('song-select')[0]);
+    await click(allByTestId('song-select')[0]);
     await act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_WAIT_MS)));
-    expect(byTestId('songs-selected')[0].textContent).toBe('1 zaznaczona');
+    expect(allByTestId('songs-selected')[0].textContent).toBe('1 zaznaczona');
   });
 
   it('ticks every visible song from the header, and clears them again', async () => {
     await open();
-    const all = byTestId<HTMLInputElement>('songs-select-all')[0];
-    await click(byTestId<HTMLInputElement>('song-select')[1]);
+    const all = allByTestId<HTMLInputElement>('songs-select-all')[0];
+    await click(allByTestId<HTMLInputElement>('song-select')[1]);
     expect(all.indeterminate).toBe(true);
 
     await click(all);
-    expect(byTestId<HTMLInputElement>('song-select').map(({ checked }) => checked)).toEqual([true, true, true]);
+    expect(allByTestId<HTMLInputElement>('song-select').map(({ checked }) => checked)).toEqual([true, true, true]);
     expect(all).toMatchObject({ checked: true, indeterminate: false });
 
     await click(all);
-    expect(byTestId<HTMLInputElement>('song-select').map(({ checked }) => checked)).toEqual([false, false, false]);
-    expect(byTestId('songs-selection')).toEqual([]);
+    expect(allByTestId<HTMLInputElement>('song-select').map(({ checked }) => checked)).toEqual([false, false, false]);
+    expect(allByTestId('selected-songs-bar')).toEqual([]);
   });
 
   it('starts the Year check of the Collection filter, whatever the tab', async () => {
     await open();
-    expect(byTestId('songs-check-collection')[0].textContent).toBe('Sprawdź lata (2)');
-    await click(byTestId('songs-check-collection')[0]);
+    expect(allByTestId('songs-check-collection')[0].textContent).toBe('Sprawdź lata (2)');
+    await click(allByTestId('songs-check-collection')[0]);
     await click(
-      [...container.querySelectorAll<HTMLElement>('[role="radio"]')].find(
+      [...screen.container.querySelectorAll<HTMLElement>('[role="radio"]')].find(
         ({ textContent }) => textContent === 'Wyłączone',
       )!,
     );
-    const filter = byTestId<HTMLSelectElement>('songs-collection')[0];
+    const filter = allByTestId<HTMLSelectElement>('songs-collection')[0];
 
     for (const value of ['fx-mixed', 'all']) {
       await act(async () => {
         filter.value = value;
         filter.dispatchEvent(new Event('change', { bubbles: true }));
       });
-      await click(byTestId('songs-check-collection')[0]);
+      await click(allByTestId('songs-check-collection')[0]);
     }
 
     expect(posts()).toEqual(
@@ -189,8 +182,8 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      expect(byTestId('song-row')).toHaveLength(3);
-      expect(byTestId('songs-check-collection')).toEqual([]);
+      expect(allByTestId('song-row')).toHaveLength(3);
+      expect(allByTestId('songs-check-collection')).toEqual([]);
     } finally {
       PAGE.toCheck = 2;
     }
@@ -198,14 +191,13 @@ describe('SongListScreen', () => {
 
   it('shows the Collection column only when the filter covers more than one Collection', async () => {
     await open();
-    expect(byTestId('song-collection')).toEqual([]);
-    act(() => root.unmount());
-    root = createRoot(container);
+    expect(allByTestId('song-collection')).toEqual([]);
+    screen.unmount();
     PAGE.picked.push('fx-sunny');
 
     try {
       await open();
-      expect(byTestId('song-collection').map(({ textContent }) => textContent)).toEqual(['Mixed', 'Mixed', 'Mixed']);
+      expect(allByTestId('song-collection').map(({ textContent }) => textContent)).toEqual(['Mixed', 'Mixed', 'Mixed']);
     } finally {
       PAGE.picked.pop();
     }
@@ -214,15 +206,15 @@ describe('SongListScreen', () => {
   it('shows the songs of the run, done and left, only while a check runs', async () => {
     job = { ...IDLE, running: true, total: 90, done: 40, provider: 'ai', queued: ['T2'], run: { done: 1, left: 2 } };
     await open();
-    expect(byTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (AI) · gotowe: 1 · zostało: 2');
-    expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
-    expect(byTestId('years-band')).toEqual([]);
+    expect(allByTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (AI) · gotowe: 1 · zostało: 2');
+    expect(screen.container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
+    expect(allByTestId('years-band')).toEqual([]);
   });
 
   it('says that MusicBrainz is busy while the check asks it again', async () => {
     job = { ...IDLE, running: true, provider: 'musicBrainz', isRetrying: true, run: { done: 1, left: 2 } };
     await open();
-    expect(byTestId('year-check-progress')[0].textContent).toContain('MusicBrainz jest zajęty, ponawiam');
+    expect(allByTestId('year-check-progress')[0].textContent).toContain('MusicBrainz jest zajęty, ponawiam');
   });
 
   it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {
@@ -242,15 +234,35 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      await click(byTestId('song-keep-year')[0]);
+      await click(allByTestId('song-keep-year')[0]);
       expect(calls.filter(({ method }) => method === 'PUT')).toEqual([
         { url: '/api/host/songs/T1/year', method: 'PUT', body: { year: 2006 } },
       ]);
-      expect(byTestId('songs-action-problem')[0].textContent).toContain('tylko do odczytu');
+      expect(allByTestId('songs-action-problem')[0].textContent).toContain('tylko do odczytu');
     } finally {
       PAGE.items[0] = song('T1', 'Baśka');
     }
   });
+
+  it('saves an edit with the Collection that gave the row its title and artist', async () => {
+    PAGE.items[0] = { ...PAGE.items[0], collections: ['fx-mixed', 'fx-oldies'] };
+
+    try {
+      await open();
+      await click(allByTestId('song-edit')[0]);
+      await click(allByTestId('song-edit-save')[0]);
+      expect(calls.filter(({ method }) => method === 'PUT')).toEqual([
+        {
+          url: '/api/host/songs/T1',
+          method: 'PUT',
+          body: { title: 'Baśka', artist: 'Wilki', year: 2006, collection: 'fx-mixed' },
+        },
+      ]);
+    } finally {
+      PAGE.items[0] = song('T1', 'Baśka');
+    }
+  });
+
   it('sends one year write at a time: a second click while the first write runs sends nothing', async () => {
     PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, proposedMusicBrainz: 1999 };
     let finish = (): void => undefined;
@@ -268,12 +280,12 @@ describe('SongListScreen', () => {
 
     try {
       await open();
-      await click(byTestId('song-keep-year')[0]);
-      await click(byTestId('song-use-year')[0]);
+      await click(allByTestId('song-keep-year')[0]);
+      await click(allByTestId('song-use-year')[0]);
       expect(puts()).toHaveLength(1);
 
       await act(async () => finish());
-      await click(byTestId('song-keep-year')[0]);
+      await click(allByTestId('song-keep-year')[0]);
       expect(puts()).toHaveLength(2);
     } finally {
       PAGE.items[0] = song('T1', 'Baśka');
@@ -289,7 +301,7 @@ describe('SongListScreen', () => {
       proposedMusicBrainz: 1999,
     });
     const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({ ...PAGE, items, total: items.length, toCheck });
-    const filter = (): HTMLSelectElement => byTestId<HTMLSelectElement>('songs-collection')[0];
+    const filter = (): HTMLSelectElement => allByTestId<HTMLSelectElement>('songs-collection')[0];
     const puts = (): string[] => calls.filter(({ method }) => method === 'PUT').map(({ url }) => url);
     const isLocked = (button: HTMLElement): boolean => button.getAttribute('aria-disabled') === 'true';
     const settle = (): Promise<unknown> => act(() => new Promise((resolve) => setTimeout(resolve, SETTLE_MS)));
@@ -319,6 +331,56 @@ describe('SongListScreen', () => {
         filter().dispatchEvent(new Event('change', { bubbles: true }));
       });
 
+    describe('with more songs than one page', () => {
+      const allSongs = Array.from({ length: 120 }, (_, index) => song(`T${index + 1}`, `Song ${index + 1}`));
+      const listQueries = (): (string | null)[][] =>
+        calls
+          .filter(({ url }) => url.startsWith('/api/host/songs?'))
+          .map(({ url }) => new URL(url, 'http://tv.test').searchParams)
+          .map((params) => [params.get('q'), params.get('limit')]);
+
+      beforeEach(() => {
+        answerPage = (url) => {
+          const limit = Number(new URL(url, 'http://tv.test').searchParams.get('limit'));
+
+          return Promise.resolve(answer({ ...pageOf(allSongs.slice(0, limit)), total: allSongs.length }));
+        };
+      });
+
+      it('loads more songs at each scroll to the end, until it shows all', async () => {
+        const shownSongs = (): (string | null)[] =>
+          allByTestId('song-select').map((checkbox) => checkbox.getAttribute('aria-label'));
+        const labelsOfFirst = (count: number): string[] =>
+          allSongs.slice(0, count).map(({ title }) => `Zaznacz: ${title}`);
+
+        await open();
+        expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–50 z 120');
+        expect(shownSongs()).toEqual(labelsOfFirst(50));
+        await act(async () => scrollToEnd());
+        expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–100 z 120');
+        expect(shownSongs()).toEqual(labelsOfFirst(100));
+        await act(async () => scrollToEnd());
+        expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–120 z 120');
+        expect(shownSongs()).toEqual(labelsOfFirst(120));
+        expect(allByTestId('songs-more')).toEqual([]);
+      });
+
+      it('goes back to the first rows with no selected songs at once, before the search waits for the typing', async () => {
+        await open();
+        await act(async () => scrollToEnd());
+        await click(allByTestId('song-select')[0]);
+        calls = [];
+        typeInto(allByTestId<HTMLInputElement>('songs-search')[0], 'Song');
+        expect(allByTestId('selected-songs-bar')).toEqual([]);
+        expect(listQueries()).toEqual([['', '50']]);
+        await act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_WAIT_MS)));
+        expect(listQueries()).toEqual([
+          ['', '50'],
+          ['Song', '50'],
+        ]);
+      });
+    });
+
     it('takes no second click of a double-click on the row that moved under the mouse', async () => {
       await open();
 
@@ -328,15 +390,15 @@ describe('SongListScreen', () => {
         return Promise.resolve({ ok: true, status: 204 } as Response);
       };
 
-      await click(byTestId('song-keep-year')[0]);
-      expect(byTestId('song-row')).toHaveLength(2);
-      expect([...byTestId('song-keep-year'), ...byTestId('song-use-year')].every(isLocked)).toBe(true);
-      await click(byTestId('song-keep-year')[0]);
+      await click(allByTestId('song-keep-year')[0]);
+      expect(allByTestId('song-row')).toHaveLength(2);
+      expect([...allByTestId('song-keep-year'), ...allByTestId('song-use-year')].every(isLocked)).toBe(true);
+      await click(allByTestId('song-keep-year')[0]);
       expect(puts()).toEqual(['/api/host/songs/T1/year']);
 
       await settle();
-      expect(byTestId('song-keep-year').some(isLocked)).toBe(false);
-      await click(byTestId('song-keep-year')[0]);
+      expect(allByTestId('song-keep-year').some(isLocked)).toBe(false);
+      await click(allByTestId('song-keep-year')[0]);
       expect(puts()).toEqual(['/api/host/songs/T1/year', '/api/host/songs/T2/year']);
     });
 
@@ -344,10 +406,10 @@ describe('SongListScreen', () => {
       page = pageOf([song('T1', 'T1'), unsureSong('T2')]);
       await open();
       page = pageOf([unsureSong('T1'), unsureSong('T2')]);
-      await click(byTestId('song-switch')[0]);
-      expect(byTestId('song-keep-year').map(isLocked)).toEqual([true, true]);
+      await click(allByTestId('song-switch')[0]);
+      expect(allByTestId('song-keep-year').map(isLocked)).toEqual([true, true]);
       await settle();
-      expect(byTestId('song-keep-year').map(isLocked)).toEqual([false, false]);
+      expect(allByTestId('song-keep-year').map(isLocked)).toEqual([false, false]);
     });
 
     it('disables the year buttons of every row during a save, and the clicked one keeps the focus', async () => {
@@ -357,12 +419,12 @@ describe('SongListScreen', () => {
           finish = () => resolve({ ok: true, status: 204 } as Response);
         });
       await open();
-      byTestId('song-keep-year')[0].focus();
-      await click(byTestId('song-keep-year')[0]);
-      expect(byTestId('song-keep-year').map(isLocked)).toEqual([true, true, true]);
-      expect(document.activeElement).toBe(byTestId('song-keep-year')[0]);
+      allByTestId('song-keep-year')[0].focus();
+      await click(allByTestId('song-keep-year')[0]);
+      expect(allByTestId('song-keep-year').map(isLocked)).toEqual([true, true, true]);
+      expect(document.activeElement).toBe(allByTestId('song-keep-year')[0]);
       await act(async () => finish());
-      expect(byTestId('song-keep-year').map(isLocked)).toEqual([false, false, false]);
+      expect(allByTestId('song-keep-year').map(isLocked)).toEqual([false, false, false]);
     });
 
     it.each<[string, SongRow[], string]>([
@@ -372,8 +434,8 @@ describe('SongListScreen', () => {
       page = pageOf([unsureSong('T1'), unsureSong('T2')]);
       await open();
       page = pageOf(items);
-      byTestId('song-keep-year')[0].focus();
-      await click(byTestId('song-keep-year')[0]);
+      allByTestId('song-keep-year')[0].focus();
+      await click(allByTestId('song-keep-year')[0]);
       expect(document.activeElement?.getAttribute('aria-label')).toBe(`Zaznacz: ${focused}`);
     });
 
@@ -381,20 +443,20 @@ describe('SongListScreen', () => {
       page = pageOf([unsureSong('T1')]);
       await open();
       page = pageOf([]);
-      byTestId('song-keep-year')[0].focus();
-      await click(byTestId('song-keep-year')[0]);
+      allByTestId('song-keep-year')[0].focus();
+      await click(allByTestId('song-keep-year')[0]);
       expect(document.activeElement).toBe(filter());
 
       page = pageOf([], 0);
-      byTestId('songs-check-collection')[0].focus();
-      await click(byTestId('songs-check-collection')[0]);
-      expect(byTestId('songs-check-collection')).toEqual([]);
+      allByTestId('songs-check-collection')[0].focus();
+      await click(allByTestId('songs-check-collection')[0]);
+      expect(allByTestId('songs-check-collection')).toEqual([]);
       expect(document.activeElement).toBe(filter());
     });
 
     it('shows the check button only when the loaded page is of the selected filter, and names the filter', async () => {
       await open();
-      expect(byTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
+      expect(allByTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
         'Sprawdź lata (2): Wybrane kolekcje (1)',
       );
       let finish = (): void => undefined;
@@ -403,9 +465,9 @@ describe('SongListScreen', () => {
           finish = () => resolve(answer({ ...page, toCheck: 7 }));
         });
       await chooseFilter('all');
-      expect(byTestId('songs-check-collection')).toEqual([]);
+      expect(allByTestId('songs-check-collection')).toEqual([]);
       await act(async () => finish());
-      expect(byTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
+      expect(allByTestId('songs-check-collection')[0].getAttribute('aria-label')).toBe(
         'Sprawdź lata (7): Wszystkie kolekcje',
       );
     });
@@ -413,19 +475,19 @@ describe('SongListScreen', () => {
     it('shows the new year in the open editor when the check settles the song and it leaves the tab', async () => {
       page = pageOf([unsureSong('T1'), unsureSong('T2')]);
       await open();
-      await click(byTestId('song-edit')[0]);
+      await click(allByTestId('song-edit')[0]);
       expect(calls.at(-1)!.url).toContain('edited=T1');
       page = { ...pageOf([unsureSong('T2')]), edited: { ...song('T1', 'T1'), year: 1973, source: 'auto-confirmed' } };
-      await click(byTestId('song-switch')[1]);
-      expect(byTestId<HTMLInputElement>('song-edit-year')[0].value).toBe('1973');
+      await click(allByTestId('song-switch')[1]);
+      expect(allByTestId<HTMLInputElement>('song-edit-year')[0].value).toBe('1973');
     });
 
     it('checks the song of the open editor, and offers the years that came back', async () => {
       page = pageOf([song('T1', 'T1'), song('T2', 'T2')]);
       await open();
-      await click(byTestId('song-edit')[0]);
+      await click(allByTestId('song-edit')[0]);
       page = pageOf([unsureSong('T1'), song('T2', 'T2')]);
-      const editor = byTestId('song-edit-dialog')[0];
+      const editor = allByTestId('song-edit-dialog')[0];
       await click(editor.querySelector<HTMLElement>('[data-testid="song-check"]')!);
       expect(posts()).toEqual([{ url: '/api/host/years/check', method: 'POST', body: { spotifyIds: ['T1'] } }]);
       expect(editor.querySelector('[data-testid="song-edit-status"]')!.textContent).toBe('niepewny');
@@ -435,8 +497,8 @@ describe('SongListScreen', () => {
     it('reads the list again after a check start that begins no run', async () => {
       await open();
       page = { ...page, toCheck: 0 };
-      await click(byTestId('songs-check-collection')[0]);
-      expect(byTestId('songs-check-collection')).toEqual([]);
+      await click(allByTestId('songs-check-collection')[0]);
+      expect(allByTestId('songs-check-collection')).toEqual([]);
     });
   });
 });

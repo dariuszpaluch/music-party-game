@@ -1,32 +1,22 @@
+import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock, stopAutoAdvance } from './clock';
 import { setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
+import { next } from './nextTurn';
 import { setSettings } from './settings';
-import { newGame, type Card, type GameState } from './state';
-import { judgeAnswer, giveAnswer, next, confirmSelection, select, start } from './turn';
+import { newGame, type GameState } from './state';
+import { judgeAnswer, giveAnswer, confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 import { tvView, playerView } from './views';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const SELECTION_MS = 60_000;
-const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 const placing = (): GameState => {
-  const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
-  return settleClock(start(lobby, { cards, collections: [], random: () => 0 }), NOW);
+  return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
 const turnOf = (state: GameState) => state.table!.turn;
@@ -246,7 +236,7 @@ describe('the Answer step clock', () => {
   });
 
   it('refuses an Answer with a title after the deadline, and accepts one before it', () => {
-    const answer = { title: 'Song 3', artist: 'x' };
+    const answer = { title: 'Song 3', artist: 'Artist 3' };
 
     expect(giveAnswer(typing(), 'p2', 1, answer, TAP + ANSWER_MS - 1).table!.turn.answer).toMatchObject(answer);
     expect(() => giveAnswer(typing(), 'p2', 1, answer, TAP + ANSWER_MS)).toThrow('time-over');

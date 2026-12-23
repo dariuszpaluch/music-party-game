@@ -1,47 +1,32 @@
 import { STEAL_MS } from '../../shared/game';
+import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
 import { settleClock } from './clock';
-import { joinLobby } from './lobby';
 import { playMove, STALE_TURN, type MoveInput } from './move';
 import { setSettings } from './settings';
-import { newGame, type Card, type GameState } from './state';
-import { confirmSelection, select, start } from './turn';
+import { newGame, type GameState } from './state';
+import { confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const ASK_MS = 10_000;
 const ANSWER_MS = 20_000;
 const SELECTION_MS = 60_000;
 const AUTO_MS = 20_000;
-const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 const placing = (): GameState => {
-  const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
-  return settleClock(start(lobby, { cards, collections: [], random: () => 0 }), NOW);
+  return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
 const turnOf = (state: GameState) => state.table!.turn;
 const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
 const typing = (): GameState => settleClock(playMove(asking(), { kind: 'ask', playerId: 'p2', knows: true }, NOW), NOW);
 
-const changePlayer = (state: GameState, id: string, change: Partial<GameState['players'][number]>): GameState => ({
-  ...state,
-  players: state.players.map((p) => (p.id === id ? { ...p, ...change } : p)),
-});
-const placingPhoneless = (): GameState => changePlayer(placing(), 'p2', { phone: false });
+const placingPhoneless = (): GameState => withPlayer(placing(), 'p2', { phone: false });
 const phoneless = (): GameState => settleClock(confirmSelection(placingPhoneless(), 'p2', 1, NOW), NOW);
 
-const answer = { title: 'Song 3', artist: 'x' };
+const answer = { title: 'Song 3', artist: 'Artist 3' };
 
 const wrong = { title: 'nope', artist: 'nope' };
 const windowOpen = (): GameState =>
@@ -58,7 +43,7 @@ const phonelessWindow = (): GameState => {
     NOW,
   );
 
-  return changePlayer(settleClock(opened, NOW), 'p1', { phone: false });
+  return withPlayer(settleClock(opened, NOW), 'p1', { phone: false });
 };
 
 const phonelessThief = (): GameState => {
@@ -268,7 +253,7 @@ describe('playMove: a host click that names a Turn', () => {
 
 describe('playMove: the undo step of each Move', () => {
   const turnIdOf = (state: GameState) => turnOf(state).id;
-  const rich = (): GameState => changePlayer(placing(), 'p1', { tokens: 3 });
+  const rich = (): GameState => withPlayer(placing(), 'p1', { tokens: 3 });
   const rows: {
     name: string;
     state: () => GameState;

@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
+import { mount, type Mounted } from '../testing/mount';
 import { useViewStream, type ViewStreamOptions } from './useViewStream';
 
 type View = { round: number };
@@ -54,14 +54,10 @@ const showPage = (visible: boolean): void => {
   act(() => void document.dispatchEvent(new Event('visibilitychange')));
 };
 
-const roots: Root[] = [];
+type Stream = (() => View | undefined) & Pick<Mounted, 'unmount'> & { show: (url: string | null) => void };
 
-type Mounted = (() => View | undefined) & { show: (url: string | null) => void };
-
-const mount = (options?: ViewStreamOptions): Mounted => {
+const mountStream = (options?: ViewStreamOptions): Stream => {
   let view: View | undefined;
-  const root = createRoot(document.createElement('div'));
-  roots.push(root);
 
   const Probe = ({ url }: { url: string | null }) => {
     view = useViewStream<View>(url, options);
@@ -69,13 +65,12 @@ const mount = (options?: ViewStreamOptions): Mounted => {
     return null;
   };
 
-  const show = (url: string | null): void => act(() => root.render(<Probe url={url} />));
-  show('/events');
+  const { rerender, unmount } = mount(<Probe url="/events" />);
 
-  return Object.assign(() => view, { show });
+  return Object.assign(() => view, { unmount, show: (url: string | null) => rerender(<Probe url={url} />) });
 };
 
-beforeAll(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, EventSource: FakeSource }));
+beforeAll(() => Object.assign(globalThis, { EventSource: FakeSource }));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -83,14 +78,11 @@ beforeEach(() => {
   showPage(true);
 });
 
-afterEach(() => {
-  act(() => roots.splice(0).forEach((root) => root.unmount()));
-  jest.useRealTimers();
-});
+afterEach(() => jest.useRealTimers());
 
 describe('useViewStream', () => {
   it('gives the view of the last view event', () => {
-    const view = mount();
+    const view = mountStream();
 
     expect(view()).toBeUndefined();
     lastStream().emit('view', '{"round":1}');
@@ -101,7 +93,7 @@ describe('useViewStream', () => {
   });
 
   it('clears the view of the old stream when the address changes or goes away', () => {
-    const view = mount();
+    const view = mountStream();
     lastStream().emit('view', '{"round":1}');
 
     view.show('/other');
@@ -115,7 +107,7 @@ describe('useViewStream', () => {
   });
 
   it('opens a new stream when nothing came for 10 s, and keeps the view', () => {
-    const view = mount();
+    const view = mountStream();
     const first = lastStream();
     first.emit('view', '{"round":1}');
 
@@ -130,7 +122,7 @@ describe('useViewStream', () => {
   });
 
   it('keeps the stream while pings come', () => {
-    mount();
+    mountStream();
     const first = lastStream();
 
     pass(5_000);
@@ -142,7 +134,7 @@ describe('useViewStream', () => {
 
   it('tells the caller when the server refused the stream, and opens a new one 2 s later', () => {
     const onRefused = jest.fn();
-    mount({ onRefused });
+    mountStream({ onRefused });
     const first = lastStream();
 
     first.refuse();
@@ -155,7 +147,7 @@ describe('useViewStream', () => {
   });
 
   it('with closeWhenHidden, holds no stream while the page is hidden and opens one when the page shows again', () => {
-    const view = mount({ closeWhenHidden: true });
+    const view = mountStream({ closeWhenHidden: true });
     const first = lastStream();
     first.emit('view', '{"round":1}');
 
@@ -172,13 +164,13 @@ describe('useViewStream', () => {
 
   it('with closeWhenHidden, opens no stream on a page that starts hidden', () => {
     showPage(false);
-    mount({ closeWhenHidden: true });
+    mountStream({ closeWhenHidden: true });
 
     expect(FakeSource.opened).toEqual([]);
   });
 
   it('without closeWhenHidden, a hidden page keeps its stream', () => {
-    mount();
+    mountStream();
     const first = lastStream();
 
     showPage(false);
@@ -187,8 +179,8 @@ describe('useViewStream', () => {
   });
 
   it('closes the stream and stops following the page when the screen goes away', () => {
-    mount({ closeWhenHidden: true });
-    act(() => roots.splice(0).forEach((root) => root.unmount()));
+    const { unmount } = mountStream({ closeWhenHidden: true });
+    unmount();
 
     showPage(false);
     showPage(true);

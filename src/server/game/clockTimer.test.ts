@@ -1,19 +1,16 @@
 import { ASK_MS, STEAL_MS } from '../../shared/game';
 import { KvStore } from '../core';
 import { createHub } from '../realtime/hub';
+import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
 import { settleClock } from './clock';
 import { createClockTimer, RETRY_MS } from './clockTimer';
 import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
-import { joinLobby } from './lobby';
-import { newGame, type Card } from './state';
 import { claimSteal, startSteal } from './steal';
-import { giveAnswer, confirmSelection, select, start } from './turn';
+import { giveAnswer, confirmSelection, select } from './turn';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const START = 5_000_000;
-const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 describe('clock timer: the steal window', () => {
   let store: KvStore;
@@ -51,18 +48,7 @@ describe('clock timer: the steal window', () => {
     game = createGameDocument(store);
     clock = START;
     refusals = 0;
-    const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-      const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-      if (!result.ok) {
-        throw new Error(result.error);
-      }
-
-      return result.state;
-    }, newGame());
-    await game.set(
-      start(lobby, { cards: [card(1, 1980), card(2, 1970), card(3, 1990)], collections: [], random: () => 0 }),
-    );
+    await game.set(runningGame(lobby('Kasia', 'Ola'), [card(1, 1980), card(2, 1970), card(3, 1990)]));
     await game.update((state) => startSteal(giveAnswer(state, 'p2', 1), clock));
   });
   afterEach(() => {

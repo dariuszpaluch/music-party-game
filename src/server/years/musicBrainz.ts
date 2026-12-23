@@ -1,3 +1,5 @@
+import { constants } from 'http2';
+
 import { normalizeTitle, primaryArtistWords } from '../text/normalize';
 
 const API = 'https://musicbrainz.org/ws/2/recording';
@@ -7,10 +9,9 @@ const FIRST_RETRY_WAITS_MS = [1_000, 1_000, 1_000, 2_000, 4_000, 8_000];
 const NEXT_RETRY_WAIT_MS = 10_000;
 const MAX_RETRY_AFTER_MS = 60_000;
 const MAX_RETRIES = 20;
-const RETRYABLE = new Set([429, 503]);
+const RETRYABLE = new Set([constants.HTTP_STATUS_TOO_MANY_REQUESTS, constants.HTTP_STATUS_SERVICE_UNAVAILABLE]);
 const SEARCH_LIMIT = 25;
 const REQUEST_TIMEOUT_MS = 15_000;
-const HTTP_BAD_REQUEST = 400;
 
 /** `year` is undefined when the hit has no `first-release-date`. */
 export type MbRecording = { title: string; artist: string; score: number; year: number | undefined };
@@ -86,7 +87,7 @@ export const createMusicBrainz = ({
       lastRequest = now();
       const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
 
-      if (res.status === HTTP_BAD_REQUEST) {
+      if (res.status === constants.HTTP_STATUS_BAD_REQUEST) {
         return [];
       }
 

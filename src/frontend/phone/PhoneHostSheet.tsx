@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import type { HostSheetView, PublicPlayer, TableView } from '../../shared/game';
+import { PLAYER_KEY_HEADER, type HostSheetView, type PublicPlayer, type TableView } from '../../shared/game';
 import { createHostSender, type PhoneHostAction } from '../hostControls/hostActions';
 import { HostControlsContext } from '../hostControls/hostControls';
 import { HostNextButton } from '../hostControls/HostNextButton';
@@ -11,7 +11,6 @@ import type { Dictionary } from '../shared/i18n';
 import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import styles from './PhoneHostSheet.module.css';
-import { PLAYER_KEY_HEADER } from './playerActions';
 
 const PHONE_HOST_BASE = '/api/player/phone-host';
 

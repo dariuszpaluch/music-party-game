@@ -28,7 +28,7 @@ export const createChangeGame =
       throw new Error('the game document did not run the change');
     }
 
-    describeChange(before, after).forEach(log);
+    describeChange({ prev: before, next: after }).forEach(log);
     hub.publish(after);
 
     return { before, after };

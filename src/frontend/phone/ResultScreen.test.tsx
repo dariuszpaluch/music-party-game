@@ -1,85 +1,54 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from 'react';
-import { createRoot } from 'react-dom/client';
 
-import type { AnswerView, Outcome, PublicPlayer, RevealView } from '../../shared/game';
+import type { AnswerView, Outcome, RevealView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
+import { mount, type Mounted } from '../testing/mount';
+import { makePlayer, makeReveal, makeTimeline } from '../testing/viewFixtures';
 import { ResultScreen, type ResultKind } from './ResultScreen';
 
 const t = DICTIONARY.pl;
-const card = (year: number) => ({ year, title: `T${year}`, artist: `A${year}` });
-const player = (id: string, years: number[]): PublicPlayer => ({
-  id,
-  name: id,
-  color: '#33c0e4',
-  avatar: 'avatar-1',
-  phone: true,
-  tokens: 3,
-  timeline: years.map(card),
-  stats: { steals: 0, right: 0 },
-});
-const ME = player('Ola', [1990]);
-const KASIA = player('Kasia', [1977, 1983, 1992, 2001]);
-const TOMEK = player('Tomek', [2000]);
-const REVEAL: RevealView = {
-  turnId: 'x',
-  card: card(1999),
-  cover: null,
-  outcome: 'wrong',
-  answer: null,
-  steals: [],
-  stolenBy: null,
-};
+const ME = makePlayer({ id: 'Ola' });
+const KASIA = makePlayer({ id: 'Kasia', timeline: makeTimeline([1977, 1983, 1992, 2001]) });
+const TOMEK = makePlayer({ id: 'Tomek' });
+const SONG = { year: 1999, title: 'T1999', artist: 'A1999' };
 const ANSWER: AnswerView = { title: 'a', artist: 'b', mode: 'type', verdict: 'given', tokenGranted: true };
 
-const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = KASIA): HTMLElement => {
-  const host = document.createElement('div');
-  document.body.append(host);
-  act(() =>
-    createRoot(host).render(
-      <ResultScreen
-        t={t}
-        screen={screen}
-        reveal={{ ...REVEAL, ...reveal }}
-        active={active}
-        players={[KASIA, TOMEK, ME]}
-      />,
-    ),
+const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = KASIA): Mounted =>
+  mount(
+    <ResultScreen
+      t={t}
+      screen={screen}
+      reveal={makeReveal({ card: SONG, outcome: 'wrong', ...reveal })}
+      active={active}
+      players={[KASIA, TOMEK, ME]}
+    />,
   );
 
-  return host;
-};
-
-const byId = (host: HTMLElement, id: string) => host.querySelector(`[data-testid="${id}"]`);
-const sign = (host: HTMLElement, name: string) => host.querySelector(`[aria-label="${name}"]`);
+const sign = (container: HTMLElement, name: string) => container.querySelector(`[aria-label="${name}"]`);
 
 describe('ResultScreen', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
   it('good: TRAFIONE!, the card, the lead and "+1 karta" only while the token waits', () => {
-    const host = render(
+    const { container, byTestId } = render(
       'good',
       { outcome: 'right', answer: { ...ANSWER, verdict: 'pending', tokenGranted: false } },
       ME,
     );
 
-    expect(byId(host, 'phone-result')?.getAttribute('data-outcome')).toBe('right');
-    expect(sign(host, 'TRAFIONE!')).not.toBeNull();
-    expect(byId(host, 'phone-card')?.textContent).toContain('T1999');
-    expect(byId(host, 'result-lead')?.textContent).toBe(t.resultGoodLead);
-    expect(host.textContent).toContain(t.revealPlusCard);
-    expect(byId(host, 'phone-token-won')).toBeNull();
+    expect(byTestId('phone-result')?.getAttribute('data-outcome')).toBe('right');
+    expect(sign(container, 'TRAFIONE!')).not.toBeNull();
+    expect(byTestId('phone-card')?.textContent).toContain('T1999');
+    expect(byTestId('result-lead')?.textContent).toBe(t.resultGoodLead);
+    expect(container.textContent).toContain(t.revealPlusCard);
+    expect(byTestId('phone-token-won')).toBeNull();
   });
 
   it('good with the token for the title: "+1 żeton" next to "+1 karta"', () => {
-    const host = render('good', { outcome: 'right', answer: ANSWER }, ME);
+    const { container, byTestId } = render('good', { outcome: 'right', answer: ANSWER }, ME);
 
-    expect(host.textContent).toContain(t.revealPlusCard);
-    expect(byId(host, 'phone-token-won')?.textContent).toBe(t.answerTokenWon);
+    expect(container.textContent).toContain(t.revealPlusCard);
+    expect(byTestId('phone-token-won')?.textContent).toBe(t.answerTokenWon);
   });
 
   it.each([
@@ -98,59 +67,59 @@ describe('ResultScreen', () => {
       undefined,
     ],
   ] as [string, AnswerView, string | undefined][])('good, answer %s: the grey line', (_name, answer, line) => {
-    const host = render('good', { outcome: 'right', answer }, ME);
+    const { byTestId } = render('good', { outcome: 'right', answer }, ME);
 
-    expect(byId(host, 'answer-note')?.textContent).toBe(line);
+    expect(byTestId('answer-note')?.textContent).toBe(line);
   });
 
   it('bad: PUDŁO, the right place from the timeline and no chip', () => {
-    const host = render('bad', {}, KASIA);
+    const { container, byTestId } = render('bad', {}, KASIA);
 
-    expect(sign(host, 'PUDŁO')).not.toBeNull();
-    expect(byId(host, 'result-lead')?.textContent).toBe(t.resultBadLead('1992 - 2001'));
-    expect(host.querySelector('[data-testid="phone-token-won"]')).toBeNull();
-    expect(host.textContent).not.toContain(t.revealPlusCard);
+    expect(sign(container, 'PUDŁO')).not.toBeNull();
+    expect(byTestId('result-lead')?.textContent).toBe(t.resultBadLead('1992 - 2001'));
+    expect(byTestId('phone-token-won')).toBeNull();
+    expect(container.textContent).not.toContain(t.revealPlusCard);
   });
 
   it('bad with the token for the title: "+1 żeton" alone', () => {
-    const host = render('bad', { answer: ANSWER });
+    const { container, byTestId } = render('bad', { answer: ANSWER });
 
-    expect(byId(host, 'phone-token-won')?.textContent).toBe(t.answerTokenWon);
-    expect(host.textContent).not.toContain(t.revealPlusCard);
+    expect(byTestId('phone-token-won')?.textContent).toBe(t.answerTokenWon);
+    expect(container.textContent).not.toContain(t.revealPlusCard);
   });
 
   it('bad after a steal of my card: names the thief', () => {
-    const host = render('bad', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 3 }] });
+    const { byTestId } = render('bad', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 3 }] });
 
-    expect(byId(host, 'result-lead')?.textContent).toBe(t.resultBadStolenLead('1992 - 2001', 'Tomek'));
+    expect(byTestId('result-lead')?.textContent).toBe(t.resultBadStolenLead('1992 - 2001', 'Tomek'));
   });
 
   it.each([
     ['timeout', t.resultTimeoutLead],
     ['ended', t.resultEndedLead],
   ] as const)('bad, %s: PUDŁO with its own line', (outcome, lead) => {
-    const host = render('bad', { outcome });
+    const { container, byTestId } = render('bad', { outcome });
 
-    expect(sign(host, 'PUDŁO')).not.toBeNull();
-    expect(byId(host, 'result-lead')?.textContent).toBe(lead);
+    expect(sign(container, 'PUDŁO')).not.toBeNull();
+    expect(byTestId('result-lead')?.textContent).toBe(lead);
   });
 
   it('stealWon: UKRADZIONE!, the lead and "+1 karta"', () => {
-    const host = render('stealWon', { stolenBy: 'Ola', steals: [{ playerId: 'Ola', position: 3 }] });
+    const { container, byTestId } = render('stealWon', { stolenBy: 'Ola', steals: [{ playerId: 'Ola', position: 3 }] });
 
-    expect(sign(host, t.neonSigns.stolenCard)).not.toBeNull();
-    expect(byId(host, 'phone-steal-result')?.getAttribute('data-won')).toBe('true');
-    expect(byId(host, 'result-lead')?.textContent).toBe(t.resultStealWonLead);
-    expect(host.textContent).toContain(t.revealPlusCard);
+    expect(sign(container, t.neonSigns.stolenCard)).not.toBeNull();
+    expect(byTestId('phone-steal-result')?.getAttribute('data-won')).toBe('true');
+    expect(byTestId('result-lead')?.textContent).toBe(t.resultStealWonLead);
+    expect(container.textContent).toContain(t.revealPlusCard);
   });
 
   it('stealLost: PUDŁO, the lead and "-1 żeton"', () => {
-    const host = render('stealLost', { steals: [{ playerId: 'Ola', position: 3 }] });
+    const { container, byTestId } = render('stealLost', { steals: [{ playerId: 'Ola', position: 3 }] });
 
-    expect(sign(host, 'PUDŁO')).not.toBeNull();
-    expect(byId(host, 'phone-steal-result')?.getAttribute('data-won')).toBe('false');
-    expect(byId(host, 'result-lead')?.textContent).toBe(t.resultStealLostLead);
-    expect(host.textContent).toContain(t.oneTokenLost);
+    expect(sign(container, 'PUDŁO')).not.toBeNull();
+    expect(byTestId('phone-steal-result')?.getAttribute('data-won')).toBe('false');
+    expect(byTestId('result-lead')?.textContent).toBe(t.resultStealLostLead);
+    expect(container.textContent).toContain(t.oneTokenLost);
   });
 
   it.each([
@@ -162,12 +131,12 @@ describe('ResultScreen', () => {
   ] as [Outcome, Partial<RevealView>, string][])(
     'reveal for the others, %s %j: the card and one line',
     (outcome, extra, line) => {
-      const host = render('reveal', { outcome, ...extra });
+      const { container, byTestId } = render('reveal', { outcome, ...extra });
 
-      expect(byId(host, 'phone-card')?.textContent).toContain('T1999');
-      expect(byId(host, 'phone-result')?.textContent).toContain(line);
-      expect(byId(host, 'phone-result')?.getAttribute('data-outcome')).toBe(outcome);
-      expect(host.querySelector('[role="img"]')).toBeNull();
+      expect(byTestId('phone-card')?.textContent).toContain('T1999');
+      expect(byTestId('phone-result')?.textContent).toContain(line);
+      expect(byTestId('phone-result')?.getAttribute('data-outcome')).toBe(outcome);
+      expect(container.querySelector('[role="img"]')).toBeNull();
     },
   );
 });

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { constants } from 'http2';
 
 import { MAX_SONG_TEXT } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN, type AiAnswer } from '../../shared/years';
@@ -9,7 +10,13 @@ const MAX_TOKENS = 8_000;
 const MAX_REQUESTS_PER_QUESTION = 4;
 const REQUEST_TIMEOUT_MS = 285_000;
 const LAST_LINE_YEAR = /^[^\w-]*(\d{4})[^\w-]*$/;
-const STOPS_THE_CHECK = new Set([401, 403, 408, 409, 429]);
+const STOPS_THE_CHECK = new Set([
+  constants.HTTP_STATUS_UNAUTHORIZED,
+  constants.HTTP_STATUS_FORBIDDEN,
+  constants.HTTP_STATUS_REQUEST_TIMEOUT,
+  constants.HTTP_STATUS_CONFLICT,
+  constants.HTTP_STATUS_TOO_MANY_REQUESTS,
+]);
 const SEARCH_OUTAGES = new Set<string>(['too_many_requests', 'unavailable']);
 
 type AskedSong = { title: string; artist: string };
@@ -151,8 +158,8 @@ export const createClaudeYears = ({ apiKey, model, log, fetch }: Options): AiYea
         const isRefusedRequest =
           error instanceof Anthropic.APIError &&
           error.status !== undefined &&
-          error.status >= 400 &&
-          error.status < 500 &&
+          error.status >= constants.HTTP_STATUS_BAD_REQUEST &&
+          error.status < constants.HTTP_STATUS_INTERNAL_SERVER_ERROR &&
           !STOPS_THE_CHECK.has(error.status);
 
         if (!isRefusedRequest || (await isEveryRequestRefused())) {

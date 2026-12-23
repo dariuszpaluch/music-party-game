@@ -1,17 +1,17 @@
 // Ideas from Needledrop (MIT): `atTarget`, `finalRoundBy` and `scoreSides` in server.js.
 import { DEFAULT_TARGET, MAX_TARGET, MIN_TARGET, START_TOKENS, type Standing } from '../../shared/game';
-import { rankByScore, sameScore } from '../../shared/ranking';
+import { rankByScore } from '../../shared/ranking';
 import { refuse } from './refusal';
 import type { GameState, Player } from './state';
 
 /** Equal on cards and tokens = the same place (1, 1, 3). Players with the same score keep the join order. */
 export const rankPlayers = (players: readonly Player[]): Standing[] => rankByScore(players);
 
-export const leadersOf = (players: readonly Player[]): string[] => {
-  const [best] = [...players].sort((a, b) => b.timeline.length - a.timeline.length || b.tokens - a.tokens);
-
-  return best ? players.filter((player) => sameScore(player, best)).map(({ id }) => id) : [];
-};
+/** The ids of all players on 1st place, in the join order. */
+export const leadersOf = (players: readonly Player[]): string[] =>
+  rankPlayers(players)
+    .filter(({ place }) => place === 1)
+    .map(({ playerId }) => playerId);
 
 export const targetReached = (state: GameState): boolean => {
   const target = state.table?.target ?? state.target;

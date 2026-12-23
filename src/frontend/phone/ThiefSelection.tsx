@@ -52,7 +52,11 @@ export const ThiefSelection = ({
       return;
     }
 
-    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position }))?.then(() => onPosition(null));
+    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position }))?.then((refused) => {
+      if (!refused) {
+        onPosition(null);
+      }
+    });
   };
 
   const positionRow = (index: number): ReactNode => {

@@ -30,6 +30,7 @@ export type SongRow = {
   proposedMusicBrainz?: number;
   /** Without it, AI was not asked. */
   proposedAi?: AiAnswer;
+  /** The first one gives the title and the artist. */
   collections: CollectionCode[];
   switchedOn: boolean;
 };

@@ -1,13 +1,14 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import fsPromises from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import type { SongRow, SongsPage } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearsStatus } from '../../shared/years';
 import { captureError } from '../core/errorTracking';
+import { createFakeAiYears } from '../testing/fakeAiYears';
+import { createFakeMusicBrainz } from '../testing/fakeMusicBrainz';
 import { startTestParty, type TestParty } from '../testing/testParty';
-import { createFakeAiYears } from './fakeAiYears';
-import { createFakeMusicBrainz } from './fakeMusicBrainz';
 
 jest.mock('../core/errorTracking', () => ({
   ...jest.requireActual<object>('../core/errorTracking'),
@@ -469,6 +470,268 @@ describe('the AI second opinion of the Year check', () => {
       expect(await runCheck()).toMatchObject({ stopped: null, left: 2, queued: [] });
       expect(ai.asked).toEqual([]);
       expect(read()).toBe(song('A', 2004, 'to-confirm,,') + song('B', 2004));
+    });
+  });
+
+  describe('steps that run at the same time', () => {
+    const { readFile, rename, writeFile } = fsPromises;
+
+    const createGate = (): { open: () => void; opened: Promise<void> } => {
+      let open = (): void => undefined;
+      const opened = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+
+      return { open, opened };
+    };
+
+    const holdNextRead = (): { reached: Promise<void>; release: () => void } => {
+      const [reached, held] = [createGate(), createGate()];
+
+      const heldRead = async (...args: Parameters<typeof readFile>) => {
+        reached.open();
+        await held.opened;
+
+        return readFile(...args);
+      };
+
+      jest.spyOn(fsPromises, 'readFile').mockImplementationOnce(heldRead as typeof readFile);
+
+      return { reached: reached.opened, release: held.open };
+    };
+
+    const holdNextFileWrite = (): { reached: Promise<void>; release: () => void } => {
+      const [reached, held] = [createGate(), createGate()];
+      jest.spyOn(fsPromises, 'writeFile').mockImplementationOnce(async (...args) => {
+        reached.open();
+        await held.opened;
+
+        return writeFile(...args);
+      });
+
+      return { reached: reached.opened, release: held.open };
+    };
+
+    const whenChecked = (id: string): Promise<void> => {
+      const checked = createGate();
+      jest.spyOn(fsPromises, 'rename').mockImplementation(async (...args) => {
+        await rename(...args);
+
+        if (new RegExp(`/${id},(auto-confirmed|to-confirm),`).test(read())) {
+          checked.open();
+        }
+      });
+
+      return checked.opened;
+    };
+
+    const jobOf = async (request: Promise<Response>): Promise<YearCheckStatus> =>
+      ((await (await request).json()) as YearsStatus).job;
+
+    it('checks nothing when the host presses stop while the start reads the files; a later start works', async () => {
+      save(song('A', 2004) + song('B', 2004));
+      await start({});
+      const fileRead = holdNextRead();
+      const started = jobOf(post('check'));
+      await fileRead.reached;
+      await post('stop');
+      fileRead.release();
+      expect(await started).toMatchObject({ running: false, left: 2, queued: [], run: { done: 0, left: 0 } });
+      expect(musicBrainz.asked).toEqual([]);
+
+      const lastChecked = whenChecked('B');
+      await post('check');
+      await lastChecked;
+      expect(await job()).toMatchObject({ running: false, stopped: null, left: 0, run: { done: 2, left: 0 } });
+      expect(musicBrainz.asked).toEqual([keyOf('A'), keyOf('B')]);
+    });
+
+    it('adds no song to a run when the host presses stop while the second start reads the files', async () => {
+      save(song('A', 2004) + song('B', 2004));
+      await start({});
+      const [lookUp, answer] = [createGate(), createGate()];
+      duringLookUp(async () => {
+        lookUp.open();
+        await answer.opened;
+      });
+      await post('check', { spotifyIds: ['A'] });
+      await lookUp.opened;
+      const fileRead = holdNextRead();
+      const added = jobOf(post('check', { spotifyIds: ['B'] }));
+      await fileRead.reached;
+      await post('stop');
+      fileRead.release();
+      expect(await added).toMatchObject({ current: { spotifyId: 'A' }, queued: [], run: { done: 0, left: 1 } });
+
+      const lastChecked = whenChecked('A');
+      answer.open();
+      await lastChecked;
+      expect(await job()).toMatchObject({ running: false, stopped: null, left: 2, run: { done: 1, left: 0 } });
+      expect(musicBrainz.asked).toEqual([keyOf('A')]);
+      expect(read()).toBe(song('A', 2004, 'to-confirm,,') + song('B', 2004));
+    });
+
+    it('makes one run of two starts at the same time', async () => {
+      save(song('A', 2004) + song('B', 2004));
+      await start({});
+      const answer = createGate();
+      duringLookUp(() => answer.opened);
+      const firstRead = holdNextRead();
+      const firstStart = post('check');
+      await firstRead.reached;
+      const secondRead = holdNextRead();
+      const secondStart = post('check');
+      await secondRead.reached;
+      firstRead.release();
+      secondRead.release();
+      await Promise.all([firstStart, secondStart]);
+      expect(await job()).toMatchObject({ running: true, queued: ['B'], run: { done: 0, left: 2 } });
+
+      const lastChecked = whenChecked('B');
+      answer.open();
+      await lastChecked;
+      expect(await job()).toMatchObject({ running: false, stopped: null, left: 0, run: { done: 2, left: 0 } });
+      expect(musicBrainz.asked).toEqual([keyOf('A'), keyOf('B')]);
+      expect(ai.asked).toEqual([keyOf('A'), keyOf('B')]);
+    });
+
+    it('keeps the year that the host confirms through the app while AI answers, and goes on', async () => {
+      save(song('A', 2004) + song('B', 2004));
+      await start({ musicBrainzYears: { A: 1973 } });
+      const [question, answer] = [createGate(), createGate()];
+      const { findYear } = ai;
+
+      ai.findYear = async (asked) => {
+        if (asked.title !== 'A') {
+          return findYear(asked);
+        }
+
+        question.open();
+        await answer.opened;
+
+        return 1973;
+      };
+
+      const lastChecked = whenChecked('B');
+      await post('check');
+      await question.opened;
+      expect((await setYear(2004)).status).toBe(204);
+      expect(await job()).toMatchObject({ current: null, queued: ['B'], run: { done: 0, left: 1 } });
+      answer.open();
+      await lastChecked;
+      expect(await job()).toMatchObject({ running: false, stopped: null, left: 0, run: { done: 1, left: 0 } });
+      expect(read()).toBe(song('A', 2004, 'confirmed,,') + song('B', 2004, 'to-confirm,,unknown'));
+    });
+
+    it('leaves out a queued song that left its Collection before its turn', async () => {
+      save(song('A', 2004) + song('B', 2004) + song('C', 2004));
+      await start({});
+      const [lookUp, answer] = [createGate(), createGate()];
+      duringLookUp(async () => {
+        lookUp.open();
+        await answer.opened;
+      });
+      const lastChecked = whenChecked('C');
+      await post('check');
+      await lookUp.opened;
+      expect(await job()).toMatchObject({ queued: ['B', 'C'] });
+      save(song('A', 2004) + song('C', 2004));
+      answer.open();
+      await lastChecked;
+      expect(await job()).toMatchObject({ running: false, stopped: null, left: 0, run: { done: 2, left: 0 } });
+      expect(musicBrainz.asked).toEqual([keyOf('A'), keyOf('C')]);
+      expect(read()).toBe(song('A', 2004, 'to-confirm,,unknown') + song('C', 2004, 'to-confirm,,unknown'));
+    });
+
+    it('asks nothing about a queued song that got a year in the file after the last status', async () => {
+      save(song('A', 2004) + song('B', 2004) + song('C', 2004));
+      await start({});
+      const [lookUp, answer] = [createGate(), createGate()];
+      duringLookUp(async () => {
+        lookUp.open();
+        await answer.opened;
+      });
+      const lastChecked = whenChecked('C');
+      await post('check');
+      await lookUp.opened;
+      expect((await setYear(1999)).status).toBe(204);
+      expect(await job()).toMatchObject({ queued: ['B', 'C'], left: 2 });
+      const confirmed = song('A', 1999, 'confirmed,,') + song('B', 1980, 'confirmed,,');
+      save(confirmed + song('C', 2004));
+      answer.open();
+      await lastChecked;
+      expect(await job()).toMatchObject({ running: false, stopped: null, left: 0 });
+      expect(musicBrainz.asked).toEqual([keyOf('A'), keyOf('C')]);
+      expect(ai.asked).toEqual([keyOf('C')]);
+      expect(read()).toBe(confirmed + song('C', 2004, 'to-confirm,,unknown'));
+    });
+
+    it('counts the file that got its year before the write of the next file failed', async () => {
+      save(song('A', 2004));
+      save(song('A', 2004), 'b.csv');
+      await start({});
+      duringLookUp(job);
+      jest.spyOn(fsPromises, 'rename').mockImplementation((from, to) => {
+        if (path.basename(String(to)) === 'b.csv') {
+          return Promise.reject(new Error('disk full'));
+        }
+
+        return rename(from, to);
+      });
+      expect(await runCheck()).toMatchObject({ stopped: 'year-not-written', done: 1, left: 1 });
+      expect(read()).toBe(song('A', 2004, 'to-confirm,,unknown'));
+      expect(read('b.csv')).toBe(song('A', 2004));
+    });
+
+    describe('during the first step, which copies years between Collections', () => {
+      const COPIED = song('D', 1970, 'confirmed,,');
+
+      const startAndHoldCopy = async (): Promise<() => void> => {
+        save(song('A', 2004) + song('B', 2004) + song('C', 2004));
+        save(song('D', 1980), 'b.csv');
+        save(COPIED, 'c.csv');
+        await start({ musicBrainzYears: { A: 1973, B: 1973 } });
+        const copy = holdNextFileWrite();
+        await post('check');
+        await copy.reached;
+        expect(await job()).toMatchObject({ queued: ['B', 'C'], run: { done: 0, left: 4 } });
+
+        return copy.release;
+      };
+
+      it('a stop drops the queue; the copy ends and the first song gets its MusicBrainz result', async () => {
+        const releaseCopy = await startAndHoldCopy();
+        const lastChecked = whenChecked('A');
+        await post('stop');
+        releaseCopy();
+        await lastChecked;
+        expect(await job()).toMatchObject({ running: false, stopped: null, left: 3, run: { done: 2, left: 0 } });
+        expect(musicBrainz.asked).toEqual([keyOf('A')]);
+        expect(ai.asked).toEqual([]);
+        expect(read()).toBe(song('A', 2004, 'to-confirm,1973,') + song('B', 2004) + song('C', 2004));
+        expect(read('b.csv')).toBe(COPIED);
+      });
+
+      it.each([
+        ['the first song', 'A', 'B'],
+        ['a queued song', 'B', 'A'],
+      ])('a confirmed year of %s stays, and AI gets no question about it', async (_, confirmedId, otherId) => {
+        const releaseCopy = await startAndHoldCopy();
+        const lastChecked = whenChecked('C');
+        const confirmed = party.put(`/api/host/songs/${confirmedId}/year`, { year: 1999 });
+        duringLookUp(() => confirmed);
+        releaseCopy();
+        expect((await confirmed).status).toBe(204);
+        await lastChecked;
+        expect(await job()).toMatchObject({ running: false, stopped: null, left: 0, run: { done: 3, left: 0 } });
+        expect(ai.asked).toEqual([keyOf(otherId), keyOf('C')]);
+        const rows = {
+          [confirmedId]: song(confirmedId, 1999, 'confirmed,,'),
+          [otherId]: song(otherId, 2004, 'to-confirm,1973,unknown'),
+        };
+        expect(read()).toBe(rows.A + rows.B + song('C', 2004, 'to-confirm,,unknown'));
+        expect(read('b.csv')).toBe(COPIED);
+      });
     });
   });
 

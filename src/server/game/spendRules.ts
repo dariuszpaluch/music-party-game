@@ -1,8 +1,9 @@
 import { SKIP_COST, STEAL_COST, TRADE_COST, type GameError, type Spends } from '../../shared/game';
-import { isOver } from './deadline';
+import { deckIsEmpty } from './deck';
+import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
-import { deckIsEmpty } from './turn';
+import { checkStealWindow } from './stealWindow';
 
 /** `nowMs` (milliseconds since 1970) only matters for a Steal: the Steal window has a deadline. */
 export type SpendRequest =
@@ -47,20 +48,13 @@ const stealRefusal = (
   request: SpendRequest & { spend: 'steal' },
 ): GameError | null => {
   const { turn } = table;
+  const checked = checkStealWindow(turn, me, request.nowMs);
 
-  if (turn.step !== 'stealing' || (turn.stealWindow && isOver(turn.stealWindow, request.nowMs))) {
-    return 'not-stealing';
+  if (!checked.ok) {
+    return checked.error;
   }
 
-  if (turn.playerId === request.playerId) {
-    return 'own-turn';
-  }
-
-  if (!me) {
-    return 'no-player';
-  }
-
-  if (turn.passed.includes(me.id)) {
+  if (turn.passed.includes(request.playerId)) {
     return 'already-passed';
   }
 
@@ -68,7 +62,7 @@ const stealRefusal = (
     return 'steal-taken';
   }
 
-  return me.tokens < STEAL_COST ? 'no-tokens' : null;
+  return checked.player.tokens < STEAL_COST ? 'no-tokens' : null;
 };
 
 /**
@@ -86,7 +80,7 @@ export const spendRefusal = (state: GameState, request: SpendRequest): GameError
     return 'paused';
   }
 
-  const me = state.players.find(({ id }) => id === request.playerId);
+  const me = findPlayer(state, request.playerId);
 
   switch (request.spend) {
     case 'skip':

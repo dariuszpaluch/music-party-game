@@ -1,104 +1,75 @@
+import { once } from 'events';
+import express from 'express';
 import { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import fsPromises from 'fs/promises';
+import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
 import type { SongsPage } from '../../shared/songs';
 import * as confirmedYear from '../collections/confirmedYear';
+import { loadCollections } from '../collections/loadCollections';
+import { KvStore } from '../core';
 import { checkAnswer } from '../game/answer';
-import { newGame, type Card, type GameState } from '../game/state';
-import { newTurn } from '../game/turn';
+import { createGameDocument } from '../game/gameStore';
+import type { Card } from '../game/state';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { LINK_ONLY_GUESTS, startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
-import { listedRow } from './songRoutes';
+import { createSongEdits } from './songEdits';
+import { createSongRoutes } from './songRoutes';
+import { createSwitchedOffSongs } from './switchedOffSongs';
 
 const GUESTS = { players: ['Kasia', 'Ola'], collections: ['fx-oldies', 'fx-mixed'] };
 const FIXTURES = path.join(__dirname, '../collections/fixtures');
 
-describe('listedRow', () => {
-  const card = (spotifyId: string, title = `Song ${spotifyId}`): Card => ({
-    spotifyId,
-    title,
-    artist: 'Band',
-    year: 1980,
-  });
-  const linkOnly = (spotifyId: string) => ({
-    spotifyId,
-    title: '',
-    artist: '',
-    year: undefined,
-    yearStatus: undefined,
-    proposedMusicBrainz: undefined,
-    proposedAi: undefined,
-  });
-  const fullRow = (spotifyId: string) => ({
-    ...card(spotifyId),
-    yearStatus: undefined,
-    proposedMusicBrainz: undefined,
-    proposedAi: undefined,
-  });
-  const game = (step: 'placing' | 'revealed'): GameState => ({
-    ...newGame(),
-    phase: 'playing',
-    players: [
-      {
-        id: 'p',
-        name: 'P',
-        color: '#000000',
-        avatar: 'avatar-1',
-        playerKey: 't',
-        joinedAt: '',
-        phone: true,
-        tokens: 2,
-        timeline: [card('START')],
-        stats: { steals: 0, right: 0 },
-      },
-    ],
-    table: {
-      paused: false,
-      turnSkip: [],
-      collections: [],
-      deck: [card('NEXT')],
-      upcoming: ['LATER'],
-      droppedCards: [card('GONE')],
-      order: ['p'],
-      turnIndex: 0,
-      round: 1,
-      target: 10,
-      turn: { ...newTurn('p', card('TURN')), step },
-      tieBreak: null,
-      lastTrade: null,
+describe('GET /songs', () => {
+  it.each(['the Collections', 'the songs to check', 'the Switched-off songs'])(
+    'hides the song of a turn that starts while the route reads %s',
+    async (slowRead) => {
+      const store = new KvStore(':memory:');
+      const game = createGameDocument(store);
+      const cards = [card(1, 1960), card(2, 1970), card(3, 1980)];
+      const [oldies] = (await loadCollections(FIXTURES)).collections;
+      const rows = cards.map((song) => ({ ...oldies.rows[0], ...song }));
+
+      const read = async <T>(name: string, value: T): Promise<T> => {
+        if (name === slowRead) {
+          await game.set(runningGame(lobby('Kasia'), cards));
+        }
+
+        return value;
+      };
+
+      const { host } = createSongRoutes({
+        catalog: () => read('the Collections', { collections: [{ ...oldies, rows }], picked: [oldies.code] }),
+        findSongsToCheck: () => read('the songs to check', new Set<string>()),
+        switchedOffSongs: {
+          ...createSwitchedOffSongs({ store }),
+          list: () => read('the Switched-off songs', []),
+        },
+        game,
+        confirmYear: jest.fn(),
+        changeGame: jest.fn(),
+        speaker: { playOverBackground: jest.fn(), returnToBackground: jest.fn() },
+        songEdits: createSongEdits({ store }),
+      });
+      const server = express().use(host).listen(0, '127.0.0.1');
+      await once(server, 'listening');
+
+      try {
+        const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/songs`);
+        const { items } = (await res.json()) as SongsPage;
+        expect(items.map(({ spotifyId }) => spotifyId)).toEqual(['song-1', 'song-3']);
+      } finally {
+        server.closeAllConnections();
+        server.close();
+        store.close();
+      }
     },
-  });
-
-  it('lists a song with only a link once a screen has shown it, with the text and year of the game', () => {
-    expect(listedRow(linkOnly('START'), game('placing'))).toEqual({
-      spotifyId: 'START',
-      title: 'Song START',
-      artist: 'Band',
-      year: 1980,
-      yearStatus: undefined,
-      proposedMusicBrainz: undefined,
-      proposedAi: undefined,
-    });
-    expect(listedRow(linkOnly('TURN'), game('revealed'))?.title).toBe('Song TURN');
-  });
-
-  it('does not list a song with only a link before it was played, nor in the lobby', () => {
-    expect(listedRow(linkOnly('NEXT'), game('placing'))).toBeUndefined();
-    expect(listedRow(linkOnly('LATER'), game('placing'))).toBeUndefined();
-    expect(listedRow(linkOnly('GONE'), game('placing'))).toBeUndefined();
-    expect(listedRow(linkOnly('START'), newGame())).toBeUndefined();
-  });
-
-  it('never lists the song of the turn before its reveal, also from a full collection file', () => {
-    expect(listedRow(linkOnly('TURN'), game('placing'))).toBeUndefined();
-    expect(listedRow(fullRow('TURN'), game('placing'))).toBeUndefined();
-    expect(listedRow(fullRow('TURN'), game('revealed'))).toEqual(fullRow('TURN'));
-    expect(listedRow(fullRow('NEXT'), game('placing'))).toEqual(fullRow('NEXT'));
-  });
+  );
 });
 
 describe('song list routes (host)', () => {
@@ -310,6 +281,51 @@ describe('song list routes (host)', () => {
     expect(checkAnswer({ title: 'zupelnie nowy tytul', artist: 'Nowy Zespol' }, after).correct).toBe(true);
     expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
   });
+
+  describe('a save of a song whose Collections spell the title and the artist in different ways', () => {
+    const MOON = 'AAAAAAAAAAAAAAAAAAAAA2';
+
+    const shownIn = async (collection: string) => {
+      const { items } = await list(`?collection=${collection}`);
+      const { title, artist, year, collections } = items.find(({ spotifyId }) => spotifyId === MOON)!;
+
+      return { title, artist, year, collection: collections[0] };
+    };
+
+    const storedEdits = async () => (await party.store.get('songEdits'))?.value ?? {};
+
+    it.each([
+      { collection: 'fx-oldies', title: 'The Whole of the Moon - 2004 Remaster', artist: 'The Waterboys' },
+      { collection: 'fx-mixed', title: 'Whole of the Moon (other title)', artist: 'Waterboys' },
+    ])('stores no Song edit without a change, from the list of $collection', async ({ collection, title, artist }) => {
+      const shown = await shownIn(collection);
+      expect(shown).toMatchObject({ title, artist });
+      expect((await party.put(`/api/host/songs/${MOON}`, shown)).status).toBe(204);
+      expect(await storedEdits()).toEqual({});
+    });
+
+    it.each([
+      { name: 'all', code: 'all' },
+      { name: 'picked', code: 'picked' },
+      { name: '120 characters', code: 'x'.repeat(120) },
+    ])('stores no Song edit without a change, from a Collection with the file name: $name', async ({ code }) => {
+      const spelling = { title: 'Moon, whole', artist: 'Waterboys, The', year: 1985 };
+      writeFileSync(
+        path.join(dir, `${code}.csv`),
+        `title,artist,year,spotify\n"Moon, whole","Waterboys, The",1985,https://open.spotify.com/track/${MOON}\n`,
+      );
+      expect((await party.put(`/api/host/songs/${MOON}`, { ...spelling, collection: code })).status).toBe(204);
+      expect(await storedEdits()).toEqual({});
+    });
+
+    it('stores the title that the host typed, also when another Collection spells it so', async () => {
+      const typed = { title: 'The Whole of the Moon - 2004 Remaster' };
+      const save = { ...(await shownIn('fx-mixed')), ...typed };
+      expect((await party.put(`/api/host/songs/${MOON}`, save)).status).toBe(204);
+      expect(await storedEdits()).toEqual({ [MOON]: typed });
+    });
+  });
+
   describe('a saved year', () => {
     const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
     const KOMBI_SONG = { title: 'Słodkiego miłego życia', artist: 'Kombi' };
@@ -506,6 +522,27 @@ describe('the song editor with a deck of Spotify links only', () => {
     expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa' } });
     await put(card, { title: 'Moja nazwa', artist: 'Mój zespół' });
     expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
+  });
+
+  it.each([
+    { name: 'the Collection of the list', fullFile: 'full.csv', collection: 'links' },
+    { name: 'no Collection, and the one with only links is the first', fullFile: 'songs.csv', collection: undefined },
+  ])('writes nothing when the game with the Spotify text is gone: $name', async ({ fullFile, collection }) => {
+    const { spotifyId } = await shownCard();
+    const full = path.join(party.dir, fullFile);
+    const csv = `title,artist,year,spotify\nCSV title,CSV artist,1984,https://open.spotify.com/track/${spotifyId}\n`;
+    writeFileSync(full, csv);
+    const before = links();
+    const res = await fetch(`${party.url}/api/host/songs?collection=links`);
+    const shown = ((await res.json()) as SongsPage).items.find((song) => song.spotifyId === spotifyId)!;
+    expect(shown.title).not.toBe('CSV title');
+    expect((await party.send('/api/host/game/end-game')).status).toBe(204);
+
+    const { title, artist, year } = shown;
+    const refused = await party.put(`/api/host/songs/${spotifyId}`, { title, artist, year, collection });
+    expect(await errorOf(refused)).toEqual({ status: 404, error: 'song-unknown' });
+    expect(await kept('songEdits')).toEqual({});
+    expect({ full: readFileSync(full, 'utf8'), links: links() }).toEqual({ full: csv, links: before });
   });
 
   it('does not write the Spotify year when the host saves it unchanged', async () => {

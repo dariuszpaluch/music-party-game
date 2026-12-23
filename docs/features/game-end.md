@@ -29,7 +29,7 @@ Design notes:
 
 ## Code
 
-- `src/server/game/ending.ts` - the end check, the ranking, `finishGame` (the game is over), `endGame` (End game). `src/shared/ranking.ts` - the one ranking rule (also used by the TV list). `whatComesNext` (`turn.ts`) decides when the game ends or a Tie-break starts.
+- `src/server/game/ending.ts` - the end check, the ranking, `finishGame` (the game is over), `endGame` (End game). `src/shared/ranking.ts` - the one ranking rule (also used by the TV list). `startNextTurn` (`nextTurn.ts`) decides when the game ends or a Tie-break starts.
 
 ## Decisions and limits
 

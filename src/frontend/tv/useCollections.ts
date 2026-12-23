@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { CollectionPickStatus, CollectionCode } from '../../shared/collections';
+import { jsonPost } from '../shared/postAction';
+import { readJson } from '../shared/readJson';
 
 export const useCollections = () => {
   const [status, setStatus] = useState<CollectionPickStatus>();
@@ -9,9 +11,7 @@ export const useCollections = () => {
 
   useEffect(() => {
     fetch('/api/host/collections')
-      .then((res) =>
-        res.ok ? (res.json() as Promise<CollectionPickStatus>) : Promise.reject(new Error(String(res.status))),
-      )
+      .then(readJson<CollectionPickStatus>)
       .then(setStatus)
       .catch(() => setFailed(true));
   }, []);
@@ -20,17 +20,7 @@ export const useCollections = () => {
     setSaving(true);
 
     try {
-      const res = await fetch('/api/host/collections', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ picked }),
-      });
-
-      if (!res.ok) {
-        throw new Error(String(res.status));
-      }
-
-      setStatus((await res.json()) as CollectionPickStatus);
+      setStatus(await fetch('/api/host/collections', jsonPost({ picked })).then(readJson<CollectionPickStatus>));
       setFailed(false);
     } catch {
       setFailed(true);

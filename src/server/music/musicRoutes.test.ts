@@ -1,6 +1,6 @@
 import type { MusicStatus } from '../../shared/music';
-import { NO_TV_GRACE_MS } from '../app';
 import { KvStore } from '../core';
+import { NO_TV_GRACE_MS } from '../game/gameRuntime';
 import { startTestParty, type TestParty } from '../testing/testParty';
 import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
