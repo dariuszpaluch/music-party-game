@@ -7,7 +7,7 @@ import { captureError } from '../core/errorTracking';
 import type { AiYearClient } from './claudeYears';
 import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
-import type { YearCheckSong, YearCheckSongs } from './yearCheckSongs';
+import { canCheck, type YearCheckSong, type YearCheckSongs } from './yearCheckSongs';
 
 /** `spotifyIds` checks these songs again, also with a result. `collection` takes the songs that wait for a check. */
 export type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
@@ -187,7 +187,7 @@ export const createYearCheck = ({
   const findSongStillToCheck = async ({ spotifyId, isChosen }: QueuedSong): Promise<YearCheckSong | undefined> => {
     const { songs } = await yearCheckSongs.readFresh();
 
-    return songs.find((song) => song.spotifyId === spotifyId && song.canCheck && (isChosen || song.waitsFor !== null));
+    return songs.find((song) => song.spotifyId === spotifyId && canCheck(song) && (isChosen || song.waitsFor !== null));
   };
 
   const checkSong = async (queued: QueuedSong, song: YearCheckSong): Promise<void> => {
@@ -283,7 +283,7 @@ export const createYearCheck = ({
     const filteredIds = findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
     const openRun = findOpenRun();
     const idsInRun = findIdsInOpenRun();
-    const checkable = new Map(list.songs.filter(({ canCheck }) => canCheck).map((song) => [song.spotifyId, song]));
+    const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
     const wanted = chosenIds ? [...new Set(chosenIds)] : list.waitingIds.filter((id) => filteredIds.has(id));
     const queue = wanted
       .filter((id) => checkable.has(id) && !idsInRun.has(id))

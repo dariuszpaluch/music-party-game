@@ -3,9 +3,9 @@ import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { CollectionCode } from '../../shared/collections';
-import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE } from '../../shared/songs';
+import { MAX_SONG_TEXT } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
-import { collectionFilterSchema, type PickedCollections } from '../collections/collectionFilter';
+import type { PickedCollections } from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
@@ -13,19 +13,10 @@ import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Speaker } from '../music/speaker';
 import type { SongEditsStore } from './songEdits';
-import { buildSongsPage, listedRow } from './songsPage';
+import { buildSongsPage, listedRow, MAX_SONGS_LIMIT, songListQuerySchema, spotifyIdText } from './songsPage';
 import type { SwitchedOffSongs } from './switchedOffSongs';
 
-const MAX_SONGS_LIMIT = 10_000;
-const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 const spotifyIdSchema = z.object({ spotifyId: spotifyIdText });
-const querySchema = z.object({
-  q: z.string().trim().max(100).default(''),
-  collection: collectionFilterSchema.default('picked'),
-  tab: z.enum(SONG_TABS).default('all'),
-  edited: spotifyIdText.optional(),
-  limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
-});
 const switchSchema = z.object({
   spotifyIds: z.array(spotifyIdText).max(MAX_SONGS_LIMIT),
   switchedOn: z.boolean(),
@@ -74,7 +65,7 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const query = parseWith(querySchema, req.query);
+    const query = parseWith(songListQuerySchema, req.query);
     const loaded = await catalog();
     const songsToCheck = await findSongsToCheck();
     const switchedOff = await switchedOffSongs.list();

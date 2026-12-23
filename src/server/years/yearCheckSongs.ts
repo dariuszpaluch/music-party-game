@@ -5,10 +5,13 @@ import { hasYearStatus, type CollectionFileRow } from '../collections/songYear';
 const CACHE_LIFETIME_MS = 60_000;
 
 /**
- * `canCheck`: false when the host confirmed the year. `waitsFor`: the Year provider that a check asks first, null when
- * the song waits for no check. A song that waits for nothing can still be checked again when the host chooses it.
+ * `waitsFor`: the Year provider that a check asks first, null when the song waits for no check. A song that waits for
+ * nothing can still be checked again when the host chooses it.
  */
-export type YearCheckSong = CollectionFileRow & { year: number; canCheck: boolean; waitsFor: YearProvider | null };
+export type YearCheckSong = CollectionFileRow & { year: number; waitsFor: YearProvider | null };
+
+/** False when the host confirmed the year. */
+export const canCheck = ({ yearStatus }: YearCheckSong): boolean => yearStatus !== 'confirmed';
 
 /** `waitingIds`: the songs that wait for a Year provider. `unevenSongs`: the songs whose rows wait for a copy step. */
 export type YearCheckSongList = PickedCollections & {
@@ -72,7 +75,6 @@ export const createYearCheckSongs = ({
           byId.set(spotifyId, {
             ...row,
             year,
-            canCheck: row.yearStatus !== 'confirmed',
             waitsFor: findProviderToWaitFor(row),
           });
         }),

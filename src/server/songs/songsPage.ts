@@ -1,9 +1,26 @@
-import type { SongCollectionFilter, SongRow, SongSource, SongsPage, SongTab } from '../../shared/songs';
-import { findFilteredCollections, findFilteredIds, type PickedCollections } from '../collections/collectionFilter';
+import { z } from 'zod';
+
+import {
+  SONG_TABS,
+  SONGS_PAGE_SIZE,
+  type SongRow,
+  type SongSource,
+  type SongsPage,
+  type SongTab,
+} from '../../shared/songs';
+import {
+  collectionFilterSchema,
+  findFilteredCollections,
+  findFilteredIds,
+  type PickedCollections,
+} from '../collections/collectionFilter';
 import type { LoadedCollection } from '../collections/loadCollections';
 import { hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
 import type { Card, GameState } from '../game/state';
 import { plain } from '../text/normalize';
+
+export const MAX_SONGS_LIMIT = 10_000;
+export const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 
 const shownCards = ({ players, table }: GameState): Card[] => [
   ...players.flatMap(({ timeline }) => timeline),
@@ -114,13 +131,14 @@ const findSongsWithWords = (songs: readonly SongRow[], search: string): SongRow[
 };
 
 /** `q`: every word must be in the title, the artist or the year. `edited`: a Spotify id. `limit`: how many rows. */
-export type SongListQuery = {
-  q: string;
-  collection: SongCollectionFilter;
-  tab: SongTab;
-  edited?: string;
-  limit: number;
-};
+export const songListQuerySchema = z.object({
+  q: z.string().trim().max(100).default(''),
+  collection: collectionFilterSchema.default('picked'),
+  tab: z.enum(SONG_TABS).default('all'),
+  edited: spotifyIdText.optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
+});
+export type SongListQuery = z.infer<typeof songListQuerySchema>;
 
 /**
  * The rows come in the order of the year, then of the title. The Song in play is in no row and no count before its
