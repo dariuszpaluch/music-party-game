@@ -350,7 +350,7 @@ describe('SongListScreen', () => {
         filters: [...filter().options].map(({ textContent }) => textContent),
         unsureTab: [...screen.container.querySelectorAll('[role="radio"]')].at(-1)!.textContent,
         canCheck: allByTestId('songs-check-collection').length > 0,
-        canSelectAll: !allByTestId<HTMLInputElement>('songs-select-all')[0].disabled,
+        canSelectAll: allByTestId('songs-select-all')[0].matches(':enabled'),
         isEmptyTextShown: screen.container.textContent!.includes(EMPTY),
         problem: allByTestId('songs-problem')[0]?.textContent,
       });

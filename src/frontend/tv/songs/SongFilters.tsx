@@ -22,11 +22,18 @@ type SongFiltersProps = {
   onCheck?: () => void;
 };
 
+const NOT_LOADED: Pick<SongsPage, 'picked' | 'available' | 'toCheck'> & { unsure?: number } = {
+  picked: [],
+  available: [],
+  toCheck: 0,
+};
+
 export const SongFilters = ({ ref, filter, page, onChange, onCheck }: SongFiltersProps): ReactNode => {
   const t = useTvText();
+  const { picked, available, toCheck, unsure } = page ?? NOT_LOADED;
   const collectionOptions = [
-    { value: 'picked', name: t.songsCollectionPicked(page?.picked.length ?? 0) },
-    ...(page?.available ?? []).map(({ code, name }) => ({ value: code, name })),
+    { value: 'picked', name: t.songsCollectionPicked(picked.length) },
+    ...available.map(({ code, name }) => ({ value: code, name })),
     { value: 'all', name: t.songsCollectionAll },
   ];
   const collectionName = collectionOptions.find(({ value }) => value === filter.collection)?.name ?? filter.collection;
@@ -60,14 +67,14 @@ export const SongFilters = ({ ref, filter, page, onChange, onCheck }: SongFilter
         ))}
       </Select>
       <InfoHint label={t.yearsHintLabel}>{t.yearsHint}</InfoHint>
-      {page && page.toCheck > 0 && onCheck && (
+      {toCheck > 0 && onCheck && (
         <Button
           icon="search"
-          aria-label={t.songsCheckCollectionAria(page.toCheck, collectionName)}
+          aria-label={t.songsCheckCollectionAria(toCheck, collectionName)}
           data-testid="songs-check-collection"
           onClick={onCheck}
         >
-          {t.songsCheckCollection(page.toCheck)}
+          {t.songsCheckCollection(toCheck)}
         </Button>
       )}
       <Segmented
@@ -77,7 +84,7 @@ export const SongFilters = ({ ref, filter, page, onChange, onCheck }: SongFilter
         options={SONG_TABS.map((value) => ({
           value,
           label: t.songsTabs[value],
-          badge: value === 'unsure' ? page?.unsure : undefined,
+          badge: value === 'unsure' ? unsure : undefined,
         }))}
         value={filter.tab}
         onChange={(tab) => onChange({ ...filter, tab })}

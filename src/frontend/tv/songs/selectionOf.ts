@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import type { SongRow } from '../../../shared/songs';
 
 /** How many of the visible songs are selected. */
@@ -19,9 +17,19 @@ const selectedPartOf = ({
   return selectedCount === visibleCount ? 'all' : 'some';
 };
 
+/** The Spotify ids of the selected songs. */
+export type SelectedSongs = ReadonlySet<string>;
+
+export const NO_SELECTED_SONGS: SelectedSongs = new Set();
+
+type SongSelection = {
+  visibleSongs: readonly SongRow[];
+  selected: SelectedSongs;
+  onChange: (selected: SelectedSongs) => void;
+};
+
 /** A selected song that is not in `visibleSongs` stays selected, but it is not in `selectedIds`. */
-export const useSelectedSongs = (visibleSongs: readonly SongRow[]) => {
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+export const selectionOf = ({ visibleSongs, selected, onChange }: SongSelection) => {
   const visibleIds = visibleSongs.map(({ spotifyId }) => spotifyId);
   const selectedIds = visibleIds.filter((id) => selected.has(id));
   const selectedPart = selectedPartOf({ selectedCount: selectedIds.length, visibleCount: visibleIds.length });
@@ -33,7 +41,7 @@ export const useSelectedSongs = (visibleSongs: readonly SongRow[]) => {
       next.add(spotifyId);
     }
 
-    setSelected(next);
+    onChange(next);
   };
 
   return {
@@ -41,7 +49,7 @@ export const useSelectedSongs = (visibleSongs: readonly SongRow[]) => {
     selectedPart,
     isSelected: (spotifyId: string): boolean => selected.has(spotifyId),
     toggle,
-    toggleAll: () => setSelected(new Set(selectedPart === 'all' ? [] : visibleIds)),
-    clear: () => setSelected(new Set()),
+    toggleAll: () => onChange(selectedPart === 'all' ? NO_SELECTED_SONGS : new Set(visibleIds)),
+    clear: () => onChange(NO_SELECTED_SONGS),
   };
 };

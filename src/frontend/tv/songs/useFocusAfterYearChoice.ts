@@ -10,14 +10,14 @@ import { songRowInputId } from './SongListRow';
  * @returns Call it before the save, with the song and the index of its row.
  */
 export const useFocusAfterYearChoice = (
-  rows: readonly SongRow[] | undefined,
+  rows: readonly SongRow[],
   emptyListRef: RefObject<HTMLElement | null>,
 ): ((song: SongRow, index: number) => void) => {
   const chosenRef = useRef<{ spotifyId: string; index: number }>(null);
 
   useEffect(() => {
     const chosen = chosenRef.current;
-    const row = rows?.find(({ spotifyId }) => spotifyId === chosen?.spotifyId);
+    const row = rows.find(({ spotifyId }) => spotifyId === chosen?.spotifyId);
 
     if (!chosen || row?.unsure) {
       return;
@@ -29,7 +29,7 @@ export const useFocusAfterYearChoice = (
       return;
     }
 
-    const next = row ?? rows?.[chosen.index] ?? rows?.at(-1);
+    const next = row ?? rows[chosen.index] ?? rows.at(-1);
     const target = next ? document.getElementById(songRowInputId(next.spotifyId)) : emptyListRef.current;
     target?.focus();
   }, [rows, emptyListRef]);

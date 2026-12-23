@@ -2,23 +2,18 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import { Checkbox } from '../../ui/Checkbox';
 import { useTvText } from '../tvLang';
+import type { SelectedPart } from './selectionOf';
 import styles from './SongListHead.module.css';
 import rowStyles from './SongListRow.module.css';
-import type { SelectedPart } from './useSelectedSongs';
 
 type SongListHeadProps = {
   selectedPart: SelectedPart;
-  isEmpty: boolean;
   hasCollectionColumn: boolean;
-  onToggleAll: () => void;
+  /** Leave it out when the list has no songs. */
+  onToggleAll?: () => void;
 };
 
-export const SongListHead = ({
-  selectedPart,
-  isEmpty,
-  hasCollectionColumn,
-  onToggleAll,
-}: SongListHeadProps): ReactNode => {
+export const SongListHead = ({ selectedPart, hasCollectionColumn, onToggleAll }: SongListHeadProps): ReactNode => {
   const t = useTvText();
   const allRef = useRef<HTMLInputElement>(null);
 
@@ -33,7 +28,7 @@ export const SongListHead = ({
       <Checkbox
         ref={allRef}
         checked={selectedPart === 'all'}
-        disabled={isEmpty}
+        disabled={!onToggleAll}
         aria-label={t.songsSelectAll}
         data-testid="songs-select-all"
         onChange={onToggleAll}

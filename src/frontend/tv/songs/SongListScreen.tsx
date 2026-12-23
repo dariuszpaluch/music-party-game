@@ -1,20 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../../shared/songs';
+import { useDebounce } from '../../shared/useDebounce';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
 import { useTvText } from '../tvLang';
 import { useYears } from '../useYears';
 import type { CheckState } from './CheckCell';
-import { LoadMore } from './LoadMore';
-import { SelectedSongsBar } from './SelectedSongsBar';
-import { SongEditDialog } from './SongEditDialog';
+import { NO_SELECTED_SONGS } from './selectionOf';
 import { SongFilters, type SongFilter } from './SongFilters';
+import { SongList } from './SongList';
 import { SongListHead } from './SongListHead';
-import { SongListRow } from './SongListRow';
 import styles from './SongListScreen.module.css';
-import { useFocusAfterYearChoice } from './useFocusAfterYearChoice';
-import { useSelectedSongs } from './useSelectedSongs';
 import { useSongs } from './useSongs';
 import { YearCheckProgress } from './YearCheckProgress';
 
@@ -35,11 +32,11 @@ export const SongListScreen = ({
 }: SongListScreenProps): ReactNode => {
   const t = useTvText();
   const [filter, setFilter] = useState<SongFilter>({ search: '', collection: initialCollection, tab: initialTab });
-  const { search, collection, tab } = filter;
+  const { collection, tab } = filter;
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(SONGS_PAGE_SIZE);
   const [editing, setEditing] = useState<SongRow | null>(null);
-  const listRef = useRef<HTMLElement>(null);
+  const [selected, setSelected] = useState(NO_SELECTED_SONGS);
   const collectionRef = useRef<HTMLSelectElement>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
@@ -47,31 +44,15 @@ export const SongListScreen = ({
     ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}|${job.queued.length}`
     : undefined;
   const {
-    data,
+    data: page,
     loadedCollection,
     loadFailed,
     problem,
     reload,
-    toggle,
-    switchSongs,
-    preview,
-    stopPreview,
-    save,
-    confirmYear,
-    canConfirmYear,
+    ...actions
   } = useSongs({ q, collection, tab, limit, edited: editing?.spotifyId, refreshKey });
-  const items = data?.items ?? [];
-  const loadedSongs = data?.edited ? [...items, data.edited] : items;
-  const hasMore = data !== undefined && items.length === limit && data.total > limit;
-  const { selectedIds, selectedPart, isSelected, toggle: toggleSelected, toggleAll, clear } = useSelectedSongs(items);
-  const rememberYearChoice = useFocusAfterYearChoice(data?.items, collectionRef);
+  const { sendLater: searchLater } = useDebounce(setQ, SEARCH_DEBOUNCE_MS);
   const loadMore = useCallback(() => setLimit(limit + SONGS_PAGE_SIZE), [limit]);
-
-  const collectionCounts: Record<string, number | undefined> = {
-    picked: data?.picked.length,
-    all: data?.available.length,
-  };
-  const hasCollectionColumn = (collectionCounts[collection] ?? 1) > 1;
 
   const stoppedText = job?.stopped && !job.running ? t.yearsStopped[job.stopped] : undefined;
 
@@ -85,14 +66,12 @@ export const SongListScreen = ({
   const changeFilter = (next: SongFilter): void => {
     setFilter(next);
     setLimit(SONGS_PAGE_SIZE);
-    clear();
+    setSelected(NO_SELECTED_SONGS);
+
+    if (next.search !== filter.search) {
+      searchLater(next.search);
+    }
   };
-
-  useEffect(() => {
-    const timeout = setTimeout(() => setQ(search), SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(timeout);
-  }, [search]);
 
   const checkOf = (spotifyId: string): CheckState => {
     if (job?.current?.spotifyId === spotifyId) {
@@ -102,6 +81,21 @@ export const SongListScreen = ({
     return job?.queued.includes(spotifyId) ? 'queued' : 'idle';
   };
 
+  const yearCheckProblems = (
+    <>
+      {stoppedText && (
+        <p className={styles.problem} role="alert" data-testid="years-stopped">
+          {stoppedText}
+        </p>
+      )}
+      {failed && (
+        <p className={styles.problem} role="alert" data-testid="years-problem">
+          {t.yearsFailed}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <Modal
       title={t.songsTitle}
@@ -110,9 +104,9 @@ export const SongListScreen = ({
       className={styles.dialog}
       titleExtra={
         <>
-          {data && (
+          {page && (
             <span className={styles.count} data-testid="songs-count">
-              {t.songsCount(data.scope, data.switchedOff)}
+              {t.songsCount(page.scope, page.switchedOff)}
             </span>
           )}
           <span className={styles.spacer} />
@@ -124,65 +118,40 @@ export const SongListScreen = ({
       <SongFilters
         ref={collectionRef}
         filter={filter}
-        page={data}
+        page={page}
         onChange={changeFilter}
         onCheck={loadedCollection === collection ? checkCollection : undefined}
       />
 
-      {selectedIds.length > 0 && (
-        <SelectedSongsBar
-          count={selectedIds.length}
-          onSwitchOff={() => void switchSongs(selectedIds, false)}
-          onSwitchOn={() => void switchSongs(selectedIds, true)}
-          onCheck={() => check({ spotifyIds: selectedIds })}
-          onUnselect={clear}
-        />
+      {page ? (
+        <SongList
+          page={page}
+          collection={collection}
+          limit={limit}
+          onMore={loadMore}
+          actions={actions}
+          yearCheck={{
+            stateOf: checkOf,
+            start: (spotifyIds) => check({ spotifyIds }),
+            problem: failed ? t.yearsFailed : stoppedText,
+          }}
+          canPreview={canPreview}
+          selected={selected}
+          onSelectedChange={setSelected}
+          editing={editing}
+          onEditingChange={setEditing}
+          emptyListRef={collectionRef}
+        >
+          {yearCheckProblems}
+        </SongList>
+      ) : (
+        <>
+          {yearCheckProblems}
+          <section aria-label={t.songsTitle} className={styles.list}>
+            <SongListHead selectedPart="none" hasCollectionColumn={false} />
+          </section>
+        </>
       )}
-      {stoppedText && (
-        <p className={styles.problem} role="alert" data-testid="years-stopped">
-          {stoppedText}
-        </p>
-      )}
-      {failed && (
-        <p className={styles.problem} role="alert" data-testid="years-problem">
-          {t.yearsFailed}
-        </p>
-      )}
-
-      <section ref={listRef} aria-label={t.songsTitle} className={styles.list}>
-        <SongListHead
-          selectedPart={selectedPart}
-          isEmpty={!items.length}
-          hasCollectionColumn={hasCollectionColumn}
-          onToggleAll={toggleAll}
-        />
-        {items.map((song, index) => (
-          <SongListRow
-            key={song.spotifyId}
-            song={song}
-            collectionName={
-              hasCollectionColumn
-                ? (data?.available.find(({ code }) => code === song.collections[0])?.name ?? song.collections[0])
-                : undefined
-            }
-            check={checkOf(song.spotifyId)}
-            isSelected={isSelected(song.spotifyId)}
-            canPreview={canPreview}
-            canConfirmYear={canConfirmYear}
-            onSelect={toggleSelected}
-            onToggle={(row) => void toggle(row)}
-            onPreview={(row) => void preview(row)}
-            onCheck={(row) => check({ spotifyIds: [row.spotifyId] })}
-            onEdit={setEditing}
-            onConfirmYear={(row, year) => {
-              rememberYearChoice(row, index);
-              void confirmYear(row, year);
-            }}
-          />
-        ))}
-        {data && !items.length && <p className={styles.empty}>{t.songsEmpty}</p>}
-        {hasMore && <LoadMore listRef={listRef} onMore={loadMore} />}
-      </section>
       {loadFailed && (
         <p className={styles.problem} role="alert" data-testid="songs-problem">
           {t.songsLoadFailed}
@@ -196,25 +165,12 @@ export const SongListScreen = ({
 
       <footer className={styles.footer}>
         <span className={styles.note} data-testid="songs-range">
-          {data && data.total > 0 && t.songsRange(1, items.length, data.total)}
+          {page && page.total > 0 && t.songsRange(1, page.items.length, page.total)}
         </span>
         <Button variant="primary" icon="chevron-left" data-testid="songs-close" onClick={onClose}>
           {t.songsBack}
         </Button>
       </footer>
-      {editing && (
-        <SongEditDialog
-          song={loadedSongs.find((row) => row.spotifyId === editing.spotifyId) ?? editing}
-          canPreview={canPreview}
-          check={checkOf(editing.spotifyId)}
-          checkProblem={failed ? t.yearsFailed : stoppedText}
-          onCheck={({ spotifyId }) => check({ spotifyIds: [spotifyId] })}
-          onSave={save}
-          onPreview={preview}
-          onStopPreview={stopPreview}
-          onClose={() => setEditing(null)}
-        />
-      )}
     </Modal>
   );
 };
