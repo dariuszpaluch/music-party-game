@@ -72,11 +72,6 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
   return orderOf(row.proposedAi) < orderOf(other.proposedAi);
 };
 
-/**
- * Gives `row` the year, the status and the Proposed years of `other` when they are stronger. A row without a year is the
- * weakest. Of two rows with the same year and status, the one with a Proposed year of MusicBrainz is stronger, then the
- * earliest one. Then the same for AI, where `unknown` comes after every year.
- */
 const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): CollectionFileRow =>
   hasStrongerYear(other, row)
     ? {
@@ -88,7 +83,12 @@ const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): Col
       }
     : row;
 
-/** One row for each song: the first one, with the strongest year of its repeats. */
+/**
+ * One row for each song: the first one, with the year, the status and the Proposed years of the strongest repeat. A row
+ * without a year is the weakest. Then the strongest Year status wins, then the earliest year. Of two rows with the same
+ * year and status, the one with a Proposed year of MusicBrainz is stronger, then the earliest one. Then the same for AI,
+ * where `unknown` comes after every year.
+ */
 export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
   const bySpotifyId = new Map<string, CollectionFileRow>();
   rows.forEach((row) => {

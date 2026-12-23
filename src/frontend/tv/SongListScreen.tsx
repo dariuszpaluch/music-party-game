@@ -132,7 +132,8 @@ export const SongListScreen = ({
       {selectedIds.length > 0 && (
         <SelectedSongsBar
           count={selectedIds.length}
-          onSwitch={(switchedOn) => void switchSongs(selectedIds, switchedOn)}
+          onSwitchOff={() => void switchSongs(selectedIds, false)}
+          onSwitchOn={() => void switchSongs(selectedIds, true)}
           onCheck={() => check({ spotifyIds: selectedIds })}
           onUnselect={clear}
         />

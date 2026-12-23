@@ -8,9 +8,9 @@ const POLL_MS = 1500;
 
 type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
 
-const request = (path: string, post: boolean, body?: unknown): Promise<YearsStatus> =>
+const request = (method: 'GET' | 'POST', path: string, body?: unknown): Promise<YearsStatus> =>
   fetch(`/api/host/years${path}`, {
-    method: post ? 'POST' : 'GET',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).then(readJson<YearsStatus>);
@@ -33,19 +33,22 @@ export const useYears = ({ refreshKey }: { refreshKey?: string | null } = {}) =>
       .catch(() => setFailed(true));
   }, []);
 
-  useEffect(() => void run(request('', false)), [run, refreshKey]);
+  useEffect(() => void run(request('GET', '')), [run, refreshKey]);
   useEffect(() => {
     if (!running) {
       return undefined;
     }
 
-    const timer = setInterval(() => void run(request('', false)), POLL_MS);
+    const timer = setInterval(() => void run(request('GET', '')), POLL_MS);
 
     return () => clearInterval(timer);
   }, [running, run]);
 
-  const start = useCallback((songs: SongChoice = { collection: 'all' }) => run(request('/check', true, songs)), [run]);
-  const stop = useCallback(() => run(request('/stop', true)), [run]);
+  const start = useCallback(
+    (songs: SongChoice = { collection: 'all' }) => run(request('POST', '/check', songs)),
+    [run],
+  );
+  const stop = useCallback(() => run(request('POST', '/stop')), [run]);
 
   return { status, failed, start, stop };
 };

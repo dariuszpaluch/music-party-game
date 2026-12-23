@@ -8,7 +8,6 @@ import { refuse } from '../game/refusal';
 import type { GameState, Player } from '../game/state';
 import { readCookie, secretCookieOptions } from '../security/cookies';
 
-/** Carries the Player key for the stream only: a key in a URL would reach logs and the error tracker. */
 const PLAYER_KEY_COOKIE = 'mp_player_key';
 /** The names before the rename: a phone that loaded the page before the update still sends them. */
 const FORMER_PLAYER_KEY_HEADER = 'X-Player-Token';
@@ -52,6 +51,7 @@ export const playerIdIncludingRemoved = (state: GameState, playerKey: unknown): 
 export const playerKeyOf = (req: Request): string | undefined =>
   req.get(PLAYER_KEY_HEADER) ?? req.get(FORMER_PLAYER_KEY_HEADER);
 
+/** For the stream only. It uses a cookie because a key in a URL would reach logs and the error tracker. */
 export const playerKeyCookieOf = (req: Request): string | undefined =>
   readCookie(req, PLAYER_KEY_COOKIE) ?? readCookie(req, FORMER_PLAYER_KEY_COOKIE);
 

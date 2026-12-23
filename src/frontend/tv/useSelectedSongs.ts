@@ -5,7 +5,13 @@ import type { SongRow } from '../../shared/songs';
 /** How many of the visible songs are selected. */
 export type SelectedPart = 'none' | 'some' | 'all';
 
-const selectedPartOf = (selectedCount: number, visibleCount: number): SelectedPart => {
+const selectedPartOf = ({
+  selectedCount,
+  visibleCount,
+}: {
+  selectedCount: number;
+  visibleCount: number;
+}): SelectedPart => {
   if (selectedCount === 0) {
     return 'none';
   }
@@ -18,7 +24,7 @@ export const useSelectedSongs = (visibleSongs: readonly SongRow[]) => {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const visibleIds = visibleSongs.map(({ spotifyId }) => spotifyId);
   const selectedIds = visibleIds.filter((id) => selected.has(id));
-  const selectedPart = selectedPartOf(selectedIds.length, visibleIds.length);
+  const selectedPart = selectedPartOf({ selectedCount: selectedIds.length, visibleCount: visibleIds.length });
 
   const toggle = ({ spotifyId }: SongRow): void => {
     const next = new Set(selected);

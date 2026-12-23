@@ -111,7 +111,7 @@ describe('SongListScreen', () => {
 
   it('switches off, switches on and checks the years of the ticked songs only', async () => {
     await open();
-    expect(allByTestId('songs-selection')).toEqual([]);
+    expect(allByTestId('selected-songs-bar')).toEqual([]);
     const [first, , third] = allByTestId<HTMLInputElement>('song-select');
     await click(first);
     await click(third);
@@ -146,7 +146,7 @@ describe('SongListScreen', () => {
 
     await click(all);
     expect(allByTestId<HTMLInputElement>('song-select').map(({ checked }) => checked)).toEqual([false, false, false]);
-    expect(allByTestId('songs-selection')).toEqual([]);
+    expect(allByTestId('selected-songs-bar')).toEqual([]);
   });
 
   it('starts the Year check of the Collection filter, whatever the tab', async () => {
@@ -365,13 +365,13 @@ describe('SongListScreen', () => {
         expect(allByTestId('songs-more')).toEqual([]);
       });
 
-      it('goes back to the first rows with no selection at once, before the search waits for the typing', async () => {
+      it('goes back to the first rows with no selected songs at once, before the search waits for the typing', async () => {
         await open();
         await act(async () => scrollToEnd());
         await click(allByTestId('song-select')[0]);
         calls = [];
         typeInto(allByTestId<HTMLInputElement>('songs-search')[0], 'Song');
-        expect(allByTestId('songs-selection')).toEqual([]);
+        expect(allByTestId('selected-songs-bar')).toEqual([]);
         expect(listQueries()).toEqual([['', '50']]);
         await act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_WAIT_MS)));
         expect(listQueries()).toEqual([

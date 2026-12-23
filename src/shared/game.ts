@@ -319,7 +319,6 @@ export type GameError = (typeof GAME_ERRORS)[number];
 /** The join answer. The phone keeps it to get the same Player back. */
 export type JoinedPlayer = { playerId: string; playerKey: string };
 
-/** The request header that carries the Player key. */
 export const PLAYER_KEY_HEADER = 'X-Player-Key';
 
 export type JoinLink = { url: string; qrSvg: string };
