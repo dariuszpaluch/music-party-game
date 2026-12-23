@@ -40,6 +40,7 @@ const PHONE_HOST: HostSheetView = {
   turnId: 'turn-1',
   undo: { move: 'answer', player: 'Kasia', depth: 1 },
   next: { kind: 'turn', playerId: 'Ola' },
+  canChangeSong: true,
   settings: DEFAULT_SETTINGS,
 };
 

@@ -14,6 +14,7 @@ import type {
 import { clockView } from './clock';
 import { isFrozen, timeLeft } from './deadline';
 import { targetReached } from './ending';
+import { canChangeSong } from './hostActions';
 import { whoComesNext } from './nextTurn';
 import { findPlayer } from './players';
 import { clockMs } from './settings';
@@ -130,6 +131,7 @@ export const tvView = (
     settings: state.settings,
     standings: state.result,
     next: nextView(state),
+    canChangeSong: canChangeSong(state),
   };
 };
 
@@ -163,6 +165,7 @@ export const playerView = (
             turnId: turn?.id ?? null,
             undo: nextUndo(state),
             next: nextView(state),
+            canChangeSong: canChangeSong(state),
             settings: state.settings,
           }
         : null,

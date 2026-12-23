@@ -1,9 +1,11 @@
+import type { GameError } from '../../shared/game';
 import { swapCard } from './cardsInPlay';
 import { freezeDeadline, resumeDeadline } from './deadline';
+import { deckIsEmpty } from './deck';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, PlayingGame } from './state';
-import { playingGame, unpausedTableOf } from './table';
+import { playingGame } from './table';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): PlayingGame => {
@@ -24,12 +26,27 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   return { ...game, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
 };
 
+const songChangeRefusal = ({ table }: PlayingGame): GameError | null => {
+  if (table.paused) {
+    return 'paused';
+  }
+
+  if (table.turn.step !== 'placing') {
+    return 'not-placing';
+  }
+
+  return deckIsEmpty(table) ? 'deck-empty' : null;
+};
+
+/** If `repeatTurn` and `omitSong` are possible now. A Card that still loads counts as a Card of the Deck. */
+export const canChangeSong = (state: GameState): boolean => state.phase === 'playing' && !songChangeRefusal(state);
+
 /** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game is not paused. */
 export const repeatTurn = (state: PlayingGame): PlayingGame => {
-  const { turn } = unpausedTableOf(state);
+  const code = songChangeRefusal(state);
 
-  if (turn.step !== 'placing') {
-    return refuse('not-placing');
+  if (code) {
+    return refuse(code);
   }
 
   return swapCard(state) ?? refuse('deck-empty');

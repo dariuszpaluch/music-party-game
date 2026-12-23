@@ -17,6 +17,7 @@ const SHEET_VIEW: HostSheetView = {
   turnId: 'turn-1',
   undo: { move: 'trade', player: 'Ola', depth: 1 },
   next: null,
+  canChangeSong: true,
   settings: { ...DEFAULT_SETTINGS, phoneHost: 'ola' },
 };
 const fetchMock = jest.fn();

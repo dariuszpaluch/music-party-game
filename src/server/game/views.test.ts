@@ -1,11 +1,12 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
 import { startDeadline } from './deadline';
 import { finishGame } from './ending';
+import { setPaused } from './hostActions';
 import { playMove } from './move';
 import { setCover, setDuration, setProblem } from './musicResults';
 import { skip } from './spend';
 import { start } from './startGame';
-import type { GameState } from './state';
+import type { GameState, PlayingGame, Table } from './state';
 import { withTurn } from './table';
 import { giveAnswer, newTurn, confirmSelection, reveal, select } from './turn';
 import { recordUndo, undoLast } from './undo';
@@ -103,6 +104,7 @@ describe('views', () => {
       standings: null,
       undo: null,
       next: null,
+      canChangeSong: false,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
@@ -182,6 +184,39 @@ describe('views', () => {
     const loading = { ...revealed, table: { ...revealed.table, deck: [], upcoming: ['upcoming-1'] } };
 
     expect(tvView(loading).next).toEqual({ kind: 'turn', playerId: other });
+  });
+
+  it('tells the TV and the Phone host, but no other phone, if the Card of the Turn can change now', () => {
+    const settings = { ...DEFAULT_SETTINGS, phoneHost: 'p1' };
+    const lastCard: PlayingGame = { ...playing, settings };
+    const withTable = (change: Partial<Table>): PlayingGame => ({ ...lastCard, table: { ...lastCard.table, ...change } });
+    const withDeck = withTable({ deck: [SECRET] });
+    const games: Record<string, GameState> = {
+      lobby: { ...STATE, settings },
+      'a Card in the Deck': withDeck,
+      'only a Card that still loads': withTable({ upcoming: ['upcoming-1'] }),
+      'the last Card in play': lastCard,
+      'a Pause': setPaused(withDeck, true),
+      'after the Answer': withTurn(giveAnswer(withDeck, 'p2', 0), { step: 'stealing' }),
+      'after the Reveal': reveal(giveAnswer(withDeck, 'p2', 0)),
+      ended: finishGame(withDeck),
+    };
+    const seenBy = (see: (state: GameState) => unknown): Record<string, unknown> =>
+      Object.fromEntries(Object.entries(games).map(([name, state]) => [name, see(state)]));
+    const expected = {
+      lobby: false,
+      'a Card in the Deck': true,
+      'only a Card that still loads': true,
+      'the last Card in play': false,
+      'a Pause': false,
+      'after the Answer': false,
+      'after the Reveal': false,
+      ended: false,
+    };
+
+    expect(seenBy((state) => tvView(state).canChangeSong)).toEqual(expected);
+    expect(seenBy((state) => (playerView(state, 'p1') as PlayerView).phoneHost?.canChangeSong)).toEqual(expected);
+    expect(JSON.stringify(playerView(withDeck, 'p2'))).not.toContain('canChangeSong');
   });
 
   it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {

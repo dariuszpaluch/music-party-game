@@ -861,6 +861,7 @@ describe('game routes (start, Answer, next)', () => {
         turnId: tv.turnId,
         undo: tv.undo,
         next: tv.next,
+        canChangeSong: tv.canChangeSong,
         settings: tv.settings,
       });
       expect((await party.phoneView(ola)).phoneHost).toBeNull();

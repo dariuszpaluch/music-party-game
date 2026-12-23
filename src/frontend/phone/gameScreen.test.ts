@@ -129,7 +129,7 @@ describe('gameScreen', () => {
       } as const;
       const asPhoneHost = (gameView: GameView): GameView => ({
         ...gameView,
-        phoneHost: { turnId: null, undo: null, next: null, settings: DEFAULT_SETTINGS },
+        phoneHost: { turnId: null, undo: null, next: null, canChangeSong: false, settings: DEFAULT_SETTINGS },
       });
 
       expect(gameScreen(asPhoneHost(revealed(open)))).toBe('verdict');

@@ -23,6 +23,7 @@ const view = (turn: TurnView, next: NextView | null = null): GameView => ({
   settings: DEFAULT_SETTINGS,
   standings: null,
   next,
+  canChangeSong: false,
 });
 
 describe('mainScreen', () => {

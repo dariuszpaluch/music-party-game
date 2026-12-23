@@ -90,6 +90,7 @@ const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvVie
     place: places[i] ?? i + 1,
   })),
   next: null,
+  canChangeSong: false,
 });
 
 const TV_SIZES = [

@@ -248,10 +248,12 @@ export type TvView = {
   standings: Standing[] | null;
   /** Null when no game is playing. */
   next: NextView | null;
+  /** If the Host may use Omit song and Repeat turn now. False in a Pause, after the Answer and with no Card to draw. */
+  canChangeSong: boolean;
 };
 
 /** The host data of the TV view that the Host sheet of the Phone host needs. */
-export type HostSheetView = Pick<TvView, 'turnId' | 'undo' | 'next' | 'settings'>;
+export type HostSheetView = Pick<TvView, 'turnId' | 'undo' | 'next' | 'canChangeSong' | 'settings'>;
 
 export type PlayerView = {
   phase: Phase;

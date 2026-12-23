@@ -364,6 +364,7 @@ describe('app', () => {
         standings: null,
         undo: null,
         next: null,
+        canChangeSong: false,
       });
       const kasia = await party.join('Kasia');
       expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);
