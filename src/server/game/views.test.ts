@@ -1,5 +1,4 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
-import { startDeadline } from './deadline';
 import { finishGame } from './ending';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
@@ -7,7 +6,7 @@ import { setCover, setDuration, setProblem } from './musicResults';
 import { skip } from './spend';
 import { start } from './startGame';
 import type { GameState, PlayingGame, Table } from './state';
-import { withTurn } from './table';
+import { startSteal } from './steal';
 import { giveAnswer, newTurn, confirmSelection, reveal, select } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
@@ -200,7 +199,7 @@ describe('views', () => {
       'only a Card that still loads': withTable({ upcoming: ['upcoming-1'] }),
       'the last Card in play': lastCard,
       'a Pause': setPaused(withDeck, true),
-      'after the Answer': withTurn(giveAnswer(withDeck, 'p2', 0), { step: 'stealing' }),
+      'after the Answer': startSteal(giveAnswer(withDeck, 'p2', 0), Date.parse(AT)),
       'after the Reveal': reveal(giveAnswer(withDeck, 'p2', 0)),
       ended: finishGame(withDeck),
     };
@@ -231,7 +230,7 @@ describe('views', () => {
     expect(tvView(confirmed).table?.turn).toMatchObject({ step: 'placing', position: null, confirmedSelection: 0 });
     expectNoSecret(tvView(confirmed));
 
-    const answered = withTurn(giveAnswer(playing, 'p2', 0), { step: 'stealing' });
+    const answered = startSteal(giveAnswer(playing, 'p2', 0), Date.parse(AT));
     expect(tvView(answered).table?.turn).toMatchObject({ step: 'stealing', position: 0, confirmedSelection: null });
     expectNoSecret(tvView(answered));
     expectNoSecret(playerView(answered, 'p1'));
@@ -239,10 +238,7 @@ describe('views', () => {
 
   it('tells the phone and each TV row what the player may spend tokens on now', () => {
     const nowMs = Date.parse(AT);
-    const open = withTurn(giveAnswer(playing, 'p2', 0), {
-      step: 'stealing',
-      stealWindow: startDeadline(10_000, nowMs),
-    });
+    const open = startSteal(giveAnswer(playing, 'p2', 0), nowMs);
     const p1 = { canSkipSong: false, canTrade: false, canSteal: true };
     const p2 = { canSkipSong: false, canTrade: false, canSteal: false };
 
@@ -256,10 +252,7 @@ describe('views', () => {
   it('tells the TV that a Phoneless player with a Turn skip can steal', () => {
     const nowMs = Date.parse(AT);
     const joined = { ...playing.players[0], id: 'p3', phone: false };
-    const open = withTurn(giveAnswer({ ...playing, players: [...playing.players, joined] }, 'p2', 0), {
-      step: 'stealing',
-      stealWindow: startDeadline(10_000, nowMs),
-    });
+    const open = startSteal(giveAnswer({ ...playing, players: [...playing.players, joined] }, 'p2', 0), nowMs);
     const withTurnSkip: GameState = { ...open, table: { ...open.table, turnSkip: ['p3'] } };
 
     expect(tvView(withTurnSkip, nowMs)).toMatchObject({
@@ -283,7 +276,7 @@ describe('views', () => {
     const moved = select(confirmed, 'p2', 0);
     expect(tvView(moved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: 0 });
 
-    const revealed = withTurn(giveAnswer(withSelection, 'p2', 1), { step: 'stealing' });
+    const revealed = startSteal(giveAnswer(withSelection, 'p2', 1), Date.parse(AT));
     expect(tvView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
   });
 

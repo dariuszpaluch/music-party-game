@@ -5,62 +5,58 @@ import { checkAnswer, type Answer } from './answer';
 import { isOver } from './deadline';
 import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
-import type { Card, PlayingGame, Player, Turn } from './state';
-import { unpausedTableOf, withTurn } from './table';
+import type { AnsweredTurn, Card, PlacingTurn, PlayingGame, Player, Turn, UnansweredTurn } from './state';
+import { placingTurnOf, unpausedTableOf, withTurn } from './table';
 import { insertAt, insertSorted, isPosition, placementIsRight } from './timeline';
 
-export const newTurn = (playerId: string, card: Card): Turn => ({
+export const newTurn = (playerId: string, card: Card): PlacingTurn => ({
   id: randomUUID(),
   playerId,
   card,
   step: 'placing',
   position: null,
   selection: null,
-  outcome: null,
-  cover: null,
   problem: null,
   durationMs: null,
   answer: null,
-  steals: [],
-  stealWindow: null,
-  thief: null,
-  passed: [],
-  stolenBy: null,
-  autoAdvanceStopped: false,
   ask: null,
   clock: null,
 });
 
-const checkPositionChoice = (state: PlayingGame, playerId: string, position: number, nowMs?: number): void => {
-  const { turn } = unpausedTableOf(state);
+/** The Turn in which the player may choose the Position now. Refused when the player may not. */
+export const turnToPlace = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlacingTurn => {
+  const turn = placingTurnOf(unpausedTableOf(state));
 
-  if (turn.playerId !== playerId || turn.step !== 'placing') {
-    refuse('not-your-turn');
+  if (turn.playerId !== playerId) {
+    return refuse('not-your-turn');
   }
 
   if (nowMs !== undefined && turn.clock && isOver(turn.clock, nowMs)) {
-    refuse('time-over');
+    return refuse('time-over');
   }
 
-  if (!isPosition(activePlayer(state)?.timeline ?? [], position)) {
-    refuse('bad-position');
-  }
+  return isPosition(activePlayer(state)?.timeline ?? [], position) ? turn : refuse('bad-position');
 };
 
-export const select = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlayingGame => {
-  checkPositionChoice(state, playerId, position, nowMs);
+/** The Selection, or the Confirmed selection when there is none. Refused with `bad-position` when there is neither. */
+export const chosenPosition = ({ table }: PlayingGame): number => {
+  const { selection, position } = placingTurnOf(table);
 
-  return withTurn(state, { selection: position });
+  return selection ?? position ?? refuse('bad-position');
 };
+
+export const select = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlayingGame =>
+  withTurn(state, { ...turnToPlace(state, playerId, position, nowMs), selection: position });
 
 export const toConfirmedSelection = (state: PlayingGame, position: number): PlayingGame => {
-  const { turn } = state.table;
+  const turn = placingTurnOf(state.table);
   const phone = activePlayer(state)?.phone ?? false;
 
   return withTurn(state, {
+    ...turn,
     position,
     selection: position,
-    ...(turn.position === null && phone ? { ask: 'open' as const } : {}),
+    ask: turn.position === null && phone ? 'open' : turn.ask,
   });
 };
 
@@ -70,7 +66,7 @@ export const confirmSelection = (
   position: number,
   nowMs?: number,
 ): PlayingGame => {
-  checkPositionChoice(state, playerId, position, nowMs);
+  turnToPlace(state, playerId, position, nowMs);
 
   return toConfirmedSelection(state, position);
 };
@@ -86,31 +82,25 @@ export const giveAnswer = (
   typed: GivenAnswer = { title: '', artist: '' },
   nowMs?: number,
 ): PlayingGame => {
-  checkPositionChoice(state, playerId, position, nowMs);
+  const turn = turnToPlace(state, playerId, position, nowMs);
   const mode = typed.mode ?? 'type';
   const title = mode === 'voice' ? '' : typed.title.trim();
   const artist = mode === 'voice' ? '' : typed.artist.trim();
-  const { ask } = state.table.turn;
 
   return withTurn(state, {
+    ...turn,
     position,
-    ask: ask === 'open' ? 'yes' : ask,
+    ask: turn.ask === 'open' ? 'yes' : turn.ask,
     answer: { title, artist, mode, verdict: 'pending', tokenGranted: false },
   });
 };
 
-const settleAnswer = (state: PlayingGame, verdict: Exclude<Verdict, 'pending'>): PlayingGame => {
-  const { turn } = state.table;
-  const { answer } = turn;
-
-  if (!answer) {
-    return refuse('no-answer');
-  }
-
+const settleAnswer = (state: PlayingGame, turn: AnsweredTurn, verdict: Exclude<Verdict, 'pending'>): PlayingGame => {
   const tokenGranted = verdict === 'given' && (activePlayer(state)?.tokens ?? MAX_TOKENS) < MAX_TOKENS;
 
   return withTurn(tokenGranted ? changePlayer(state, turn.playerId, (player) => addTokens(player, 1)) : state, {
-    answer: { ...answer, verdict, tokenGranted },
+    ...turn,
+    answer: { ...turn.answer, verdict, tokenGranted },
   });
 };
 
@@ -130,66 +120,82 @@ export const judgeAnswer = (state: PlayingGame, accepted: boolean): PlayingGame 
     return refuse('verdict-decided');
   }
 
-  return settleAnswer(state, accepted ? 'given' : 'none');
+  return settleAnswer(state, turn, accepted ? 'given' : 'none');
 };
 
+/** What a Turn takes to its next step. The Clock of the last step ends. */
+export const forNextStep = ({ id, playerId, card, problem, durationMs }: Turn) => ({
+  id,
+  playerId,
+  card,
+  problem,
+  durationMs,
+  clock: null,
+});
+
 export const reveal = (state: PlayingGame): PlayingGame => {
-  const table = state.table;
+  const { table } = state;
   const { turn } = table;
 
-  if ((turn.step !== 'placing' && turn.step !== 'stealing') || turn.position === null) {
+  if (turn.step === 'revealed' || turn.position === null || !turn.answer) {
     return refuse('not-your-turn');
   }
 
+  const { position, card, ask, answer } = turn;
+  const steals = turn.step === 'stealing' ? turn.steals : [];
   const timeline = activePlayer(state)?.timeline ?? [];
-  const right = placementIsRight(timeline, turn.position, turn.card.year);
+  const right = placementIsRight(timeline, position, card.year);
   const thief = right
     ? undefined
-    : turn.steals.find(
+    : steals.find(
         (confirmed) =>
-          findPlayer(state, confirmed.playerId) && placementIsRight(timeline, confirmed.position, turn.card.year),
+          findPlayer(state, confirmed.playerId) && placementIsRight(timeline, confirmed.position, card.year),
       );
   const addCard = (player: Player): Player =>
     right
       ? {
           ...player,
-          timeline: insertAt(player.timeline, turn.position ?? 0, turn.card),
+          timeline: insertAt(player.timeline, position, card),
           stats: { ...player.stats, right: player.stats.right + 1 },
         }
       : {
           ...player,
-          timeline: insertSorted(player.timeline, turn.card),
+          timeline: insertSorted(player.timeline, card),
           stats: { ...player.stats, steals: player.stats.steals + 1 },
         };
   const receiverId = right ? turn.playerId : thief?.playerId;
+  const revealed: AnsweredTurn = {
+    ...forNextStep(turn),
+    step: 'revealed',
+    outcome: right ? 'right' : 'wrong',
+    position,
+    ask,
+    answer,
+    steals,
+    stolenBy: thief?.playerId ?? null,
+    cover: null,
+    autoAdvanceStopped: false,
+  };
   const placed: PlayingGame = {
     ...(receiverId ? changePlayer(state, receiverId, addCard) : state),
     table: {
       ...table,
-      droppedCards: right || thief ? table.droppedCards : [...table.droppedCards, turn.card],
-      turn: {
-        ...turn,
-        step: 'revealed',
-        outcome: right ? 'right' : 'wrong',
-        stolenBy: thief?.playerId ?? null,
-        stealWindow: null,
-      },
+      droppedCards: right || thief ? table.droppedCards : [...table.droppedCards, card],
+      turn: revealed,
     },
   };
-  const answer = turn.answer;
 
-  return answer?.mode === 'type' && checkAnswer(answer, turn.card).correct ? settleAnswer(placed, 'given') : placed;
+  return answer.mode === 'type' && checkAnswer(answer, card).correct ? settleAnswer(placed, revealed, 'given') : placed;
 };
 
-/** The Turn revealed with no card placed. `ended`: nobody plays on, so no Auto-advance starts. */
-export const endedTurn = (turn: Turn, outcome: 'timeout' | 'ended'): Turn => ({
-  ...turn,
+/** The Turn revealed with no Position and no Answer. `ended`: nobody plays on, so no Auto-advance starts. */
+export const endedTurn = (turn: Turn, outcome: UnansweredTurn['outcome']): UnansweredTurn => ({
+  ...forNextStep(turn),
   step: 'revealed',
-  position: null,
-  selection: null,
-  answer: null,
-  ask: null,
   outcome,
-  clock: null,
+  position: null,
+  ask: null,
+  answer: null,
+  cover: null,
   autoAdvanceStopped: outcome === 'ended',
 });

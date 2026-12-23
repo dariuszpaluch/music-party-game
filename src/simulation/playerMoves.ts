@@ -7,6 +7,7 @@ import { move, type Sent, type SimCommand } from './harness';
 import { countPlayerCase, guestName, joinChange, mayJoin } from './playerRules';
 import { removeChange } from './removalRules';
 import { claim, thiefConfirmsSelection, wrongAnswer } from './stealMoves';
+import { thiefIdOf } from './stealRules';
 import { mayTrade, tradeChange } from './tokenMoves';
 import {
   activeId,
@@ -134,7 +135,7 @@ export const windowRemoval = (who: 'active' | 'thief', selection: 'none' | 'wron
     }
 
     await removeWho(`remove(${who} in the window)`, (state) =>
-      who === 'active' ? activeId(state) : state.table?.turn.thief?.playerId,
+      who === 'active' ? activeId(state) : thiefIdOf(state),
     ).run(model, sim);
   },
   toString: () => `removeInWindow(${who}${selection === 'none' ? '' : ', confirmed'})`,

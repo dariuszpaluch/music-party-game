@@ -1,5 +1,5 @@
 import { findPlayer } from './players';
-import type { Card, GameState } from './state';
+import type { Card, GameState, Turn } from './state';
 
 export type Log = (line: string) => void;
 
@@ -31,6 +31,8 @@ const phaseLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
   }
 };
 
+const stealsOf = (turn: Turn) => ('steals' in turn ? turn.steals : []);
+
 const turnLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
   if (next.phase !== 'playing') {
     return [];
@@ -51,8 +53,8 @@ const turnLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
   if (!before || !sameTurn) {
     lines.push(`round ${table.round}: ${nameOf(turn.playerId)} places ${cardText(turn.card)}`);
   } else {
-    turn.steals
-      .slice(before.steals.length)
+    stealsOf(turn)
+      .slice(stealsOf(before).length)
       .forEach((s) => lines.push(`steal: ${nameOf(s.playerId)} at position ${s.position}`));
 
     if (turn.step === 'placing' && turn.position !== null && turn.position !== before.position) {
@@ -67,7 +69,9 @@ const turnLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
           lines.push('steal window open');
           break;
         case 'revealed':
-          lines.push(`reveal: ${turn.outcome}${turn.stolenBy ? `, card goes to ${nameOf(turn.stolenBy)}` : ''}`);
+          lines.push(
+            `reveal: ${turn.outcome}${turn.answer && turn.stolenBy ? `, card goes to ${nameOf(turn.stolenBy)}` : ''}`,
+          );
           break;
         default:
           lines.push('back to placing');

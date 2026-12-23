@@ -47,12 +47,13 @@ const stealRefusal = (
   me: Player | undefined,
   request: SpendRequest & { spend: 'steal' },
 ): GameError | null => {
-  const { turn } = table;
-  const checked = checkStealWindow(turn, me, request.nowMs);
+  const checked = checkStealWindow(table.turn, me, request.nowMs);
 
   if (!checked.ok) {
     return checked.error;
   }
+
+  const { turn, player } = checked;
 
   if (turn.passed.includes(request.playerId)) {
     return 'already-passed';
@@ -62,7 +63,7 @@ const stealRefusal = (
     return 'steal-taken';
   }
 
-  return checked.player.tokens < STEAL_COST ? 'no-tokens' : null;
+  return player.tokens < STEAL_COST ? 'no-tokens' : null;
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { Card, GameState } from '../server/game/state';
+import { endedTurn } from '../server/game/turn';
 import { card, lobby, runningGame } from '../server/testing/gameFixtures';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
@@ -33,10 +34,13 @@ describe('leaksIn', () => {
 
 describe('noSongBeforeReveal', () => {
   const game = runningGame(lobby('Gracz'), [card(1, 1980), card(2, 1970)]);
-  const stateOf = (card: Card, step: 'placing' | 'revealed'): GameState => ({
-    ...game,
-    table: { ...game.table, turn: { ...game.table.turn, card, step } },
-  });
+
+  const stateOf = (card: Card, step: 'placing' | 'revealed'): GameState => {
+    const turn = { ...game.table.turn, card };
+
+    return { ...game, table: { ...game.table, turn: step === 'placing' ? turn : endedTurn(turn, 'timeout') } };
+  };
+
   const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
     ({
       joinedPlayers: [{ playerId: 'p1', playerKey: 't1' }],

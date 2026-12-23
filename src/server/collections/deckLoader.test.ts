@@ -13,7 +13,7 @@ import { next } from '../game/nextTurn';
 import { start } from '../game/startGame';
 import { newGame, type Card, type GameState, type PlayingGame, type StartedGame } from '../game/state';
 import { playingGame } from '../game/table';
-import { newTurn } from '../game/turn';
+import { newTurn, endedTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack, type FakeMusic } from '../music/fakeMusic';
 import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
@@ -77,7 +77,7 @@ const card = (spotifyId: string): Card => ({ spotifyId, title: 't', artist: 'a',
 
 const revealed = (state: PlayingGame): PlayingGame => ({
   ...state,
-  table: { ...state.table, order: ['p1'], turn: { ...state.table.turn, step: 'revealed' } },
+  table: { ...state.table, order: ['p1'], turn: endedTurn(state.table.turn, 'timeout') },
 });
 
 describe('deck loader', () => {

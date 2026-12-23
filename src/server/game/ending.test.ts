@@ -91,7 +91,7 @@ describe('the end of the round', () => {
     const wrong = reveal(giveAnswer(score(playingGame(second), 'p1', 4, 3), 'p1', 0));
     const traded = trade(wrong, 'p1');
 
-    expect(wrong.table?.turn.outcome).toBe('wrong');
+    expect(wrong.table?.turn).toMatchObject({ outcome: 'wrong' });
     expect(next(wrong).phase).toBe('playing');
     expect(traded.players.find(({ id }) => id === 'p1')?.timeline).toEqual(DECK.slice(0, 5));
     expect(next(traded).phase).toBe('ended');

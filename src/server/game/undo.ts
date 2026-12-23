@@ -3,7 +3,7 @@ import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
 import { startDeadline } from './deadline';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
-import type { GameState, PlayingGame, StartedGame, UndoEntry } from './state';
+import type { GameState, PlayingGame, StartedGame, Turn, UndoEntry } from './state';
 import { isPaused } from './table';
 
 /** Returns `after` itself when the move changed nothing. */
@@ -54,6 +54,15 @@ export const keepDrawn = (before: PlayingGame, after: PlayingGame): PlayingGame 
   };
 };
 
+const restoredTurn = (before: Turn, now: Turn, nowMs: number): Turn => {
+  const { problem, durationMs } = before.id === now.id ? now : before;
+  const turn: Turn = { ...before, problem, durationMs, clock: null };
+
+  return turn.step === 'stealing' && !turn.thief?.selecting
+    ? { ...turn, stealWindow: startDeadline(turn.stealWindow.ms, nowMs) }
+    : turn;
+};
+
 /** Refused (`stale-undo`) unless `expected` names the move and the depth of the last step. */
 export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoView, 'move' | 'depth'>): PlayingGame => {
   const entry = state.undo.at(-1);
@@ -71,21 +80,12 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
   }
 
   const { snapshot } = entry;
-  const { turn } = snapshot.table;
-  const { id, problem, durationMs } = state.table.turn;
   const table = {
     ...snapshot.table,
     deck: [...entry.drawn, ...state.table.deck],
     upcoming: state.table.upcoming,
     paused: false,
-    turn: {
-      ...turn,
-      clock: null,
-      ...(turn.id === id ? { problem, durationMs } : {}),
-      ...(turn.step === 'stealing' && turn.stealWindow && !turn.thief?.selecting
-        ? { stealWindow: startDeadline(turn.stealWindow.ms, nowMs) }
-        : {}),
-    },
+    turn: restoredTurn(snapshot.table.turn, state.table.turn, nowMs),
   };
 
   return {

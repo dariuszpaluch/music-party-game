@@ -1,7 +1,7 @@
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { next } from './nextTurn';
 import { newGame, type PlayingGame } from './state';
-import { withTurn, playingGame } from './table';
+import { withTurn, playingGame, placingTurnOf } from './table';
 import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal } from './turn';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
@@ -12,7 +12,7 @@ describe('a full turn: Answer, reveal, next', () => {
 
   it('keeps the card on a right position', () => {
     const answered = giveAnswer(started, 'p2', 1);
-    expect(answered.table.turn).toMatchObject({ step: 'placing', position: 1, outcome: null });
+    expect(answered.table.turn).toMatchObject({ step: 'placing', position: 1 });
 
     const revealed = reveal(answered);
 
@@ -30,7 +30,7 @@ describe('a full turn: Answer, reveal, next', () => {
   it('drops the card on a wrong position', () => {
     const revealed = reveal(giveAnswer(started, 'p2', 0));
 
-    expect(revealed.table.turn.outcome).toBe('wrong');
+    expect(revealed.table.turn).toMatchObject({ outcome: 'wrong' });
     expect(timelineOf(revealed, 'p2')).toEqual([card(1, 1977)]);
     expect(revealed.table.droppedCards).toEqual([card(4, 2018)]);
   });
@@ -66,17 +66,13 @@ describe('a full turn: Answer, reveal, next', () => {
 });
 
 describe('endedTurn', () => {
-  const turn = {
-    ...runningGame(lobby('Kasia'), DECK).table.turn,
-    ask: 'open' as const,
-  };
+  const { turn } = confirmSelection(runningGame(lobby('Kasia'), DECK), 'p1', 1).table;
 
   it('reveals the Turn with no card placed and no clock', () => {
-    expect(endedTurn({ ...turn, selection: 1, position: 1 }, 'timeout')).toMatchObject({
+    expect(endedTurn(turn, 'timeout')).toMatchObject({
       step: 'revealed',
       outcome: 'timeout',
       position: null,
-      selection: null,
       answer: null,
       ask: null,
       clock: null,
@@ -94,6 +90,7 @@ describe('the deadline of the Selection', () => {
     const state = runningGame(lobby('Kasia', 'Ola'), DECK);
 
     return withTurn(state, {
+      ...placingTurnOf(state.table),
       clock: { name: 'selection', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 },
     });
   };
@@ -144,7 +141,7 @@ describe('tokens and the title and artist answer', () => {
   it('gives a token at once for a correct typed answer, also on a wrong position, with no verdict for the host', () => {
     const wrongPosition = reveal(giveAnswer(started, 'p2', 0, right));
 
-    expect(wrongPosition.table.turn.outcome).toBe('wrong');
+    expect(wrongPosition.table.turn).toMatchObject({ outcome: 'wrong' });
     expect(wrongPosition.table.turn.answer).toEqual({
       title: 'song 4',
       artist: 'ARTIST 4',
@@ -189,7 +186,7 @@ describe('tokens and the title and artist answer', () => {
     const spoken = reveal(giveAnswer(started, 'p2', 0, { title: '', artist: '', mode: 'voice' }));
     const given = judgeAnswer(spoken, true);
 
-    expect(given.table.turn.outcome).toBe('wrong');
+    expect(given.table.turn).toMatchObject({ outcome: 'wrong' });
     expect(tokensOf(given, 'p2')).toBe(3);
     expect(given.table.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
   });
@@ -221,7 +218,7 @@ describe('tokens and the title and artist answer', () => {
 
   it('refuses a verdict before the reveal and for a turn without an answer', () => {
     expect(refusal(() => judgeAnswer(giveAnswer(started, 'p2', 1, right), true))).toBe('not-revealed');
-    const dropped = withTurn(reveal(giveAnswer(started, 'p2', 1)), { answer: null });
+    const dropped = withTurn(started, endedTurn(started.table.turn, 'timeout'));
     expect(refusal(() => judgeAnswer(dropped, true))).toBe('no-answer');
     expect(refusal(() => judgeAnswer(playingGame(newGame()), true))).toBe('not-playing');
   });

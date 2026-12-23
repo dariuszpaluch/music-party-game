@@ -5,11 +5,12 @@ import { refuse } from './refusal';
 import type { GameState, Player, PlayingGame, StartedGame, Table, Turn } from './state';
 import { endedTurn } from './turn';
 
-const refundUnplayedSteals = (state: PlayingGame, { step, steals, thief }: Turn): PlayingGame => {
-  if (step !== 'stealing') {
+const refundUnplayedSteals = (state: PlayingGame, turn: Turn): PlayingGame => {
+  if (turn.step !== 'stealing') {
     return state;
   }
 
+  const { steals, thief } = turn;
   const paid = [...steals.map(({ playerId }) => playerId), ...(thief?.selecting ? [thief.playerId] : [])];
 
   return paid.reduce(
@@ -43,7 +44,7 @@ const takeOffTable = (table: Table, { id, timeline }: Player): Table => {
 
 const endTurn = (table: Table): Table => {
   const { turn, droppedCards } = table;
-  const isCardInPlay = turn.step === 'placing' || turn.step === 'stealing';
+  const isCardInPlay = turn.step !== 'revealed';
 
   return {
     ...table,

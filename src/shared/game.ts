@@ -86,9 +86,14 @@ const MS_PER_S = 1_000;
 export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
-/** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['selection', 'ask', 'answerStep', 'thiefSelection', 'autoAdvance'] as const;
-export type ClockName = (typeof CLOCKS)[number];
+/** The clocks of each step of a turn, besides the steal window. At most one runs at a time. */
+export const PLACING_CLOCKS = ['selection', 'ask', 'answerStep'] as const;
+export const STEALING_CLOCKS = ['thiefSelection'] as const;
+export const REVEALED_CLOCKS = ['autoAdvance'] as const;
+export type PlacingClock = (typeof PLACING_CLOCKS)[number];
+export type StealingClock = (typeof STEALING_CLOCKS)[number];
+export type RevealedClock = (typeof REVEALED_CLOCKS)[number];
+export type ClockName = PlacingClock | StealingClock | RevealedClock;
 export const ASK_MS = 10_000;
 
 /** `no`: NIE or no answer in time. A Phoneless player has no ask step (null). */
@@ -96,12 +101,13 @@ export const ASK_STEPS = ['open', 'yes', 'no'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
 
 /** `placing` ends with the Answer. `stealing` is the countdown until the reveal. */
-export const TURN_STEPS = ['placing', 'stealing', 'revealed'] as const;
-export type TurnStep = (typeof TURN_STEPS)[number];
+export type TurnStep = 'placing' | 'stealing' | 'revealed';
 
-/** Every outcome but `right` drops the card. `timeout`: the Selection clock ran out. `ended`: the active player left. */
-export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
-export type Outcome = (typeof OUTCOMES)[number];
+/** The outcomes of a turn with an Answer. `wrong` gives the card to a thief who is right, or drops it. */
+export const ANSWERED_OUTCOMES = ['right', 'wrong'] as const;
+/** The turn has no Position, and the card drops. `timeout`: the Selection clock ran out. `ended`: the active player left. */
+export const UNANSWERED_OUTCOMES = ['timeout', 'ended'] as const;
+export type Outcome = (typeof ANSWERED_OUTCOMES | typeof UNANSWERED_OUTCOMES)[number];
 
 /** A face-up card on a timeline. The Spotify id stays on the server. */
 export type PublicCard = { title: string; artist: string; year: number };
@@ -145,44 +151,87 @@ export type StealWindow = {
 };
 
 /** Read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
-export type ClockView = { name: ClockName; remainingMs: number; frozen: boolean; durationMs: number };
+export type ClockView<Name extends ClockName = ClockName> = {
+  name: Name;
+  remainingMs: number;
+  frozen: boolean;
+  durationMs: number;
+};
 
-/** Before the reveal no view has any of it. */
-export type RevealView = {
+type EveryReveal = {
   /** A hash of the Spotify id, never the id itself. */
   turnId: string;
   card: PublicCard;
   cover: string | null;
-  outcome: Outcome;
-  answer: AnswerView | null;
+};
+
+export type AnsweredRevealView = EveryReveal & {
+  outcome: (typeof ANSWERED_OUTCOMES)[number];
+  answer: AnswerView;
   /** First claim first. */
   steals: ConfirmedSelection[];
   stolenBy: string | null;
 };
 
+export type UnansweredRevealView = EveryReveal & {
+  outcome: (typeof UNANSWERED_OUTCOMES)[number];
+  answer: null;
+  steals: [];
+  stolenBy: null;
+};
+
+/** Before the reveal no view has any of it. */
+export type RevealView = AnsweredRevealView | UnansweredRevealView;
+
 /** `tokenGranted` is false when the token was not given because the player was at the cap. `mode` `voice`: no text. */
 export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
-/** `position` is the Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
-export type TurnView = {
+type TurnEveryStep = {
   playerId: string;
   /**
    * Names the Card of the Turn, with no song data and not the turn id. A new Card (Skip, Repeat turn, Omit song, the
    * next Turn) gets a new key; a Trade and an Undo keep it. The phone keeps the typed Answer per key.
    */
   cardKey: string;
-  step: TurnStep;
-  position: number | null;
+  /** Stays `no` after NIE or a timeout until the next turn. */
+  ask: AskStep | null;
+};
+
+export type PlacingTurnView = TurnEveryStep & {
+  step: 'placing';
+  position: null;
   /** The Confirmed selection before the Answer (the Answer step). */
   confirmedSelection: number | null;
   /** A tapped Position that is not confirmed; the TV shows it. */
   selection: number | null;
-  steal: StealWindow | null;
-  clock: ClockView | null;
-  /** Stays `no` after NIE or a timeout until the next turn. */
-  ask: AskStep | null;
-  reveal: RevealView | null;
+  steal: null;
+  clock: ClockView<PlacingClock> | null;
+  reveal: null;
 };
+
+type TurnAfterPlacing = TurnEveryStep & { confirmedSelection: null; selection: null };
+
+export type StealingTurnView = TurnAfterPlacing & {
+  step: 'stealing';
+  /** The Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
+  position: number;
+  steal: StealWindow;
+  clock: ClockView<StealingClock> | null;
+  reveal: null;
+};
+
+type RevealedTurnEveryOutcome = TurnAfterPlacing & {
+  step: 'revealed';
+  steal: null;
+  clock: ClockView<RevealedClock> | null;
+};
+
+/** `position`: the Position of the Answer. Null when the Turn ended with no Answer. */
+export type RevealedTurnView = RevealedTurnEveryOutcome &
+  ({ position: number; reveal: AnsweredRevealView } | { position: null; reveal: UnansweredRevealView });
+
+/** One type per step. What a step does not have is null. */
+export type TurnView = PlacingTurnView | StealingTurnView | RevealedTurnView;
 
 /** `id` counts the trades, so a screen can tell a new one from one it has shown. */
 export type TradeView = { id: number; playerId: string; card: PublicCard };

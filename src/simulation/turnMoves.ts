@@ -109,6 +109,9 @@ export const positionOf = (state: GameState, choice: PositionChoice): number => 
   return timeline.filter((card) => card.year <= year).length;
 };
 
+export const selectionOf = ({ table }: GameState): number | null =>
+  table?.turn.step === 'placing' ? table.turn.selection : null;
+
 export const mayChoosePosition = (state: GameState, position: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
 
@@ -131,23 +134,19 @@ export const sendPosition = (sim: Sim, state: GameState, action: PositionAction,
 /** After an Answer the turn leaves the placing step for a steal window or a reveal: `stealWindowOpens` checks which one. */
 export const positionChange =
   (action: PositionAction, position: number): NonNullable<Sent['changes']> =>
-  (_before, { table }) => {
-    const turn = table?.turn;
+  (_before, after) => {
+    const turn = after.table?.turn;
 
-    if (action === 'select' && turn?.selection !== position) {
-      throw new Error(`the selection is ${turn?.selection}, not ${position}`);
+    if (action === 'select' && selectionOf(after) !== position) {
+      throw new Error(`the selection is ${selectionOf(after)}, not ${position}`);
     }
 
     if (action === 'confirm' && (turn?.position !== position || turn.step !== 'placing')) {
       throw new Error(`position is ${turn?.position} in step ${turn?.step}, not ${position} in placing`);
     }
 
-    const opened = turn?.step === 'stealing' || (turn?.step === 'revealed' && !!turn.outcome);
-
-    if (action === 'answer' && (!opened || turn?.position !== position)) {
-      throw new Error(
-        `step is ${turn?.step} with position ${turn?.position} and outcome ${turn?.outcome}, not answered at ${position}`,
-      );
+    if (action === 'answer' && (turn?.step === 'placing' || turn?.position !== position)) {
+      throw new Error(`step is ${turn?.step} with position ${turn?.position}, not answered at ${position}`);
     }
   };
 
@@ -193,7 +192,7 @@ export const askChange =
       return;
     }
 
-    const answered = was?.selection ?? was?.position;
+    const answered = selectionOf(before) ?? was?.position;
     const answer = now?.answer;
 
     if (now?.ask !== 'no' || now.step === 'placing' || now.position !== answered) {
@@ -320,17 +319,15 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     throw new Error('a clock ran out with no turn');
   }
 
-  if (was.clock?.name === 'selection' && was.selection !== null) {
+  const selection = selectionOf(before);
+
+  if (was.clock?.name === 'selection' && selection !== null) {
     clockCounts.selectionTaken += 1;
     const phone = before.players.find(({ id }) => id === was.playerId)?.phone;
 
-    if (
-      now.position !== was.selection ||
-      now.step !== 'placing' ||
-      now.clock?.name !== (phone ? 'ask' : 'answerStep')
-    ) {
+    if (now.position !== selection || now.step !== 'placing' || now.clock?.name !== (phone ? 'ask' : 'answerStep')) {
       throw new Error(
-        `the Selection clock ran out with the Selection ${was.selection}: position ${now.position}, step ${now.step}, clock ${now.clock?.name}`,
+        `the Selection clock ran out with the Selection ${selection}: position ${now.position}, step ${now.step}, clock ${now.clock?.name}`,
       );
     }
   } else if (was.clock?.name === 'selection') {
@@ -338,13 +335,13 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     const dropped = after.table?.droppedCards.length === (before.table?.droppedCards.length ?? 0) + 1;
 
     if (now.step !== 'revealed' || now.outcome !== 'timeout' || now.position !== null || !dropped) {
-      throw new Error(`the Selection clock ran out with no Selection: step ${now.step}, outcome ${now.outcome}`);
+      throw new Error(`the Selection clock ran out with no Selection: ${JSON.stringify(now)}`);
     }
   } else if (was.clock?.name === 'ask') {
     clockCounts.askTimeout += 1;
     askChange(false)(before, after);
   } else if (was.clock?.name === 'answerStep') {
-    const answered = was.selection ?? was.position;
+    const answered = selection ?? was.position;
 
     if (answered !== was.position) {
       clockCounts.titleOtherPosition += 1;

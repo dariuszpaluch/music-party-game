@@ -75,7 +75,7 @@ describe('the Selection clock', () => {
     const done = finishClocks(withSelection, NOW + SELECTION_MS)!;
     expect(tick(withSelection, NOW + SELECTION_MS).undo).toEqual(withSelection.undo);
     const title = settleClock(done.state, NOW + SELECTION_MS);
-    expect(turnOf(title)).toMatchObject({ step: 'placing', position: 1, outcome: null, ask: 'open' });
+    expect(turnOf(title)).toMatchObject({ step: 'placing', position: 1, ask: 'open' });
     expect(turnOf(title).clock).toEqual({
       name: 'ask',
       endsAt: NOW + SELECTION_MS + 10_000,
@@ -101,7 +101,7 @@ describe('the Selection clock', () => {
       NOW,
     );
     expect(turnOf(undoLast(answered, NOW))).toMatchObject({ step: 'placing', position: 0, selection: 0 });
-    expect(turnOf(next(playingGame(answered))).selection).toBeNull();
+    expect(turnOf(next(playingGame(answered)))).toMatchObject({ selection: null });
   });
 
   it('freezes while paused and runs the rest after the resume', () => {
@@ -118,7 +118,7 @@ describe('the Selection clock', () => {
     });
     const resumed = setPaused(paused, false, NOW + 500_000);
     expect(nextDeadline(resumed)).toBe(NOW + 540_000);
-    expect(turnOf(tick(resumed, NOW + 540_000)).outcome).toBe('timeout');
+    expect(turnOf(tick(resumed, NOW + 540_000))).toMatchObject({ outcome: 'timeout' });
   });
 
   it('stops at the Answer: the steal window has its own deadline', () => {
@@ -305,7 +305,7 @@ describe('the auto-advance clock', () => {
     expect(turnOf(settleClock(stopped, END + 1)).clock).toBeNull();
     expect(nextDeadline(stopped)).toBeNull();
     const after = settleClock(next(stopped), END + 5_000);
-    expect(turnOf(after)).toMatchObject({ autoAdvanceStopped: false, clock: { name: 'selection' } });
+    expect(turnOf(after)).toMatchObject({ step: 'placing', clock: { name: 'selection' } });
   });
 
   it('refuses to stop outside a reveal', () => {

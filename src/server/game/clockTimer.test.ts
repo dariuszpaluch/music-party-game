@@ -7,9 +7,10 @@ import { settleClock } from './clock';
 import { createClockTimer, RETRY_MS } from './clockTimer';
 import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
+import type { GameState, PlayingGame } from './state';
 import { claimSteal, startSteal } from './steal';
 import { playingGame, withTurn } from './table';
-import { giveAnswer, confirmSelection, select } from './turn';
+import { giveAnswer, confirmSelection, newTurn, select } from './turn';
 
 const START = 5_000_000;
 
@@ -36,6 +37,13 @@ describe('clock timer: the steal window', () => {
   };
 
   const turn = async () => playingGame(await game.get()).table.turn;
+
+  const placingAgain = (state: GameState): PlayingGame => {
+    const game = playingGame(state);
+
+    return withTurn(game, newTurn(game.table.turn.playerId, game.table.turn.card));
+  };
+
   const step = async () => playingGame(await game.get()).table.turn.step;
 
   const advance = async (ms: number) => {
@@ -119,10 +127,9 @@ describe('clock timer: the steal window', () => {
     await restarted.sync();
 
     await advance(9_999);
-    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: true });
+    expect(await turn()).toMatchObject({ thief: { playerId: 'p1', selecting: true } });
     await advance(1);
-    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: false });
-    expect((await turn()).steals).toEqual([]);
+    expect(await turn()).toMatchObject({ thief: { playerId: 'p1', selecting: false }, steals: [] });
     expect((await game.get()).undo.at(-1)?.move).toBe('steal');
     await advance(5_999);
     expect(await step()).toBe('stealing');
@@ -140,7 +147,7 @@ describe('clock timer: the steal window', () => {
   });
 
   it('does nothing for a turn that is not in the window', async () => {
-    await game.update((state) => withTurn(playingGame(state), { step: 'placing' }));
+    await game.update(placingAgain);
     await timerOf().sync();
 
     await advance(STEAL_MS * 2);
@@ -153,11 +160,7 @@ describe('clock timer: the steal window', () => {
     const ANSWER_MS = 20_000;
     const AUTO_MS = 20_000;
     beforeEach(async () => {
-      await game.update((state) => {
-        const placing = { step: 'placing' as const, position: null, stealWindow: null, clock: null };
-
-        return settleClock(withTurn(playingGame(state), placing), clock);
-      });
+      await game.update((state) => settleClock(placingAgain(state), clock));
     });
 
     it('drops the card when the time is up, with an undo step', async () => {

@@ -51,7 +51,9 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       (await party.send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, position: 1 - right }))
         .status,
     ).toBe(204);
-    expect(startedGame(await party.game()).table.turn.steals).toEqual([{ playerId: otherId, position: 1 - right }]);
+    expect(startedGame(await party.game()).table.turn).toMatchObject({
+      steals: [{ playerId: otherId, position: 1 - right }],
+    });
 
     expect((await party.send('/api/host/game/host-play/end-steal', { turnId: id })).status).toBe(204);
     const revealed = await party.game();
@@ -108,9 +110,9 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     });
     expect((await party.send('/api/player/steal/claim', {}, kasia)).status).toBe(204);
     expect((await party.send('/api/player/steal', { position: 1 - right }, kasia)).status).toBe(204);
-    expect(startedGame(await party.game()).table.turn.steals).toEqual([
-      { playerId: joinedPlayers[0].playerId, position: 1 - right },
-    ]);
+    expect(startedGame(await party.game()).table.turn).toMatchObject({
+      steals: [{ playerId: joinedPlayers[0].playerId, position: 1 - right }],
+    });
   });
 
   it('refuses a body with no turnId or no playerId', async () => {

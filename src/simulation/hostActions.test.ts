@@ -8,6 +8,7 @@ import { fairStep } from './endMoves';
 import { startSim, type Sim } from './harness';
 import { unchanged } from './pauseRules';
 import { claim, wrongAnswer } from './stealMoves';
+import { thiefIdOf } from './stealRules';
 import { SMALL_COLLECTIONS, writeTestCollections } from './testCollections';
 import { activeId } from './turnMoves';
 
@@ -77,7 +78,7 @@ const CASES: Record<HostActionName, Case> = {
   hostClaimSteal: { reach: stealWindow, playerId: phonelessThief },
   hostConfirmSteal: {
     reach: thiefSelects,
-    playerId: (state) => state.table?.turn.thief?.playerId ?? '',
+    playerId: (state) => thiefIdOf(state) ?? '',
     data: ({ table }) => ({ position: table?.turn.position === 0 ? 1 : 0 }),
   },
   hostCloseStealWindow: { reach: stealWindow },

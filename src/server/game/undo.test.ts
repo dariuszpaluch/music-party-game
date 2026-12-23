@@ -119,7 +119,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(after.players[0].tokens).toBe(2);
     const restored = undoLast(after, NOW + 2_000);
     expect(restored.players).toEqual(open.players);
-    expect(restored.table.turn.steals).toEqual([]);
+    expect(restored.table.turn).toMatchObject({ steals: [] });
   });
 
   it('"Next" (the player, the round and the deck)', () => {
@@ -203,8 +203,10 @@ describe('undo: the stack', () => {
   });
 
   it('keeps what the speaker last said about the same Song, so an old problem does not come back', () => {
-    const failing = withTurn(playing(), { problem: 'speaker-offline' });
-    const played = withTurn(answered(failing, 0), { problem: null, durationMs: 225_000 });
+    const state = playing();
+    const failing = withTurn(state, { ...state.table.turn, problem: 'speaker-offline' });
+    const opened = answered(failing, 0);
+    const played = withTurn(opened, { ...opened.table.turn, problem: null, durationMs: 225_000 });
 
     expect(undoLast(played, NOW).table.turn).toMatchObject({ step: 'placing', problem: null, durationMs: 225_000 });
   });

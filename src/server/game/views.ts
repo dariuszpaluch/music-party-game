@@ -9,8 +9,10 @@ import type {
   PublicCard,
   PublicPlayer,
   RemovedView,
+  RevealedTurnView,
   StealWindow,
   TableView,
+  TurnView,
 } from '../../shared/game';
 import { clockView } from './clock';
 import { isFrozen, timeLeft } from './deadline';
@@ -20,7 +22,17 @@ import { whoComesNext } from './nextTurn';
 import { findPlayer } from './players';
 import { clockMs } from './settings';
 import { spendsOf } from './spendRules';
-import type { Card, GameState, Player, PlayingGame, StartedGame, Table, Turn } from './state';
+import type {
+  Card,
+  GameState,
+  Player,
+  PlayingGame,
+  RevealedTurn,
+  StartedGame,
+  StealingTurn,
+  Table,
+  Turn,
+} from './state';
 import { nextUndo } from './undo';
 
 const CARD_KEY_LENGTH = 16;
@@ -43,20 +55,82 @@ const playerWithSpends = (state: GameState, player: Player, nowMs: number): Play
   ...spendsOf(state, player.id, nowMs),
 });
 
-const stealWindow = (turn: Turn, paused: boolean, nowMs: number): StealWindow | null =>
-  turn.step === 'stealing' && turn.stealWindow
-    ? {
-        remainingMs: timeLeft(turn.stealWindow, nowMs),
-        frozen: paused || isFrozen(turn.stealWindow),
-        durationMs: turn.stealWindow.ms,
-        confirmedSelections: turn.steals,
-        thief: turn.thief,
-        passed: turn.passed,
-      }
-    : null;
-
 const cardKeyOf = (turn: Turn): string =>
   createHash('sha256').update(turn.id).digest('base64url').slice(0, CARD_KEY_LENGTH);
+
+const stealView = (
+  { stealWindow, steals, thief, passed }: StealingTurn,
+  paused: boolean,
+  nowMs: number,
+): StealWindow => ({
+  remainingMs: timeLeft(stealWindow, nowMs),
+  frozen: paused || isFrozen(stealWindow),
+  durationMs: stealWindow.ms,
+  confirmedSelections: steals,
+  thief,
+  passed,
+});
+
+const revealedTurnView = (turn: RevealedTurn, nowMs: number): RevealedTurnView => {
+  const everyOutcome = {
+    playerId: turn.playerId,
+    cardKey: cardKeyOf(turn),
+    step: turn.step,
+    confirmedSelection: null,
+    selection: null,
+    steal: null,
+    clock: clockView(turn.clock, nowMs),
+    ask: turn.ask,
+  };
+  const everyReveal = { turnId: turn.id, card: publicCard(turn.card), cover: turn.cover };
+
+  if (turn.position === null) {
+    const { outcome, position, answer } = turn;
+
+    return {
+      ...everyOutcome,
+      position,
+      reveal: { ...everyReveal, outcome, answer, steals: [], stolenBy: null },
+    };
+  }
+
+  const { outcome, position, answer, steals, stolenBy } = turn;
+
+  return { ...everyOutcome, position, reveal: { ...everyReveal, outcome, answer, steals, stolenBy } };
+};
+
+const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {
+  switch (turn.step) {
+    case 'placing':
+      return {
+        playerId: turn.playerId,
+        cardKey: cardKeyOf(turn),
+        step: turn.step,
+        position: null,
+        confirmedSelection: turn.position,
+        selection: turn.selection === turn.position ? null : turn.selection,
+        steal: null,
+        clock: clockView(turn.clock, nowMs),
+        ask: turn.ask,
+        reveal: null,
+      };
+    case 'stealing':
+      return {
+        playerId: turn.playerId,
+        cardKey: cardKeyOf(turn),
+        step: turn.step,
+        position: turn.position,
+        confirmedSelection: null,
+        selection: null,
+        steal: stealView(turn, paused, nowMs),
+        clock: clockView(turn.clock, nowMs),
+        ask: turn.ask,
+        reveal: null,
+      };
+    case 'revealed':
+      return revealedTurnView(turn, nowMs);
+  }
+};
 
 const tableView = (
   { paused, turnSkip, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
@@ -69,29 +143,7 @@ const tableView = (
   target,
   order,
   collections,
-  turn: {
-    playerId: turn.playerId,
-    cardKey: cardKeyOf(turn),
-    step: turn.step,
-    position: turn.step === 'placing' ? null : turn.position,
-    confirmedSelection: turn.step === 'placing' ? turn.position : null,
-    selection: turn.step === 'placing' && turn.selection !== turn.position ? turn.selection : null,
-    steal: stealWindow(turn, paused, nowMs),
-    clock: clockView(turn, nowMs),
-    ask: turn.ask,
-    reveal:
-      turn.step === 'revealed' && turn.outcome
-        ? {
-            turnId: turn.id,
-            card: publicCard(turn.card),
-            cover: turn.cover,
-            outcome: turn.outcome,
-            answer: turn.answer,
-            steals: turn.steals,
-            stolenBy: turn.stolenBy,
-          }
-        : null,
-  },
+  turn: turnView(turn, paused, nowMs),
   trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
   lastRound,
   tieBreak,

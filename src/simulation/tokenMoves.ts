@@ -15,6 +15,7 @@ import {
   positionOf,
   mayChoosePosition,
   nextChange,
+  selectionOf,
   sendAs,
   sendPosition,
 } from './turnMoves';
@@ -147,7 +148,7 @@ export const tradeChange =
     if (
       turn?.step !== turnWas?.step ||
       turn?.position !== turnWas?.position ||
-      turn?.selection !== turnWas?.selection ||
+      selectionOf(after) !== selectionOf(before) ||
       turn?.ask !== turnWas?.ask ||
       turn?.clock?.name !== turnWas?.clock?.name
     ) {

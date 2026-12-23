@@ -1,6 +1,7 @@
 import type { TvView } from '../../shared/game';
 import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { stealingTurnOf } from './table';
 import { placementIsRight } from './timeline';
 
 const WINDOW_MS = 400;
@@ -187,12 +188,12 @@ describe('steal routes (a real window of 400 ms)', () => {
       const { active, others, wrong } = await started();
       await party.send('/api/host/game/settings', { times: { steal: 15 } });
       await party.send('/api/player/answer', { position: wrong[0] }, active);
-      const before = startedGame(await party.game()).table.turn;
+      const before = stealingTurnOf(startedGame(await party.game()).table);
       expect(before).toMatchObject({ step: 'stealing', stealWindow: { ms: 15_000 } });
 
       expect((await party.send('/api/host/game/settings', { times: { steal: 60 } })).status).toBe(204);
       expect(startedGame(await party.game()).table.turn).toMatchObject({
-        stealWindow: { ms: 15_000, endsAt: before.stealWindow!.endsAt },
+        stealWindow: { ms: 15_000, endsAt: before.stealWindow.endsAt },
       });
       expect((await party.phoneView(others[0])).table!.turn.steal).toMatchObject({ durationMs: 15_000 });
     });

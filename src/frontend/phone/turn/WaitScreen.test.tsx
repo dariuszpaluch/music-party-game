@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import type { AnswerMode, TurnView } from '../../../shared/game';
+import type { AnswerMode, PlacingTurnView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePlayer, makeTurn } from '../../testing/viewFixtures';
@@ -15,7 +15,7 @@ const SELECTING = makeTurn({
   clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
 });
 
-const show = (turn: TurnView, mode: AnswerMode = 'type'): Mounted =>
+const show = (turn: PlacingTurnView, mode: AnswerMode = 'type'): Mounted =>
   mount(<WaitScreen t={t} turn={turn} active={KASIA} mode={mode} />);
 
 describe('WaitScreen', () => {
@@ -28,7 +28,7 @@ describe('WaitScreen', () => {
   });
 
   it('shows the sub of the Answer step once the position is confirmed', () => {
-    const answerStep: TurnView = {
+    const answerStep: PlacingTurnView = {
       ...SELECTING,
       confirmedSelection: 1,
       clock: { name: 'answerStep', remainingMs: 8_000, frozen: true, durationMs: 10_000 },
@@ -41,7 +41,7 @@ describe('WaitScreen', () => {
   });
 
   it('says the saying sub in the Answer step when the host chose voice', () => {
-    const answerStep: TurnView = {
+    const answerStep: PlacingTurnView = {
       ...SELECTING,
       confirmedSelection: 1,
       ask: 'yes',
@@ -53,7 +53,7 @@ describe('WaitScreen', () => {
   });
 
   it('shows the sub of the ask step while they think whether they know the title', () => {
-    const asking: TurnView = {
+    const asking: PlacingTurnView = {
       ...SELECTING,
       confirmedSelection: 1,
       ask: 'open',

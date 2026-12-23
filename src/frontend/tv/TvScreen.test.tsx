@@ -4,7 +4,15 @@
 import { DEFAULT_SETTINGS, type PlayingTvView, type TableView } from '../../shared/game';
 import { useViewStream } from '../shared/useViewStream';
 import { mount } from '../testing/mount';
-import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../testing/viewFixtures';
+import {
+  makeReveal,
+  makeRevealedTurn,
+  makeStealingTurn,
+  makeTable,
+  makeTimeline,
+  makeTurn,
+  makeTvPlayer,
+} from '../testing/viewFixtures';
 import { TvScreen } from './TvScreen';
 
 jest.mock('../shared/useViewStream', () => ({ useViewStream: jest.fn() }));
@@ -27,20 +35,15 @@ const VIEW: PlayingTvView = {
   next: { kind: 'turn', playerId: 'Ola' },
   canChangeSong: true,
 };
-const REVEALED = makeTurn({
-  step: 'revealed',
+const REVEALED = makeRevealedTurn({
   position: 0,
   clock: { name: 'autoAdvance', remainingMs: 5_000, frozen: false, durationMs: 10_000 },
   reveal: makeReveal({
-    outcome: 'timeout',
+    outcome: 'wrong',
     answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
   }),
 });
-const STEALING = makeTurn({
-  step: 'stealing',
-  position: 0,
-  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
-});
+const STEALING = makeStealingTurn({ position: 0 });
 
 type ButtonState = 'active' | 'locked' | 'not there';
 
@@ -80,7 +83,7 @@ describe('the host buttons of the TV', () => {
     { step: 'the Steal window', turn: STEALING, testIds: ['retry-music', 'host-end-steal'] },
     {
       step: 'the Selection of a Phoneless Thief',
-      turn: { ...STEALING, steal: { ...STEALING.steal!, thief: { playerId: 'Ola', selecting: true } } },
+      turn: { ...STEALING, steal: { ...STEALING.steal, thief: { playerId: 'Ola', selecting: true } } },
       testIds: ['retry-music', 'host-position-1'],
     },
     { step: 'the Reveal', turn: REVEALED, testIds: ['retry-music', 'next-turn', 'undo', 'seek-forward'] },

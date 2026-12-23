@@ -2,10 +2,10 @@
  * @jest-environment jsdom
  */
 
-import type { AnswerView, Outcome, RevealView } from '../../../shared/game';
+import type { AnsweredRevealView, AnswerView, RevealView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
-import { makePlayer, makeReveal, makeTimeline } from '../../testing/viewFixtures';
+import { makePlayer, makeReveal, makeTimeline, makeUnansweredReveal } from '../../testing/viewFixtures';
 import { ResultScreen, type ResultKind } from './ResultScreen';
 
 const t = DICTIONARY.pl;
@@ -15,16 +15,11 @@ const TOMEK = makePlayer({ id: 'Tomek' });
 const SONG = { year: 1999, title: 'T1999', artist: 'A1999' };
 const ANSWER: AnswerView = { title: 'a', artist: 'b', mode: 'type', verdict: 'given', tokenGranted: true };
 
-const render = (screen: ResultKind, reveal: Partial<RevealView> = {}, active = KASIA): Mounted =>
-  mount(
-    <ResultScreen
-      t={t}
-      screen={screen}
-      reveal={makeReveal({ card: SONG, outcome: 'wrong', ...reveal })}
-      active={active}
-      players={[KASIA, TOMEK, ME]}
-    />,
-  );
+const show = (screen: ResultKind, reveal: RevealView, active = KASIA): Mounted =>
+  mount(<ResultScreen t={t} screen={screen} reveal={reveal} active={active} players={[KASIA, TOMEK, ME]} />);
+
+const render = (screen: ResultKind, reveal: Partial<AnsweredRevealView> = {}, active = KASIA): Mounted =>
+  show(screen, makeReveal({ card: SONG, outcome: 'wrong', ...reveal }), active);
 
 const sign = (container: HTMLElement, name: string) => container.querySelector(`[aria-label="${name}"]`);
 
@@ -98,7 +93,7 @@ describe('ResultScreen', () => {
     ['timeout', t.resultTimeoutLead],
     ['ended', t.resultEndedLead],
   ] as const)('bad, %s: PUDŁO with its own line', (outcome, lead) => {
-    const { container, byTestId } = render('bad', { outcome });
+    const { container, byTestId } = show('bad', makeUnansweredReveal({ card: SONG, outcome }));
 
     expect(sign(container, 'PUDŁO')).not.toBeNull();
     expect(byTestId('result-lead')?.textContent).toBe(lead);
@@ -123,15 +118,24 @@ describe('ResultScreen', () => {
   });
 
   it.each([
-    ['right', {}, t.resultKept('Kasia')],
-    ['wrong', {}, t.resultDropped('Kasia')],
-    ['timeout', {}, t.resultDropped('Kasia')],
-    ['ended', {}, t.resultDropped('Kasia')],
-    ['wrong', { stolenBy: 'Tomek', steals: [{ playerId: 'Tomek', position: 3 }] }, t.resultTaken('Tomek')],
-  ] as [Outcome, Partial<RevealView>, string][])(
+    ['right', makeReveal({ card: SONG }), t.resultKept('Kasia')],
+    ['wrong', makeReveal({ card: SONG, outcome: 'wrong' }), t.resultDropped('Kasia')],
+    ['timeout', makeUnansweredReveal({ card: SONG }), t.resultDropped('Kasia')],
+    ['ended', makeUnansweredReveal({ card: SONG, outcome: 'ended' }), t.resultDropped('Kasia')],
+    [
+      'wrong',
+      makeReveal({
+        card: SONG,
+        outcome: 'wrong',
+        stolenBy: 'Tomek',
+        steals: [{ playerId: 'Tomek', position: 3 }],
+      }),
+      t.resultTaken('Tomek'),
+    ],
+  ] satisfies [string, RevealView, string][])(
     'reveal for the others, %s %j: the card and one line',
-    (outcome, extra, line) => {
-      const { container, byTestId } = render('reveal', { outcome, ...extra });
+    (outcome, reveal, line) => {
+      const { container, byTestId } = show('reveal', reveal);
 
       expect(byTestId('phone-card')?.textContent).toContain('T1999');
       expect(byTestId('phone-result')?.textContent).toContain(line);

@@ -1,5 +1,5 @@
 import { refuse } from './refusal';
-import type { GameState, PlayingGame, Table, Turn } from './state';
+import type { GameState, PlacingTurn, PlayingGame, StealingTurn, Table, Turn } from './state';
 
 /** Refused with `not-playing` when no game runs. A paused game runs: see `unpausedTableOf`. */
 export const playingGame = (state: GameState): PlayingGame =>
@@ -18,7 +18,15 @@ export const turnOf = (state: GameState): Turn | null => (state.phase === 'lobby
 export const turnStepOf = (state: GameState): Turn['step'] | null =>
   state.phase === 'playing' ? state.table.turn.step : null;
 
-export const withTurn = (state: PlayingGame, change: Partial<Turn>): PlayingGame => ({
+/** Refused with `not-your-turn` in any other step. */
+export const placingTurnOf = ({ turn }: Table): PlacingTurn =>
+  turn.step === 'placing' ? turn : refuse('not-your-turn');
+
+/** Refused with `not-stealing` in any other step. */
+export const stealingTurnOf = ({ turn }: Table): StealingTurn =>
+  turn.step === 'stealing' ? turn : refuse('not-stealing');
+
+export const withTurn = (state: PlayingGame, turn: Turn): PlayingGame => ({
   ...state,
-  table: { ...state.table, turn: { ...state.table.turn, ...change } },
+  table: { ...state.table, turn },
 });

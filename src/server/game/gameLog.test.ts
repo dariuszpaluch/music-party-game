@@ -42,10 +42,11 @@ describe('describeChange', () => {
   it('logs the Confirmed selection, the Answer, the reveal and the next turn', () => {
     const confirmed = confirmSelection(started, turn.playerId, 1);
     const revealed = reveal(giveAnswer(confirmed, turn.playerId, 1));
+    const outcome = revealed.table.turn.step === 'revealed' && revealed.table.turn.outcome;
     expect(describeChange({ prev: started, next: confirmed })).toEqual([`${active} confirmed position 1`]);
     expect(describeChange({ prev: confirmed, next: revealed })).toEqual([
       `${active} gave the answer at position 1`,
-      `reveal: ${revealed.table.turn.outcome}`,
+      `reveal: ${outcome}`,
     ]);
     expect(describeChange({ prev: revealed, next: next(revealed) })[0]).toMatch(/^round \d+: .+ places "Song \d+"/);
   });

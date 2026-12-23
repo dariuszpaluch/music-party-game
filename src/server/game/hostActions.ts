@@ -4,7 +4,7 @@ import { freezeDeadline, resumeDeadline } from './deadline';
 import { deckIsEmpty } from './deck';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
-import type { GameState, PlayingGame } from './state';
+import type { GameState, PlayingGame, Turn } from './state';
 import { playingGame } from './table';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
@@ -18,12 +18,16 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
 
   const { turn } = table;
   const pause = paused ? freezeDeadline : resumeDeadline;
-  const clock = turn.clock && pause(turn.clock, nowMs);
-  const thiefSelects = turn.thief?.selecting === true;
-  const stealWindow =
-    turn.step === 'stealing' && turn.stealWindow && !thiefSelects ? pause(turn.stealWindow, nowMs) : turn.stealWindow;
+  const withClock = <Step extends Turn>(step: Step): Step => ({
+    ...step,
+    clock: step.clock && pause(step.clock, nowMs),
+  });
+  const withWindow = (step: Turn): Turn =>
+    step.step === 'stealing' && !step.thief?.selecting
+      ? { ...step, stealWindow: pause(step.stealWindow, nowMs) }
+      : step;
 
-  return { ...game, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
+  return { ...game, table: { ...table, paused, turn: withWindow(withClock(turn)) } };
 };
 
 const songChangeRefusal = ({ table }: PlayingGame): GameError | null => {

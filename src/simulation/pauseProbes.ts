@@ -2,6 +2,7 @@ import type { GameState } from '../server/game/state';
 import { SKIP_COST, STEAL_COST, TRADE_COST } from '../shared/game';
 import type { Sim } from './harness';
 import { playingTable, unchanged } from './pauseRules';
+import { thiefOf } from './stealRules';
 import { tokensOf } from './tokenRules';
 import { activeId, actorsOf, canSendAs, positionOf, sendAs, type PlayerRoute } from './turnMoves';
 import { stackOf, undoCounts } from './undoRules';
@@ -41,7 +42,8 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const position = positionOf(state, 'right');
   const answer = { title: turn.card.title, artist: turn.card.artist };
   const playerWhoCanSteal = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
-  const thief = state.players.find(({ id }) => id === turn.thief?.playerId);
+  const windowThief = thiefOf(state);
+  const thief = state.players.find(({ id }) => id === windowThief?.playerId);
   const trader = actorsOf(sim, state).find(
     ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && (playerId !== active || turn.step === 'revealed'),
   );
@@ -53,9 +55,9 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     confirm: placing && via(active, 'confirm', { position }),
     ask: placing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
     answer: placing && via(active, 'answer', { position, ...answer }),
-    claim: turn.step === 'stealing' && !turn.thief && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'claim'),
+    claim: turn.step === 'stealing' && !windowThief && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'pass'),
-    steal: !!turn.thief?.selecting && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
+    steal: !!windowThief?.selecting && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
     skip: placing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };

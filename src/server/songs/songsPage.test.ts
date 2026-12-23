@@ -1,7 +1,7 @@
 import type { LoadedCollection } from '../collections/loadCollections';
 import type { CollectionFileRow } from '../collections/songYear';
 import { newGame, type Card, type GameState } from '../game/state';
-import { newTurn } from '../game/turn';
+import { endedTurn, newTurn } from '../game/turn';
 import { card as gameCard, lobby, runningGame } from '../testing/gameFixtures';
 import { buildSongsPage, listedRow, type SongListQuery } from './songsPage';
 
@@ -27,6 +27,7 @@ describe('listedRow', () => {
     proposedMusicBrainz: undefined,
     proposedAi: undefined,
   });
+  const turn = newTurn('p', card('TURN'));
   const game = (step: 'placing' | 'revealed'): GameState => ({
     ...newGame(),
     phase: 'playing',
@@ -55,7 +56,7 @@ describe('listedRow', () => {
       turnIndex: 0,
       round: 1,
       target: 10,
-      turn: { ...newTurn('p', card('TURN')), step },
+      turn: step === 'placing' ? turn : endedTurn(turn, 'timeout'),
       tieBreak: null,
       lastTrade: null,
     },
@@ -235,7 +236,7 @@ describe('buildSongsPage', () => {
     const placing = runningGame(lobby('Kasia'), [started, inPlay, next]);
     const revealed: GameState = {
       ...placing,
-      table: { ...placing.table, turn: { ...placing.table.turn, step: 'revealed' } },
+      table: { ...placing.table, turn: endedTurn(placing.table.turn, 'timeout') },
     };
     const catalog = {
       ...CATALOG,

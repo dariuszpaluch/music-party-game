@@ -2,19 +2,22 @@ import { z } from 'zod';
 
 import { AVATARS } from '../../shared/avatars';
 import {
+  ANSWERED_OUTCOMES,
   ANSWER_MODES,
   ASK_STEPS,
   VERDICTS,
-  CLOCKS,
   DEFAULT_SETTINGS,
   DEFAULT_TARGET,
-  OUTCOMES,
   PHASES,
+  PLACING_CLOCKS,
+  REVEALED_CLOCKS,
   SONG_START_MAX_S,
   CLOCK_MAX_S,
   CLOCK_MIN_S,
-  TURN_STEPS,
+  STEALING_CLOCKS,
+  UNANSWERED_OUTCOMES,
   MOVES,
+  type ClockName,
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
@@ -56,37 +59,78 @@ export const answerSchema = z.object({
 });
 export type StoredAnswer = z.infer<typeof answerSchema>;
 
-/** Frozen while paused. */
-export const clockSchema = deadlineSchema.extend({ name: z.enum(CLOCKS) });
-export type Clock = z.infer<typeof clockSchema>;
+const clockSchemaOf = <const Names extends readonly ClockName[]>(names: Names) =>
+  deadlineSchema.extend({ name: z.enum(names) }).nullable();
 
-export const turnSchema = z.object({
+const everyStep = {
   /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */
   id: z.string(),
   playerId: z.string(),
   card: cardSchema,
-  step: z.enum(TURN_STEPS),
-  position: z.number().int().nullable(),
-  selection: z.number().int().nullable(),
-  outcome: z.enum(OUTCOMES).nullable(),
-  cover: z.string().nullable(),
   problem: z.enum(MUSIC_PROBLEMS).nullable(),
   /** In ms; null when the speaker did not report it. */
   durationMs: z.number().nullable(),
-  /** Null before the Answer and when there was none. */
-  answer: answerSchema.nullable(),
+};
+
+/** What the Answer leaves for the steps after it. */
+const afterAnswer = {
+  position: z.number().int(),
+  ask: z.enum(ASK_STEPS).nullable(),
+  answer: answerSchema,
   steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })),
-  /** Null outside the stealing step. Frozen while paused and while the thief selects. */
-  stealWindow: deadlineSchema.nullable(),
+};
+
+const placingTurnSchema = z.object({
+  ...everyStep,
+  step: z.literal('placing'),
+  /** The Confirmed selection. */
+  position: z.number().int().nullable(),
+  selection: z.number().int().nullable(),
+  ask: z.enum(ASK_STEPS).nullable(),
+  /** Set only between the Answer and its Follow-on rule, which starts the next step. */
+  answer: answerSchema.nullable(),
+  clock: clockSchemaOf(PLACING_CLOCKS),
+});
+
+const stealingTurnSchema = z.object({
+  ...everyStep,
+  ...afterAnswer,
+  step: z.literal('stealing'),
+  /** Frozen while paused and while the thief selects. */
+  stealWindow: deadlineSchema,
   /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
   thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable(),
   passed: z.array(z.string()),
-  stolenBy: z.string().nullable(),
-  autoAdvanceStopped: z.boolean(),
-  ask: z.enum(ASK_STEPS).nullable(),
-  clock: clockSchema.nullable(),
+  clock: clockSchemaOf(STEALING_CLOCKS),
 });
+
+const everyReveal = {
+  ...everyStep,
+  step: z.literal('revealed'),
+  cover: z.string().nullable(),
+  autoAdvanceStopped: z.boolean(),
+  clock: clockSchemaOf(REVEALED_CLOCKS),
+};
+
+const revealedTurnSchema = z.discriminatedUnion('outcome', [
+  z.object({ ...everyReveal, ...afterAnswer, outcome: z.enum(ANSWERED_OUTCOMES), stolenBy: z.string().nullable() }),
+  z.object({
+    ...everyReveal,
+    outcome: z.enum(UNANSWERED_OUTCOMES),
+    position: z.null(),
+    ask: z.null(),
+    answer: z.null(),
+  }),
+]);
+
+/** One type per step. A revealed Turn has no Position and no Answer when it ended before the Answer (`UNANSWERED_OUTCOMES`). */
+export const turnSchema = z.discriminatedUnion('step', [placingTurnSchema, stealingTurnSchema, revealedTurnSchema]);
 export type Turn = z.infer<typeof turnSchema>;
+export type PlacingTurn = Extract<Turn, { step: 'placing' }>;
+export type StealingTurn = Extract<Turn, { step: 'stealing' }>;
+export type RevealedTurn = Extract<Turn, { step: 'revealed' }>;
+export type AnsweredTurn = Exclude<RevealedTurn, { position: null }>;
+export type UnansweredTurn = Extract<RevealedTurn, { position: null }>;
 
 export const tableSchema = z.object({
   paused: z.boolean(),

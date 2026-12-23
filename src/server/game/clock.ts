@@ -1,32 +1,41 @@
-import type { ClockName, ClockView } from '../../shared/game';
+import type { ClockName, ClockView, PlacingClock } from '../../shared/game';
 import { giveUp } from './ask';
-import { isFrozen, isOver, startDeadline, timeLeft } from './deadline';
+import { isFrozen, isOver, startDeadline, timeLeft, type Deadline } from './deadline';
 import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { clockMs } from './settings';
-import type { GameState, PlayingGame, StartedGame, Turn } from './state';
+import type { GameState, PlacingTurn, PlayingGame, StartedGame, Turn } from './state';
 import { finishSteal, thiefTimeout } from './steal';
 import { withTurn } from './table';
-import { endedTurn, toConfirmedSelection, giveAnswer } from './turn';
+import { chosenPosition, endedTurn, giveAnswer, toConfirmedSelection } from './turn';
 
-const clockFor = (turn: Turn): ClockName | null => {
-  if (turn.step === 'revealed') {
-    return turn.answer?.verdict === 'pending' || turn.autoAdvanceStopped ? null : 'autoAdvance';
-  }
+const withRunningClock = <Name extends ClockName, Step extends { clock: ({ name: Name } & Deadline) | null }>(
+  turn: Step,
+  name: Name | null,
+  start: (name: Name) => Deadline,
+): Step => ((turn.clock?.name ?? null) === name ? turn : { ...turn, clock: name && { name, ...start(name) } });
 
-  if (turn.step === 'stealing') {
-    return turn.thief?.selecting ? 'thiefSelection' : null;
-  }
-
-  if (turn.step !== 'placing') {
-    return null;
-  }
-
-  if (turn.position === null) {
+const placingClock = ({ position, ask }: PlacingTurn): PlacingClock => {
+  if (position === null) {
     return 'selection';
   }
 
-  return turn.ask === 'open' ? 'ask' : 'answerStep';
+  return ask === 'open' ? 'ask' : 'answerStep';
+};
+
+const withClock = (turn: Turn, start: (name: ClockName) => Deadline): Turn => {
+  switch (turn.step) {
+    case 'placing':
+      return withRunningClock(turn, placingClock(turn), start);
+    case 'stealing':
+      return withRunningClock(turn, turn.thief?.selecting ? 'thiefSelection' : null, start);
+    case 'revealed':
+      return withRunningClock(
+        turn,
+        turn.answer?.verdict === 'pending' || turn.autoAdvanceStopped ? null : 'autoAdvance',
+        start,
+      );
+  }
 };
 
 const dropCard = (state: PlayingGame): PlayingGame => {
@@ -38,11 +47,8 @@ const dropCard = (state: PlayingGame): PlayingGame => {
   };
 };
 
-const giveEmptyAnswer = (state: PlayingGame): PlayingGame => {
-  const { turn } = state.table;
-
-  return giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0);
-};
+const giveEmptyAnswer = (state: PlayingGame): PlayingGame =>
+  giveAnswer(state, state.table.turn.playerId, chosenPosition(state));
 
 const CLOCK_ENDS: Readonly<Record<ClockName, (state: PlayingGame, nowMs: number) => StartedGame>> = {
   selection: dropCard,
@@ -65,25 +71,19 @@ export const settleClock = <Game extends GameState>(state: Game, nowMs: number):
   }
 
   const { turn, paused } = state.table;
-  const name = clockFor(turn);
+  const settled = withClock(turn, (name) => startDeadline(clockMs(state, name), nowMs, paused));
 
-  if ((turn.clock?.name ?? null) === name) {
-    return state;
-  }
-
-  if (!name) {
-    return withTurn(state, { clock: null });
-  }
-
-  return withTurn(state, { clock: { name, ...startDeadline(clockMs(state, name), nowMs, paused) } });
+  return settled === turn ? state : withTurn(state, settled);
 };
 
 export const stopAutoAdvance = (state: PlayingGame): PlayingGame => {
-  if (state.table.turn.step !== 'revealed') {
+  const { turn } = state.table;
+
+  if (turn.step !== 'revealed') {
     return refuse('not-revealed');
   }
 
-  return withTurn(state, { autoAdvanceStopped: true, clock: null });
+  return withTurn(state, { ...turn, autoAdvanceStopped: true, clock: null });
 };
 
 /** The next deadline in ms since 1970; null while paused. */
@@ -93,7 +93,7 @@ export const nextDeadline = (state: GameState): number | null => {
   }
 
   const { turn } = state.table;
-  const deadlines = [turn.step === 'stealing' ? (turn.stealWindow?.endsAt ?? null) : null, turn.clock?.endsAt ?? null];
+  const deadlines = [turn.step === 'stealing' ? turn.stealWindow.endsAt : null, turn.clock?.endsAt ?? null];
   const due = deadlines.filter((at): at is number => at !== null);
 
   return due.length ? Math.min(...due) : null;
@@ -108,20 +108,23 @@ export const finishClocks = (state: PlayingGame, nowMs: number): { state: Starte
   }
 
   const { paused, turn } = state.table;
-  const { clock, selection } = turn;
+  const { clock } = turn;
 
   if (paused || !clock || !isOver(clock, nowMs)) {
     return null;
   }
 
-  if (clock.name === 'selection' && selection !== null) {
-    return { state: toConfirmedSelection(state, selection), ended: 'selectionTaken' };
+  if (turn.step === 'placing' && clock.name === 'selection' && turn.selection !== null) {
+    return { state: toConfirmedSelection(state, turn.selection), ended: 'selectionTaken' };
   }
 
   return { state: CLOCK_ENDS[clock.name](state, nowMs), ended: clock.name };
 };
 
-export const clockView = ({ clock }: Turn, nowMs: number): ClockView | null =>
+export const clockView = <Name extends ClockName>(
+  clock: ({ name: Name } & Deadline) | null,
+  nowMs: number,
+): ClockView<Name> | null =>
   clock && {
     name: clock.name,
     remainingMs: timeLeft(clock, nowMs),

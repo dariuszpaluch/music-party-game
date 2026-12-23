@@ -5,8 +5,8 @@ import { joinLobby } from './lobby';
 import { next } from './nextTurn';
 import { removePlayer } from './removal';
 import type { PlayingGame } from './state';
-import { withTurn, playingGame } from './table';
-import { judgeAnswer, giveAnswer, reveal } from './turn';
+import { playingGame } from './table';
+import { judgeAnswer, giveAnswer, reveal, confirmSelection } from './turn';
 
 const DECK = [
   card(1, 1977),
@@ -91,7 +91,8 @@ describe('removePlayer', () => {
   });
 
   it('closes the ask step when the active player is removed and nobody can play', () => {
-    const asking = withTurn(playing('Kasia'), { ask: 'open' });
+    const asking = confirmSelection(playing('Kasia'), 'p1', 0);
+    expect(asking.table.turn).toMatchObject({ ask: 'open' });
     const after = removePlayer(asking, 'p1');
 
     expect(after.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended', ask: null, clock: null });

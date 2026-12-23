@@ -7,15 +7,26 @@ import {
   DEFAULT_SETTINGS,
   type HostSheetView,
   type PlayingPlayerView,
+  type PlacingTurnView,
   type RevealView,
   type Spends,
+  type StealingTurnView,
   type TableView,
   type TurnView,
 } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { mount, type Mounted, typeInto } from '../testing/mount';
-import { makePhoneView, makePlayer, makeReveal, makeTimeline, makeTurn } from '../testing/viewFixtures';
+import {
+  makePhoneView,
+  makePlayer,
+  makeReveal,
+  makeRevealedTurn,
+  makeStealingTurn,
+  makeTimeline,
+  makeTurn,
+  makeUnansweredReveal,
+} from '../testing/viewFixtures';
 import { PhoneGame } from './PhoneGame';
 import { PlayerKeyContext } from './usePlayerActions';
 
@@ -29,13 +40,7 @@ const SELECTING = makeTurn({
   cardKey: 'card-1',
   clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
 });
-const STEAL_OPEN: TurnView = {
-  ...SELECTING,
-  step: 'stealing',
-  position: 1,
-  clock: null,
-  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
-};
+const STEAL_OPEN = makeStealingTurn();
 
 const PHONE_HOST: HostSheetView = {
   turnId: 'turn-1',
@@ -86,7 +91,7 @@ describe('PhoneGame frame', () => {
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
     });
     const revealedFor = (playerId: string): PlayingPlayerView => ({
-      ...gameView({ ...STEAL_OPEN, playerId, step: 'revealed', steal: null, reveal: REVEAL }),
+      ...gameView(makeRevealedTurn({ playerId, reveal: REVEAL })),
       phoneHost: PHONE_HOST,
     });
 
@@ -197,7 +202,7 @@ describe('PhoneGame frame', () => {
     });
 
     it('sends Next for the shown Turn after the reveal, also while a Verdict waits; locked during a Pause and with nobody left', async () => {
-      const revealed = gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal: REVEAL });
+      const revealed = gameView(makeRevealedTurn({ reveal: REVEAL }));
       openSheet({ ...revealed, table: { ...revealed.table, paused: true } });
       expect(byId('next-turn')).toHaveProperty('disabled', true);
       expect(byId('pause-toggle')?.textContent).toBe(t.resume);
@@ -266,32 +271,24 @@ describe('PhoneGame frame', () => {
   });
 
   describe('the Trade after the reveal of my own Turn', () => {
-    const openVerdict = {
+    const openVerdict = makeReveal({
       outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
-    } as const;
+    });
 
-    it.each<{ name: string; screen: string; reveal: Partial<RevealView>; phoneHost?: HostSheetView }>([
-      { name: 'right', screen: 'good', reveal: { outcome: 'right' } },
-      { name: 'wrong', screen: 'bad', reveal: { outcome: 'wrong' } },
+    it.each<{ name: string; screen: string; reveal: RevealView; phoneHost?: HostSheetView }>([
+      { name: 'right', screen: 'good', reveal: makeReveal() },
+      { name: 'wrong', screen: 'bad', reveal: makeReveal({ outcome: 'wrong' }) },
       {
         name: 'stolen',
         screen: 'bad',
-        reveal: { outcome: 'wrong', stolenBy: 'Kasia', steals: [{ playerId: 'Kasia', position: 0 }] },
+        reveal: makeReveal({ outcome: 'wrong', stolenBy: 'Kasia', steals: [{ playerId: 'Kasia', position: 0 }] }),
       },
-      { name: 'time over', screen: 'bad', reveal: { outcome: 'timeout' } },
+      { name: 'time over', screen: 'bad', reveal: makeUnansweredReveal() },
       { name: 'an open Verdict', screen: 'good', reveal: openVerdict },
       { name: 'my open Verdict as the Phone host', screen: 'verdict', reveal: openVerdict, phoneHost: PHONE_HOST },
     ])('shows trade under the result and asks before it: $name', ({ screen, reveal, phoneHost = null }) => {
-      const turn: TurnView = {
-        ...SELECTING,
-        playerId: 'Ola',
-        step: 'revealed',
-        position: 1,
-        clock: null,
-        reveal: makeReveal(reveal),
-      };
-      show({ ...gameView(turn, TRADE), phoneHost });
+      show({ ...gameView(makeRevealedTurn({ playerId: 'Ola', reveal }), TRADE), phoneHost });
 
       expect(byId('phone-game')?.dataset.screen).toBe(screen);
       act(() => byId('trade')?.click());
@@ -318,7 +315,7 @@ describe('PhoneGame frame', () => {
     show(gameView(SELECTING, TRADE));
     act(() => byId('trade')?.click());
     show(gameView(STEAL_OPEN, TRADE));
-    show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null }, TRADE));
+    show(gameView(makeRevealedTurn(), TRADE));
 
     expect(byId('ask')).toBeNull();
   });
@@ -334,9 +331,9 @@ describe('PhoneGame frame', () => {
   });
 
   describe('as the thief', () => {
-    const THIEF_SELECTING: TurnView = {
+    const THIEF_SELECTING: StealingTurnView = {
       ...STEAL_OPEN,
-      steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', selecting: true } },
+      steal: { ...STEAL_OPEN.steal, thief: { playerId: 'Ola', selecting: true } },
     };
 
     it('does not let "me" open the timeline over "Kradnę!" or my Selection as the thief', () => {
@@ -394,8 +391,8 @@ describe('PhoneGame frame', () => {
     const MY_STEAL = [{ playerId: 'Ola', position: 0 }];
 
     it.each<[string, TurnView]>([
-      ['the Steal window', { ...STEAL_OPEN, steal: { ...STEAL_OPEN.steal!, confirmedSelections: MY_STEAL } }],
-      ['the Reveal', { ...SELECTING, step: 'revealed', position: 1, reveal: makeReveal({ steals: MY_STEAL }) }],
+      ['the Steal window', { ...STEAL_OPEN, steal: { ...STEAL_OPEN.steal, confirmedSelections: MY_STEAL } }],
+      ['the Reveal', makeRevealedTurn({ reveal: makeReveal({ steals: MY_STEAL }) })],
     ])('has no Selection after an Undo when only %s showed that my Steal was accepted', async (_place, accepted) => {
       jest.mocked(postAction).mockResolvedValueOnce('failed');
       show(gameView(THIEF_SELECTING));
@@ -432,7 +429,7 @@ describe('PhoneGame frame', () => {
 
   it('shows one result screen after the reveal of another player', () => {
     const reveal = makeReveal({ card: { title: 'Baśka', artist: 'Wilki', year: 1992 }, outcome: 'right' });
-    show(gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal }, TRADE));
+    show(gameView(makeRevealedTurn({ reveal }), TRADE));
 
     expect(screen.container.querySelector('[data-screen="reveal"]')).not.toBeNull();
     expect(byId('phone-result')?.textContent).toContain(t.resultKept('Kasia'));
@@ -448,7 +445,7 @@ describe('PhoneGame frame', () => {
   });
 
   describe('my Selection', () => {
-    const mine: TurnView = { ...SELECTING, playerId: 'Ola' };
+    const mine: PlacingTurnView = { ...SELECTING, playerId: 'Ola' };
 
     it('shows the question with its ring, the positions, "Zatwierdź" off until there is a Selection, and the skip line', () => {
       show(gameView(mine, SKIP));
@@ -521,7 +518,7 @@ describe('PhoneGame frame', () => {
     });
 
     it('asks "Znasz tytuł i wykonawcę?" once my position is confirmed, with the ask clock and no sheet', () => {
-      const asking: TurnView = {
+      const asking: PlacingTurnView = {
         ...mine,
         confirmedSelection: 1,
         ask: 'open',
@@ -563,7 +560,7 @@ describe('PhoneGame frame', () => {
   });
 
   describe('my Answer step', () => {
-    const answering: TurnView = {
+    const answering: PlacingTurnView = {
       ...SELECTING,
       playerId: 'Ola',
       confirmedSelection: 1,

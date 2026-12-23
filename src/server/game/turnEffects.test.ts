@@ -8,11 +8,13 @@ import { lobby, runningGame, startedGame } from '../testing/gameFixtures';
 import { endGame, finishGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
+import { setProblem } from './musicResults';
 import { next } from './nextTurn';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import type { Card, GameState } from './state';
-import { turnStepOf, playingGame, withTurn } from './table';
+import { startSteal } from './steal';
+import { turnStepOf, playingGame } from './table';
 import { giveAnswer, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
@@ -114,7 +116,7 @@ describe('turn effects (fake speaker)', () => {
     await effects.revealTurn();
 
     expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
-    expect((await turn()).cover).toBe('https://i.scdn.co/image/song');
+    expect(await turn()).toMatchObject({ cover: 'https://i.scdn.co/image/song' });
   });
 
   it('does not turn the volume up for a song that "Next" already replaced (slow speaker)', async () => {
@@ -216,7 +218,13 @@ describe('turn effects (fake speaker)', () => {
 
   describe('the retry after a Music problem', () => {
     const answered = (state: GameState) => giveAnswer(playingGame(state), 'p1', 1);
-    const stealing = (state: GameState) => withTurn(answered(state), { step: 'stealing' });
+
+    const stealing = (state: GameState) => {
+      const game = answered(state);
+
+      return startSteal({ ...game, players: [...game.players, { ...game.players[0], id: 'p2' }] }, 0);
+    };
+
     const revealed = (state: GameState) => reveal(answered(state));
     const DECK = [card('start', 1980), card('song', 1990), card('next', 1999)];
     const PLAY = { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 };
@@ -228,7 +236,7 @@ describe('turn effects (fake speaker)', () => {
 
     const withProblem = async (inStep: (state: GameState) => GameState, cards = DECK) => {
       const effects = await setUp(cards);
-      await game.update((state) => withTurn(playingGame(inStep(state)), { problem: 'speaker-offline' }));
+      await game.update((state) => setProblem(inStep(state), 'song', 'speaker-offline'));
 
       return effects;
     };
@@ -243,9 +251,9 @@ describe('turn effects (fake speaker)', () => {
     };
 
     const steps = [
-      { step: 'placing', inStep: (state: GameState) => state, percent: 35, cover: null },
-      { step: 'stealing', inStep: stealing, percent: 35, cover: null },
-      { step: 'revealed', inStep: revealed, percent: 70, cover: 'https://i.scdn.co/image/song' },
+      { step: 'placing', inStep: (state: GameState) => state, percent: 35, cover: {} },
+      { step: 'stealing', inStep: stealing, percent: 35, cover: {} },
+      { step: 'revealed', inStep: revealed, percent: 70, cover: { cover: 'https://i.scdn.co/image/song' } },
     ];
 
     it.each(steps)('plays the Song from the Song start in the step $step, and the message goes away', async (row) => {
@@ -254,7 +262,7 @@ describe('turn effects (fake speaker)', () => {
       await effects.retryTurn();
 
       expect(music.calls).toEqual([volume(row.percent), PLAY]);
-      expect(await turn()).toMatchObject({ card: DECK[1], step: row.step, problem: null, cover: row.cover });
+      expect(await turn()).toMatchObject({ card: DECK[1], step: row.step, problem: null, ...row.cover });
     });
 
     it.each(steps)('shows the new problem when it fails again in the step $step', async ({ step, inStep, cover }) => {
@@ -263,7 +271,7 @@ describe('turn effects (fake speaker)', () => {
 
       await effects.retryTurn();
 
-      expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'rate-limited', cover });
+      expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'rate-limited', ...cover });
     });
 
     it.each(steps.slice(1))('keeps the Card of a Song that cannot play in the step $step', async ({ step, inStep }) => {
@@ -330,14 +338,14 @@ describe('turn effects (fake speaker)', () => {
       const effects = await withProblem(revealed);
 
       music.player.play = async () => {
-        await game.update((state) => withTurn(playingGame(next(playingGame(state))), { problem: 'rate-limited' }));
+        await game.update((state) => setProblem(next(playingGame(state)), 'next', 'rate-limited'));
 
         return null;
       };
 
       await effects.retryTurn();
 
-      expect(await turn()).toMatchObject({ card: DECK[2], problem: 'rate-limited', cover: null });
+      expect(await turn()).toMatchObject({ card: DECK[2], step: 'placing', problem: 'rate-limited' });
     });
 
     it('plays nothing and keeps the problem when a Pause comes while the speaker is asked', async () => {

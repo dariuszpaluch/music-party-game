@@ -122,8 +122,10 @@ export const playerRules: Invariant = ({ phase, table, players, removed }, sim, 
 
   const { turn } = table;
 
-  if ((table.order.length === 0) !== (turn.outcome === 'ended')) {
-    throw new Error(`the order has ${table.order.length} players, but the turn outcome is ${turn.outcome}`);
+  const outcome = turn.step === 'revealed' ? turn.outcome : null;
+
+  if ((table.order.length === 0) !== (outcome === 'ended')) {
+    throw new Error(`the order has ${table.order.length} players, but the turn outcome is ${outcome}`);
   }
 
   if (!table.order.length) {

@@ -1,13 +1,22 @@
 import {
   DEFAULT_SETTINGS,
   type PlayingPlayerView,
-  type RevealView,
+  type PlacingTurnView,
+  type AnsweredRevealView,
   type Spends,
   type StealWindow,
   type TableView,
   type TurnView,
 } from '../../shared/game';
-import { makePhoneView, makePlayer, makeReveal, makeTurn } from '../testing/viewFixtures';
+import {
+  makePhoneView,
+  makePlayer,
+  makeReveal,
+  makeRevealedTurn,
+  makeStealingTurn,
+  makeTurn,
+  makeUnansweredReveal,
+} from '../testing/viewFixtures';
 import { gameScreen as screenOf } from './gameScreen';
 
 const gameScreen = (...args: Parameters<typeof screenOf>) => screenOf(...args)?.kind;
@@ -18,7 +27,7 @@ const SELECTING = makeTurn({
   cardKey: 'card-1',
   clock: { name: 'selection', remainingMs: 42_000, frozen: false, durationMs: 60_000 },
 });
-const ANSWER_STEP: TurnView = {
+const ANSWER_STEP: PlacingTurnView = {
   ...SELECTING,
   confirmedSelection: 1,
   clock: { name: 'answerStep', remainingMs: 8_000, frozen: false, durationMs: 10_000 },
@@ -31,9 +40,9 @@ const WINDOW: StealWindow = {
   thief: null,
   passed: [],
 };
-const STEALING: TurnView = { ...SELECTING, step: 'stealing', position: 1, clock: null, steal: WINDOW };
+const STEALING = makeStealingTurn({ steal: WINDOW });
 const REVEAL = makeReveal({ outcome: 'wrong' });
-const REVEALED: TurnView = { ...STEALING, step: 'revealed', steal: null, reveal: REVEAL };
+const REVEALED = makeRevealedTurn({ reveal: REVEAL });
 
 const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
 const TRADE = { canTrade: true };
@@ -47,7 +56,7 @@ const view = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<Table
     phoneHost: null,
   });
 
-const MY_TURN: TurnView = { ...SELECTING, playerId: 'Ola' };
+const MY_TURN: PlacingTurnView = { ...SELECTING, playerId: 'Ola' };
 
 describe('gameScreen', () => {
   it('is wait while another player selects a position or gives the title', () => {
@@ -87,7 +96,7 @@ describe('gameScreen', () => {
   });
 
   it('is ask while my confirmed position waits for "Znasz tytuł i wykonawcę?", with no skip question', () => {
-    const asking: TurnView = { ...MY_TURN, confirmedSelection: 1, ask: 'open' };
+    const asking: PlacingTurnView = { ...MY_TURN, confirmedSelection: 1, ask: 'open' };
     expect(gameScreen(view(asking))).toBe('ask');
     expect(gameScreen(view(asking), 'skip')).toBe('ask');
     expect(gameScreen(view({ ...asking, ask: 'yes' }))).toBe('say');
@@ -95,22 +104,25 @@ describe('gameScreen', () => {
   });
 
   it('is say in the Answer step when the host chose voice, and type when the host chose typing', () => {
-    const answerStep: TurnView = { ...MY_TURN, confirmedSelection: 1, ask: 'yes' };
+    const answerStep: PlacingTurnView = { ...MY_TURN, confirmedSelection: 1, ask: 'yes' };
     expect(gameScreen({ ...view(answerStep), answerMode: 'voice' })).toBe('say');
     expect(gameScreen({ ...view(answerStep), answerMode: 'type' })).toBe('type');
   });
 
   describe('after the reveal', () => {
-    const revealed = (reveal: Partial<RevealView>, playerId = 'Kasia'): PlayingPlayerView =>
-      view({ ...REVEALED, playerId, reveal: { ...REVEAL, ...reveal } });
+    const revealed = (reveal: Partial<AnsweredRevealView>, playerId = 'Kasia'): PlayingPlayerView =>
+      view(makeRevealedTurn({ playerId, reveal: { ...REVEAL, ...reveal } }));
     const MINE_STEAL = { playerId: 'Ola', position: 0 };
     const OTHER_STEAL = { playerId: 'Kasia', position: 0 };
 
     it('is good when I was right and bad on every other outcome of my turn', () => {
       expect(gameScreen(revealed({ outcome: 'right' }, 'Ola'))).toBe('good');
 
-      for (const outcome of ['wrong', 'timeout', 'ended'] as const) {
-        expect(gameScreen(revealed({ outcome }, 'Ola'))).toBe('bad');
+      expect(gameScreen(revealed({ outcome: 'wrong' }, 'Ola'))).toBe('bad');
+
+      for (const outcome of ['timeout', 'ended'] as const) {
+        const reveal = makeUnansweredReveal({ outcome });
+        expect(gameScreen(view(makeRevealedTurn({ playerId: 'Ola', reveal })))).toBe('bad');
       }
     });
 

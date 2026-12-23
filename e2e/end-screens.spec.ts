@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { makeReveal, makeRevealedTurn } from '../src/frontend/testing/viewFixtures';
 import { AVATARS } from '../src/shared/avatars';
 import type { TvView, PlayerView, PlayerWithSpends, TableView } from '../src/shared/game';
 import { DEFAULT_SETTINGS, MAX_TOKENS, PLAYER_COLORS } from '../src/shared/game';
@@ -33,26 +34,10 @@ const table: TableView = {
   target: 10,
   order: [],
   collections: [],
-  turn: {
+  turn: makeRevealedTurn({
     playerId: 'p0',
-    cardKey: 'card-1',
-    step: 'revealed',
-    position: 1,
-    confirmedSelection: null,
-    selection: null,
-    steal: null,
-    clock: null,
-    ask: null,
-    reveal: {
-      turnId: 'x',
-      card: { title: 'Mniej niż zero', artist: 'Lady Pank', year: 1983 },
-      cover: null,
-      outcome: 'right',
-      answer: null,
-      steals: [],
-      stolenBy: null,
-    },
-  },
+    reveal: makeReveal({ card: { title: 'Mniej niż zero', artist: 'Lady Pank', year: 1983 } }),
+  }),
   trade: null,
   lastRound: false,
   tieBreak: null,

@@ -9,7 +9,7 @@ describe('song problems and the cover', () => {
   const started = runningGame(lobby('Kasia', 'Ola'), DECK);
 
   it('skips a song Spotify cannot play: the card is dropped and the same player gets the next one, free', () => {
-    const skipped = skipUnavailable(withTurn(started, { problem: 'speaker-offline' }), 'song-3');
+    const skipped = skipUnavailable(withTurn(started, { ...started.table.turn, problem: 'speaker-offline' }), 'song-3');
 
     expect(skipped.table.turn).toMatchObject({
       playerId: 'p2',
@@ -54,8 +54,8 @@ describe('song problems and the cover', () => {
   it('adds the cover only after the reveal', () => {
     expect(setCover(started, 'song-3', 'https://i.scdn.co/x')).toBe(started);
     const revealed = reveal(giveAnswer(started, 'p2', 0));
-    expect(playingGame(setCover(revealed, 'song-3', 'https://i.scdn.co/x')).table.turn.cover).toBe(
-      'https://i.scdn.co/x',
-    );
+    expect(playingGame(setCover(revealed, 'song-3', 'https://i.scdn.co/x')).table.turn).toMatchObject({
+      cover: 'https://i.scdn.co/x',
+    });
   });
 });

@@ -5,7 +5,14 @@ import { act } from 'react';
 
 import type { RevealView, TvPlayer } from '../../../../shared/game';
 import { mount } from '../../../testing/mount';
-import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../../testing/viewFixtures';
+import {
+  makeReveal,
+  makeRevealedTurn,
+  makeTable,
+  makeTimeline,
+  makeTvPlayer,
+  makeUnansweredReveal,
+} from '../../../testing/viewFixtures';
 import { rowActionsOf } from '../turn/HostPlayPanel';
 import { RevealMain } from './RevealMain';
 
@@ -21,11 +28,11 @@ const thief = makeTvPlayer({ ...guest, id: 'p2', name: 'Ola', phone: true });
 const RIGHT = makeReveal({ card: { title: 'Song', artist: 'Band', year: 1980 }, outcome: 'right' });
 const table = makeTable({
   order: ['p1', 'p2'],
-  turn: makeTurn({ playerId: 'p1', step: 'revealed', position: 0, reveal: RIGHT }),
+  turn: makeRevealedTurn({ playerId: 'p1', position: 0, reveal: RIGHT }),
 });
 
 describe('RevealMain', () => {
-  const show = (active: TvPlayer, reveal: Partial<RevealView> = {}, hostTrade = jest.fn()): HTMLElement =>
+  const show = (active: TvPlayer, reveal: RevealView = RIGHT, hostTrade = jest.fn()): HTMLElement =>
     mount(
       <RevealMain
         active={active}
@@ -33,7 +40,7 @@ describe('RevealMain', () => {
         table={table}
         nextId="p2"
         position={0}
-        reveal={{ ...RIGHT, ...reveal }}
+        reveal={reveal}
         spotifyId={null}
         onJudge={() => undefined}
         judging={false}
@@ -43,17 +50,17 @@ describe('RevealMain', () => {
       />,
     ).container;
 
-  it.each<{ name: string; reveal: Partial<RevealView> }>([
-    { name: 'right', reveal: {} },
-    { name: 'wrong', reveal: { outcome: 'wrong' } },
+  it.each<{ name: string; reveal: RevealView }>([
+    { name: 'right', reveal: RIGHT },
+    { name: 'wrong', reveal: { ...RIGHT, outcome: 'wrong' } },
     {
       name: 'stolen',
-      reveal: { outcome: 'wrong', stolenBy: 'p2', steals: [{ playerId: 'p2', position: 1 }] },
+      reveal: { ...RIGHT, outcome: 'wrong', stolenBy: 'p2', steals: [{ playerId: 'p2', position: 1 }] },
     },
-    { name: 'time over', reveal: { outcome: 'timeout' } },
+    { name: 'time over', reveal: makeUnansweredReveal({ card: RIGHT.card }) },
     {
       name: 'an open Verdict',
-      reveal: { answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false } },
+      reveal: { ...RIGHT, answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false } },
     },
   ])('lets the host trade for the active Phoneless player: $name', ({ reveal }) => {
     const hostTrade = jest.fn();

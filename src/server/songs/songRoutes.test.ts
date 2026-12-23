@@ -379,7 +379,7 @@ describe('song list routes (host)', () => {
       expect((await post('/game/undo', { move: 'ask-yes', depth: 1 })).status).toBe(204);
 
       const after = startedGame(await party.game()).table.turn;
-      expect(after.ask).toBe('open');
+      expect(after).toMatchObject({ ask: 'open' });
       expect(after.card).toEqual({ ...turn.card, ...text, year: 1970 });
     });
 
