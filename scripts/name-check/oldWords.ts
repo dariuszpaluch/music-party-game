@@ -239,11 +239,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     files: /(SettingsDialog|RangeControl|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
     text: /\bpending(\.current\b| = useRef\b)|\bstyles\.pending\b|'\.pending'|^\.pending\b/g,
   },
-  {
-    words: ['late'],
-    files: /^src\/server\/collections\/deckLoader\.ts$/,
-    text: /\bconst late = new Promise\b|\bError\('late'\)|\bpromise, late\b/g,
-  },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
   { words: ['seat', 'player token'], text: /\bmp_seat\b|\bmusic-party-seat\b|\bX-Player-Token\b/g },
   {
@@ -258,7 +253,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   {
     words: ['restart'],
-    text: /\bserver restart(s|ed)?\b|\b(across|after) a restart\b|\ba restart leaves\b|\brestarts the (app|shown time)\b|\bby every restart\b|\(a restart, a new game\)/gi,
+    text: /\bserver restart(s|ed)?\b|\b(across|after) a restart\b|\ba restart leaves\b|\brestarts the (app|shown time)\b|\bby every restart\b/gi,
   },
   { words: ['restart'], files: /^docker-compose\.yml$/, text: /^\s*restart: unless-stopped$/g },
   {
@@ -285,11 +280,6 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   { words: ['timer'], text: /\brole="timer"|\bgetByRole\('timer'\)/g },
   { words: ['timer'], files: /RangeControl\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
-  {
-    words: ['timer'],
-    files: /^src\/server\/collections\/deckLoader\.ts$/,
-    text: /\blet timer: NodeJS\.Timeout\b|\btimer = |\(timer\)/g,
-  },
   { words: ['timer'], files: /^e2e\/speaker\.spec\.ts$/, text: /\bthe pause timer\b/g },
   { words: ['host end'], text: /\bhost-end-steal\b/g },
   {
