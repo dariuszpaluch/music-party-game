@@ -1,9 +1,10 @@
-import { card, lobby, refusal, runningGame } from '../testing/gameFixtures';
+import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
 import { next, startNextTurn, whoComesNext } from './nextTurn';
 import type { GameState } from './state';
 import { giveAnswer, reveal } from './turn';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
+const LONG_DECK = [...DECK, card(7, 2001), card(8, 1969)];
 
 describe('the next Turn', () => {
   const revealed = reveal(giveAnswer(runningGame(lobby('Kasia', 'Ola'), DECK), 'p2', 1));
@@ -58,5 +59,25 @@ describe('the next Turn', () => {
     const longer = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [...DECK, card(7, 2001)]);
     const round2 = [0, 1, 2].reduce((state) => next(reveal(giveAnswer(state, state.table!.turn.playerId, 0))), longer);
     expect(round2.table).toMatchObject({ turnIndex: 0, round: 2, turn: { playerId: 'p2', card: card(7, 2001) } });
+  });
+
+  it('puts a player with a Turn skip at the end of the order when "Next" wraps past the last player', () => {
+    const withTurnSkip = join(runningGame(lobby('Kasia', 'Ola'), LONG_DECK), 'Tomek');
+    const second = next(reveal(giveAnswer(withTurnSkip, 'p2', 0)));
+
+    expect(second.table).toMatchObject({ order: ['p2', 'p1'], turnSkip: ['p3'], round: 1 });
+    const third = next(reveal(giveAnswer(second, 'p1', 0)));
+
+    expect(third.table).toMatchObject({ order: ['p2', 'p1', 'p3'], turnSkip: [], round: 2, turnIndex: 0 });
+    expect(third.table?.turn.playerId).toBe('p2');
+  });
+
+  it('lets a player who had a Turn skip play after the others in the next round', () => {
+    const withTurnSkip = join(runningGame(lobby('Kasia', 'Ola'), LONG_DECK), 'Tomek');
+    const round2 = [0, 1].reduce((state, i) => next(reveal(giveAnswer(state, state.table!.order[i], 0))), withTurnSkip);
+    const third = next(reveal(giveAnswer(round2, 'p2', 0)));
+    const fourth = next(reveal(giveAnswer(third, 'p1', 0)));
+
+    expect(fourth.table?.turn.playerId).toBe('p3');
   });
 });

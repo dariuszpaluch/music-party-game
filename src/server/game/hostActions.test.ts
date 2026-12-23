@@ -88,26 +88,6 @@ describe('Turn skip', () => {
     expect(withTurnSkip.table?.deck).toEqual(DECK.slice(4));
   });
 
-  it('joins the end of the order when "Next" wraps past the last player', () => {
-    const withTurnSkip = join(playing('Kasia', 'Ola'), 'Tomek');
-    const second = next(reveal(giveAnswer(withTurnSkip, 'p2', 0)));
-
-    expect(second.table).toMatchObject({ order: ['p2', 'p1'], turnSkip: ['p3'], round: 1 });
-    const third = next(reveal(giveAnswer(second, 'p1', 0)));
-
-    expect(third.table).toMatchObject({ order: ['p2', 'p1', 'p3'], turnSkip: [], round: 2, turnIndex: 0 });
-    expect(third.table?.turn.playerId).toBe('p2');
-  });
-
-  it('plays after the others in the next round', () => {
-    const withTurnSkip = join(playing('Kasia', 'Ola'), 'Tomek');
-    const round2 = [0, 1].reduce((state, i) => next(reveal(giveAnswer(state, state.table!.order[i], 0))), withTurnSkip);
-    const third = next(reveal(giveAnswer(round2, 'p2', 0)));
-    const fourth = next(reveal(giveAnswer(third, 'p1', 0)));
-
-    expect(fourth.table?.turn.playerId).toBe('p3');
-  });
-
   it('refuses the name of a player in the game and an eleventh player', () => {
     const state = runningGame(
       lobby('Kasia', 'Ola'),

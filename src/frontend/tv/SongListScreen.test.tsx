@@ -348,13 +348,20 @@ describe('SongListScreen', () => {
       });
 
       it('loads more songs at each scroll to the end, until it shows all', async () => {
+        const shownSongs = (): (string | null)[] =>
+          allByTestId('song-select').map((checkbox) => checkbox.getAttribute('aria-label'));
+        const labelsOfFirst = (count: number): string[] =>
+          allSongs.slice(0, count).map(({ title }) => `Zaznacz: ${title}`);
+
         await open();
         expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–50 z 120');
+        expect(shownSongs()).toEqual(labelsOfFirst(50));
         await act(async () => scrollToEnd());
         expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–100 z 120');
-        expect(allByTestId('song-row')).toHaveLength(100);
+        expect(shownSongs()).toEqual(labelsOfFirst(100));
         await act(async () => scrollToEnd());
         expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–120 z 120');
+        expect(shownSongs()).toEqual(labelsOfFirst(120));
         expect(allByTestId('songs-more')).toEqual([]);
       });
 

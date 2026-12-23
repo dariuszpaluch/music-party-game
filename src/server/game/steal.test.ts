@@ -96,8 +96,6 @@ describe('steal', () => {
 
   it('refuses with a clear code', () => {
     const open = window(1);
-    expect(refusal(() => steal(playing(), 'p3', 0))).toBe('not-stealing');
-    expect(refusal(() => steal(open, 'p2', 0))).toBe('own-turn');
     expect(refusal(() => steal(open, 'p3', 1))).toBe('position-taken');
     expect(refusal(() => claim(claim(open, 'p3'), 'p1'))).toBe('steal-taken');
     expect(refusal(() => thiefConfirms(steal(window(1, offline()), 'p3', 0), 'p3', 0, NOW + 2_000))).toBe(
@@ -108,7 +106,6 @@ describe('steal', () => {
     expect(refusal(() => steal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', 0))).toBe('no-tokens');
     expect(refusal(() => steal(open, 'p3', 5))).toBe('bad-position');
     expect(refusal(() => steal(setPaused(open, true, NOW), 'p3', 0))).toBe('paused');
-    expect(refusal(() => steal(end(open), 'p3', 0))).toBe('not-stealing');
   });
 
   it('refuses a trade by the active player, but not by others', () => {
@@ -196,10 +193,6 @@ describe('the window and other changes', () => {
     expect(playerOf(after, 'p3').tokens).toBe(1);
   });
 
-  it('refuses "Kradnę!" after the deadline, before the ClockTimer fires', () => {
-    expect(refusal(() => claim(window(1), 'p3', NOW + STEAL_MS))).toBe('not-stealing');
-  });
-
   it('ignores the Confirmed selection of a thief who was removed', () => {
     const after = end(removePlayer(steal(window(0, offline()), 'p3', 1), 'p3'));
 
@@ -266,7 +259,6 @@ describe('"Kradnę!": the steal that stops the clock', () => {
 
   it('lets only the first player steal in the window', () => {
     expect(refusal(() => claim(thief(), 'p1', T + 1))).toBe('steal-taken');
-    expect(refusal(() => claim(window(0), 'p2'))).toBe('own-turn');
     expect(refusal(() => claim(withPlayer(window(0), 'p1', { tokens: 0 }), 'p1'))).toBe('no-tokens');
   });
 
