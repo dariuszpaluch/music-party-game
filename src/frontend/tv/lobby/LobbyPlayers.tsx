@@ -1,71 +1,19 @@
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-import { NAME_MAX_LENGTH, type PublicPlayer } from '../../../shared/game';
-import type { JoinProblem } from '../../shared/i18n';
-import { shapeName } from '../../shared/name';
+import type { PublicPlayer } from '../../../shared/game';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
-import { Input } from '../../ui/Input';
 import { useMediaQuery } from '../../ui/useMediaQuery';
-import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
 import styles from './LobbyPlayers.module.css';
 import { lobbySizes, type LobbySizes } from './lobbySizes';
+import { QuickAdd } from './QuickAdd';
 
 const TALL_CARDS_MIN_HEIGHT_PX = 1079;
 const SHORT_TV = `(height < ${TALL_CARDS_MIN_HEIGHT_PX}px)`;
 const PLUS_SHARE = 0.4;
-
-const QuickAdd = (): ReactNode => {
-  const t = useTvText();
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<JoinProblem | null>(null);
-
-  const add = (event: FormEvent): void => {
-    event.preventDefault();
-
-    if (busy) {
-      return;
-    }
-
-    setBusy(true);
-    void tvHost.addPlayer(name).then((refused) => {
-      setProblem(refused);
-
-      if (!refused) {
-        setName('');
-      }
-
-      setBusy(false);
-    });
-  };
-
-  return (
-    <form className={styles.add} onSubmit={add} noValidate>
-      <div className={styles.addRow}>
-        <Input
-          className={styles.addInput}
-          size="lg"
-          aria-label={t.addPhonelessTitle}
-          data-testid="quick-add-name"
-          type="text"
-          value={name}
-          maxLength={NAME_MAX_LENGTH}
-          placeholder={t.quickAddPlaceholder}
-          autoComplete="off"
-          error={problem ? t.joinErrors[problem] : undefined}
-          onChange={(event) => setName(shapeName(event.target.value))}
-        />
-        <Button type="submit" variant="tonal" size="xl" icon="plus" data-testid="quick-add" disabled={busy}>
-          {t.addPhoneless}
-        </Button>
-      </div>
-    </form>
-  );
-};
 
 const Device = ({ phone, look }: { phone: boolean; look: LobbySizes['device'] }): ReactNode => {
   const t = useTvText();

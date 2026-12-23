@@ -26,23 +26,6 @@
   margin-left: auto;
 }
 
-.add {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.addRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.addInput {
-  flex: 1;
-  min-width: 0;
-}
-
 .cards {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
