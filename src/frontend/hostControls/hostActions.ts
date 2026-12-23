@@ -48,6 +48,14 @@ const ADDRESSES: Record<HostAction['name'], string> = {
 const isTurnAction = (action: HostAction): action is TurnAction =>
   action.name in HOST_MOVE_ADDRESSES && action.name !== 'hostTrade';
 
+const withTurn = (action: TurnAction, turnId: string | undefined): HostMove => {
+  if (turnId === undefined) {
+    throw new Error(`the Move ${action.name} needs the id of its Turn`);
+  }
+
+  return { ...action, turnId };
+};
+
 type SendHostAction<Action extends HostAction> = {
   (action: Extract<Action, NoTurnAction>): Promise<GameProblem | null>;
   /** `turnId`: the Turn the screen shows. The server refuses an action that names an older Turn. */
@@ -68,7 +76,7 @@ export type HostSender<Action extends HostAction> = {
 
 export const createHostSender = <Action extends HostAction>({ base, headers }: HostRoute): HostSender<Action> => ({
   send: (action: HostAction, turnId?: string) => {
-    const sent: HostMove | NoTurnAction = isTurnAction(action) ? { ...action, turnId: turnId as string } : action;
+    const sent: HostMove | NoTurnAction = isTurnAction(action) ? withTurn(action, turnId) : action;
     const { name, ...body } = sent;
 
     return postAction(`${base}${ADDRESSES[name]}`, body, headers);

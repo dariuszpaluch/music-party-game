@@ -32,7 +32,7 @@ const problemText = async (
   res: Response | undefined,
   fallback = t.gameErrors.failed,
 ): Promise<string> => {
-  const code = String(res && (await errorOf(res)));
+  const code = String((res && (await errorOf(res))) ?? '');
   const music: Record<string, string> = t.musicProblems;
   const game: Record<string, string> = t.gameErrors;
   const year: Record<string, string> = t.songsYearProblems;

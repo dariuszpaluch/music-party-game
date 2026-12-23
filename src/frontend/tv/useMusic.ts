@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { MUSIC_PROBLEMS, type MusicProblem, type MusicStatus } from '../../shared/music';
-import { refusalOf } from '../shared/postAction';
+import { jsonPost, sendRequest } from '../shared/postAction';
 
 const REFRESH_EVENT = 'focus';
 
@@ -25,17 +25,7 @@ export const useMusic = () => {
 
   const post = useCallback(
     async (path: string, body?: unknown): Promise<void> => {
-      try {
-        const res = await fetch(`/api/host/music/${path}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body ?? {}),
-        });
-        setActionProblem(res.ok ? null : await refusalOf(res, MUSIC_PROBLEMS));
-      } catch {
-        setActionProblem('failed');
-      }
-
+      setActionProblem(await sendRequest(`/api/host/music/${path}`, jsonPost(body ?? {}), MUSIC_PROBLEMS));
       refresh();
     },
     [refresh],

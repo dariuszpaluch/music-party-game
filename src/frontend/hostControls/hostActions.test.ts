@@ -7,6 +7,21 @@ const phoneHost = createHostSender<PhoneHostAction>({
   headers: { 'X-Player-Key': 'key-1' },
 });
 
+// @ts-expect-error a wrong name
+void ({ name: 'omitSnog' } satisfies HostAction);
+// @ts-expect-error a wrong field
+void ({ name: 'verdict', acepted: true } satisfies HostAction);
+// @ts-expect-error a field of another Move
+void ({ name: 'repeatTurn', position: 1 } satisfies HostAction);
+// @ts-expect-error a wrong address
+void ('/game/nxt' satisfies (typeof HOST_MOVE_ADDRESSES)['next']);
+// @ts-expect-error a Move of the TV only
+void ({ name: 'stopAutoAdvance' } satisfies PhoneHostAction);
+// @ts-expect-error the start is only for the TV
+void ({ name: 'start' } satisfies PhoneHostAction);
+// @ts-expect-error only the TV chooses the Phone host
+void ({ name: 'settings', phoneHost: 'p2' } satisfies PhoneHostAction);
+
 let fetchMock: jest.Mock;
 beforeEach(() => {
   fetchMock = jest.fn().mockResolvedValue({ ok: true });
@@ -75,29 +90,15 @@ describe('the host sender', () => {
     expect(sentTo()).toEqual([url, body]);
   });
 
+  it('throws for a Move that names a Turn when it gets no Turn', () => {
+    expect(() => tv.send({ name: 'omitSong' } as never)).toThrow('omitSong');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('gives the refusal code of the server', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'stale-turn' }) });
 
     await expect(tv.send({ name: 'next' }, 't7')).resolves.toBe('stale-turn');
-  });
-
-  it('has types that reject a wrong name, field or address of a Move, and a Move that the Phone host may not send', () => {
-    // @ts-expect-error a wrong name
-    const wrongName: HostAction = { name: 'omitSnog' };
-    // @ts-expect-error a wrong field
-    const wrongField: HostAction = { name: 'verdict', acepted: true };
-    // @ts-expect-error a field of another Move
-    const extraField: HostAction = { name: 'repeatTurn', position: 1 };
-    // @ts-expect-error a wrong address
-    const wrongAddress: (typeof HOST_MOVE_ADDRESSES)['next'] = '/game/nxt';
-    // @ts-expect-error a Move of the TV only
-    const tvOnly: PhoneHostAction = { name: 'stopAutoAdvance' };
-    // @ts-expect-error the start is only for the TV
-    const start: PhoneHostAction = { name: 'start' };
-    // @ts-expect-error only the TV chooses the Phone host
-    const choice: PhoneHostAction = { name: 'settings', phoneHost: 'p2' };
-
-    expect([wrongName, wrongField, extraField, wrongAddress, tvOnly, start, choice]).toHaveLength(7);
   });
 
   it('sends a Move, a new player and a removal of the Phone host to its own address, with the Player key', async () => {
