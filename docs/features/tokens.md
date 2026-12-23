@@ -5,7 +5,7 @@
 - Each player starts with 2 tokens and never holds more than 5 (`START_TOKENS`, `MAX_TOKENS`). A token is never given above the cap.
 - Ways to get a token: a right typed answer, or a host verdict "+1 żeton" (see `turn.md`).
 - Ways to spend tokens (costs: `SKIP_COST`, `TRADE_COST`, `STEAL_COST`):
-  - Skip ("Pomiń piosenkę", 1): only the active player, in the Selection. The card of the turn is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
+  - Skip ("Pomiń", 1): only the active player, in the Selection. The card of the turn is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
   - Trade ("Wymień", 3): any player of a running game (not paused). The active player can trade only after the reveal of their Turn, the others in every step. The top card of the Deck goes into the right Position on the timeline. No Position to choose and no answer.
   - Steal (1): other players, in the steal window (`steal.md`).
 - A refused action costs nothing.
@@ -19,7 +19,7 @@
 
 Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint is not shown on the phone.
 
-On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "Zatwierdź" 70%. Skip still asks "Pominąć piosenkę?" first. Design note: canvas F5 keeps Skip under "Zatwierdź"; the Feedback 2 decision moved it next to it, so a player does not hit it by mistake.
+On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "Zatwierdź" 70%. The Skip button shows "Pomiń" and one Token, and a screen reader reads "Pomiń piosenkę za 1 żeton". Skip still asks "Pominąć piosenkę?" first. Design note: canvas F5 keeps Skip under "Zatwierdź"; the Feedback 2 decision moved it next to it, so a player does not hit it by mistake.
 
 ## Code
 

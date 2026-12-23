@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { ClockView, PublicPlayer } from '../../shared/game';
+import { SKIP_COST, type ClockView, type PublicPlayer } from '../../shared/game';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { PositionButton } from '../ui/PositionButton';
+import { Tokens } from '../ui/Tokens';
 import { SayScreen, TypeScreen } from './AnswerStepScreen';
 import { AskScreen } from './AskScreen';
 import { AskStepScreen } from './AskStepScreen';
@@ -137,8 +138,20 @@ const SelectionTimeline = ({
         )}
         {skip.problem}
         <div className={styles.confirmRow}>
-          <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
-            {t.skip}
+          <Button
+            variant="secondary"
+            size="xl"
+            full
+            className={styles.skip}
+            aria-label={t.skipButtonLabel}
+            data-testid="skip"
+            disabled={!skip.enabled}
+            onClick={skip.onAsk}
+          >
+            <span className={styles.skipText}>
+              {t.skip}
+              <Tokens count={SKIP_COST} max={SKIP_COST} size="md" lang={t.lang} />
+            </span>
           </Button>
           <Button
             variant="primary"

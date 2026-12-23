@@ -425,8 +425,19 @@ describe('PhoneGame frame', () => {
       expect(byId('position-0')).not.toBeNull();
       expect(byId('position-1')?.textContent).toBe(t.positionHere);
       expect(byId('confirm-selection')?.hasAttribute('disabled')).toBe(true);
-      expect(byId('skip')?.textContent).toBe(t.skip);
       expect(byId('skip')?.hasAttribute('disabled')).toBe(false);
+    });
+
+    it.each([
+      ['pl', 'Pomiń', 'Pomiń piosenkę za 1 żeton', '1 z 1 żetonów'],
+      ['en', 'Skip', 'Skip the song for 1 token', '1 of 1 tokens'],
+    ] as const)('shows a short skip button with one Token, and reads its price out (%s)', (lang, text, name, token) => {
+      screen.rerender(<PhoneGame t={DICTIONARY[lang]} view={gameView(mine, SKIP)} playerKey="x" />);
+      const skip = byId('skip');
+
+      expect(skip?.textContent).toBe(text);
+      expect(skip?.getAttribute('aria-label')).toBe(name);
+      expect(skip?.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(token);
     });
 
     it('has the skip line off when the view does not allow a skip', () => {
