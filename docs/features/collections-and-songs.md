@@ -32,7 +32,7 @@ Design notes:
 - Collection files: [../collections.md](../collections.md).
 - `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`deal` for the start of a game, `keepCardsReady` around every change). `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
-- `src/server/songs/songRoutes.ts` - `listedRow`: what the Song list shows during a game.
+- `src/server/songs/songsPage.ts` - `buildSongsPage`: the rows and the counts of the Song list. `listedRow`: what the Song list shows during a game. `songRoutes.ts` reads the game last, so a turn that starts during the request is still hidden.
 - `src/server/game/cardsInPlay.ts` - `editCard` gives an edit of a Song to its Card in a running game. `removeFromDeck` takes Switched-off songs out of its Deck. `takeLoaded` adds a loaded Card to its Deck.
 - `src/frontend/tv/CollectionPicker.tsx` - the Collection tiles of the lobby. `SongListScreen.tsx` - the Song list.
 - Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.

@@ -2,15 +2,7 @@ import express from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import {
-  MAX_SONG_TEXT,
-  SONG_TABS,
-  SONGS_PAGE_SIZE,
-  type SongCollectionFilter,
-  type SongRow,
-  type SongSource,
-  type SongsPage,
-} from '../../shared/songs';
+import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongCollectionFilter } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
 import {
   collectionFilterSchema,
@@ -18,15 +10,13 @@ import {
   type PickedCollections,
 } from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
-import { hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
-import type { Card, GameState } from '../game/state';
 import type { Speaker } from '../music/speaker';
-import { plain } from '../text/normalize';
 import type { SongEditsStore } from './songEdits';
+import { buildSongsPage, listedRow } from './songsPage';
 import type { SwitchedOffSongs } from './switchedOffSongs';
 
 const MAX_SONGS_LIMIT = 10_000;
@@ -68,46 +58,6 @@ type SongRouteOptions = {
   songEdits: SongEditsStore;
 };
 
-const shownCards = ({ players, table }: GameState): Card[] => [
-  ...players.flatMap(({ timeline }) => timeline),
-  ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
-];
-
-/** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
-export const listedRow = (
-  row: CollectionFileRow,
-  state: GameState,
-): (CollectionFileRow & { year: number }) | undefined => {
-  const { phase, table } = state;
-
-  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.spotifyId === row.spotifyId) {
-    return undefined;
-  }
-
-  if (row.title && row.artist && row.year !== undefined) {
-    return { ...row, year: row.year };
-  }
-
-  const shown = shownCards(state).find(({ spotifyId }) => spotifyId === row.spotifyId);
-
-  return (
-    shown && {
-      ...row,
-      title: row.title || shown.title,
-      artist: row.artist || shown.artist,
-      year: row.year ?? shown.year,
-    }
-  );
-};
-
-const sourceOf = (row: CollectionFileRow): SongSource => {
-  if (row.yearStatus === 'confirmed' || row.yearStatus === 'auto-confirmed') {
-    return row.yearStatus;
-  }
-
-  return row.year === undefined ? 'spotify' : 'csv';
-};
-
 export const createSongRoutes = ({
   catalog,
   findSongsToCheck,
@@ -127,67 +77,12 @@ export const createSongRoutes = ({
   };
 
   host.get('/songs', async (req, res) => {
-    const { q, collection, tab, edited, limit } = parseWith(querySchema, req.query);
+    const query = parseWith(querySchema, req.query);
     const loaded = await catalog();
-    const { collections, picked } = loaded;
     const songsToCheck = await findSongsToCheck();
-    const off = new Set(await switchedOffSongs.list());
+    const switchedOff = await switchedOffSongs.list();
     const state = await game.get();
-    const inScope = findFilteredCollections(loaded, collection);
-    const idsInScope = new Set(inScope.flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
-    const bySpotifyId = new Map<string, SongRow>();
-    inScope.forEach(({ code, rows }) =>
-      rows.forEach((fileRow) => {
-        const listed = listedRow(fileRow, state);
-
-        if (!listed) {
-          return;
-        }
-
-        const { spotifyId, title, artist, year } = listed;
-        const row = bySpotifyId.get(spotifyId);
-
-        if (row) {
-          return void row.collections.push(code);
-        }
-
-        bySpotifyId.set(spotifyId, {
-          spotifyId,
-          title,
-          artist,
-          year,
-          source: sourceOf(fileRow),
-          unsure: isUnsureYear(fileRow),
-          isChecked: hasCheckResult(fileRow),
-          proposedMusicBrainz: fileRow.proposedMusicBrainz,
-          proposedAi: fileRow.proposedAi,
-          collections: [code],
-          switchedOn: !off.has(spotifyId),
-        });
-      }),
-    );
-    const all = [...bySpotifyId.values()];
-    const words = plain(q).split(/\s+/).filter(Boolean);
-    const matching = all
-      .filter(({ switchedOn, unsure }) => (tab === 'unsure' ? unsure : tab === 'all' || switchedOn === (tab === 'on')))
-      .filter((row) => {
-        const text = plain(`${row.title} ${row.artist} ${row.year}`);
-
-        return words.every((word) => text.includes(word));
-      })
-      .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
-    const body: SongsPage = {
-      items: matching.slice(0, limit),
-      edited: edited === undefined ? undefined : bySpotifyId.get(edited),
-      total: matching.length,
-      scope: all.length,
-      switchedOff: all.filter(({ switchedOn }) => !switchedOn).length,
-      unsure: all.filter(({ unsure }) => unsure).length,
-      toCheck: [...idsInScope].filter((spotifyId) => songsToCheck.has(spotifyId)).length,
-      picked,
-      available: collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
-    };
-    res.json(body);
+    res.json(buildSongsPage({ catalog: loaded, songsToCheck, switchedOff, state, query }));
   });
 
   host.get(

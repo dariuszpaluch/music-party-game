@@ -1,19 +1,16 @@
 import type { SongCollectionFilter } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearCheckStop, YearProvider, YearsCurrent } from '../../shared/years';
-import { findFilteredCollections } from '../collections/collectionFilter';
+import { findFilteredIds } from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
 import { hasYearStatus, isUnsureYear } from '../collections/songYear';
 import { captureError } from '../core/errorTracking';
 import type { AiYearClient } from './claudeYears';
 import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
-import type { YearCheckSong, YearCheckSongList, YearCheckSongs } from './yearCheckSongs';
+import type { YearCheckSong, YearCheckSongs } from './yearCheckSongs';
 
 /** `spotifyIds` checks these songs again, also with a result. `collection` takes the songs that wait for a check. */
 export type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
-
-const findFilteredIds = (list: YearCheckSongList, filter: SongCollectionFilter): Set<string> =>
-  new Set(findFilteredCollections(list, filter).flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
 
 /** `limit`: how many songs one run asks AI about. */
 export type YearAi = { client: AiYearClient; limit: number };
