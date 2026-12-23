@@ -727,7 +727,7 @@ for (const { player, phone, name } of [
         await test.step(sizeName(size), async () => {
           const tab = tv.getByTestId('player-tab');
           const selection = view({ clock: clockOf('selection', 41_000, 60_000) });
-          await showTurn(tv, withActiveName(selection, 'Kasia', phone), size);
+          await showTurn(tv, withActiveName(selection, name, phone), size);
           const turn = await tabContentOf(tv);
 
           for (const { outcome, outcomeText } of [

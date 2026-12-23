@@ -199,7 +199,7 @@ test(
 );
 
 test(
-  'at the reveal the skip button is gone, and the volume buttons show and change the maximum volume',
+  'at the reveal the Omit song button is gone, and the volume buttons show and change the maximum volume',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
