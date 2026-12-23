@@ -236,7 +236,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
   {
     words: ['pending'],
-    files: /(SettingsDialog|SettingsPanel|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
+    files: /(SettingsDialog|RangeControl|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
     text: /\bpending(\.current\b| = useRef\b)|\bstyles\.pending\b|'\.pending'|^\.pending\b/g,
   },
   {
@@ -284,7 +284,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\b\w*(clockTimer|ClockTimer)\w*\b|\bclock timer\b/g,
   },
   { words: ['timer'], text: /\brole="timer"|\bgetByRole\('timer'\)/g },
-  { words: ['timer'], files: /SettingsPanel\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
+  { words: ['timer'], files: /RangeControl\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
   {
     words: ['timer'],
     files: /^src\/server\/collections\/deckLoader\.ts$/,

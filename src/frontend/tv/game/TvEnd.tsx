@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
 
 import type { PublicCard, PublicPlayer, Standing, UndoView } from '../../../shared/game';
+import { ConfirmDialog } from '../../hostControls/ConfirmDialog';
+import { UndoButton } from '../../hostControls/UndoButton';
+import { rowsOf } from '../../shared/standingRows';
 import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { sendHostAction } from '../hostActions';
+import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
-import { UndoButton } from '../UndoButton';
 import { EndChart } from './EndChart';
-import { rowsOf } from './endScreen';
 import { Runners, WinnerCard } from './EndWinner';
 import styles from './TvEnd.module.css';
 
@@ -40,7 +40,7 @@ export const TvEnd = ({
 
   const endGame = (): void => {
     void action
-      .run(() => sendHostAction({ name: 'endGame' }))
+      .run(() => tvHost.send({ name: 'endGame' }))
       ?.then((refused) => {
         if (!refused) {
           setAsking(false);

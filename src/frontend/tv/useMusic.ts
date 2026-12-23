@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { MUSIC_PROBLEMS, type MusicProblem, type MusicStatus } from '../../shared/music';
+import { refusalOf } from '../shared/postAction';
 
 const REFRESH_EVENT = 'focus';
-
-const problemOf = async (res: Response): Promise<MusicProblem> => {
-  const body = (await res.json().catch(() => ({}))) as { error?: unknown };
-
-  return MUSIC_PROBLEMS.find((code) => code === body.error) ?? 'failed';
-};
 
 export const useMusic = () => {
   const [status, setStatus] = useState<MusicStatus>();
@@ -36,7 +31,7 @@ export const useMusic = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body ?? {}),
         });
-        setActionProblem(res.ok ? null : await problemOf(res));
+        setActionProblem(res.ok ? null : await refusalOf(res, MUSIC_PROBLEMS));
       } catch {
         setActionProblem('failed');
       }

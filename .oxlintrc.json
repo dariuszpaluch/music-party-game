@@ -20,5 +20,15 @@
     ],
     "no-unused-vars": ["warn", { "ignoreRestSiblings": true, "fix": { "imports": "safe-fix" } }]
   },
+  "overrides": [
+    {
+      "files": ["src/frontend/phone/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": ["**/tv/**"] }] }
+    },
+    {
+      "files": ["src/frontend/{hostControls,shared,ui}/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": ["**/tv/**", "**/phone/**"] }] }
+    }
+  ],
   "ignorePatterns": ["vendor/sentry-browser.min.js"]
 }

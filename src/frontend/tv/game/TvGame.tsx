@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, TradeView } from '../../../shared/game';
+import type { HostAction } from '../../hostControls/hostActions';
+import { HostNextButton } from '../../hostControls/HostNextButton';
+import { UndoButton } from '../../hostControls/UndoButton';
 import { useAction } from '../../shared/useAction';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
-import { sendHostAction, type HostAction } from '../hostActions';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
-import { SettingsDialog } from '../SettingsDialog';
+import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
-import { UndoButton } from '../UndoButton';
+import { TvSettingsDialog } from '../TvSettingsDialog';
 import { useMusic } from '../useMusic';
-import { HostNextButton } from './HostNextButton';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
 import { mainScreen, type GameView } from './mainScreen';
 import { podiumOf } from './podium';
@@ -84,7 +85,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
 
-  const send = (hostAction: HostAction) => action.run(() => sendHostAction(hostAction, view.turnId));
+  const send = (hostAction: HostAction) => action.run(() => tvHost.send(hostAction, view.turnId));
 
   const judge = (accepted: boolean): void => {
     if (!turn.reveal) {
@@ -308,7 +309,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       )}
       {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
       {dialog === 'settings' && (
-        <SettingsDialog
+        <TvSettingsDialog
           variant="game"
           settings={view.settings}
           music={music}

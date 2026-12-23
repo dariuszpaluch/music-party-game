@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import type { TurnView } from '../../../shared/game';
-import { secondsLeft, useCountdown } from '../../shared/useCountdown';
-import { NextButton, type NextState } from '../../ui/NextButton';
-import { useTvText } from '../tvLang';
-import { nextLabelOf, type NextInput } from './mainScreen';
+import type { TurnView } from '../../shared/game';
+import { secondsLeft, useCountdown } from '../shared/useCountdown';
+import { NextButton, type NextState } from '../ui/NextButton';
+import { useHostControls } from './hostControls';
+import { nextLabelOf, type NextInput } from './nextLabel';
 
 const nextStateOf = ({ reveal, clock }: TurnView): NextState => {
   if (!reveal) {
@@ -28,7 +28,7 @@ export const HostNextButton = ({
   disabled: boolean;
   onClick: () => void;
 }): ReactNode => {
-  const t = useTvText();
+  const { t } = useHostControls();
   const { turn, paused } = view.table;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const autoAdvanceLeft = useCountdown(autoAdvance);

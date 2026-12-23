@@ -1,31 +1,27 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 
-import { GAME_ERRORS, NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../shared/game';
+import { NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../shared/game';
 import type { GameProblem, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Input } from '../ui/Input';
-import { addPlayer } from './addPlayer';
+import { Modal } from '../ui/Modal';
 import { ConfirmDialog } from './ConfirmDialog';
-import { TV_ROUTE, type HostRoute } from './hostActions';
-import { Modal } from './Modal';
+import { useHostControls } from './hostControls';
 import styles from './PlayersDialog.module.css';
-import { useTvText } from './tvLang';
 
 export const PlayersDialog = ({
   players,
   table,
-  route = TV_ROUTE,
   onClose,
 }: {
   players: PublicPlayer[];
   table: TableView | null;
-  route?: HostRoute;
   onClose: () => void;
 }): ReactNode => {
-  const t = useTvText();
+  const { t, sender } = useHostControls();
   const [removing, setRemoving] = useState<PublicPlayer | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
@@ -34,17 +30,8 @@ export const PlayersDialog = ({
 
   const remove = (player: PublicPlayer): void => {
     setBusy(true);
-    void fetch(`${route.base}/players/${encodeURIComponent(player.id)}`, { method: 'DELETE', headers: route.headers })
-      .then(async (res): Promise<GameProblem | null> => {
-        if (res.ok) {
-          return null;
-        }
-
-        const answer = (await res.json().catch(() => ({}))) as { error?: unknown };
-
-        return GAME_ERRORS.find((code) => code === answer.error) ?? 'failed';
-      })
-      .catch((): GameProblem => 'failed')
+    void sender
+      .removePlayer(player.id)
       .then((refused) => {
         setRemoveProblem(refused);
 
@@ -66,7 +53,7 @@ export const PlayersDialog = ({
     }
 
     setBusy(true);
-    void addPlayer(name, route).then((refused) => {
+    void sender.addPlayer(name).then((refused) => {
       setProblem(refused);
 
       if (!refused) {

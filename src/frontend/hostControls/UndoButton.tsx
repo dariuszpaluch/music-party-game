@@ -1,26 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { UndoView } from '../../shared/game';
-import type { GameProblem } from '../shared/i18n';
 import type { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from './ConfirmDialog';
-import { sendHostAction, type NoTurnAction } from './hostActions';
-import { useTvText } from './tvLang';
+import { useHostControls } from './hostControls';
 
 /** `action`: the in-flight and problem state of the screen, which shows the refusal. */
 export const UndoButton = ({
   undo,
   paused = false,
   action,
-  send = sendHostAction,
+  onUndone,
 }: {
   undo: UndoView | null;
   paused?: boolean;
   action: ReturnType<typeof useAction>;
-  send?: (action: NoTurnAction) => Promise<GameProblem | null>;
+  /** Runs only when the server took the Undo. */
+  onUndone?: () => void;
 }): ReactNode => {
-  const t = useTvText();
+  const { t, sender } = useHostControls();
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
@@ -35,7 +34,15 @@ export const UndoButton = ({
     }
 
     const { move, depth } = undo;
-    void action.run(() => send({ name: 'undo', move, depth }))?.then(() => setAsking(false));
+    void action
+      .run(() => sender.send({ name: 'undo', move, depth }))
+      ?.then((refused) => {
+        setAsking(false);
+
+        if (!refused) {
+          onUndone?.();
+        }
+      });
   };
 
   return (

@@ -9,9 +9,9 @@ import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { useMediaQuery } from '../ui/useMediaQuery';
-import { addPlayer } from './addPlayer';
 import styles from './LobbyPlayers.module.css';
 import { lobbySizes, type LobbySizes } from './lobbySizes';
+import { tvHost } from './tvHost';
 import { useTvText } from './tvLang';
 
 const TALL_CARDS_MIN_HEIGHT_PX = 1079;
@@ -32,7 +32,7 @@ const QuickAdd = (): ReactNode => {
     }
 
     setBusy(true);
-    void addPlayer(name).then((refused) => {
+    void tvHost.addPlayer(name).then((refused) => {
       setProblem(refused);
 
       if (!refused) {

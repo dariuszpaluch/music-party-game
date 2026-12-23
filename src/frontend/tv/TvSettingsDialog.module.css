@@ -1,0 +1,31 @@
+.years {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+
+.yearsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.yearsTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.yearsTitle svg {
+  color: var(--blue);
+}
+
+.langSwitch {
+  margin-left: auto;
+}

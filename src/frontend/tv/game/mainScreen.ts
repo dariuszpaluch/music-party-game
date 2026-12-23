@@ -1,12 +1,8 @@
 import type { PlayerWithSpends, PublicPlayer, RevealView, TableView, TvView } from '../../../shared/game';
-import type { Dictionary } from '../../shared/i18n';
 import { revealKind, type RevealKind } from '../../shared/reveal';
 import { positionBounds, type PositionBounds } from '../../shared/timeline';
 
 export type GameView = TvView & { table: TableView; turnId: string };
-
-/** What the label of the host's "Następny" needs: also the phone view of the Phone host has it. */
-export type NextInput = Pick<GameView, 'table' | 'next'> & { players: PublicPlayer[] };
 
 /**
  * The main part of the TV game screen and the data it shows. `nobody`: the active player is not at the table.
@@ -57,19 +53,4 @@ export const mainScreen = ({ table: { turn }, players }: GameView, shownTurnId: 
     thief: players.find(({ id }) => id === reveal.stolenBy),
     bounds: positionBounds(timelineWithoutLandedCard, position),
   };
-};
-
-/** The label of the Next button: what Next does, as the server says (`view.next`). */
-export const nextLabelOf = (t: Dictionary, { table, players, next }: NextInput): string => {
-  if (!table.turn.reveal) {
-    return t.nextAfterReveal;
-  }
-
-  if (next?.kind === 'end') {
-    return t.showResults;
-  }
-
-  const nextPlayer = next?.kind === 'turn' && players.find(({ id }) => id === next.playerId);
-
-  return nextPlayer ? t.nextPlayer(nextPlayer.name) : t.nextAfterReveal;
 };

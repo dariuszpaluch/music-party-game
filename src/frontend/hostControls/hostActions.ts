@@ -1,7 +1,7 @@
-import type { GameSettings, UndoView } from '../../shared/game';
+import { GAME_ERRORS, JOIN_ERRORS, type GameSettings, type UndoView } from '../../shared/game';
 import { HOST_MOVE_ADDRESSES, type HostMove, type PhoneHostMove } from '../../shared/moves';
-import type { GameProblem } from '../shared/i18n';
-import { postAction } from '../shared/postAction';
+import type { GameProblem, JoinProblem } from '../shared/i18n';
+import { jsonPost, postAction, sendRequest } from '../shared/postAction';
 
 /** A Move as a screen names it. The sender adds the `turnId`. */
 type WithoutTurn<M> = M extends HostMove ? Omit<M, 'turnId'> : never;
@@ -26,8 +26,10 @@ export type NoTurnAction =
   | ({ name: 'undo' } & Pick<UndoView, 'move' | 'depth'>);
 
 export type HostAction = TurnAction | TradeMove | NoTurnAction;
-/** The host actions of the Host sheet: of the Moves, only those that the Phone host may send. */
-export type PhoneHostAction = Extract<HostAction, { name: PhoneHostMove['name'] }> | NoTurnAction;
+/** The host actions that the server takes from the Phone host. The TV can send them all too. */
+export type PhoneHostAction =
+  | Extract<HostAction, { name: PhoneHostMove['name'] | 'pause' | 'resume' | 'undo' }>
+  | ({ name: 'settings' } & Omit<SettingsChange, 'phoneHost'>);
 
 const ADDRESSES: Record<HostAction['name'], string> = {
   ...HOST_MOVE_ADDRESSES,
@@ -46,28 +48,33 @@ const ADDRESSES: Record<HostAction['name'], string> = {
 const isTurnAction = (action: HostAction): action is TurnAction =>
   action.name in HOST_MOVE_ADDRESSES && action.name !== 'hostTrade';
 
-type SendHostAction = {
-  (action: NoTurnAction): Promise<GameProblem | null>;
-  /** `turnId`: the Turn the TV shows. The server refuses an action that names an older Turn. */
-  (action: HostAction, turnId: string): Promise<GameProblem | null>;
+type SendHostAction<Action extends HostAction> = {
+  (action: Extract<Action, NoTurnAction>): Promise<GameProblem | null>;
+  /** `turnId`: the Turn the screen shows. The server refuses an action that names an older Turn. */
+  (action: Action, turnId: string): Promise<GameProblem | null>;
 };
 
 /** Where a host action goes: the TV's `/api/host`, or the Phone host's route with its Player key. */
-export type HostRoute = { base: string; headers: Record<string, string> };
-
-export const TV_ROUTE: HostRoute = { base: '/api/host', headers: {} };
+type HostRoute = { base: string; headers: Record<string, string> };
 
 /**
- * Sends a host action and adds the `turnId` to the actions that name a Turn. Resolves to the refusal code of the
- * server, `failed` when offline, or null when the server took the action.
+ * Every method resolves to the refusal code of the server, `failed` when offline, or null when the server took it.
+ * `send` adds the `turnId` to the actions that name a Turn.
  */
-export const hostActionSender =
-  ({ base, headers }: HostRoute): SendHostAction =>
-  (action: HostAction, turnId?: string) => {
+export type HostSender<Action extends HostAction> = {
+  send: SendHostAction<Action>;
+  addPlayer: (name: string) => Promise<JoinProblem | null>;
+  removePlayer: (playerId: string) => Promise<GameProblem | null>;
+};
+
+export const createHostSender = <Action extends HostAction>({ base, headers }: HostRoute): HostSender<Action> => ({
+  send: (action: HostAction, turnId?: string) => {
     const sent: HostMove | NoTurnAction = isTurnAction(action) ? { ...action, turnId: turnId as string } : action;
     const { name, ...body } = sent;
 
     return postAction(`${base}${ADDRESSES[name]}`, body, headers);
-  };
-
-export const sendHostAction = hostActionSender(TV_ROUTE);
+  },
+  addPlayer: (name) => sendRequest(`${base}/players`, jsonPost({ name }, headers), JOIN_ERRORS),
+  removePlayer: (playerId) =>
+    sendRequest(`${base}/players/${encodeURIComponent(playerId)}`, { method: 'DELETE', headers }, GAME_ERRORS),
+});

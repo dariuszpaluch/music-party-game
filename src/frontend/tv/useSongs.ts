@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { SongCollectionFilter, SongRow, SongsPage, SongTab } from '../../shared/songs';
 import type { Dictionary } from '../shared/i18n';
+import { errorOf } from '../shared/postAction';
 import { useTvText } from './tvLang';
 
 /** `null` when the song was saved, otherwise a text for the failure. */
@@ -31,8 +32,7 @@ const problemText = async (
   res: Response | undefined,
   fallback = t.gameErrors.failed,
 ): Promise<string> => {
-  const body = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
-  const code = body?.error ?? '';
+  const code = String(res && (await errorOf(res)));
   const music: Record<string, string> = t.musicProblems;
   const game: Record<string, string> = t.gameErrors;
   const year: Record<string, string> = t.songsYearProblems;

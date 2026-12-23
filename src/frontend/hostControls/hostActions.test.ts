@@ -1,5 +1,11 @@
 import type { HOST_MOVE_ADDRESSES } from '../../shared/moves';
-import { sendHostAction, type HostAction, type NoTurnAction, type PhoneHostAction } from './hostActions';
+import { createHostSender, type HostAction, type NoTurnAction, type PhoneHostAction } from './hostActions';
+
+const tv = createHostSender<HostAction>({ base: '/api/host', headers: {} });
+const phoneHost = createHostSender<PhoneHostAction>({
+  base: '/api/player/phone-host',
+  headers: { 'X-Player-Key': 'key-1' },
+});
 
 let fetchMock: jest.Mock;
 beforeEach(() => {
@@ -13,7 +19,7 @@ const sentTo = (): [string, unknown] => {
   return [url, JSON.parse(String(init.body))];
 };
 
-describe('sendHostAction', () => {
+describe('the host sender', () => {
   it.each<[HostAction, string, object]>([
     [{ name: 'next' }, '/api/host/game/next', { turnId: 't7' }],
     [{ name: 'stopAutoAdvance' }, '/api/host/game/stop-auto-advance', { turnId: 't7' }],
@@ -38,7 +44,7 @@ describe('sendHostAction', () => {
     ],
     [{ name: 'hostCloseStealWindow' }, '/api/host/game/host-play/end-steal', { turnId: 't7' }],
   ])('adds the Turn to %j', async (action, url, body) => {
-    await sendHostAction(action, 't7');
+    await tv.send(action, 't7');
 
     expect(sentTo()).toEqual([url, body]);
   });
@@ -51,7 +57,7 @@ describe('sendHostAction', () => {
     [{ name: 'retry' }, '/api/host/game/retry', {}],
     [{ name: 'undo', move: 'trade', depth: 1 }, '/api/host/game/undo', { move: 'trade', depth: 1 }],
   ])('sends %j with no Turn, also in a game', async (action, url, body) => {
-    await sendHostAction(action, 't7');
+    await tv.send(action, 't7');
 
     expect(sentTo()).toEqual([url, body]);
   });
@@ -64,7 +70,7 @@ describe('sendHostAction', () => {
     [{ name: 'settings', answerMode: 'voice' }, '/api/host/game/settings', { answerMode: 'voice' }],
     [{ name: 'settings', times: { steal: 15 } }, '/api/host/game/settings', { times: { steal: 15 } }],
   ])('sends %j outside a game', async (action, url, body) => {
-    await sendHostAction(action);
+    await tv.send(action);
 
     expect(sentTo()).toEqual([url, body]);
   });
@@ -72,7 +78,7 @@ describe('sendHostAction', () => {
   it('gives the refusal code of the server', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'stale-turn' }) });
 
-    await expect(sendHostAction({ name: 'next' }, 't7')).resolves.toBe('stale-turn');
+    await expect(tv.send({ name: 'next' }, 't7')).resolves.toBe('stale-turn');
   });
 
   it('has types that reject a wrong name, field or address of a Move, and a Move that the Phone host may not send', () => {
@@ -86,7 +92,45 @@ describe('sendHostAction', () => {
     const wrongAddress: (typeof HOST_MOVE_ADDRESSES)['next'] = '/game/nxt';
     // @ts-expect-error a Move of the TV only
     const tvOnly: PhoneHostAction = { name: 'stopAutoAdvance' };
+    // @ts-expect-error the start is only for the TV
+    const start: PhoneHostAction = { name: 'start' };
+    // @ts-expect-error only the TV chooses the Phone host
+    const choice: PhoneHostAction = { name: 'settings', phoneHost: 'p2' };
 
-    expect([wrongName, wrongField, extraField, wrongAddress, tvOnly]).toHaveLength(5);
+    expect([wrongName, wrongField, extraField, wrongAddress, tvOnly, start, choice]).toHaveLength(7);
+  });
+
+  it('sends a Move, a new player and a removal of the Phone host to its own address, with the Player key', async () => {
+    await phoneHost.send({ name: 'next' }, 't7');
+    await phoneHost.addPlayer('Babcia');
+    await phoneHost.removePlayer('p/2');
+
+    const json = { 'Content-Type': 'application/json', 'X-Player-Key': 'key-1' };
+    expect(fetchMock.mock.calls).toEqual([
+      ['/api/player/phone-host/game/next', { method: 'POST', headers: json, body: '{"turnId":"t7"}' }],
+      ['/api/player/phone-host/players', { method: 'POST', headers: json, body: '{"name":"Babcia"}' }],
+      ['/api/player/phone-host/players/p%2F2', { method: 'DELETE', headers: { 'X-Player-Key': 'key-1' } }],
+    ]);
+  });
+
+  it.each<[string, unknown, string | null, string | null]>([
+    ['a known code', { ok: false, json: async () => ({ error: 'name-taken' }) }, 'name-taken', 'failed'],
+    ['a code of the game', { ok: false, json: async () => ({ error: 'no-player' }) }, 'failed', 'no-player'],
+    ['an answer with no JSON', { ok: false, json: () => Promise.reject(new Error('html')) }, 'failed', 'failed'],
+    ['a success', { ok: true }, null, null],
+  ])('reads %s for a new player and for a removal', async (_name, answer, added, removed) => {
+    fetchMock.mockResolvedValue(answer);
+
+    expect([await tv.addPlayer('Ola'), await tv.removePlayer('p2')]).toEqual([added, removed]);
+  });
+
+  it('gives `failed` when offline', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'));
+
+    expect([await tv.addPlayer('Ola'), await tv.removePlayer('p2'), await tv.send({ name: 'pause' })]).toEqual([
+      'failed',
+      'failed',
+      'failed',
+    ]);
   });
 });

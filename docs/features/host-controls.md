@@ -40,8 +40,10 @@ Design notes:
 
 ## Code
 
-- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen and the "Następny" label), `HostNextButton.tsx` ("Następny" on the TV and in the Host sheet), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
-- `src/frontend/phone/PhoneHostSheet.tsx` (the Host sheet). It reuses the TV's `UndoButton`, `PlayersDialog` and `SettingsDialog` (variant `phone-host`) and sends through `hostActionSender` with the Player key.
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/hostControls/` - the controls of both the TV and the Host sheet: `HostNextButton`, `UndoButton`, `PlayersDialog` and `SettingsDialog`. They take their texts and the sender from `useHostControls`, so none of them knows its screen.
+- `src/frontend/tv/TvSettingsDialog.tsx` adds the parts that only the TV has to `SettingsDialog` (music, the choice of the Phone host, Players, the Song list, the target, the years, Replay song, End game).
+- `src/frontend/phone/PhoneHostSheet.tsx` (the Host sheet) provides the texts of the phone and a sender with the Player key.
 
 ## Decisions and limits
 
@@ -58,7 +60,7 @@ Design notes:
 - `Modal` opens the dialog only when it is not open yet: Strict Mode runs the effect twice, and `showModal` on an open dialog throws.
 - `TimeField` (settings dialog) saves a valid time 400 ms after the last key, and at once when the field or the dialog closes, so closing right after typing loses nothing. An invalid value goes back to the saved one on blur. `useSlider` sends a volume 300 ms after the last move and at once on release, so a reload right after the move loses nothing.
 - The lobby settings window has only the volumes: the speaker picker is in the lobby side panel, next to Spotify. The game window has the picker too. A picked speaker that Spotify no longer lists stays in the picker, so the host sees what is wrong. In the lobby panel the first option names the list, so the label is for screen readers only. "Zakończ grę" in the settings closes the dialog with the screen (End game replaces it with the lobby); a refusal shows in the settings.
-- The TV texts come from `useTvText` (`tv/tvLang.ts`): `TvGate` provides the language to every TV screen through a React context, so no screen passes it down. The TV keeps its language under its own storage key, so a phone and the TV in one browser do not change each other.
+- The TV texts come from `useTvText` (`tv/tvLang.ts`): `TvGate` provides the language to every TV screen through a React context, so no screen passes it down. The shared host controls take their texts from `HostControlsContext`: the language of the TV on the TV, the language of the phone in the Host sheet. The TV keeps its language under its own storage key, so a phone and the TV in one browser do not change each other.
 - "Pauza" freezes the Clock and the Steal window through `deadline.ts` (`setPaused`). While the Thief selects, the Steal window is already frozen, and the resume keeps it frozen.
 - "Pauza" asks nothing: it must be fast when the doorbell rings, and "Wznów" undoes it. Every step before the reveal plays the Quiet volume, as the speaker does (`createSpeaker`); `SongControls` follows the same rule.
 - `TvGate` shows `TvScreen` when `GET /api/host/session` fails: the screen retries on its own and shows its own "connecting" state. `LobbyPanel` mounts after the first view, because the target slider keeps the value it starts with.

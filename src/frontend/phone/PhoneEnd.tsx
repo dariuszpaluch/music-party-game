@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { PlayerView, Standing, TableView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { medalOf, type Medal } from '../shared/medal';
-import { rowsOf, type Row } from '../tv/game/endScreen';
+import { rowsOf, type Row } from '../shared/standingRows';
 import { Avatar } from '../ui/Avatar';
 import { FloatingNotes, type NoteShape } from '../ui/FloatingNotes';
 import { Icon } from '../ui/Icon';
