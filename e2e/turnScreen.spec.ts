@@ -196,16 +196,90 @@ const timelineRowsOf = (tv: Page) =>
 
 const yearsOf = (from: number, count: number) => Array.from({ length: count }, (_, i) => String(1970 + (from + i) * 3));
 
-test('up to 4 places show big cards of 200x200 in one row', { tag: '@desktop-only' }, async ({ party }) => {
+const CARD_SIZES = [
+  { size: { width: 1440, height: 810 }, card: { width: 140, height: 162 }, perRow: 5 },
+  { size: { width: 1920, height: 1080 }, card: { width: 187, height: 216 }, perRow: 5 },
+  { size: { width: 1280, height: 720 }, card: { width: 124, height: 144 }, perRow: 5 },
+  { size: { width: 2560, height: 1080 }, card: { width: 187, height: 216 }, perRow: 8 },
+];
+
+test(
+  'with 2, 4 and 8 Cards the Confirmed selection changes neither the size nor the height of the Cards',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const timeline = tv.getByTestId('tv-timeline');
+    const mystery = timeline.getByTestId('mystery-card');
+    const firstCardTop = async () =>
+      Math.round((await timeline.getByTestId('tv-card').first().boundingBox())?.y ?? Number.NaN);
+
+    for (const { size, card } of CARD_SIZES) {
+      const tops = new Set<number>();
+
+      for (const activeCards of [2, 4, 8]) {
+        await test.step(`${activeCards} cards at ${sizeName(size)}`, async () => {
+          await showTurn(tv, view({ activeCards }), size);
+          await expect(timeline.getByTestId('tv-card')).toHaveCount(activeCards);
+          await expect(mystery).toHaveCount(0);
+          expect((await timelineRowsOf(tv)).card).toEqual(card);
+          tops.add(await firstCardTop());
+
+          await showTurn(tv, view({ activeCards, confirmedSelection: 1 }), size);
+          await expect(mystery).toBeVisible();
+          const cardSizes = (await cardBoxesOf(tv)).map(({ width, height }) => ({ width, height }));
+          expect(cardSizes).toEqual(cardSizes.map(() => card));
+          const { width, height } = (await mystery.boundingBox())!;
+          expect({ width: Math.round(width), height: Math.round(height) }).toEqual(card);
+          tops.add(await firstCardTop());
+        });
+      }
+
+      expect(tops.size, `the Cards stand at one height at ${sizeName(size)}`).toBe(1);
+    }
+  },
+);
+
+test(
+  'the "?" card has the avatar and the name of the active player on its top edge',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+
+    for (const name of ['Kasia', 'Wmmmmmmmmm']) {
+      await test.step(name, async () => {
+        await showTurn(tv, withActiveName(view({ confirmedSelection: 0 }), name, true));
+        const card = tv.getByTestId('mystery-card');
+        await expect(card).toContainText('gra teraz');
+        const chip = card.getByTestId('mystery-player');
+        await expect(chip).toHaveText(name);
+        const [cardBox, chipBox, avatarBox] = [
+          (await card.boundingBox())!,
+          (await chip.boundingBox())!,
+          (await chip.locator('img').boundingBox())!,
+        ];
+        expect({ width: avatarBox.width, height: avatarBox.height }).toEqual({ width: 24, height: 24 });
+        expect(chipBox.y < cardBox.y && chipBox.y + chipBox.height > cardBox.y).toBe(true);
+        expect(await isWholeInTimelineWindow(tv, 'mystery-player')).toBe(true);
+        const isNameWhole = await chip
+          .getByText(name)
+          .evaluate((element) => element.scrollWidth <= element.clientWidth);
+        expect(isNameWhole, 'the name is in full').toBe(true);
+      });
+    }
+  },
+);
+
+test('on a 4:3 screen 5 Cards in a row are whole', { tag: '@desktop-only' }, async ({ party }) => {
   const tv = await party.openTv();
-  await showTurn(tv, view({ activeCards: 3, confirmedSelection: 1 }));
-  await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
-  const rows = await timelineRowsOf(tv);
-  expect({ card: rows.card, perRow: rows.perRow, hasBar: rows.hasBar }).toEqual({
-    card: { width: 200, height: 200 },
-    perRow: 4,
-    hasBar: false,
-  });
+  await showTurn(tv, view({ activeCards: 19 }), { width: 1024, height: 768 });
+  await expect(tv.getByTestId('timeline-rows-bar')).toBeVisible();
+  const { perRow } = await timelineRowsOf(tv);
+  const shown = (await tv.getByTestId('timeline-window').boundingBox())!;
+  const row = (await cardBoxesOf(tv)).slice(0, perRow);
+  expect({
+    perRow,
+    isWhole: row.every(({ x, width }) => x >= shown.x && x + width <= shown.x + shown.width),
+  }).toEqual({ perRow: 5, isWhole: true });
 });
 
 test(
@@ -214,12 +288,7 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
 
-    for (const { size, card, perRow } of [
-      { size: { width: 1440, height: 810 }, card: { width: 140, height: 162 }, perRow: 5 },
-      { size: { width: 1920, height: 1080 }, card: { width: 187, height: 216 }, perRow: 5 },
-      { size: { width: 1280, height: 720 }, card: { width: 124, height: 144 }, perRow: 5 },
-      { size: { width: 2560, height: 1080 }, card: { width: 187, height: 216 }, perRow: 8 },
-    ]) {
+    for (const { size, card, perRow } of CARD_SIZES) {
       await test.step(`rows of ${perRow} at ${sizeName(size)}`, async () => {
         await showTurn(tv, view({ activeCards: 19, clock: clockOf('selection', 41_000, 60_000) }), size);
         await expect(tv.getByTestId('tv-timeline').getByTestId('tv-card')).toHaveCount(19);
@@ -411,6 +480,32 @@ test(
     }
   },
 );
+
+for (const size of SIZES.filter(({ height }) => height <= LAPTOP_HEIGHT)) {
+  test(
+    `a music problem, an open verdict and a steal result fit in the Reveal at ${sizeName(size)}`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+
+      for (const activeCards of [3, 14]) {
+        await test.step(`${activeCards} cards`, async () => {
+          const tvView = revealView({ activeCards, layout: 'tightReveal', answer: ANSWER_OF_60_CHARACTERS });
+          await showTurn(tv, { ...tvView, problem: 'speaker-offline' }, size);
+          await expect(tv.getByTestId('retry-music')).toBeVisible();
+          await tv.screenshot({ path: test.info().outputPath(`banner-${activeCards}-${sizeName(size)}.png`) });
+          const { timelineBox, pageScrolls } = await turnPartsOf(tv);
+          expect({ pageScrolls, isCut: timelineBox.isCut }).toEqual({ pageScrolls: false, isCut: false });
+
+          for (const part of ['reveal-answer', 'reveal-steal']) {
+            const { y, height } = (await tv.getByTestId(part).boundingBox())!;
+            expect(y + height, part).toBeLessThanOrEqual(timelineBox.bottom);
+          }
+        });
+      }
+    },
+  );
+}
 
 test('a reveal shows the whole longest answer at every screen size', { tag: '@desktop-only' }, async ({ party }) => {
   const tv = await party.openTv();
@@ -888,7 +983,7 @@ const cardBoxesOf = (tv: Page) =>
     );
 
 test(
-  'the big cards keep their boxes of the Turn in a Reveal with the answer under them at every screen size',
+  'the cards keep their boxes of the Turn in a Reveal with the answer under them at every screen size',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
@@ -896,12 +991,10 @@ test(
     for (const size of SIZES) {
       await test.step(sizeName(size), async () => {
         await showTurn(tv, view({ activeCards: 2, confirmedSelection: 1 }), size);
-        await expect(tv.getByTestId('tv-timeline')).toHaveAttribute('data-size', 'big');
         const turnCards = await cardBoxesOf(tv);
 
         await showTurn(tv, revealOf({ outcome: 'wrong', answer: OPEN_VERDICT, activeCards: 2, position: 1 }), size);
         await expect(tv.getByTestId('verdict-give')).toBeVisible();
-        await expect(tv.getByTestId('reveal-timeline')).toHaveAttribute('data-size', 'big');
         expect(await cardBoxesOf(tv)).toEqual(turnCards);
       });
     }
@@ -909,14 +1002,14 @@ test(
 );
 
 test(
-  'the place of a Dropped card closes after its fall on big cards and on a long Timeline',
+  'the place of a Dropped card closes after its fall on a short and on a long Timeline',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
 
     for (const { kind, tvView, before } of [
       {
-        kind: 'big cards',
+        kind: 'a short Timeline',
         tvView: revealOf({ outcome: 'wrong', answer: OPEN_VERDICT, activeCards: 2, position: 1 }),
         before: 0,
       },

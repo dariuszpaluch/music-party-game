@@ -1,4 +1,4 @@
-import type { MarkSize } from './TimelineMarks';
+import type { SongCardSize } from '../../ui/SongCard';
 
 export const TALL_SCREEN = '(min-height: 901px)';
 export const LOW_SCREEN = '(max-height: 780px)';
@@ -13,7 +13,7 @@ export const screenTierOf = ({ tall, low }: { tall: boolean; low: boolean }): Sc
   return low ? 'low' : 'mid';
 };
 
-type GrowingSize = Exclude<MarkSize, 'xxs'>;
+type GrowingSize = Exclude<SongCardSize, 'xxs' | 'lg'>;
 
 const BIGGEST_FIRST: readonly GrowingSize[] = ['md', 'sm', 'xs'];
 
@@ -24,7 +24,7 @@ const LIMITS: Record<ScreenTier, Partial<Record<GrowingSize, number>>> = {
 };
 
 /** `places` counts the "?" card and each steal card too. A size missing from the limits never fits that screen. */
-export const cardSizeOf = (places: number, tier: ScreenTier): MarkSize => {
+export const cardSizeOf = (places: number, tier: ScreenTier): SongCardSize => {
   const limits = LIMITS[tier];
 
   return (

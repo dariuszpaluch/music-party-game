@@ -1,4 +1,4 @@
-/* The reveal screen shares the grid and the timeline. */
+/* The reveal screen shares the grid. */
 .main {
   display: grid;
   flex: 1;
@@ -15,9 +15,12 @@
   min-height: 0;
 }
 
-/* The reveal timeline and the timeline with the Position buttons the host clicks: it wraps to the next row (the space between rows leaves room
+/* The timeline with the Position buttons the host clicks: it wraps to the next row (the space between rows leaves room
    for the chips above the cards); a very long one scrolls down inside its box, the board itself never scrolls */
 .timeline {
+  /* The size of a "?" card between the song cards: 1 px makes it 140x162 */
+  --u: 1px;
+
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
@@ -103,6 +106,20 @@
 
 .timeline[data-size='xxs'] .positionButton {
   height: 64px;
+}
+
+.timeline[data-size='sm'] {
+  --u: calc(124px / 162);
+}
+
+.timeline[data-size='xs'] {
+  --u: calc(102px / 162);
+}
+
+.timeline[data-size='xxs'] {
+  --u: calc(64px / 162);
+  /* Higher, so the chip does not cover the "?" */
+  --chip-top: -24px;
 }
 
 /* A small laptop (1280x720): flatter rows, so two rows of cards still fit; less space above the host panel */

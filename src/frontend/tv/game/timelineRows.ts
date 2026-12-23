@@ -1,17 +1,14 @@
 export type ScreenSize = { width: number; height: number };
 
-/**
- * How the TV Timeline lays out its places: `big` cards in one row, or `row` cards in rows of `perRow`, of which
- * `VISIBLE_ROWS` show from `topRow` (0 = the first row).
- */
-export type TimelineRows = { cardSize: 'big' } | { cardSize: 'row'; perRow: number; rowCount: number; topRow: number };
+/** The places of the TV Timeline in rows, of which `VISIBLE_ROWS` show from `topRow` (0 = the first row). */
+export type TimelineRows = { perRow: number; rowCount: number; topRow: number };
 
 export const VISIBLE_ROWS = 2;
 
-const MOST_BIG_CARDS = 4;
+const FEWEST_PER_ROW = 5;
 
 const DESIGN_SCREEN_HEIGHT = 810;
-const ROW_CARD_WIDTH_AT_DESIGN_HEIGHT = 140;
+const CARD_WIDTH_AT_DESIGN_HEIGHT = 140;
 const CARD_SPACE_AT_DESIGN_HEIGHT = 12;
 const PLAYER_LIST_AND_PADDING_AT_DESIGN_HEIGHT = 576;
 
@@ -20,9 +17,9 @@ const perRowOf = ({ width, height }: ScreenSize): number => {
   const timelineWidth = widthAtDesignHeight - PLAYER_LIST_AND_PADDING_AT_DESIGN_HEIGHT;
 
   return Math.max(
-    1,
+    FEWEST_PER_ROW,
     Math.floor(
-      (timelineWidth + CARD_SPACE_AT_DESIGN_HEIGHT) / (ROW_CARD_WIDTH_AT_DESIGN_HEIGHT + CARD_SPACE_AT_DESIGN_HEIGHT),
+      (timelineWidth + CARD_SPACE_AT_DESIGN_HEIGHT) / (CARD_WIDTH_AT_DESIGN_HEIGHT + CARD_SPACE_AT_DESIGN_HEIGHT),
     ),
   );
 };
@@ -47,23 +44,18 @@ export const timelineRowsOf = ({
   focusPlace: number | null;
   reveal?: RevealPlaces;
 }): TimelineRows => {
-  if (places <= MOST_BIG_CARDS) {
-    return { cardSize: 'big' };
-  }
-
   const perRow = perRowOf(screen);
   const rowCount = Math.ceil(places / perRow);
   const lastTopRow = Math.max(0, rowCount - VISIBLE_ROWS);
 
   if (focusPlace === null) {
-    return { cardSize: 'row', perRow, rowCount, topRow: 0 };
+    return { perRow, rowCount, topRow: 0 };
   }
 
   const focusRow = Math.floor(focusPlace / perRow);
-  const revealRows = reveal && timelineRowsOf({ ...reveal, screen });
-  const topRow = revealRows
-    ? Math.max(revealRows.cardSize === 'row' ? revealRows.topRow : 0, focusRow - VISIBLE_ROWS + 1)
+  const topRow = reveal
+    ? Math.max(timelineRowsOf({ ...reveal, screen }).topRow, focusRow - VISIBLE_ROWS + 1)
     : Math.min(focusRow, lastTopRow);
 
-  return { cardSize: 'row', perRow, rowCount, topRow };
+  return { perRow, rowCount, topRow };
 };

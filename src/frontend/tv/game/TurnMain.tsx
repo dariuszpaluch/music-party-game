@@ -89,7 +89,6 @@ export const TurnMain = ({
     step === 'steal' && thief?.selecting && players.find(({ id }) => id === thief.playerId)?.phone === false;
   const shownPosition = position ?? confirmedSelection ?? (turnStep === 'place' ? hostSelection : null);
   const mysteryPosition = hostSelects ? null : (position ?? confirmedSelection);
-  const pointed = position === null && mysteryPosition !== null;
 
   const clickPosition = (index: number): void => {
     if (!hostPlay) {
@@ -126,7 +125,7 @@ export const TurnMain = ({
     const thiefHere = thiefAt(index);
 
     if (thiefHere) {
-      return <StealCard thief={thiefHere} size={size} className={styles.inPosition} />;
+      return <StealCard thief={thiefHere} className={styles.inPosition} />;
     }
 
     const isSelection = hostSelects && index === shownPosition;
@@ -149,10 +148,8 @@ export const TurnMain = ({
     );
   };
 
-  const mystery = <MysteryCard player={active} size={size} pointed={pointed} className={styles.inPosition} />;
-  const mysteryPlace: TimelinePlace = (className) => (
-    <MysteryCard player={active} pointed={pointed} className={className} />
-  );
+  const mystery = <MysteryCard player={active} className={styles.inPosition} />;
+  const mysteryPlace: TimelinePlace = (className) => <MysteryCard player={active} className={className} />;
 
   const markAt = (index: number): TimelinePlace[] => {
     if (index === mysteryPosition) {

@@ -40,10 +40,6 @@
   color: var(--red);
 }
 
-.board[data-step='revealed'] .musicProblem {
-  padding-block: 2px;
-}
-
 .footer {
   display: flex;
   align-items: center;

@@ -187,11 +187,11 @@
   opacity: 0.45;
 }
 
-/* Where the Turn shows the name chip of the "?" card: above a big card, on the top edge of a row card (`--chip-top`) */
+/* On the top edge of the card, where the Turn shows the name chip of the "?" card */
 .cardTag {
   position: absolute;
   z-index: 1;
-  top: var(--chip-top, -32px);
+  top: calc(-12 * var(--u) + 1px);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -235,12 +235,9 @@
   }
 }
 
-/* After the fall the empty place closes: in a row of big cards it gets narrow, and the negative margin takes back the
-   space after it. At the end it leaves the Timeline, so in the grid of rows the next cards move up one place */
+/* After the fall the empty place leaves the Timeline, so the next cards move up one place */
 @keyframes close-space {
   to {
-    width: 0;
-    margin-inline-end: calc(-1 * var(--space));
     display: none;
   }
 }

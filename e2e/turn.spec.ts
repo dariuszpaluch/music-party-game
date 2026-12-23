@@ -150,7 +150,7 @@ test(
     await expect(timeline.getByTestId('tv-card')).toHaveCount(1);
     await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await active.getByTestId('confirm-selection').click();
-    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(timeline.getByTestId('mystery-card')).toBeVisible();
     await knowTitle(active);
     await expect(tv.getByTestId('answer-step-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
@@ -295,7 +295,7 @@ test(
 
     await expect(askStep(active).getByTestId('ask-clock')).toBeVisible();
     await expect(tv.getByTestId('ask-countdown')).toBeVisible();
-    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
 
     await party.endClock();
     await expect(tv.getByTestId('reveal')).toBeVisible();
@@ -331,7 +331,7 @@ test(
     await active.getByTestId('answer-title').fill('abc');
     await expect(tv.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
     await expect(tv.getByTestId('answer-step-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
-    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
     await expect(tv.getByTestId('active-player')).toHaveText(name);
     await expect(tv.getByTestId('selection-countdown')).toHaveCount(0);
     await expect(tv.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);

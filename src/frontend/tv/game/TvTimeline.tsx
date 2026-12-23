@@ -26,7 +26,7 @@ const useScreenSize = (): ScreenSize => ({
 });
 
 /**
- * The TV Timeline of the Active player: up to 4 big cards in one row, more in rows of one card size, of which two show.
+ * The TV Timeline of the Active player: rows of cards of one size, of which two show.
  * When the rows do not fit, it scrolls by whole rows to the row of `focusPlace` (with reduced motion it jumps), and a bar
  * on the right shows which rows are on screen. The rows sit at the top of the box. With `canCutRow` they may get less room
  * than two rows: then the window cuts the row without `focusPlace`. `reveal`: see `timelineRowsOf`.
@@ -45,32 +45,21 @@ export const TvTimeline = ({
   'data-testid'?: string;
 }): ReactNode => {
   const t = useTvText();
-  const rows = timelineRowsOf({ places: places.length, screen: useScreenSize(), focusPlace, reveal });
-  const cards = places.map((place, i) => (
-    <div key={i} className={styles.place}>
-      {place(styles.card)}
-    </div>
-  ));
-
-  if (rows.cardSize === 'big') {
-    return (
-      <div className={`${styles.timeline} ${styles.big}`} data-testid={testId} data-size="big">
-        {cards}
-      </div>
-    );
-  }
-
-  const { perRow, rowCount, topRow } = rows;
+  const { perRow, rowCount, topRow } = timelineRowsOf({
+    places: places.length,
+    screen: useScreenSize(),
+    focusPlace,
+    reveal,
+  });
   const hasHiddenRows = rowCount > VISIBLE_ROWS;
   const isFocusBelowTopRow = focusPlace !== null && Math.floor(focusPlace / perRow) > topRow;
   const style = { '--per-row': perRow, '--top-row': topRow, '--row-count': rowCount } as CSSProperties;
 
   return (
     <div
-      className={[styles.timeline, styles.rows, canCutRow && styles.cutsRow].filter(Boolean).join(' ')}
+      className={canCutRow ? `${styles.timeline} ${styles.cutsRow}` : styles.timeline}
       style={style}
       data-testid={testId}
-      data-size="row"
       data-top-row={topRow}
     >
       <div
@@ -78,7 +67,13 @@ export const TvTimeline = ({
         data-testid="timeline-window"
       >
         <div className={styles.frame}>
-          <div className={styles.grid}>{cards}</div>
+          <div className={styles.grid}>
+            {places.map((place, i) => (
+              <div key={i} className={styles.place}>
+                {place(styles.card)}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       {hasHiddenRows && (

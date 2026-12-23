@@ -1,195 +1,131 @@
-/* Cards of the turn timeline that are not a song yet: the neon "?" and the steal card.
-   They share the sizes of SongCard: md grows with the screen height, sm 98x124, xs 86x102, xxs 60x64. */
+/* Cards of the Timeline that are not a song yet: the black "?" card and the steal card. Their lengths are in the
+   design pixels of the Timeline around them (--u), so they are as big as its song cards. */
 .mark {
-  --w: 132px;
-  --h: 150px;
-  --bars: 34px;
-  --bar-w: 6px;
-  --q: 52px;
   position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: calc(8 * var(--u));
   box-sizing: border-box;
-  width: var(--w);
-  height: var(--h);
-  padding: 12px 10px;
+  width: calc(140 * var(--u));
+  height: calc(162 * var(--u));
+  padding: calc(12 * var(--u)) calc(10 * var(--u));
   border-radius: var(--radius-md);
   text-align: center;
 }
 
-.sm {
-  --w: 98px;
-  --h: 124px;
-  --bars: 24px;
-  --bar-w: 5px;
-  --q: 40px;
+.mystery {
+  --neon: color-mix(in srgb, var(--player) 15%, white);
+
+  background: var(--sunken);
+  color: var(--neon);
+  box-shadow:
+    0 0 0 2px var(--player),
+    0 0 12px var(--player),
+    0 0 30px color-mix(in srgb, var(--player) 50%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--player) 30%, transparent);
+}
+
+/* On the top edge of the card. It may cover the space next to the card, so a name of 10 letters fits */
+.player {
+  position: absolute;
+  z-index: 1;
+  top: var(--chip-top, calc(-12 * var(--u) + 1px));
+  left: 50%;
+  display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 10px 6px;
+  box-sizing: border-box;
+  max-width: calc(100% + 24 * var(--u));
+  padding: 3px 10px 3px 3px;
+  border-radius: var(--radius-pill);
+  background: var(--player);
+  color: var(--bg);
+  font-size: max(13px, 13 * var(--u));
+  font-weight: 700;
+  transform: translateX(-50%);
 }
 
-.xs {
-  --w: 86px;
-  --h: 102px;
-  --bars: 18px;
-  --bar-w: 5px;
-  --q: 32px;
-  gap: 4px;
-  padding: 8px 4px;
+.playerAvatar {
+  flex: none;
+  width: max(24px, 24 * var(--u));
+  height: max(24px, 24 * var(--u));
+  border-radius: 50%;
 }
 
-.xxs {
-  --w: 60px;
-  --h: 64px;
-  --bars: 12px;
-  --bar-w: 4px;
-  --q: 20px;
-  gap: 2px;
-  padding: 4px 2px;
+.playerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (min-height: 901px) {
-  .md {
-    --h: 176px;
-    --bars: 38px;
-    --q: 58px;
-  }
+.note {
+  position: absolute;
+  display: flex;
+  color: var(--player);
+  opacity: 0.33;
 }
 
-@media (max-height: 900px) {
-  .md {
-    --w: 140px;
-    --h: 162px;
-    --bars: 36px;
-    --q: 56px;
-  }
+.note svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
 }
 
-@media (max-height: 780px) {
-  .md {
-    --w: 132px;
-    --h: 160px;
-  }
+.topLeft {
+  top: calc(20 * var(--u));
+  left: calc(14 * var(--u));
+  transform: rotate(-14deg);
 }
 
-/* The chip with the name floats above the card; the timeline leaves room for it */
+.topRight {
+  top: calc(30 * var(--u));
+  right: calc(14 * var(--u));
+  transform: rotate(12deg);
+}
+
+.bottomLeft {
+  bottom: calc(18 * var(--u));
+  left: calc(20 * var(--u));
+  transform: rotate(10deg);
+}
+
+.bottomRight {
+  right: calc(18 * var(--u));
+  bottom: calc(24 * var(--u));
+  transform: rotate(-10deg);
+}
+
+.q {
+  font-family: var(--font-year);
+  font-size: calc(64 * var(--u));
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow:
+    0 0 4px var(--player),
+    0 0 12px var(--player),
+    0 0 26px color-mix(in srgb, var(--player) 70%, transparent);
+}
+
+.sub {
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* The chip "Kradzież" on the top edge of the steal card */
 .chip {
   position: absolute;
-  top: var(--chip-top, -32px);
+  top: calc(-12 * var(--u) + 1px);
   display: flex;
   max-width: 100%;
 }
 
 .chip > * {
-  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.mystery {
-  background: var(--sunken);
-  color: var(--text);
-  box-shadow:
-    0 0 0 2px var(--yellow),
-    0 0 12px var(--yellow),
-    0 0 30px color-mix(in srgb, var(--yellow) 50%, transparent),
-    inset 0 0 16px color-mix(in srgb, var(--yellow) 30%, transparent);
-}
-
-/* The phone only points at this Position: a dashed frame and a softer glow (useFlip slides it from Position to Position) */
-.pointed {
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--yellow) 40%, transparent),
-    inset 0 0 16px color-mix(in srgb, var(--yellow) 20%, transparent);
-  outline: 2px dashed var(--yellow);
-  outline-offset: -2px;
-}
-
-.bars {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: var(--bars);
-}
-
-.bars i {
-  display: block;
-  width: var(--bar-w);
-  height: var(--bars);
-  border-radius: var(--radius-xs);
-  background: var(--c);
-  box-shadow:
-    0 0 6px var(--c),
-    0 0 14px color-mix(in srgb, var(--c) 45%, transparent);
-  transform-origin: 50% 100%;
-}
-
-.q {
-  position: relative;
-  z-index: 1;
-  color: var(--neon-yellow);
-  font-family: var(--font-year);
-  font-size: var(--q);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  text-shadow:
-    0 0 4px var(--yellow),
-    0 0 12px var(--yellow),
-    0 0 26px color-mix(in srgb, var(--yellow) 70%, transparent);
-}
-
-.sub {
-  position: relative;
-  z-index: 1;
-  color: var(--neon-yellow);
-  font-size: 12px;
-  font-weight: 600;
-  text-shadow: 0 0 6px color-mix(in srgb, var(--yellow) 60%, transparent);
-}
-
-.xs .sub,
-.xxs .sub,
-.xxs .stealName,
-.xxs .cost {
-  display: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mystery {
-    animation: glow 2.4s ease-in-out infinite;
-  }
-
-  .bars i {
-    animation: eq 0.9s ease-in-out infinite alternate;
-    animation-delay: calc(var(--k) * -0.17s);
-  }
-}
-
-@keyframes glow {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-
-  50% {
-    filter: brightness(1.22);
-  }
-}
-
-@keyframes eq {
-  from {
-    transform: scaleY(0.25);
-  }
-
-  to {
-    transform: scaleY(1);
-  }
 }
 
 /* A confirmed steal: the thief has paid the token, the card goes into this Position. Lime is the steal colour. */
