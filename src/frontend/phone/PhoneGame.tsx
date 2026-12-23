@@ -185,7 +185,7 @@ export const PhoneGame = ({
     setIsPhoneHostSheetOpen(false);
   }
 
-  const stealKey = `${table.round}-${turn.playerId}`;
+  const stealKey = `${turn.cardKey}-${turn.position}`;
   const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
     key: stealKey,
     position: null,

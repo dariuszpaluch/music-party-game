@@ -390,6 +390,57 @@ describe('PhoneGame frame', () => {
       expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
       expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
     });
+
+    it.each(['failed', 'paused'] as const)(
+      'keeps my Selection and shows the problem after "%s", and I can confirm it again',
+      async (problem) => {
+        jest.mocked(sendPlayerAction).mockResolvedValueOnce(problem);
+        show(gameView(THIEF_SELECTING));
+        act(() => byId('steal-position-0')?.click());
+        await act(async () => byId('steal-confirm')?.click());
+
+        expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
+        expect(byId('steal-problem')?.textContent).toBe(t.gameErrors[problem]);
+
+        await act(async () => byId('steal-confirm')?.click());
+
+        const confirmSteal = ['x', { name: 'confirmSteal', position: 0 }];
+        expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([confirmSteal, confirmSteal]);
+        expect(byId('steal-problem')).toBeNull();
+      },
+    );
+
+    it('has no Selection after an accepted Steal, also when an Undo brings the same Steal back', async () => {
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      await act(async () => byId('steal-confirm')?.click());
+      show(gameView(SELECTING));
+      show(gameView(THIEF_SELECTING));
+
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('starts with no Selection when the same player has another Card in the same Round', () => {
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      show(gameView({ ...SELECTING, cardKey: 'card-2' }));
+      show(gameView({ ...THIEF_SELECTING, cardKey: 'card-2' }));
+
+      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('drops my Selection when the active player confirms that Position after an Undo', () => {
+      show(gameView(THIEF_SELECTING));
+      act(() => byId('steal-position-0')?.click());
+      show(gameView(SELECTING));
+      show(gameView({ ...THIEF_SELECTING, position: 0 }));
+
+      expect(byId('steal-position-confirmed')).not.toBeNull();
+      expect(byId('steal-position-1')?.getAttribute('aria-pressed')).toBe('false');
+      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+    });
   });
 
   it('shows one result screen after the reveal of another player', () => {
