@@ -24,7 +24,7 @@ export const useSongTime = ({
   startMs,
   hasProblem,
 }: {
-  songId: string | null;
+  songId: string;
   paused: boolean;
   startMs: number;
   hasProblem: boolean;

@@ -39,7 +39,7 @@ export const SongControls = ({
   paused: boolean;
   hasProblem: boolean;
   /** A new song restarts the shown time at `startMs`. */
-  songId: string | null;
+  songId: string;
   startMs: number;
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
