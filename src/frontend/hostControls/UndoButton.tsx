@@ -9,12 +9,10 @@ import type { HostActionGroup } from './useHostActions';
 /** `hostActions`: the group of the screen, which shows the refusal. */
 export const UndoButton = ({
   undo,
-  paused = false,
-  hostActions: { actions, sending },
+  hostActions: { actions, can, sending },
   onUndone,
 }: {
   undo: UndoView | null;
-  paused?: boolean;
   hostActions: HostActionGroup<'phoneHost'>;
   /** Runs only when the server took the Undo. */
   onUndone?: () => void;
@@ -53,7 +51,7 @@ export const UndoButton = ({
         variant="secondary"
         icon="undo-2"
         data-testid="undo"
-        disabled={!undo || paused}
+        disabled={!undo || !can.undo}
         onClick={() => setAsking(true)}
       >
         {t.undo}
@@ -62,7 +60,7 @@ export const UndoButton = ({
         <ConfirmDialog
           title={t.undoQuestion(undo.move, undo.player)}
           lead={t.undoLead}
-          busy={sending}
+          busy={sending || !can.undo}
           onConfirm={confirm}
           onCancel={() => setAsking(false)}
         />

@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from '../../../shared/game';
 import { HostControlsContext } from '../../hostControls/hostControls';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount } from '../../testing/mount';
-import { makePlayer } from '../../testing/viewFixtures';
+import { makePlayer, NO_GAME } from '../../testing/viewFixtures';
 import type { useMusic } from '../useMusic';
 import { TvSettingsDialog } from './TvSettingsDialog';
 
@@ -35,7 +35,7 @@ beforeEach(() => {
 describe('TvSettingsDialog', () => {
   it('shows the refusal of a settings change', async () => {
     const { container, byTestId } = mount(
-      <HostControlsContext.Provider value={{ t, sender: 'tv', turnId: null }}>
+      <HostControlsContext.Provider value={{ t, sender: 'tv', ...NO_GAME }}>
         <TvSettingsDialog
           variant="lobby"
           target={10}
@@ -60,10 +60,9 @@ describe('TvSettingsDialog', () => {
 
   it('chooses the Phone host among the players with a phone, and "Nikt" clears the choice', async () => {
     const { byTestId } = mount(
-      <HostControlsContext.Provider value={{ t, sender: 'tv', turnId: null }}>
+      <HostControlsContext.Provider value={{ t, sender: 'tv', ...NO_GAME }}>
         <TvSettingsDialog
           variant="game"
-          paused={false}
           settings={{ ...DEFAULT_SETTINGS, phoneHost: 'Ola' }}
           music={music}
           players={[
@@ -113,7 +112,7 @@ describe('TvSettingsDialog', () => {
         : new Promise(() => undefined),
     );
     const { byTestId } = mount(
-      <HostControlsContext.Provider value={{ t, sender: 'tv', turnId: null }}>
+      <HostControlsContext.Provider value={{ t, sender: 'tv', ...NO_GAME }}>
         <TvSettingsDialog
           variant="lobby"
           target={10}

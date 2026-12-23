@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react';
 
+import type { TvView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 
-/** `turnId`: the Turn that the screen shows, null outside a game. */
-type ScreenOfHost = { t: Dictionary; turnId: string | null };
+/** The game that the screen shows now, as the view of the server says. */
+type ScreenOfHost = Pick<TvView, 'turnId' | 'next' | 'canChangeSong'> & { t: Dictionary; paused: boolean };
 
 export type TvControls = ScreenOfHost & { sender: 'tv' };
 export type HostControls = TvControls | (ScreenOfHost & { sender: 'phoneHost'; playerKey: string });

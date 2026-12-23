@@ -163,6 +163,27 @@ describe('PhoneGame frame', () => {
       expect(byId('their-turn')).not.toBeNull();
     });
 
+    const CHANGE_BUTTONS = ['undo', 'omit-song', 'repeat-turn'];
+
+    const buttonLocks = (view: PhoneGameView, phoneHost: Partial<HostSheetView> = {}): unknown[] => {
+      show({ ...view, phoneHost: { ...PHONE_HOST, ...phoneHost } });
+
+      return CHANGE_BUTTONS.map((id) => byId(id) && (byId(id) as HTMLButtonElement).disabled);
+    };
+
+    it('keeps Undo, Omit song and Repeat turn in their place, locked while they are blocked', () => {
+      openSheet(gameView(SELECTING));
+
+      expect(buttonLocks(gameView(SELECTING))).toEqual([false, false, false]);
+      expect(buttonLocks(gameView(SELECTING, {}, { paused: true }), { canChangeSong: false })).toEqual([
+        true,
+        true,
+        true,
+      ]);
+      expect(buttonLocks(gameView(SELECTING), { canChangeSong: false })).toEqual([false, true, true]);
+      expect(buttonLocks(gameView(STEAL_OPEN), { canChangeSong: false })).toEqual([false, null, null]);
+    });
+
     it('sends Pause with the Player key and closes the sheet; the game screen stays', async () => {
       openSheet(gameView(SELECTING));
 
@@ -174,11 +195,14 @@ describe('PhoneGame frame', () => {
       expect(byId('their-turn')).not.toBeNull();
     });
 
-    it('sends Next for the shown Turn after the reveal, also while a Verdict waits; locked during a Pause', async () => {
+    it('sends Next for the shown Turn after the reveal, also while a Verdict waits; locked during a Pause and with nobody left', async () => {
       const revealed = gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal: REVEAL });
       openSheet({ ...revealed, table: { ...revealed.table, paused: true } });
       expect(byId('next-turn')).toHaveProperty('disabled', true);
       expect(byId('pause-toggle')?.textContent).toBe(t.resume);
+
+      show({ ...revealed, phoneHost: { ...PHONE_HOST, next: { kind: 'nobody' } } });
+      expect(byId('next-turn')).toHaveProperty('disabled', true);
 
       show(asPhoneHost(revealed));
       expect(byId('next-turn')?.textContent).toContain(t.nextPlayer('Ola'));

@@ -207,6 +207,9 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PhoneGameView }): 
     sender: 'phoneHost',
     playerKey,
     turnId: phoneHost.turnId,
+    next: phoneHost.next,
+    canChangeSong: phoneHost.canChangeSong,
+    paused: table.paused,
   };
 
   return (

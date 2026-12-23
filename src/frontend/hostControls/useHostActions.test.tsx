@@ -10,8 +10,15 @@ import { HostControlsContext, type HostControls, type TvControls } from './hostC
 import { useHostActions, useHostActionsFor, type HostActionGroup, type HostActions } from './useHostActions';
 
 const t = DICTIONARY.pl;
-const TV: TvControls = { t, sender: 'tv', turnId: 't7' };
-const PHONE_HOST: HostControls = { t, sender: 'phoneHost', playerKey: 'key-1', turnId: 't7' };
+const IN_GAME = {
+  t,
+  turnId: 't7',
+  next: { kind: 'turn', playerId: 'p2' },
+  canChangeSong: true,
+  paused: false,
+} as const;
+const TV: TvControls = { ...IN_GAME, sender: 'tv' };
+const PHONE_HOST: HostControls = { ...IN_GAME, sender: 'phoneHost', playerKey: 'key-1' };
 const JSON_TYPE = { 'Content-Type': 'application/json' };
 
 /** Never called: the typecheck of the tests fails when one of these lines compiles. */
@@ -223,6 +230,44 @@ describe('the host actions', () => {
     await resultOf(() => tv().actions.removePlayer({ playerId: 'p2' }));
 
     expect({ joinProblem: tv().joinProblem, problem: tv().problem }).toEqual(problems);
+  });
+});
+
+describe('what is possible now', () => {
+  const blockedOf = ({ can }: HostActionGroup<'tv'>): string[] =>
+    Object.entries(can)
+      .filter(([, isPossible]) => !isPossible)
+      .map(([name]) => name)
+      .sort();
+
+  it.each<[string, Partial<TvControls>, string[]]>([
+    ['a running game', {}, []],
+    [
+      'a Pause',
+      { paused: true, canChangeSong: false },
+      [
+        'changeTarget',
+        'hostAnswer',
+        'hostClaimSteal',
+        'hostCloseStealWindow',
+        'hostConfirm',
+        'hostConfirmSteal',
+        'hostTrade',
+        'next',
+        'omitSong',
+        'repeatTurn',
+        'replaySong',
+        'retry',
+        'seek',
+        'startGame',
+        'undo',
+      ],
+    ],
+    ['no Card left to draw', { canChangeSong: false }, ['omitSong', 'repeatTurn']],
+    ['nobody left to play', { next: { kind: 'nobody' } }, ['next']],
+    ['a Next that ends the game', { next: { kind: 'end' } }, []],
+  ])('blocks the right actions: %s', (_name, now, blocked) => {
+    expect(blockedOf(mountTv({ ...TV, ...now })())).toEqual(blocked);
   });
 });
 

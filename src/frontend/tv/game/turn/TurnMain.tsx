@@ -107,6 +107,7 @@ export const TurnMain = ({
     }
   };
 
+  const positionAction = hostSelectsForThief ? 'hostConfirmSteal' : 'hostConfirm';
   const positionClickable = hostSelects || !!hostSelectsForThief;
   const hasHostPanel = !!(hostPlay && turnStep);
   const confirmedSelections = steal?.confirmedSelections ?? [];
@@ -143,7 +144,7 @@ export const TurnMain = ({
         tag={isSelection ? active.name : undefined}
         data-testid={`host-position-${index}`}
         aria-label={t.positionLabel(positionBounds(timeline, index))}
-        disabled={hostPlay?.sending}
+        disabled={hostPlay && (hostPlay.sending || !hostPlay.can[positionAction])}
         onClick={() => clickPosition(index)}
       >
         {buttonLabel}

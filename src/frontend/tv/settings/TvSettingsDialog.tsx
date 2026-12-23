@@ -30,13 +30,13 @@ type TvSettingsDialogProps = {
   table: TableView | null;
   music: ReturnType<typeof useMusic>;
   onClose: () => void;
-} & ({ variant: 'lobby'; target: number } | { variant: 'game'; paused: boolean });
+} & ({ variant: 'lobby'; target: number } | { variant: 'game' });
 
 export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
   const t = useTvText();
   const { lang, setLang } = useContext(TvLangContext);
   const { settings, players, table, music, onClose } = props;
-  const { actions, sending, problem } = useTvHostActions();
+  const { actions, can, sending, problem } = useTvHostActions();
   const { changeSettings, changeTarget } = actions;
   const [confirming, setConfirming] = useState(false);
   const [managing, setManaging] = useState(false);
@@ -117,7 +117,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
               variant="secondary"
               icon="rotate-ccw"
               data-testid="replay-song"
-              disabled={sending || props.paused}
+              disabled={sending || !can.replaySong}
               onClick={() => void actions.replaySong()}
             >
               {t.replaySong}

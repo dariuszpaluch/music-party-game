@@ -29,10 +29,10 @@ export const PhoneHostSheet = ({
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useHostControls();
   const hostActions = useHostActions();
-  const { actions, sending, problem } = hostActions;
+  const { actions, can, sending, problem } = hostActions;
   const [hostWindow, setHostWindow] = useState<'players' | 'settings' | null>(null);
   const { paused } = table;
-  const canChangeSong = table.turn.step === 'placing' && !paused;
+  const isPlacing = table.turn.step === 'placing';
   useEffect(() => {
     if (ref.current && !ref.current.open) {
       ref.current.showModal();
@@ -70,7 +70,7 @@ export const PhoneHostSheet = ({
       </div>
       <HostNextButton
         view={{ table, players, next: sheetView.next }}
-        disabled={sending}
+        disabled={sending || !can.next}
         onClick={closeAfter(actions.next)}
       />
       <div className={styles.actions}>
@@ -82,17 +82,22 @@ export const PhoneHostSheet = ({
         >
           {paused ? t.resume : t.pause}
         </Button>
-        <UndoButton undo={sheetView.undo} paused={paused} hostActions={hostActions} onUndone={onClose} />
-        {canChangeSong && (
-          <Button icon="skip-forward" data-testid="omit-song" disabled={sending} onClick={closeAfter(actions.omitSong)}>
+        <UndoButton undo={sheetView.undo} hostActions={hostActions} onUndone={onClose} />
+        {isPlacing && (
+          <Button
+            icon="skip-forward"
+            data-testid="omit-song"
+            disabled={sending || !can.omitSong}
+            onClick={closeAfter(actions.omitSong)}
+          >
             {t.omitSong}
           </Button>
         )}
-        {canChangeSong && (
+        {isPlacing && (
           <Button
             icon="rotate-ccw"
             data-testid="repeat-turn"
-            disabled={sending}
+            disabled={sending || !can.repeatTurn}
             onClick={closeAfter(actions.repeatTurn)}
           >
             {t.repeatTurn}

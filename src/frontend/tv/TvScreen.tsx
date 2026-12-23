@@ -34,7 +34,16 @@ export const TvScreen = (): ReactNode => {
   const view = useViewStream<TvView>('/api/host/events');
 
   return (
-    <HostControlsContext.Provider value={{ t, sender: 'tv', turnId: view?.turnId ?? null }}>
+    <HostControlsContext.Provider
+      value={{
+        t,
+        sender: 'tv',
+        turnId: view?.turnId ?? null,
+        next: view?.next ?? null,
+        canChangeSong: view?.canChangeSong ?? false,
+        paused: view?.table?.paused ?? false,
+      }}
+    >
       {screenOf(view)}
     </HostControlsContext.Provider>
   );

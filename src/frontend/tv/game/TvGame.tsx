@@ -33,7 +33,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
   const hostActions = useTvHostActions();
-  const { actions, sending, problem } = hostActions;
+  const { actions, can, sending, problem } = hostActions;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const screen = mainScreen(view, shownTurnId);
@@ -45,7 +45,6 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
 
-  const placing = turn.step === 'placing';
   const quietVolumePlays = turn.step !== 'revealed';
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next?.kind === 'turn' ? view.next.playerId : undefined;
@@ -184,7 +183,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               variant="secondary"
               icon="refresh-cw"
               data-testid="retry-music"
-              disabled={sending}
+              disabled={sending || !can.retry}
               onClick={() => void actions.retry()}
             >
               {t.retryMusic}
@@ -206,9 +205,10 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}
           revealed={revealed}
-          canSeek={!paused}
-          canRepeat={placing && !paused}
-          canOmitSong={placing && !paused}
+          isPlacing={turn.step === 'placing'}
+          canSeek={can.seek}
+          canRepeat={can.repeatTurn}
+          canOmitSong={can.omitSong}
           disabled={sending}
           onTogglePause={() => void (paused ? actions.resume() : actions.pause())}
           onSeek={actions.seek}
@@ -221,7 +221,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           </span>
         )}
         <div className={styles.controls}>
-          <UndoButton undo={view.undo} paused={paused} hostActions={hostActions} />
+          <UndoButton undo={view.undo} hostActions={hostActions} />
           <Button
             variant="secondary"
             icon="settings"
@@ -241,7 +241,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               onClick={() => void actions.stopAutoAdvance()}
             />
           )}
-          <HostNextButton view={view} disabled={sending} onClick={() => void actions.next()} />
+          <HostNextButton view={view} disabled={sending || !can.next} onClick={() => void actions.next()} />
         </div>
       </footer>
 
@@ -261,7 +261,6 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           music={music}
           players={players}
           table={table}
-          paused={paused}
           onClose={() => setDialog(null)}
         />
       )}

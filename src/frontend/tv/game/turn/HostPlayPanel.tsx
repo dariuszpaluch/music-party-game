@@ -13,7 +13,7 @@ import { useTvText } from '../../tvLang';
 import type { RowActionProps } from '../PlayerList';
 import styles from './HostPlayPanel.module.css';
 
-export type HostPlay = Pick<HostActionGroup<'tv'>, 'actions' | 'sending'>;
+export type HostPlay = Pick<HostActionGroup<'tv'>, 'actions' | 'can' | 'sending'>;
 
 export type HostStep = 'place' | 'answerStep' | 'steal';
 
@@ -58,7 +58,7 @@ export const HostPlayPanel = ({
   const t = useTvText();
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
-  const { actions, sending } = hostPlay;
+  const { actions, can, sending } = hostPlay;
   const { thief } = steal ?? { thief: null };
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
   const stealLead = stealLeadOf(t, thiefPlayer, thief);
@@ -89,7 +89,7 @@ export const HostPlayPanel = ({
             size="xl"
             iconRight="chevron-right"
             data-testid="host-place-confirm"
-            disabled={position === null || sending}
+            disabled={position === null || sending || !can.hostConfirm}
             onClick={() => position !== null && void actions.hostConfirm({ position })}
           >
             {t.hostPlaceConfirm}
@@ -134,7 +134,7 @@ export const HostPlayPanel = ({
               icon="mic"
               data-testid="host-voice"
               title={t.hostVoiceHint}
-              disabled={sending}
+              disabled={sending || !can.hostAnswer}
               onClick={() => answer('voice')}
             >
               {t.hostVoice}
@@ -144,7 +144,7 @@ export const HostPlayPanel = ({
               size="xl"
               iconRight="chevron-right"
               data-testid="host-next"
-              disabled={sending}
+              disabled={sending || !can.hostAnswer}
               onClick={() => answer('type')}
             >
               {t.hostNext}
@@ -174,7 +174,7 @@ export const HostPlayPanel = ({
               size="xl"
               data-testid="host-steal-for"
               data-player-id={player.id}
-              disabled={sending}
+              disabled={sending || !can.hostClaimSteal}
               onClick={() => void actions.hostClaimSteal({ playerId: player.id })}
             >
               {t.hostStealFor(player.name)}
@@ -185,7 +185,7 @@ export const HostPlayPanel = ({
               variant={thief || (steal?.confirmedSelections.length ?? 0) > 0 ? 'primary' : 'secondary'}
               size="xl"
               data-testid="host-end-steal"
-              disabled={sending}
+              disabled={sending || !can.hostCloseStealWindow}
               onClick={() => void actions.hostCloseStealWindow()}
             >
               {thief || (steal?.confirmedSelections.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}

@@ -18,12 +18,15 @@ export type HostActions<Sender extends HostSender> = {
 };
 
 /**
- * The host actions of one screen or window. Its buttons share `sending`: a second click before the answer gives `busy`
- * and sends nothing. Only `changeSettings` and `changeTarget` never give `busy`. `problem`: the last refusal.
+ * The host actions of one screen or window. `can`: false while a Pause, a table with nobody left or a Deck with no Card
+ * blocks the action. Then its button is locked and stays in its place. `can` does not check the step of the Turn: the
+ * screen has no button in a wrong step. The buttons share `sending`: a second click before the answer gives `busy` and
+ * sends nothing. Only `changeSettings` and `changeTarget` never give `busy`. `problem`: the last refusal.
  * `joinProblem`: the last refusal of `addPlayer`.
  */
 export type HostActionGroup<Sender extends HostSender> = {
   actions: HostActions<Sender>;
+  can: Record<HostActionNameOf<Sender>, boolean>;
   sending: boolean;
   problem: GameProblem | null;
   joinProblem: JoinProblem | null;
@@ -42,6 +45,22 @@ const turnOf = (name: HostActionName, turnId: string | null): { turnId?: string 
   }
 
   return { turnId };
+};
+
+const isPossibleNow = (name: HostActionName, { paused, next, canChangeSong }: HostControls): boolean => {
+  if (paused && !HOST_ACTIONS[name].worksInPause) {
+    return false;
+  }
+
+  switch (name) {
+    case 'next':
+      return next?.kind !== 'nobody';
+    case 'omitSong':
+    case 'repeatTurn':
+      return canChangeSong;
+    default:
+      return true;
+  }
 };
 
 type UseHostActionsFor = {
@@ -75,8 +94,14 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
       ),
   } as HostActions<'tv'>;
 
+  const can = Object.fromEntries(ACTION_NAMES.map((name) => [name, isPossibleNow(name, controls)])) as Record<
+    HostActionName,
+    boolean
+  >;
+
   return {
     actions,
+    can,
     sending: game.sending || join.sending,
     problem: game.problem,
     joinProblem: join.problem,

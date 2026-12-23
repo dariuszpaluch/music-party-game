@@ -21,6 +21,7 @@ export const SongControls = ({
   startMs,
   durationMs,
   revealed,
+  isPlacing,
   canSeek,
   canRepeat,
   canOmitSong,
@@ -41,6 +42,8 @@ export const SongControls = ({
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
   revealed: boolean;
+  /** Only the placing step has the Omit song and Repeat turn buttons. */
+  isPlacing: boolean;
   canSeek: boolean;
   canRepeat: boolean;
   canOmitSong: boolean;
@@ -110,38 +113,36 @@ export const SongControls = ({
       >
         {paused ? t.resume : t.pause}
       </Button>
-      {canSeek && (
-        <Button
-          variant="ghost"
-          icon="fast-forward"
-          aria-label={t.seekForwardLabel}
-          data-testid="seek-forward"
-          disabled={disabled}
-          onClick={seek}
-        >
-          {t.seekForward}
-        </Button>
-      )}
-      {canOmitSong && (
+      <Button
+        variant="ghost"
+        icon="fast-forward"
+        aria-label={t.seekForwardLabel}
+        data-testid="seek-forward"
+        disabled={disabled || !canSeek}
+        onClick={seek}
+      >
+        {t.seekForward}
+      </Button>
+      {isPlacing && (
         <Button
           variant="ghost"
           icon="skip-forward"
           sub={t.omitSongHint}
           data-testid="omit-song"
-          disabled={disabled}
+          disabled={disabled || !canOmitSong}
           onClick={onOmitSong}
         >
           {t.omitSong}
         </Button>
       )}
-      {canRepeat && (
+      {isPlacing && (
         <Button
           variant="ghost"
           icon="rotate-ccw"
           aria-label={t.repeatTurn}
           title={t.repeatTurn}
           data-testid="repeat-turn"
-          disabled={disabled}
+          disabled={disabled || !canRepeat}
           onClick={onRepeat}
         />
       )}

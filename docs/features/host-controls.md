@@ -4,11 +4,17 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 
 ## What it does
 
+**What is possible now** (the TV and the Host sheet)
+- When an action is blocked for a moment, its button is locked and stays in its place. When an action makes no sense in this step of the Turn, its button is not there. Two buttons stay in every step: "Następny" is locked before the Reveal, and "Cofnij ruch" is locked with nothing to take back.
+- A Pause blocks "Spróbuj ponownie", "Następny", "Cofnij ruch", "Wyłącz piosenkę", "Powtórz turę", "+15 s", "Zagraj od nowa" and what the host plays for a Phoneless player. These still work: "Wznów", the Verdict on the TV, the stop of the Auto-advance, the settings, "Zakończ grę" and the Players window.
+- With no Card left to draw, "Wyłącz piosenkę" and "Powtórz turę" are locked. With nobody left to play, "Następny" is locked.
+- A refusal is still possible when the game changed just before the click, or when Spotify fails. Then the screen shows the reason.
+
 **Footer and music bar** (in the game)
 - "Następny" has four states: `locked` (before the reveal), `counting` (auto-advance), `waiting` (a verdict is open), `ready`. The host can still press it while a verdict waits.
 - In `counting` the button stays bright and can be pressed. A light fill grows from the left over the time of the Auto-advance, and the glow grows toward the end. The button shows no seconds: only a screen reader gets them, in the label. With reduced motion the fill stays at 65% and the glow does not grow.
 - "Pauza" stops the music, all clocks and the phones (a banner on the phones). "Następny" is refused while paused. Removing the last player pauses the speaker.
-- "Powtórz turę" (Repeat turn): the active player gets a new song for free. The old song stays switched on. Only in the placing step and while the game runs.
+- "Powtórz turę" (Repeat turn): the active player gets a new song for free. The old song stays switched on. Only in the placing step.
 - "Wyłącz piosenkę" (Omit song): the song is bad (wrong year, does not play). It is switched off for good and the player gets a new card for free. Only in the placing step.
 - Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
@@ -22,7 +28,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 - A select in the settings window: "Nikt" or one player with a phone. "Nikt" is the default: the game works with the TV only. The host can change it at any time.
 - The Phone host gives the Verdict on their phone, also in their own Turn (`turn.md`). The TV can still give it. The first Verdict counts; the other side sees it closed.
 - Removing the Phone host sets "Nikt". The choice stays for the next game, as the other settings.
-- Host sheet: only the Phone host's phone has a "Host" button in its header. It opens a sheet from the bottom with the TV's host actions: "Następny" (the same four states), "Pauza" / "Wznów", "Cofnij ruch", "Wyłącz piosenkę", "Powtórz turę" (these two only in the placing step and not paused), and the windows "Gracze" and "Ustawienia". Each action has the same rules and refusals as on the TV. The sheet closes after an action the server took; the game screen under it stays as for any player.
+- Host sheet: only the Phone host's phone has a "Host" button in its header. It opens a sheet from the bottom with the TV's host actions: "Następny" (the same four states), "Pauza" / "Wznów", "Cofnij ruch", "Wyłącz piosenkę", "Powtórz turę" (these two only in the placing step), and the windows "Gracze" and "Ustawienia". Each action has the same rules and refusals as on the TV. The sheet closes after an action the server took; the game screen under it stays as for any player.
 - The phone "Ustawienia" has only the Song start, the answer mode and the times. It has no "Host na telefonie": only the TV chooses the Phone host. It has no music, no Song list, no target and no End game either.
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.
@@ -41,7 +47,7 @@ Design notes:
 ## Code
 
 - `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts` (pause, Repeat turn, Omit song), `removal.ts` (the removal of a player).
-- `src/frontend/hostControls/` - the controls of both the TV and the Host sheet: `HostNextButton` and `UndoButton`, the Players window (`players/`) and the Settings window (`settings/`). They take their texts from `useHostControls` and their actions from `useHostActions`, so none of them imports from a screen.
+- `src/frontend/hostControls/` - the controls of both the TV and the Host sheet: `HostNextButton` and `UndoButton`, the Players window (`players/`) and the Settings window (`settings/`). They take their texts from `useHostControls` and their actions from `useHostActions`, so none of them imports from a screen. `can.<action>` of the same hook says if a button is locked (`false`) or not.
 - The TV and the Phone host each have their own Settings window, built from the pieces in `hostControls/settings/`. `TvSettingsDialog` adds what only the TV has (music, the choice of the Phone host, Players, the Song list, the target, the years, Replay song, End game). `PhoneSettingsDialog` has only the shared pieces.
 - `src/frontend/phone/host/PhoneHostSheet.tsx` (the Host sheet) uses the same hooks. `PhoneGame` provides the texts of the phone and the Player key, and only when the player is the Phone host.
 
@@ -52,6 +58,8 @@ Design notes:
 - `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`). `STALE_TURN` in `move.ts` says per Move kind if a stale click is refused (`stale-turn`) or ignored. Only "Następny" and "Zatrzymaj" are ignored. A stale Verdict is refused only on a revealed turn; before the reveal it gets `not-revealed`.
+- `can` of `useHostActions` comes from two facts of the view and one column of the table. `worksInPause` in `HOST_ACTIONS` says which actions work during a Pause. `next` says if nobody can play. `canChangeSong` says if Omit song and Repeat turn are possible. It comes from the rule that refuses them (`hostActions.ts`), and a Card that still loads counts. `worksInPause` repeats what the server rules know, so the simulator checks it for every action (`simulation.md`).
+- The view says only yes or no about the Deck (`canChangeSong`). It does not say how many Cards are left. Everybody sees the TV, so everybody can see from the locked buttons that the last Card is in play.
 - The Phone host sends a host action with the Player key, past `HOST_KEY`. The `senders` in `HOST_ACTIONS` (`src/shared/hostActions.ts`) say who may send each action. `createHostActionRoutes` (`hostActionRoutes.ts`) mounts an action once for each of its senders: at `/api/host<path>` (host key) and at `/api/player/phone-host<path>` (Player key). Only these are open to the Phone host: `game/next`, `game/pause`, `game/resume`, `game/undo`, `game/omit-song`, `game/repeat-turn`, `game/verdict`, `game/settings`, `POST players` and `DELETE players/:id`. Every other path under `/api/player/phone-host` is 404. The phone route calls `requirePhoneHost` before it reads the body and again inside the change, so every request reads the current `settings.phoneHost`, and a change of the choice or a removal takes the right away at once. Any other key gets `not-phone-host`. The work after a change (the switched-off songs of Omit song and its Undo) runs for both routes.
 - `game/settings` from the phone refuses a body with `phoneHost` (400): a Player key must never give the host right to another player.
 - `POST /api/host/game/start` refuses a second click (`already-started`) while the first still loads its cards. The route sets its `starting` flag before its first `await`, so two fast clicks cannot both pass.

@@ -18,7 +18,7 @@ const nextStateOf = ({ reveal, clock }: TurnView): NextState => {
   return reveal.answer?.verdict === 'pending' ? 'waiting' : 'ready';
 };
 
-/** The host's "Następny", on the TV and in the Host sheet of the Phone host. Locked before the reveal and while paused. */
+/** The host's "Następny", on the TV and in the Host sheet of the Phone host. Locked before the reveal. */
 export const HostNextButton = ({
   view,
   disabled,
@@ -29,7 +29,7 @@ export const HostNextButton = ({
   onClick: () => void;
 }): ReactNode => {
   const { t } = useHostControls();
-  const { turn, paused } = view.table;
+  const { turn } = view.table;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const autoAdvanceLeft = useCountdown(autoAdvance);
 
@@ -40,7 +40,7 @@ export const HostNextButton = ({
       seconds={secondsLeft(autoAdvanceLeft)}
       fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}
       data-testid="next-turn"
-      disabled={!turn.reveal || disabled || paused}
+      disabled={!turn.reveal || disabled}
       onClick={onClick}
     >
       {nextLabelOf(t, view)}

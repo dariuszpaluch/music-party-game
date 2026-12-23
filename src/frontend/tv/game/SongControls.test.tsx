@@ -18,6 +18,7 @@ const base: Props = {
   startMs: 0,
   durationMs: null,
   revealed: false,
+  isPlacing: true,
   canSeek: true,
   canRepeat: true,
   canOmitSong: true,
@@ -84,14 +85,11 @@ describe('SongControls', () => {
     expect([onTogglePause, onSeek, onOmitSong].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
-  it('omits the song with a sub-line, and only when the song can be omitted', () => {
+  it('has the Omit song button with a sub-line, and Repeat turn, only in the placing step', () => {
     expect(render({}).byTestId('omit-song')?.textContent).toBe('Wyłącz piosenkęna stałe');
-    expect(render({ canOmitSong: false }).byTestId('omit-song')).toBeNull();
-  });
 
-  it('hides "+15 s" and "Powtórz turę" when the game does not allow them', () => {
-    const { byTestId } = render({ canSeek: false, canRepeat: false });
-    expect(byTestId('seek-forward')).toBeNull();
+    const { byTestId } = render({ isPlacing: false });
+    expect(byTestId('omit-song')).toBeNull();
     expect(byTestId('repeat-turn')).toBeNull();
   });
 });
