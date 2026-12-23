@@ -39,10 +39,8 @@ const settingsSchema = z.object({
 const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 
-type GameRouteOptions = Pick<
-  GameRuntime,
-  'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'deckLoader' | 'effects'
-> & {
+type GameRouteOptions = Pick<GameRuntime, 'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'effects'> & {
+  deckLoader: Pick<GameRuntime['deckLoader'], 'deal' | 'progress'>;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;

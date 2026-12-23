@@ -6,7 +6,7 @@ import type { ZodError, ZodType } from 'zod';
 import { captureError } from './errorTracking';
 import { KvValueTooLargeError } from './kv/errors';
 
-const FIRST_CLIENT_ERROR = 400;
+const FIRST_CLIENT_ERROR = constants.HTTP_STATUS_BAD_REQUEST;
 const LAST_CLIENT_ERROR = 499;
 const BODY_ERROR_STATUS: Record<string, number> = {
   'entity.parse.failed': constants.HTTP_STATUS_BAD_REQUEST,
