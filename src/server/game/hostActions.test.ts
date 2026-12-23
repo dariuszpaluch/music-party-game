@@ -1,19 +1,10 @@
+import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { nextDeadline, settleClock } from './clock';
 import { omitSong, removePlayer, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
-import { Refusal } from './refusal';
-import { newGame, type Card, type GameState } from './state';
-import { judgeAnswer, giveAnswer, next, reveal, start, withTurn } from './turn';
+import type { GameState } from './state';
+import { judgeAnswer, giveAnswer, next, reveal, withTurn } from './turn';
 
-const AT = '2026-12-07T18:00:00.000Z';
-const FIRST = () => 0;
-
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [
   card(1, 1977),
   card(2, 1983),
@@ -25,46 +16,7 @@ const DECK = [
   card(8, 1969),
 ];
 
-const lobby = (...names: string[]): GameState =>
-  names.reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-
-const playing = (...names: string[]): GameState => {
-  const started = start(lobby(...names), { cards: DECK, collections: [], random: FIRST });
-
-  return started;
-};
-
-const joinRunningGame = (state: GameState, name: string, id: string): GameState => {
-  const result = joinLobby(state, { name, id, playerKey: `t-${id}`, joinedAt: AT });
-
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-
-  return result.state;
-};
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  return 'no refusal';
-};
+const playing = (...names: string[]): GameState => runningGame(lobby(...names), DECK);
 
 describe('pause', () => {
   it('sets and clears the pause, and does nothing when it is already so', () => {
@@ -118,7 +70,7 @@ describe('omitSong', () => {
 describe('requirePhoneless', () => {
   it('passes a Phoneless player and refuses one with a phone or an unknown id', () => {
     const state = playing('Kasia', 'Ola');
-    const phoneless = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
+    const phoneless = withPlayer(state, 'p2', { phone: false });
 
     expect(() => requirePhoneless(phoneless, 'p2')).not.toThrow();
     expect(refusal(() => requirePhoneless(phoneless, 'p1'))).toBe('has-phone');
@@ -137,7 +89,7 @@ describe('removePlayer', () => {
   it('frees the name of a removed player', () => {
     const state = removePlayer(lobby('Kasia'), 'p1');
 
-    expect(joinLobby(state, { name: 'Kasia', id: 'x', playerKey: 'x', joinedAt: AT }).ok).toBe(true);
+    expect(joinLobby(state, { name: 'Kasia', id: 'x', playerKey: 'x', joinedAt: JOINED_AT }).ok).toBe(true);
   });
 
   it('refuses an unknown player', () => {
@@ -175,7 +127,7 @@ describe('removePlayer', () => {
   });
 
   it('starts a new round with the players with a Turn skip when the last player of the order is removed', () => {
-    const withTurnSkip = joinRunningGame(next(reveal(giveAnswer(playing('Kasia', 'Ola'), 'p2', 0))), 'Tomek', 'p3');
+    const withTurnSkip = join(next(reveal(giveAnswer(playing('Kasia', 'Ola'), 'p2', 0))), 'Tomek');
     const after = removePlayer(withTurnSkip, 'p1');
 
     expect(after.table).toMatchObject({ order: ['p2', 'p3'], turnSkip: [], round: 2, turnIndex: 0 });
@@ -229,14 +181,14 @@ describe('removePlayer', () => {
 
   it('lets "Next" go on with a player with a Turn skip after the last player was removed', () => {
     const empty = removePlayer(playing('Kasia'), 'p1');
-    const after = next(joinRunningGame(empty, 'Ola', 'p2'));
+    const after = next(join(empty, 'Ola', 2));
 
     expect(after.table).toMatchObject({ order: ['p2'], turnSkip: [], round: 2 });
     expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing' });
   });
 
   it('removes a player with a Turn skip', () => {
-    const withTurnSkip = joinRunningGame(playing('Kasia', 'Ola'), 'Tomek', 'p3');
+    const withTurnSkip = join(playing('Kasia', 'Ola'), 'Tomek');
     const after = removePlayer(withTurnSkip, 'p3');
 
     expect(after.table?.turnSkip).toEqual([]);
@@ -245,7 +197,7 @@ describe('removePlayer', () => {
   });
 
   it('goes on as "Next" does, and leaves the Turn ended when the game ends (the rules of the end: ending.test.ts)', () => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
+    const state = runningGame(lobby('Kasia', 'Ola'), DECK.slice(0, 3));
     const after = removePlayer(state, 'p2');
 
     expect(after.phase).toBe('ended');
@@ -253,7 +205,7 @@ describe('removePlayer', () => {
   });
 
   it('refuses to remove a player after the game has ended', () => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
+    const state = runningGame(lobby('Kasia', 'Ola'), DECK.slice(0, 3));
     const ended = removePlayer(state, 'p2');
 
     expect(refusal(() => removePlayer(ended, 'p1'))).toBe('not-playing');
@@ -263,7 +215,7 @@ describe('removePlayer', () => {
 describe('Turn skip', () => {
   it('gets a starting card and 2 tokens at once, but is not in the order until the next round', () => {
     const state = playing('Kasia', 'Ola');
-    const withTurnSkip = joinRunningGame(state, 'Tomek', 'p3');
+    const withTurnSkip = join(state, 'Tomek');
 
     expect(withTurnSkip.players[2]).toMatchObject({ id: 'p3', tokens: 2, timeline: [DECK[3]] });
     expect(withTurnSkip.table).toMatchObject({ order: ['p2', 'p1'], turnSkip: ['p3'] });
@@ -271,7 +223,7 @@ describe('Turn skip', () => {
   });
 
   it('joins the end of the order when "Next" wraps past the last player', () => {
-    const withTurnSkip = joinRunningGame(playing('Kasia', 'Ola'), 'Tomek', 'p3');
+    const withTurnSkip = join(playing('Kasia', 'Ola'), 'Tomek');
     const second = next(reveal(giveAnswer(withTurnSkip, 'p2', 0)));
 
     expect(second.table).toMatchObject({ order: ['p2', 'p1'], turnSkip: ['p3'], round: 1 });
@@ -282,7 +234,7 @@ describe('Turn skip', () => {
   });
 
   it('plays after the others in the next round', () => {
-    const withTurnSkip = joinRunningGame(playing('Kasia', 'Ola'), 'Tomek', 'p3');
+    const withTurnSkip = join(playing('Kasia', 'Ola'), 'Tomek');
     const round2 = [0, 1].reduce((state, i) => next(reveal(giveAnswer(state, state.table!.order[i], 0))), withTurnSkip);
     const third = next(reveal(giveAnswer(round2, 'p2', 0)));
     const fourth = next(reveal(giveAnswer(third, 'p1', 0)));
@@ -291,31 +243,27 @@ describe('Turn skip', () => {
   });
 
   it('refuses the name of a player in the game and an eleventh player', () => {
-    const state = start(lobby('Kasia', 'Ola'), {
-      cards: Array.from({ length: 20 }, (_, i) => card(i + 1, 1950 + i)),
-      collections: [],
-      random: FIRST,
-    });
+    const state = runningGame(
+      lobby('Kasia', 'Ola'),
+      Array.from({ length: 20 }, (_, i) => card(i + 1, 1950 + i)),
+    );
 
-    expect(joinLobby(state, { name: 'OLA', id: 'x', playerKey: 'x', joinedAt: AT })).toEqual({
+    expect(joinLobby(state, { name: 'OLA', id: 'x', playerKey: 'x', joinedAt: JOINED_AT })).toEqual({
       ok: false,
       error: 'name-taken',
     });
-    const full = Array.from({ length: 8 }).reduce<GameState>(
-      (s, _, i) => joinRunningGame(s, `Gracz ${i}`, `l${i}`),
-      state,
-    );
-    expect(joinLobby(full, { name: 'Last', id: 'x', playerKey: 'x', joinedAt: AT })).toEqual({
+    const full = Array.from({ length: 8 }, (_, i) => `Gracz ${i}`).reduce((game, name) => join(game, name), state);
+    expect(joinLobby(full, { name: 'Last', id: 'x', playerKey: 'x', joinedAt: JOINED_AT })).toEqual({
       ok: false,
       error: 'lobby-full',
     });
   });
 
   it('is refused when the deck has no card left for the starting card', () => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 4), collections: [], random: FIRST });
+    const state = runningGame(lobby('Kasia', 'Ola'), DECK.slice(0, 4));
     const afterNext = next(reveal(giveAnswer(state, 'p2', 0)));
 
-    expect(joinLobby(afterNext, { name: 'Tomek', id: 'x', playerKey: 'x', joinedAt: AT })).toEqual({
+    expect(joinLobby(afterNext, { name: 'Tomek', id: 'x', playerKey: 'x', joinedAt: JOINED_AT })).toEqual({
       ok: false,
       error: 'no-cards',
     });
@@ -326,7 +274,7 @@ describe('Turn skip', () => {
       name: 'Babcia',
       id: 'p3',
       playerKey: 'x',
-      joinedAt: AT,
+      joinedAt: JOINED_AT,
       phone: false,
     });
 

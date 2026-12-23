@@ -1,33 +1,22 @@
 import { STEAL_MS } from '../../shared/game';
+import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock } from './clock';
 import { setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
 import { setSettings } from './settings';
-import { newGame, type Card, type GameState } from './state';
-import { giveAnswer, confirmSelection, start } from './turn';
+import type { GameState } from './state';
+import { giveAnswer, confirmSelection } from './turn';
 import { undoLast } from './undo';
 import { tvView, playerView } from './views';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const ASK_MS = 10_000;
-const card = (n: number, year: number): Card => ({ spotifyId: `song-${n}`, title: `Song ${n}`, artist: 'x', year });
 
 const placing = (): GameState => {
-  const lobby = ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
-  return settleClock(start(lobby, { cards, collections: [], random: () => 0 }), NOW);
+  return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
 const turnOf = (state: GameState) => state.table!.turn;
@@ -66,7 +55,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
 
   it('is skipped for a Phoneless player: the Answer step starts as today', () => {
     const state = placing();
-    const phoneless = { ...state, players: state.players.map((p) => (p.id === 'p2' ? { ...p, phone: false } : p)) };
+    const phoneless = withPlayer(state, 'p2', { phone: false });
 
     expect(turnOf(settleClock(confirmSelection(phoneless, 'p2', 1), NOW))).toMatchObject({
       ask: null,
@@ -113,7 +102,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
 
   it('NIE reveals at once when nobody can steal, and the host has no verdict to give', () => {
     const state = asking();
-    const broke = { ...state, players: state.players.map((p) => (p.id === 'p1' ? { ...p, tokens: 0 } : p)) };
+    const broke = withPlayer(state, 'p1', { tokens: 0 });
     const no = sayNo(broke, NOW);
 
     expect(turnOf(no)).toMatchObject({ step: 'revealed', outcome: 'right', answer: { verdict: 'none' } });
@@ -155,7 +144,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   });
 
   it('takes an Answer sent in the step as TAK with the answer', () => {
-    const answered = giveAnswer(asking(), 'p2', 1, { title: 'Song 3', artist: 'x' }, NOW);
+    const answered = giveAnswer(asking(), 'p2', 1, { title: 'Song 3', artist: 'Artist 3' }, NOW);
 
     expect(turnOf(answered)).toMatchObject({ ask: 'yes', answer: { title: 'Song 3' } });
   });

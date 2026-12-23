@@ -1,6 +1,5 @@
-import { joinLobby } from './lobby';
-import { Refusal } from './refusal';
-import { newGame, type Card, type GameState } from './state';
+import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
+import { newGame, type GameState } from './state';
 import {
   endedTurn,
   insertSorted,
@@ -19,41 +18,7 @@ import {
   withTurn,
 } from './turn';
 
-const AT = '2026-12-07T18:00:00.000Z';
-const FIRST = () => 0;
-
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
-
-const lobby = (...names: string[]): GameState =>
-  names.reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  throw new Error('not refused');
-};
 
 const timeline = (...years: number[]) => years.map((year) => ({ year }));
 
@@ -106,7 +71,7 @@ describe('insertSorted', () => {
 });
 
 describe('start', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['fx-oldies'], random: FIRST });
+  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['fx-oldies'], random: () => 0 });
 
   it('sets a random turn order and deals one face-up starting card per player in that order', () => {
     const table = started.table!;
@@ -150,20 +115,20 @@ describe('start', () => {
   });
 
   it('refuses without players, with too few cards and when the game runs already', () => {
-    expect(refusal(() => start(newGame(), { cards: DECK, collections: [], random: FIRST }))).toBe('no-players');
+    expect(refusal(() => start(newGame(), { cards: DECK, collections: [], random: () => 0 }))).toBe('no-players');
     expect(
-      refusal(() => start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 2), collections: [], random: FIRST })),
+      refusal(() => start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 2), collections: [], random: () => 0 })),
     ).toBe('deck-empty');
-    expect(refusal(() => start(started, { cards: DECK, collections: [], random: FIRST }))).toBe('already-started');
+    expect(refusal(() => start(started, { cards: DECK, collections: [], random: () => 0 }))).toBe('already-started');
   });
 
   it('lets one player play alone', () => {
-    expect(start(lobby('Kasia'), { cards: DECK, collections: [], random: FIRST }).table!.order).toEqual(['p1']);
+    expect(start(lobby('Kasia'), { cards: DECK, collections: [], random: () => 0 }).table!.order).toEqual(['p1']);
   });
 });
 
 describe('a full turn: Answer, reveal, next', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: ['fx-oldies'], random: FIRST });
+  const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
   const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
 
   it('keeps the card on a right position', () => {
@@ -178,7 +143,7 @@ describe('a full turn: Answer, reveal, next', () => {
   });
 
   it('puts a same-year card exactly into the position of the Answer', () => {
-    const sameYear = start(lobby('Kasia'), { cards: [card(1, 1990), card(2, 1990)], collections: [], random: FIRST });
+    const sameYear = runningGame(lobby('Kasia'), [card(1, 1990), card(2, 1990)]);
 
     expect(timelineOf(reveal(giveAnswer(sameYear, 'p1', 0)), 'p1')).toEqual([card(2, 1990), card(1, 1990)]);
   });
@@ -204,11 +169,7 @@ describe('a full turn: Answer, reveal, next', () => {
     const revealedThird = reveal(giveAnswer(third, 'p1', 0));
     expect(timelineOf(revealedThird, 'p1')).toEqual([card(6, 1975), card(3, 1992)]);
     expect(next(revealedThird).phase).toBe('ended');
-    const longer = start(lobby('Kasia', 'Ola', 'Tomek'), {
-      cards: [...DECK, card(7, 2001)],
-      collections: [],
-      random: FIRST,
-    });
+    const longer = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [...DECK, card(7, 2001)]);
     const round2 = [0, 1, 2].reduce((state) => next(reveal(giveAnswer(state, state.table!.turn.playerId, 0))), longer);
     expect(round2.table).toMatchObject({ turnIndex: 0, round: 2, turn: { playerId: 'p2', card: card(7, 2001) } });
   });
@@ -244,9 +205,7 @@ describe('a full turn: Answer, reveal, next', () => {
 });
 
 describe('the next Turn', () => {
-  const revealed = reveal(
-    giveAnswer(start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST }), 'p2', 1),
-  );
+  const revealed = reveal(giveAnswer(runningGame(lobby('Kasia', 'Ola'), DECK), 'p2', 1));
 
   it('tells who plays next and with which card, and changes nothing', () => {
     const copy = structuredClone(revealed);
@@ -280,7 +239,7 @@ describe('the next Turn', () => {
 
 describe('endedTurn', () => {
   const turn = {
-    ...start(lobby('Kasia'), { cards: DECK, collections: [], random: FIRST }).table!.turn,
+    ...runningGame(lobby('Kasia'), DECK).table!.turn,
     ask: 'open' as const,
   };
 
@@ -304,7 +263,7 @@ describe('endedTurn', () => {
 
 describe('the deadline of the Selection', () => {
   const clocked = (endsAt: number | null): GameState => {
-    const state = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
+    const state = runningGame(lobby('Kasia', 'Ola'), DECK);
 
     return withTurn(state, {
       clock: { name: 'selection', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 },
@@ -328,7 +287,7 @@ describe('the deadline of the Selection', () => {
 });
 
 describe('song problems and the cover', () => {
-  const started = start(lobby('Kasia', 'Ola'), { cards: DECK, collections: [], random: FIRST });
+  const started = runningGame(lobby('Kasia', 'Ola'), DECK);
 
   it('skips a song Spotify cannot play: the card is dropped and the same player gets the next one, free', () => {
     const skipped = skipUnavailable(setProblem(started, 'song-3', 'speaker-offline'), 'song-3');
@@ -346,7 +305,7 @@ describe('song problems and the cover', () => {
   });
 
   it('keeps the card and shows the problem when the deck has no card left to swap in', () => {
-    const lastCard = start(lobby('Kasia', 'Ola'), { cards: DECK.slice(0, 3), collections: [], random: FIRST });
+    const lastCard = runningGame(lobby('Kasia', 'Ola'), DECK.slice(0, 3));
 
     const stuck = skipUnavailable(lastCard, 'song-3');
 
@@ -367,13 +326,9 @@ describe('song problems and the cover', () => {
 });
 
 describe('tokens and the title and artist answer', () => {
-  const started = start(lobby('Kasia', 'Ola', 'Tomek'), { cards: DECK, collections: [], random: FIRST });
+  const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
   const right = { title: 'song 4', artist: 'ARTIST 4' };
   const tokensOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.tokens;
-  const withTokens = (state: GameState, tokens: number): GameState => ({
-    ...state,
-    players: state.players.map((player) => (player.id === 'p2' ? { ...player, tokens } : player)),
-  });
 
   it('gives each player 2 tokens at the start and the table a target of 10', () => {
     expect(started.players.map(({ tokens }) => tokens)).toEqual([2, 2, 2]);
@@ -441,7 +396,7 @@ describe('tokens and the title and artist answer', () => {
   });
 
   it('never goes above 5 tokens, and records that no token was given', () => {
-    const revealed = reveal(giveAnswer(withTokens(started, 5), 'p2', 1, right));
+    const revealed = reveal(giveAnswer(withPlayer(started, 'p2', { tokens: 5 }), 'p2', 1, right));
 
     expect(tokensOf(revealed, 'p2')).toBe(5);
     expect(revealed.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
@@ -464,7 +419,10 @@ describe('tokens and the title and artist answer', () => {
   });
 
   it('does not exceed 5 when the host gives the token', () => {
-    const given = judgeAnswer(reveal(giveAnswer(withTokens(started, 5), 'p2', 1, { title: 'x', artist: 'y' })), true);
+    const given = judgeAnswer(
+      reveal(giveAnswer(withPlayer(started, 'p2', { tokens: 5 }), 'p2', 1, { title: 'x', artist: 'y' })),
+      true,
+    );
 
     expect(tokensOf(given, 'p2')).toBe(5);
     expect(given.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });

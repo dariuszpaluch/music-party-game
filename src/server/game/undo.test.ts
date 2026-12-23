@@ -1,24 +1,15 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
+import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
 import { omitSong, removePlayer, setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
-import { Refusal } from './refusal';
 import { skip, trade } from './spend';
-import { newGame, type Card, type GameState } from './state';
+import type { GameState } from './state';
 import { claimSteal, finishSteal, steal } from './steal';
-import { type GivenAnswer, judgeAnswer, giveAnswer, next, reveal, skipUnavailable, start } from './turn';
+import { type GivenAnswer, judgeAnswer, giveAnswer, next, reveal, skipUnavailable } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
-const FIRST = () => 0;
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
 
 const playFor = (state: GameState, position: number, typed?: GivenAnswer): GameState =>
@@ -27,16 +18,7 @@ const answered = (state: GameState, position: number): GameState =>
   playMove(state, { kind: 'answer', playerId: 'p2', position, answer: { title: '', artist: '' }, by: 'player' }, NOW);
 
 const playing = (): GameState => {
-  const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-  const started = start(lobby, { cards: DECK, collections: [], random: FIRST });
+  const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
@@ -46,20 +28,6 @@ const withoutNotice = (state: GameState): GameState => ({
   ...bare(state),
   table: state.table && { ...state.table, lastTrade: null },
 });
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  throw new Error('not refused');
-};
 
 describe('undo: each move, then undo, gives the state from before', () => {
   const wrongPosition = 0;
@@ -198,23 +166,17 @@ describe('undo: the stack', () => {
     expect(s.undo).toHaveLength(1);
 
     const ended = { ...s, phase: 'ended' as const };
-    const lobby = endGame(ended);
-    expect(lobby.undo).toEqual([]);
-    const result = joinLobby(lobby, { name: 'X', id: 'p9', playerKey: 't9', joinedAt: AT });
+    const lobbyAgain = endGame(ended);
+    expect(lobbyAgain.undo).toEqual([]);
 
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    expect(start(result.state, { cards: DECK, collections: [], random: FIRST }).undo).toEqual([]);
+    expect(runningGame(join(lobbyAgain, 'X'), DECK).undo).toEqual([]);
   });
 
   it('is cleared when a player is removed or joins a running game, so nobody comes back or vanishes', () => {
     const s = recordUndo(playing(), 'trade', 'p1', trade(playing(), 'p1'));
 
     expect(removePlayer(s, 'p3').undo).toEqual([]);
-    const joined = joinLobby(s, { name: 'Zuza', id: 'p9', playerKey: 'k9', joinedAt: AT });
-    expect(joined.ok && joined.state.undo).toEqual([]);
+    expect(join(s, 'Zuza').undo).toEqual([]);
   });
 
   it('never brings back a removed player (the stack is gone, so there is nothing to restore)', () => {

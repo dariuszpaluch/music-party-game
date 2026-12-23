@@ -4,17 +4,16 @@ import { MusicError } from '../music/musicPlayer';
 import { createMusicSettings } from '../music/musicSettings';
 import { createSpeaker, type Speaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
+import { lobby, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { setSettings } from './settings';
 import { skip } from './spend';
-import { newGame, type Card, type GameState } from './state';
-import { giveAnswer, next, reveal, start, turnStepOf } from './turn';
+import type { Card, GameState } from './state';
+import { giveAnswer, next, reveal, turnStepOf } from './turn';
 import { createTurnEffects } from './turnEffects';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
 const card = (spotifyId: string, year: number): Card => ({ spotifyId, title: spotifyId, artist: 'x', year });
 const UNAVAILABLE_ID = FAKE_UNAVAILABLE_TRACK.split(':')[2];
@@ -29,13 +28,7 @@ describe('turn effects (fake speaker)', () => {
   let tvOpen: boolean;
 
   const setUp = async (cards: Card[]) => {
-    const joined = joinLobby(newGame(), { name: 'Kasia', id: 'p1', playerKey: 't1', joinedAt: AT });
-
-    if (!joined.ok) {
-      throw new Error(joined.error);
-    }
-
-    await game.set(start(joined.state, { cards, collections: [], random: () => 0 }));
+    await game.set(runningGame(lobby('Kasia'), cards));
 
     const settings = createMusicSettings(store);
     await settings.set({ speaker: { id: SALON.id, name: SALON.name }, revealVolume: 70, quietVolume: 35 });

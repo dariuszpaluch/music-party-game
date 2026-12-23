@@ -3,54 +3,29 @@ import { createFakeMusic, type FakeCall, type FakeMusic } from '../music/fakeMus
 import { createMusicSettings } from '../music/musicSettings';
 import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
+import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
 import { settleClock } from './clock';
 import { endGame, setTarget } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { removePlayer, setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove, type MoveInput } from './move';
 import { withMusic, type MusicRequest } from './musicEffect';
 import { setSettings } from './settings';
-import { newGame, type Card, type GameState } from './state';
-import { start, turnStepOf } from './turn';
+import type { GameState } from './state';
+import { turnStepOf } from './turn';
 import { createTurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
-const AT = '2026-12-07T18:00:00.000Z';
 const NOW = 1_000_000;
 const LATER = NOW + 10_000_000;
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon' };
 const QUIET = 35;
 const REVEAL = 70;
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: 'x',
-  year,
-});
 const wrong = { title: 'nope', artist: 'nope' };
 
-const lobby = (): GameState =>
-  ['Kasia', 'Ola'].reduce((state, name, i) => {
-    const result = joinLobby(state, {
-      name,
-      id: `p${i + 1}`,
-      playerKey: `t${i + 1}`,
-      joinedAt: AT,
-    });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
+const kasiaAndOla = (): GameState => lobby('Kasia', 'Ola');
 const startGame = (state: GameState): GameState =>
-  start(state, {
-    cards: [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000), card(6, 1950)],
-    collections: [],
-    random: () => 0,
-  });
+  runningGame(state, [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000), card(6, 1950)]);
 const move =
   (input: MoveInput, nowMs = NOW) =>
   (state: GameState) =>
@@ -59,16 +34,12 @@ const onTurn =
   (input: (turnId: string) => MoveInput) =>
   (state: GameState): GameState =>
     move(input(state.table!.turn.id))(state);
-const withTokens = (state: GameState, id: string, tokens: number): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === id ? { ...player, tokens } : player)),
-});
 const noDeck = (state: GameState): GameState => ({
   ...state,
   table: { ...state.table!, deck: [], upcoming: [] },
 });
 
-const placing = (): GameState => settleClock(startGame(lobby()), NOW);
+const placing = (): GameState => settleClock(startGame(kasiaAndOla()), NOW);
 const asking = (): GameState => move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' })(placing());
 const typing = (): GameState => move({ kind: 'ask', playerId: 'p2', knows: true })(asking());
 const answer = (): MoveInput => ({
@@ -126,8 +97,8 @@ type Row = [
 ];
 
 const ROWS: Row[] = [
-  ['start', lobby, startGame, quietPlay],
-  ['Target in the lobby', lobby, (state) => setTarget(state, 8), none],
+  ['start', kasiaAndOla, startGame, quietPlay],
+  ['Target in the lobby', kasiaAndOla, (state) => setTarget(state, 8), none],
   ['settings', placing, (state) => setSettings(state, { songStart: 40 }), none],
   ['Selection', placing, move({ kind: 'select', playerId: 'p2', position: 1 }), none],
   ['Confirmed selection', placing, move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' }), none],
@@ -135,12 +106,12 @@ const ROWS: Row[] = [
   ['ask: no, the Steal window opens', asking, move({ kind: 'ask', playerId: 'p2', knows: false }), none],
   [
     'ask: no, nobody can steal',
-    () => withTokens(asking(), 'p1', 0),
+    () => withPlayer(asking(), 'p1', { tokens: 0 }),
     move({ kind: 'ask', playerId: 'p2', knows: false }),
     reveal,
   ],
   ['Answer, the Steal window opens', typing, move(answer()), none],
-  ['Answer, nobody can steal', () => withTokens(typing(), 'p1', 0), move(answer()), reveal],
+  ['Answer, nobody can steal', () => withPlayer(typing(), 'p1', { tokens: 0 }), move(answer()), reveal],
   ['claim a Steal', windowOpen, move({ kind: 'claim-steal', playerId: 'p1', by: 'player' }), none],
   ['Steal, the last one', claimed, move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' }), reveal],
   ['pass, the last one', windowOpen, move({ kind: 'pass', playerId: 'p1' }), reveal],
@@ -151,7 +122,12 @@ const ROWS: Row[] = [
   ['Next of a Turn that is over', placing, move({ kind: 'next', turnId: 'old' }), none],
   ['stop the Auto-advance', judged, onTurn((turnId) => ({ kind: 'stop-auto-advance', turnId })), none],
   ['Skip', placing, move({ kind: 'skip', playerId: 'p2' }), quietPlay],
-  ['Trade', () => withTokens(placing(), 'p1', 3), move({ kind: 'trade', playerId: 'p1', by: 'player' }), none],
+  [
+    'Trade',
+    () => withPlayer(placing(), 'p1', { tokens: 3 }),
+    move({ kind: 'trade', playerId: 'p1', by: 'player' }),
+    none,
+  ],
   ['Omit song', placing, onTurn((turnId) => ({ kind: 'omit-song', turnId })), quietPlay],
   ['Repeat turn', placing, onTurn((turnId) => ({ kind: 'repeat-turn', turnId })), quietPlay],
   ['clock: the Selection ends', placing, move({ kind: 'clock-end' }, LATER), reveal],

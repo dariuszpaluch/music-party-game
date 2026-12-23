@@ -1,67 +1,29 @@
 import { STEAL_MS, type PlayerView } from '../../shared/game';
+import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishClocks, settleClock } from './clock';
 import { removePlayer, setPaused } from './hostActions';
-import { joinLobby } from './lobby';
 import { playMove } from './move';
 import { Refusal } from './refusal';
 import { trade } from './spend';
-import { newGame, type Card, type GameState, type Player } from './state';
+import type { GameState, Player } from './state';
 import { allPassed, claimSteal, endSteal, finishSteal, passSteal, steal as thiefConfirms, thiefTimeout } from './steal';
-import { start, withTurn } from './turn';
+import { withTurn } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 
-const AT = '2026-12-07T18:00:00.000Z';
-const FIRST = () => 0;
 const NOW = 1_000_000;
 
-const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
-  title: `Song ${n}`,
-  artist: `Artist ${n}`,
-  year,
-});
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
-const playing = (): GameState => {
-  const lobby = ['Kasia', 'Ola', 'Tomek'].reduce((state, name, i) => {
-    const result = joinLobby(state, { name, id: `p${i + 1}`, playerKey: `t${i + 1}`, joinedAt: AT });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-
-  return start(lobby, { cards: DECK, collections: [], random: FIRST });
-};
+const playing = (): GameState => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
 const window = (position: number, state = playing(), answer = { title: '', artist: '' }): GameState =>
   playMove(state, { kind: 'answer', playerId: 'p2', position, answer, by: 'player' }, NOW);
 
 const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
 
-const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
-});
 const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
 const turnOf = (state: GameState) => state.table!.turn;
-
-const refusal = (rule: () => unknown): string => {
-  try {
-    rule();
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return error.message;
-    }
-
-    throw error;
-  }
-
-  throw new Error('not refused');
-};
 
 const claim = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
   settleClock(claimSteal(state, playerId, at), at);
