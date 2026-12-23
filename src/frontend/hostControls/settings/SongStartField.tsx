@@ -3,9 +3,15 @@ import type { ReactNode } from 'react';
 import { SONG_START_MAX_S, SONG_START_STEP_S, type GameSettings } from '../../../shared/game';
 import { RangeControl } from '../../ui/RangeControl';
 import { useHostControls } from '../hostControls';
-import type { Change } from './useSettingsChange';
+import type { HostActions } from '../useHostActions';
 
-export const SongStartField = ({ settings, change }: { settings: GameSettings; change: Change }): ReactNode => {
+export const SongStartField = ({
+  settings,
+  changeSettings,
+}: {
+  settings: GameSettings;
+  changeSettings: HostActions<'phoneHost'>['changeSettings'];
+}): ReactNode => {
   const { t } = useHostControls();
 
   return (
@@ -17,7 +23,7 @@ export const SongStartField = ({ settings, change }: { settings: GameSettings; c
       step={SONG_START_STEP_S}
       unit={` ${t.timesUnit}`}
       saved={settings.songStart}
-      onChange={(songStart) => change({ name: 'settings', songStart })}
+      onChange={(songStart) => void changeSettings({ songStart })}
     />
   );
 };

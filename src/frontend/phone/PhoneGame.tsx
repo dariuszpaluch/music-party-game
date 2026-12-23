@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { HostControlsContext, type HostControls } from '../hostControls/hostControls';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { clearDraft } from './draft';
 import { gameScreen, type GameScreenKind, type GameView } from './gameScreen';
-import { PhoneHostSheet } from './host/PhoneHostSheet';
+import { PhoneHostButton } from './host/PhoneHostButton';
 import { VerdictScreen } from './host/VerdictScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
@@ -39,7 +40,7 @@ export const PhoneGame = ({
   view: PhoneGameView;
   playerKey: string;
 }): ReactNode => {
-  const { me, players, table } = view;
+  const { me, players, table, phoneHost } = view;
   const { turn } = table;
   const spend = useSpend({
     t,
@@ -51,12 +52,6 @@ export const PhoneGame = ({
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
   const [sheet, setSheet] = useState(false);
-  const [isPhoneHostSheetOpen, setIsPhoneHostSheetOpen] = useState(false);
-
-  if (isPhoneHostSheetOpen && !view.phoneHost) {
-    setIsPhoneHostSheetOpen(false);
-  }
-
   const stealKey = `${turn.cardKey}-${turn.position}`;
   const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
     key: stealKey,
@@ -179,13 +174,7 @@ export const PhoneGame = ({
         );
       case 'verdict':
         return (
-          <VerdictScreen
-            t={t}
-            playerKey={playerKey}
-            reveal={screen.reveal}
-            active={screen.active}
-            isOwnTurn={screen.active.id === me.id}
-          />
+          <VerdictScreen t={t} reveal={screen.reveal} active={screen.active} isOwnTurn={screen.active.id === me.id} />
         );
       case 'steal':
         return (
@@ -223,72 +212,60 @@ export const PhoneGame = ({
   };
 
   const showsTrade = me.canTrade && kind !== 'trade';
+  const hostControls: HostControls | null = phoneHost && {
+    t,
+    sender: 'phoneHost',
+    playerKey,
+    turnId: phoneHost.turnId,
+  };
 
   return (
-    <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
-      <div className={styles.head}>
-        <MeBar
-          t={t}
-          me={me}
-          disabled={URGENT.has(kind)}
-          onOpen={(button) => {
-            opener.current = button;
-            setSheet(true);
-          }}
-        />
-        {view.phoneHost && (
-          <Button
-            variant="tonal"
-            size="sm"
-            icon="grid-3x3"
-            data-testid="host-sheet-open"
-            onClick={() => setIsPhoneHostSheetOpen(true)}
-          >
-            {t.hostSheet}
-          </Button>
-        )}
-      </div>
-      {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
-      {task()}
-      {showsTrade && (
-        <div className={styles.actions}>
-          {spend.problem}
-          <Button
-            variant="gold"
-            size="xl"
-            icon="arrow-right-left"
-            full
-            className={styles.trade}
-            data-testid="trade"
-            onClick={() => spend.ask('trade')}
-          >
-            {t.rowTradeTitle}
-          </Button>
+    <HostControlsContext.Provider value={hostControls}>
+      <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
+        <div className={styles.head}>
+          <MeBar
+            t={t}
+            me={me}
+            disabled={URGENT.has(kind)}
+            onOpen={(button) => {
+              opener.current = button;
+              setSheet(true);
+            }}
+          />
+          {phoneHost && <PhoneHostButton table={table} players={players} sheetView={phoneHost} />}
         </div>
-      )}
-      {isPhoneHostSheetOpen && view.phoneHost && (
-        <PhoneHostSheet
-          t={t}
-          table={table}
-          players={players}
-          sheetView={view.phoneHost}
-          playerKey={playerKey}
-          onClose={() => setIsPhoneHostSheetOpen(false)}
-        />
-      )}
-      {sheet && !URGENT.has(kind) && (
-        <TimelineSheet
-          t={t}
-          me={me}
-          onClose={(closedByKeyboard) => {
-            setSheet(false);
+        {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
+        {task()}
+        {showsTrade && (
+          <div className={styles.actions}>
+            {spend.problem}
+            <Button
+              variant="gold"
+              size="xl"
+              icon="arrow-right-left"
+              full
+              className={styles.trade}
+              data-testid="trade"
+              onClick={() => spend.ask('trade')}
+            >
+              {t.rowTradeTitle}
+            </Button>
+          </div>
+        )}
+        {sheet && !URGENT.has(kind) && (
+          <TimelineSheet
+            t={t}
+            me={me}
+            onClose={(closedByKeyboard) => {
+              setSheet(false);
 
-            if (closedByKeyboard) {
-              opener.current?.focus();
-            }
-          }}
-        />
-      )}
-    </section>
+              if (closedByKeyboard) {
+                opener.current?.focus();
+              }
+            }}
+          />
+        )}
+      </section>
+    </HostControlsContext.Provider>
   );
 };

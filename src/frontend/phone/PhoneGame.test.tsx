@@ -82,7 +82,7 @@ describe('PhoneGame frame', () => {
       phoneHost: PHONE_HOST,
     });
 
-    it('shows the right Answer and sends "Dobrze · +1 żeton" or "Źle" for the Turn', () => {
+    it('shows the right Answer and sends "Dobrze · +1 żeton" or "Źle" for the Turn', async () => {
       show(revealedFor('Kasia'));
 
       expect(byId('phone-verdict')?.textContent).toContain(t.verdictTitle('Kasia'));
@@ -91,9 +91,13 @@ describe('PhoneGame frame', () => {
       expect(byId('phone-verdict-give')?.textContent).toBe('Dobrze · +1 żeton');
       expect(byId('phone-verdict-no')?.textContent).toBe('Źle');
 
-      act(() => byId('phone-verdict-give')?.click());
+      await act(async () => byId('phone-verdict-give')?.click());
 
-      expect(sendPlayerAction).toHaveBeenCalledWith('x', { name: 'verdict', accepted: true, turnId: 'turn-1' });
+      expect(postAction).toHaveBeenCalledWith(
+        '/api/player/phone-host/game/verdict',
+        { accepted: true, turnId: 'turn-1' },
+        { 'X-Player-Key': 'x' },
+      );
     });
 
     it('in my own Turn speaks to me with no grammatical gender', () => {

@@ -4,8 +4,6 @@ import { z } from 'zod';
 
 import { ANSWER_MAX_LENGTH, ANSWER_MODES } from '../../shared/game';
 import {
-  HOST_MOVE_ADDRESSES,
-  PHONE_HOST_MOVES,
   PLAYER_MOVE_ADDRESSES,
   type HostMoveData,
   type HostMoveName,
@@ -152,19 +150,15 @@ type HostMoveOptions = {
 };
 
 /**
- * Adds the routes of all Moves of the Host to `hostActions`: for the TV, and for the Phone host only the
- * `PHONE_HOST_MOVES`. Each reads the data (400), plays the Move (400 with the refusal code) and answers 204 after
- * `changeGame` ends.
+ * Adds the routes of all Moves of the Host to `hostActions`. Each reads the data (400), plays the Move (400 with the
+ * refusal code) and answers 204 after `changeGame` ends.
  */
 export const addHostMoves = ({ hostActions, changeGame, switchedOffSongs, now }: HostMoveOptions): void => {
-  const phoneHostMoves: readonly HostMoveName[] = PHONE_HOST_MOVES;
-
   const add = <N extends HostMoveName>(name: N): void => {
     const { fields, toMove, afterMove }: HostMoveIntake<N> = HOST_MOVES[name];
     const read = readerOf(fields);
-    const addRoute = phoneHostMoves.includes(name) ? hostActions.add : hostActions.addForTv;
 
-    addRoute('post', HOST_MOVE_ADDRESSES[name], async (req, res, { guard }) => {
+    hostActions.add(name, async (req, res, { guard }) => {
       const move = toMove(read(req.body));
       const { before } = await changeGame(guard((state) => playMove(state, move, now())));
       await afterMove?.(before, switchedOffSongs);

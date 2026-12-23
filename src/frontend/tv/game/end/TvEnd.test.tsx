@@ -6,7 +6,6 @@ import { HostControlsContext } from '../../../hostControls/hostControls';
 import { DICTIONARY } from '../../../shared/i18n';
 import { mount } from '../../../testing/mount';
 import { makePlayer, makeTimeline } from '../../../testing/viewFixtures';
-import { tvHost } from '../../tvHost';
 import { TvEnd } from './TvEnd';
 
 const playerWith = (id: string, name: string, cardCount: number) =>
@@ -17,7 +16,7 @@ let container: HTMLElement;
 describe('TvEnd with a shared 1st place', () => {
   beforeEach(() => {
     ({ container } = mount(
-      <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: tvHost }}>
+      <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', turnId: null }}>
         <TvEnd
           players={[playerWith('p1', 'Ola', 10), playerWith('p2', 'Tomek', 10), playerWith('p3', 'Marta', 8)]}
           standings={[

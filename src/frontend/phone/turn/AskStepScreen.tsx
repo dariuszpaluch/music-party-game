@@ -33,7 +33,11 @@ export const AskStepScreen = ({
 
     void asking
       .run(() => sendPlayerAction(playerKey, { name: 'ask', knows }))
-      ?.then((refused) => setAnswered(!refused));
+      .then((result) => {
+        if (result === 'accepted') {
+          setAnswered(true);
+        }
+      });
   };
 
   return (

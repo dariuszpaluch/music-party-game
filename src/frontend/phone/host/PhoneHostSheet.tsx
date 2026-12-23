@@ -1,51 +1,36 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { PLAYER_KEY_HEADER, type HostSheetView, type PublicPlayer, type TableView } from '../../../shared/game';
-import { createHostSender, type PhoneHostAction } from '../../hostControls/hostActions';
-import { HostControlsContext } from '../../hostControls/hostControls';
+import type { HostSheetView, PublicPlayer, TableView } from '../../../shared/game';
+import { useHostControls } from '../../hostControls/hostControls';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { UndoButton } from '../../hostControls/UndoButton';
-import type { Dictionary } from '../../shared/i18n';
-import { useAction } from '../../shared/useAction';
+import { useHostActions } from '../../hostControls/useHostActions';
+import type { ActionResult } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import styles from './PhoneHostSheet.module.css';
 import { PhoneSettingsDialog } from './PhoneSettingsDialog';
 
-const PHONE_HOST_BASE = '/api/player/phone-host';
-
 /**
- * The Host sheet of the Phone host: the host actions of the TV, sent with the Player key. A native `<dialog>`; mount
- * it to open it. It closes itself after an action that changes the screen.
+ * The Host sheet of the Phone host: the host actions that the Phone host may send. A native `<dialog>`; mount it to
+ * open it. It closes itself after an action that changes the screen.
  */
 export const PhoneHostSheet = ({
-  t,
   table,
   players,
   sheetView,
-  playerKey,
   onClose,
 }: {
-  t: Dictionary;
   table: TableView;
   players: PublicPlayer[];
   sheetView: HostSheetView;
-  playerKey: string;
   onClose: () => void;
 }): ReactNode => {
   const ref = useRef<HTMLDialogElement>(null);
-  const action = useAction();
+  const { t } = useHostControls();
+  const hostActions = useHostActions();
+  const { actions, sending, problem } = hostActions;
   const [hostWindow, setHostWindow] = useState<'players' | 'settings' | null>(null);
-  const hostControls = useMemo(
-    () => ({
-      t,
-      sender: createHostSender<PhoneHostAction>({
-        base: PHONE_HOST_BASE,
-        headers: { [PLAYER_KEY_HEADER]: playerKey },
-      }),
-    }),
-    [t, playerKey],
-  );
   const { paused } = table;
   const canChangeSong = table.turn.step === 'placing' && !paused;
   useEffect(() => {
@@ -54,14 +39,12 @@ export const PhoneHostSheet = ({
     }
   }, []);
 
-  const run = (hostAction: PhoneHostAction) => () =>
-    void action
-      .run(() => hostControls.sender.send(hostAction, sheetView.turnId ?? ''))
-      ?.then((refused) => {
-        if (!refused) {
-          onClose();
-        }
-      });
+  const closeAfter = (act: () => Promise<ActionResult>) => () =>
+    void act().then((result) => {
+      if (result === 'accepted') {
+        onClose();
+      }
+    });
 
   return (
     <dialog
@@ -71,75 +54,68 @@ export const PhoneHostSheet = ({
       data-testid="host-sheet"
       onClose={onClose}
     >
-      <HostControlsContext.Provider value={hostControls}>
-        <div className={styles.head}>
-          <h2 id="host-sheet-title" className={styles.title}>
-            {t.hostSheet}
-          </h2>
-          <span className={styles.lead}>{t.hostSheetLead}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="x"
-            aria-label={t.hostSheetClose}
-            data-testid="host-sheet-close"
-            onClick={() => ref.current?.close()}
-          />
-        </div>
-        <HostNextButton
-          view={{ table, players, next: sheetView.next }}
-          disabled={action.sending}
-          onClick={run({ name: 'next' })}
+      <div className={styles.head}>
+        <h2 id="host-sheet-title" className={styles.title}>
+          {t.hostSheet}
+        </h2>
+        <span className={styles.lead}>{t.hostSheetLead}</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="x"
+          aria-label={t.hostSheetClose}
+          data-testid="host-sheet-close"
+          onClick={() => ref.current?.close()}
         />
-        <div className={styles.actions}>
+      </div>
+      <HostNextButton
+        view={{ table, players, next: sheetView.next }}
+        disabled={sending}
+        onClick={closeAfter(actions.next)}
+      />
+      <div className={styles.actions}>
+        <Button
+          icon={paused ? 'play' : 'pause'}
+          data-testid="pause-toggle"
+          disabled={sending}
+          onClick={closeAfter(paused ? actions.resume : actions.pause)}
+        >
+          {paused ? t.resume : t.pause}
+        </Button>
+        <UndoButton undo={sheetView.undo} paused={paused} hostActions={hostActions} onUndone={onClose} />
+        {canChangeSong && (
+          <Button icon="skip-forward" data-testid="omit-song" disabled={sending} onClick={closeAfter(actions.omitSong)}>
+            {t.omitSong}
+          </Button>
+        )}
+        {canChangeSong && (
           <Button
-            icon={paused ? 'play' : 'pause'}
-            data-testid="pause-toggle"
-            disabled={action.sending}
-            onClick={run({ name: paused ? 'resume' : 'pause' })}
+            icon="rotate-ccw"
+            data-testid="repeat-turn"
+            disabled={sending}
+            onClick={closeAfter(actions.repeatTurn)}
           >
-            {paused ? t.resume : t.pause}
+            {t.repeatTurn}
           </Button>
-          <UndoButton undo={sheetView.undo} paused={paused} action={action} onUndone={onClose} />
-          {canChangeSong && (
-            <Button
-              icon="skip-forward"
-              data-testid="omit-song"
-              disabled={action.sending}
-              onClick={run({ name: 'omitSong' })}
-            >
-              {t.omitSong}
-            </Button>
-          )}
-          {canChangeSong && (
-            <Button
-              icon="rotate-ccw"
-              data-testid="repeat-turn"
-              disabled={action.sending}
-              onClick={run({ name: 'repeatTurn' })}
-            >
-              {t.repeatTurn}
-            </Button>
-          )}
-          <Button icon="users" data-testid="host-sheet-players" onClick={() => setHostWindow('players')}>
-            {t.playersButton}
-          </Button>
-          <Button icon="settings" data-testid="host-sheet-settings" onClick={() => setHostWindow('settings')}>
-            {t.settings}
-          </Button>
-        </div>
-        {action.problem && (
-          <p className={styles.problem} role="alert" data-testid="host-sheet-problem">
-            {t.gameErrors[action.problem]}
-          </p>
         )}
-        {hostWindow === 'players' && (
-          <PlayersDialog players={players} table={table} onClose={() => setHostWindow(null)} />
-        )}
-        {hostWindow === 'settings' && (
-          <PhoneSettingsDialog settings={sheetView.settings} onClose={() => setHostWindow(null)} />
-        )}
-      </HostControlsContext.Provider>
+        <Button icon="users" data-testid="host-sheet-players" onClick={() => setHostWindow('players')}>
+          {t.playersButton}
+        </Button>
+        <Button icon="settings" data-testid="host-sheet-settings" onClick={() => setHostWindow('settings')}>
+          {t.settings}
+        </Button>
+      </div>
+      {problem && (
+        <p className={styles.problem} role="alert" data-testid="host-sheet-problem">
+          {t.gameErrors[problem]}
+        </p>
+      )}
+      {hostWindow === 'players' && (
+        <PlayersDialog players={players} table={table} onClose={() => setHostWindow(null)} />
+      )}
+      {hostWindow === 'settings' && (
+        <PhoneSettingsDialog settings={sheetView.settings} onClose={() => setHostWindow(null)} />
+      )}
     </dialog>
   );
 };

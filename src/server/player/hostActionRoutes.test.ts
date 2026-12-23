@@ -1,3 +1,4 @@
+import { HOST_ACTIONS, type HostActionRow } from '../../shared/hostActions';
 import { startTestParty, type TestParty } from '../testing/testParty';
 
 const HOST_KEY = 'party-key';
@@ -31,6 +32,15 @@ const SENDERS = {
   'POST /game/retry': TV,
 };
 const ROUTES = Object.keys(SENDERS);
+
+describe('the list of host actions', () => {
+  it('has every action of the table', () => {
+    const rows: HostActionRow[] = Object.values(HOST_ACTIONS);
+    const inTable = rows.map(({ method = 'post', address }) => `${method.toUpperCase()} ${address}`);
+
+    expect(new Set(inTable)).toEqual(new Set(ROUTES));
+  });
+});
 
 describe('who may send each host action', () => {
   let party: TestParty;

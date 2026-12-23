@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react';
 
 import type { Dictionary } from '../shared/i18n';
-import type { HostSender, PhoneHostAction } from './hostActions';
 
-export type HostControls = { t: Dictionary; sender: HostSender<PhoneHostAction> };
+/** `turnId`: the Turn that the screen shows, null outside a game. */
+type ScreenOfHost = { t: Dictionary; turnId: string | null };
 
-/** Each screen that shows host controls provides its texts and who sends: the TV or the Phone host. */
+export type TvControls = ScreenOfHost & { sender: 'tv' };
+export type HostControls = TvControls | (ScreenOfHost & { sender: 'phoneHost'; playerKey: string });
+
+/** The TV and the phone of the Phone host each provide it once. Null: this screen may not send host actions. */
 export const HostControlsContext = createContext<HostControls | null>(null);
 
 /** @throws when no screen above provides the `HostControlsContext`. */

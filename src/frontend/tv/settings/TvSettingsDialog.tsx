@@ -9,8 +9,6 @@ import windowStyles from '../../hostControls/settings/Settings.module.css';
 import { SettingsFooter } from '../../hostControls/settings/SettingsFooter';
 import { SongStartField } from '../../hostControls/settings/SongStartField';
 import { TimeFields } from '../../hostControls/settings/TimeFields';
-import { useSettingsChange } from '../../hostControls/settings/useSettingsChange';
-import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { LangSwitch } from '../../ui/LangSwitch';
@@ -18,9 +16,9 @@ import { Modal } from '../../ui/Modal';
 import { SpeakerControls } from '../SettingsPanel';
 import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
-import { tvHost } from '../tvHost';
 import { TvLangContext, useTvText } from '../tvLang';
 import type { useMusic } from '../useMusic';
+import { useTvHostActions } from '../useTvHostActions';
 import { LobbySettingsColumn } from './LobbySettingsColumn';
 import { PhoneHostField } from './PhoneHostField';
 import { SongsLink } from './SongsLink';
@@ -38,16 +36,19 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
   const t = useTvText();
   const { lang, setLang } = useContext(TvLangContext);
   const { settings, players, table, music, onClose } = props;
-  const action = useAction();
-  const { changeProblem, sendChange, change } = useSettingsChange();
+  const { actions, sending, problem } = useTvHostActions();
+  const { changeSettings, changeTarget } = actions;
   const [confirming, setConfirming] = useState(false);
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const isLobby = props.variant === 'lobby';
 
-  const replaySong = (): void => void action.run(() => tvHost.send({ name: 'replaySong' }));
-
-  const endGame = (): void => void action.run(() => tvHost.send({ name: 'endGame' }))?.then(() => setConfirming(false));
+  const endGame = (): void =>
+    void actions.endGame().then((result) => {
+      if (result !== 'busy') {
+        setConfirming(false);
+      }
+    });
 
   return (
     <Modal
@@ -73,9 +74,9 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
               setQuietVolume={music.setQuietVolume}
             />
           )}
-          <SongStartField settings={settings} change={change} />
-          <AnswerModeSwitch settings={settings} change={change} />
-          <PhoneHostField settings={settings} players={players} sendChange={sendChange} />
+          <SongStartField settings={settings} changeSettings={changeSettings} />
+          <AnswerModeSwitch settings={settings} changeSettings={changeSettings} />
+          <PhoneHostField settings={settings} players={players} changeSettings={changeSettings} />
           <Button
             variant="tonal"
             size="lg"
@@ -90,11 +91,11 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
           </Button>
           <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />
         </div>
-        <TimeFields settings={settings} change={change} />
+        <TimeFields settings={settings} changeSettings={changeSettings} />
         {isLobby && (
           <LobbySettingsColumn
             target={props.target}
-            sendChange={sendChange}
+            changeTarget={changeTarget}
             songsTab={songsTab}
             onShowUnsure={() => setSongsTab('unsure')}
           />
@@ -106,7 +107,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
         </p>
       )}
       <SettingsFooter
-        problem={action.problem ?? changeProblem}
+        problem={problem}
         closeLabel={isLobby ? t.lobbySettingsClose : t.gameSettingsClose}
         onClose={onClose}
       >
@@ -116,8 +117,8 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
               variant="secondary"
               icon="rotate-ccw"
               data-testid="replay-song"
-              disabled={action.sending || props.paused}
-              onClick={replaySong}
+              disabled={sending || props.paused}
+              onClick={() => void actions.replaySong()}
             >
               {t.replaySong}
             </Button>
@@ -140,7 +141,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
         <ConfirmDialog
           title={t.confirmEndGame}
           lead={t.confirmEndGameLead}
-          busy={action.sending}
+          busy={sending}
           onConfirm={endGame}
           onCancel={() => setConfirming(false)}
         />

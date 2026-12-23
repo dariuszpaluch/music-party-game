@@ -4,12 +4,11 @@ import type { PublicCard, PublicPlayer, Standing, UndoView } from '../../../../s
 import { ConfirmDialog } from '../../../hostControls/ConfirmDialog';
 import { UndoButton } from '../../../hostControls/UndoButton';
 import { rowsOf } from '../../../shared/standingRows';
-import { useAction } from '../../../shared/useAction';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Logo } from '../../../ui/Logo';
-import { tvHost } from '../../tvHost';
 import { useTvText } from '../../tvLang';
+import { useTvHostActions } from '../../useTvHostActions';
 import { EndChart } from './EndChart';
 import { Runners } from './Runners';
 import styles from './TvEnd.module.css';
@@ -34,20 +33,17 @@ export const TvEnd = ({
 }): ReactNode => {
   const t = useTvText();
   const [asking, setAsking] = useState(false);
-  const action = useAction();
-  const { problem } = action;
+  const hostActions = useTvHostActions();
+  const { actions, sending, problem } = hostActions;
   const rows = rowsOf(players, standings);
   const [winner, ...others] = rows;
 
-  const endGame = (): void => {
-    void action
-      .run(() => tvHost.send({ name: 'endGame' }))
-      ?.then((refused) => {
-        if (!refused) {
-          setAsking(false);
-        }
-      });
-  };
+  const endGame = (): void =>
+    void actions.endGame().then((result) => {
+      if (result === 'accepted') {
+        setAsking(false);
+      }
+    });
 
   return (
     <div className={styles.board} data-testid="tv-end" data-led>
@@ -80,7 +76,7 @@ export const TvEnd = ({
             {t.gameErrors[problem]}
           </span>
         )}
-        <UndoButton undo={undo} action={action} />
+        <UndoButton undo={undo} hostActions={hostActions} />
         <Button variant="primary" icon="rotate-ccw" data-testid="ranking-end-game" onClick={() => setAsking(true)}>
           {t.rankingEndGame}
         </Button>
@@ -90,7 +86,7 @@ export const TvEnd = ({
         <ConfirmDialog
           title={t.rankingEndGameTitle}
           lead={t.rankingEndGameLead}
-          busy={action.sending}
+          busy={sending}
           onConfirm={endGame}
           onCancel={() => setAsking(false)}
         />

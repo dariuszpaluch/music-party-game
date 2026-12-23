@@ -6,10 +6,9 @@ import { act } from 'react';
 import { DICTIONARY } from '../shared/i18n';
 import { mount, type Mounted } from '../testing/mount';
 import { ConfirmDialog } from './ConfirmDialog';
-import { createHostSender } from './hostActions';
-import { HostControlsContext } from './hostControls';
+import { HostControlsContext, type HostControls } from './hostControls';
 
-const controls = { t: DICTIONARY.pl, sender: createHostSender({ base: '', headers: {} }) };
+const controls: HostControls = { t: DICTIONARY.pl, sender: 'tv', turnId: null };
 
 describe('ConfirmDialog', () => {
   const render = (onConfirm = jest.fn(), onCancel = jest.fn(), busy = false): Mounted =>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { ANSWER_MAX_LENGTH, type PlayerWithSpends, type PublicPlayer, type StealWindow } from '../../../../shared/game';
-import type { HostAction } from '../../../hostControls/hostActions';
+import type { HostActionGroup, HostActions } from '../../../hostControls/useHostActions';
 import type { Dictionary } from '../../../shared/i18n';
 import { positionBounds } from '../../../shared/timeline';
 import { Avatar } from '../../../ui/Avatar';
@@ -13,10 +13,7 @@ import { useTvText } from '../../tvLang';
 import type { RowActionProps } from '../PlayerList';
 import styles from './HostPlayPanel.module.css';
 
-export type HostPlay = {
-  act: (action: HostAction) => void;
-  busy: boolean;
-};
+export type HostPlay = Pick<HostActionGroup<'tv'>, 'actions' | 'sending'>;
 
 export type HostStep = 'place' | 'answerStep' | 'steal';
 
@@ -61,7 +58,7 @@ export const HostPlayPanel = ({
   const t = useTvText();
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
-  const { act, busy } = hostPlay;
+  const { actions, sending } = hostPlay;
   const { thief } = steal ?? { thief: null };
   const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
   const stealLead = stealLeadOf(t, thiefPlayer, thief);
@@ -69,7 +66,7 @@ export const HostPlayPanel = ({
 
   const answer = (mode: 'type' | 'voice'): void => {
     if (position !== null) {
-      act({ name: 'hostAnswer', position, title, artist, mode });
+      void actions.hostAnswer({ position, title, artist, mode });
     }
   };
 
@@ -92,8 +89,8 @@ export const HostPlayPanel = ({
             size="xl"
             iconRight="chevron-right"
             data-testid="host-place-confirm"
-            disabled={position === null || busy}
-            onClick={() => position !== null && act({ name: 'hostConfirm', position })}
+            disabled={position === null || sending}
+            onClick={() => position !== null && void actions.hostConfirm({ position })}
           >
             {t.hostPlaceConfirm}
           </Button>
@@ -137,7 +134,7 @@ export const HostPlayPanel = ({
               icon="mic"
               data-testid="host-voice"
               title={t.hostVoiceHint}
-              disabled={busy}
+              disabled={sending}
               onClick={() => answer('voice')}
             >
               {t.hostVoice}
@@ -147,7 +144,7 @@ export const HostPlayPanel = ({
               size="xl"
               iconRight="chevron-right"
               data-testid="host-next"
-              disabled={busy}
+              disabled={sending}
               onClick={() => answer('type')}
             >
               {t.hostNext}
@@ -177,8 +174,8 @@ export const HostPlayPanel = ({
               size="xl"
               data-testid="host-steal-for"
               data-player-id={player.id}
-              disabled={busy}
-              onClick={() => act({ name: 'hostClaimSteal', playerId: player.id })}
+              disabled={sending}
+              onClick={() => void actions.hostClaimSteal({ playerId: player.id })}
             >
               {t.hostStealFor(player.name)}
             </Button>
@@ -188,8 +185,8 @@ export const HostPlayPanel = ({
               variant={thief || (steal?.confirmedSelections.length ?? 0) > 0 ? 'primary' : 'secondary'}
               size="xl"
               data-testid="host-end-steal"
-              disabled={busy}
-              onClick={() => act({ name: 'hostCloseStealWindow' })}
+              disabled={sending}
+              onClick={() => void actions.hostCloseStealWindow()}
             >
               {thief || (steal?.confirmedSelections.length ?? 0) > 0 ? t.hostRevealCard : t.hostNobodySteals}
             </Button>
@@ -201,12 +198,15 @@ export const HostPlayPanel = ({
 };
 
 /** The host acts on the row of a Phoneless player only. */
-export const rowActionsOf = (player: PlayerWithSpends, hostPlay: HostPlay): RowActionProps =>
+export const rowActionsOf = (
+  player: PlayerWithSpends,
+  { actions, sending }: { actions: Pick<HostActions<'tv'>, 'hostClaimSteal' | 'hostTrade'>; sending: boolean },
+): RowActionProps =>
   player.phone
     ? {}
     : {
         stealAction: player.canSteal ? 'can' : undefined,
-        onSteal: () => hostPlay.act({ name: 'hostClaimSteal', playerId: player.id }),
-        onSwap: player.canTrade ? () => hostPlay.act({ name: 'hostTrade', playerId: player.id }) : undefined,
-        busy: hostPlay.busy,
+        onSteal: () => void actions.hostClaimSteal({ playerId: player.id }),
+        onSwap: player.canTrade ? () => void actions.hostTrade({ playerId: player.id }) : undefined,
+        busy: sending,
       };

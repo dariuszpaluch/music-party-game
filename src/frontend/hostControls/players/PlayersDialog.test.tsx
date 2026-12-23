@@ -5,11 +5,9 @@ import { act } from 'react';
 
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
-import { createHostSender } from '../hostActions';
 import { HostControlsContext } from '../hostControls';
 import { PlayersDialog } from './PlayersDialog';
 
-const sender = createHostSender({ base: '/api/host', headers: {} });
 const fetchMock = jest.fn<Promise<unknown>, [url: string, init?: RequestInit]>();
 let screen: Mounted;
 
@@ -24,7 +22,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   Object.assign(globalThis, { fetch: fetchMock });
   screen = mount(
-    <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender }}>
+    <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', turnId: null }}>
       <PlayersDialog players={[]} table={null} onClose={() => undefined} />
     </HostControlsContext.Provider>,
   );

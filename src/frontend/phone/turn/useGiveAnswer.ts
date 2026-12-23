@@ -21,15 +21,14 @@ export const useGiveAnswer = (
   const giving = useAction();
 
   const send = (answer: Draft): void => {
-    const sent = giving.run(() => sendPlayerAction(playerKey, { name: 'answer', position, ...answer, mode }));
+    const sendAndClearDraft = (): Promise<GameProblem | null> => {
+      clearDraft();
 
-    if (!sent) {
-      return;
-    }
+      return sendPlayerAction(playerKey, { name: 'answer', position, ...answer, mode });
+    };
 
-    clearDraft();
-    void sent.then((refused) => {
-      if (refused) {
+    void giving.run(sendAndClearDraft).then((result) => {
+      if (result === 'refused') {
         saveDraft(cardKey, answer);
       }
     });

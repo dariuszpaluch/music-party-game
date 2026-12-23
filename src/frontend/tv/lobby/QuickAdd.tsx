@@ -1,36 +1,24 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { NAME_MAX_LENGTH } from '../../../shared/game';
-import type { JoinProblem } from '../../shared/i18n';
 import { shapeName } from '../../shared/name';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
-import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
+import { useTvHostActions } from '../useTvHostActions';
 import styles from './QuickAdd.module.css';
 
 export const QuickAdd = (): ReactNode => {
   const t = useTvText();
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<JoinProblem | null>(null);
+  const { actions, sending, joinProblem } = useTvHostActions();
 
   const add = (event: FormEvent): void => {
     event.preventDefault();
-
-    if (busy) {
-      return;
-    }
-
-    setBusy(true);
-    void tvHost.addPlayer(name).then((refused) => {
-      setProblem(refused);
-
-      if (!refused) {
+    void actions.addPlayer({ name }).then((result) => {
+      if (result === 'accepted') {
         setName('');
       }
-
-      setBusy(false);
     });
   };
 
@@ -47,10 +35,10 @@ export const QuickAdd = (): ReactNode => {
           maxLength={NAME_MAX_LENGTH}
           placeholder={t.quickAddPlaceholder}
           autoComplete="off"
-          error={problem ? t.joinErrors[problem] : undefined}
+          error={joinProblem ? t.joinErrors[joinProblem] : undefined}
           onChange={(event) => setName(shapeName(event.target.value))}
         />
-        <Button type="submit" variant="tonal" size="xl" icon="plus" data-testid="quick-add" disabled={busy}>
+        <Button type="submit" variant="tonal" size="xl" icon="plus" data-testid="quick-add" disabled={sending}>
           {t.addPhoneless}
         </Button>
       </div>

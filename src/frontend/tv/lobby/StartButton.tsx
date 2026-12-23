@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings } from '../../../shared/game';
-import { useAction } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Intro } from '../Intro';
-import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
+import { useTvHostActions } from '../useTvHostActions';
 import { DeckLoading } from './DeckLoading';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
@@ -25,11 +24,11 @@ export const StartButton = ({
 }): ReactNode => {
   const t = useTvText();
   const [intro, setIntro] = useState(false);
-  const { sending: starting, problem, run } = useAction();
+  const { actions, sending: starting, problem } = useTvHostActions();
 
-  const startGame = (): void => {
+  const endIntro = (): void => {
     setIntro(false);
-    void run(() => tvHost.send({ name: 'start' }));
+    void actions.startGame();
   };
 
   return (
@@ -70,7 +69,7 @@ export const StartButton = ({
           </b>
         </span>
       </span>
-      {intro && <Intro settings={settings} target={target} onClose={startGame} />}
+      {intro && <Intro settings={settings} target={target} onClose={endIntro} />}
       {starting && <DeckLoading />}
     </div>
   );

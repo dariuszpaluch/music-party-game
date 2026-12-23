@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { HostControlsContext } from '../hostControls/hostControls';
-import { DICTIONARY, useLang } from '../shared/i18n';
+import { useLang } from '../shared/i18n';
 import { KeyForm } from './KeyForm';
-import { tvHost } from './tvHost';
 import { TV_LANG_KEY, TvLangContext } from './tvLang';
 import { TvScreen } from './TvScreen';
 
@@ -13,7 +11,6 @@ const HTTP_UNAUTHORIZED = 401;
 export const TvGate = (): ReactNode => {
   const [lang, setLang] = useLang(TV_LANG_KEY);
   const langValue = useMemo(() => ({ lang, setLang }), [lang, setLang]);
-  const hostControls = useMemo(() => ({ t: DICTIONARY[lang], sender: tvHost }), [lang]);
   const [state, setState] = useState<'checking' | 'locked' | 'open'>('checking');
   useEffect(() => {
     fetch('/api/host/session')
@@ -27,9 +24,7 @@ export const TvGate = (): ReactNode => {
 
   return (
     <TvLangContext.Provider value={langValue}>
-      <HostControlsContext.Provider value={hostControls}>
-        {state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <TvScreen />}
-      </HostControlsContext.Provider>
+      {state === 'locked' ? <KeyForm onUnlocked={() => setState('open')} /> : <TvScreen />}
     </TvLangContext.Provider>
   );
 };

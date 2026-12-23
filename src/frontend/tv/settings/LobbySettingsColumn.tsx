@@ -3,11 +3,10 @@ import type { ReactNode } from 'react';
 import { MAX_TARGET, MIN_TARGET } from '../../../shared/game';
 import type { SongTab } from '../../../shared/songs';
 import windowStyles from '../../hostControls/settings/Settings.module.css';
-import type { SendChange } from '../../hostControls/settings/useSettingsChange';
+import type { HostActions } from '../../hostControls/useHostActions';
 import { Icon } from '../../ui/Icon';
 import { InfoHint } from '../../ui/InfoHint';
 import { RangeControl } from '../../ui/RangeControl';
-import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
 import styles from './TvSettingsDialog.module.css';
 import { YearsPanel } from './YearsPanel';
@@ -15,12 +14,12 @@ import { YearsPanel } from './YearsPanel';
 /** The settings that make the Deck: the target and the years. `songsTab`: the open tab of the Song list, null when closed. */
 export const LobbySettingsColumn = ({
   target,
-  sendChange,
+  changeTarget,
   songsTab,
   onShowUnsure,
 }: {
   target: number;
-  sendChange: SendChange;
+  changeTarget: HostActions<'tv'>['changeTarget'];
   songsTab: SongTab | null;
   onShowUnsure: () => void;
 }): ReactNode => {
@@ -36,7 +35,7 @@ export const LobbySettingsColumn = ({
         unit={` ${t.cardsUnit(target)}`}
         ticks
         saved={target}
-        onChange={(value) => sendChange(() => tvHost.send({ name: 'target', target: value }))}
+        onChange={(value) => void changeTarget({ target: value })}
       />
       <section className={styles.years} aria-labelledby="years-title">
         <div className={styles.yearsHead}>

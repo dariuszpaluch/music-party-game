@@ -23,7 +23,7 @@ const base: Props = {
   canOmitSong: true,
   disabled: false,
   onTogglePause: () => undefined,
-  onSeek: async () => undefined,
+  onSeek: async () => 'accepted',
   onRepeat: () => undefined,
   onOmitSong: () => undefined,
 };
@@ -76,7 +76,7 @@ describe('SongControls', () => {
   });
 
   it('calls the actions of the buttons', async () => {
-    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue(undefined), jest.fn()];
+    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue('accepted'), jest.fn()];
     const { byTestId } = render({ onTogglePause, onSeek, onOmitSong });
     act(() => byTestId('pause-toggle')?.click());
     await act(async () => byTestId('seek-forward')?.click());

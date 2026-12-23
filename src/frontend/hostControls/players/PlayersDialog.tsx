@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { NAME_MAX_LENGTH, type PublicPlayer, type TableView } from '../../../shared/game';
-import type { GameProblem, JoinProblem } from '../../shared/i18n';
 import { shapeName } from '../../shared/name';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -10,6 +9,7 @@ import { Input } from '../../ui/Input';
 import { Modal } from '../../ui/Modal';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useHostControls } from '../hostControls';
+import { useHostActions } from '../useHostActions';
 import styles from './PlayersDialog.module.css';
 
 export const PlayersDialog = ({
@@ -21,46 +21,30 @@ export const PlayersDialog = ({
   table: TableView | null;
   onClose: () => void;
 }): ReactNode => {
-  const { t, sender } = useHostControls();
+  const { t } = useHostControls();
+  const { actions, sending, problem, joinProblem, clearProblem } = useHostActions();
   const [removing, setRemoving] = useState<PublicPlayer | null>(null);
-  const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
-  const [problem, setProblem] = useState<JoinProblem | null>(null);
-  const [removeProblem, setRemoveProblem] = useState<GameProblem | null>(null);
 
-  const remove = (player: PublicPlayer): void => {
-    setBusy(true);
-    void sender
-      .removePlayer(player.id)
-      .then((refused) => {
-        setRemoveProblem(refused);
+  const remove = (player: PublicPlayer): void =>
+    void actions.removePlayer({ playerId: player.id }).then((result) => {
+      if (result === 'busy') {
+        return;
+      }
 
-        if (!refused) {
-          onClose();
-        }
-      })
-      .finally(() => {
-        setBusy(false);
-        setRemoving(null);
-      });
-  };
+      setRemoving(null);
+
+      if (result === 'accepted') {
+        onClose();
+      }
+    });
 
   const add = (event: FormEvent): void => {
     event.preventDefault();
-
-    if (busy) {
-      return;
-    }
-
-    setBusy(true);
-    void sender.addPlayer(name).then((refused) => {
-      setProblem(refused);
-
-      if (!refused) {
+    void actions.addPlayer({ name }).then((result) => {
+      if (result === 'accepted') {
         setName('');
       }
-
-      setBusy(false);
     });
   };
 
@@ -87,7 +71,7 @@ export const PlayersDialog = ({
               data-testid="remove-player"
               aria-label={`${t.playerRemove}: ${player.name}`}
               onClick={() => {
-                setRemoveProblem(null);
+                clearProblem();
                 setRemoving(player);
               }}
             >
@@ -97,9 +81,9 @@ export const PlayersDialog = ({
         ))}
       </ul>
 
-      {removeProblem && (
+      {problem && (
         <p className={styles.problem} role="alert" data-testid="remove-problem">
-          {t.gameErrors[removeProblem]}
+          {t.gameErrors[problem]}
         </p>
       )}
 
@@ -118,10 +102,10 @@ export const PlayersDialog = ({
             maxLength={NAME_MAX_LENGTH}
             placeholder={t.addPhonelessName}
             autoComplete="off"
-            error={problem ? t.joinErrors[problem] : undefined}
+            error={joinProblem ? t.joinErrors[joinProblem] : undefined}
             onChange={(event) => setName(shapeName(event.target.value))}
           />
-          <Button type="submit" variant="secondary" icon="plus" data-testid="add-player" disabled={busy}>
+          <Button type="submit" variant="secondary" icon="plus" data-testid="add-player" disabled={sending}>
             {t.addPhoneless}
           </Button>
         </div>
@@ -137,7 +121,7 @@ export const PlayersDialog = ({
         <ConfirmDialog
           title={t.confirmRemove(removing.name)}
           lead={`${t.confirmRemoveLead}${table?.turn.playerId === removing.id ? ` ${t.confirmRemoveActive}` : ''}`}
-          busy={busy}
+          busy={sending}
           onConfirm={() => remove(removing)}
           onCancel={() => setRemoving(null)}
         />

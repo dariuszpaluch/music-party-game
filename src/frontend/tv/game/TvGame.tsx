@@ -1,10 +1,8 @@
 import { useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends } from '../../../shared/game';
-import type { HostAction } from '../../hostControls/hostActions';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { UndoButton } from '../../hostControls/UndoButton';
-import { useAction } from '../../shared/useAction';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -13,16 +11,16 @@ import { Logo } from '../../ui/Logo';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
-import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
+import { useTvHostActions } from '../useTvHostActions';
 import { mainScreen, type GameView } from './mainScreen';
 import { podiumOf } from './podium';
 import { RevealAnimation } from './reveal/RevealAnimation';
 import { RevealMain } from './reveal/RevealMain';
 import { SongControls } from './SongControls';
 import { TradeNotice } from './TradeNotice';
-import { rowActionsOf, type HostPlay } from './turn/HostPlayPanel';
+import { rowActionsOf } from './turn/HostPlayPanel';
 import { TurnMain } from './turn/TurnMain';
 import styles from './TvGame.module.css';
 
@@ -34,8 +32,8 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const { turn } = table;
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
-  const action = useAction();
-  const { sending, problem } = action;
+  const hostActions = useTvHostActions();
+  const { actions, sending, problem } = hostActions;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const screen = mainScreen(view, shownTurnId);
@@ -47,23 +45,9 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
 
-  const send = (hostAction: HostAction) => action.run(() => tvHost.send(hostAction, view.turnId));
-
-  const judge = (accepted: boolean): void => {
-    if (!turn.reveal) {
-      return;
-    }
-
-    void send({ name: 'verdict', accepted });
-  };
-
   const placing = turn.step === 'placing';
   const quietVolumePlays = turn.step !== 'revealed';
-  const hostPlay: HostPlay = {
-    busy: sending,
-    act: (hostAction) => void send(hostAction),
-  };
-  const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostPlay);
+  const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next?.kind === 'turn' ? view.next.playerId : undefined;
 
   const main = (): ReactNode => {
@@ -97,7 +81,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             position={turn.position ?? 0}
             reveal={screen.reveal}
             spotifyId={view.revealedSpotifyId}
-            onJudge={judge}
+            onJudge={(accepted) => void actions.verdict({ accepted })}
             judging={sending}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
@@ -111,7 +95,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             table={table}
             nextId={nextId}
             answerMode={view.settings.answerMode}
-            hostPlay={hostPlay}
+            hostPlay={hostActions}
             hostTurn={!screen.active.phone}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
@@ -201,7 +185,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               icon="refresh-cw"
               data-testid="retry-music"
               disabled={sending}
-              onClick={() => void send({ name: 'retry' })}
+              onClick={() => void actions.retry()}
             >
               {t.retryMusic}
             </Button>
@@ -226,10 +210,10 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           canRepeat={placing && !paused}
           canOmitSong={placing && !paused}
           disabled={sending}
-          onTogglePause={() => void send({ name: paused ? 'resume' : 'pause' })}
-          onSeek={() => send({ name: 'seek' })}
-          onRepeat={() => void send({ name: 'repeatTurn' })}
-          onOmitSong={() => void send({ name: 'omitSong' })}
+          onTogglePause={() => void (paused ? actions.resume() : actions.pause())}
+          onSeek={actions.seek}
+          onRepeat={() => void actions.repeatTurn()}
+          onOmitSong={() => void actions.omitSong()}
         />
         {problem && (
           <span className={styles.footerProblem} role="alert" data-testid="next-problem">
@@ -237,7 +221,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           </span>
         )}
         <div className={styles.controls}>
-          <UndoButton undo={view.undo} paused={paused} action={action} />
+          <UndoButton undo={view.undo} paused={paused} hostActions={hostActions} />
           <Button
             variant="secondary"
             icon="settings"
@@ -254,10 +238,10 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               title={t.autoAdvanceStop}
               data-testid="auto-advance-stop"
               disabled={sending}
-              onClick={() => void send({ name: 'stopAutoAdvance' })}
+              onClick={() => void actions.stopAutoAdvance()}
             />
           )}
-          <HostNextButton view={view} disabled={sending} onClick={() => void send({ name: 'next' })} />
+          <HostNextButton view={view} disabled={sending} onClick={() => void actions.next()} />
         </div>
       </footer>
 

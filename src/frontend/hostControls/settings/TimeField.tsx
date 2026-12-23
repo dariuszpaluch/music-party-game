@@ -4,8 +4,8 @@ import { CLOCK_MAX_S, CLOCK_MIN_S, CLOCK_STEP_S, type ClockSetting } from '../..
 import { useDebounce } from '../../shared/useDebounce';
 import { Input } from '../../ui/Input';
 import { useHostControls } from '../hostControls';
+import type { HostActions } from '../useHostActions';
 import styles from './Settings.module.css';
-import type { Change } from './useSettingsChange';
 
 const TYPE_DEBOUNCE_MS = 400;
 
@@ -15,16 +15,16 @@ const isValidTime = (seconds: number): boolean =>
 export const TimeField = ({
   clock,
   saved,
-  change,
+  changeSettings,
 }: {
   clock: ClockSetting;
   saved: number;
-  change: Change;
+  changeSettings: HostActions<'phoneHost'>['changeSettings'];
 }): ReactNode => {
   const { t } = useHostControls();
   const [text, setText] = useState(String(saved));
   const { sendLater, sendNow, drop } = useDebounce(
-    (seconds: number) => change({ name: 'settings', times: { [clock]: seconds } }),
+    (seconds: number) => void changeSettings({ times: { [clock]: seconds } }),
     TYPE_DEBOUNCE_MS,
   );
   useEffect(() => setText(String(saved)), [saved]);

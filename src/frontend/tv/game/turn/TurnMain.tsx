@@ -101,9 +101,9 @@ export const TurnMain = ({
     if (turnStep === 'place') {
       setHostSelection(index);
     } else if (turnStep === 'answerStep') {
-      hostPlay.act({ name: 'hostConfirm', position: index });
+      void hostPlay.actions.hostConfirm({ position: index });
     } else if (hostSelectsForThief && thief) {
-      hostPlay.act({ name: 'hostConfirmSteal', playerId: thief.playerId, position: index });
+      void hostPlay.actions.hostConfirmSteal({ playerId: thief.playerId, position: index });
     }
   };
 
@@ -143,7 +143,7 @@ export const TurnMain = ({
         tag={isSelection ? active.name : undefined}
         data-testid={`host-position-${index}`}
         aria-label={t.positionLabel(positionBounds(timeline, index))}
-        disabled={hostPlay?.busy}
+        disabled={hostPlay?.sending}
         onClick={() => clickPosition(index)}
       >
         {buttonLabel}

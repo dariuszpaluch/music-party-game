@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { SEEK_STEP_MS, VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { formatSongProgress, useSongTime } from '../../shared/songTime';
+import type { ActionResult } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Record } from '../../ui/Record';
 import { useTvText } from '../tvLang';
@@ -45,8 +46,8 @@ export const SongControls = ({
   canOmitSong: boolean;
   disabled: boolean;
   onTogglePause: () => void;
-  /** Resolves when the speaker was asked; "+15 s" then moves the shown time. Null: nothing was sent. */
-  onSeek: () => Promise<unknown> | null;
+  /** The shown time moves only when it gives `accepted`. */
+  onSeek: () => Promise<ActionResult>;
   onRepeat: () => void;
   onOmitSong: () => void;
 }): ReactNode => {
@@ -56,6 +57,14 @@ export const SongControls = ({
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;
   const noVolume = !status?.speaker || status.devices.some((d) => d.id === status.speaker?.id && !d.supportsVolume);
+
+  const seek = (): void =>
+    void onSeek().then((result) => {
+      if (result === 'accepted') {
+        song.add(SEEK_STEP_MS);
+      }
+    });
+
   const step = (change: number) => () => void setPlaying(Math.min(VOLUME_MAX, Math.max(0, volume + change)));
 
   return (
@@ -108,7 +117,7 @@ export const SongControls = ({
           aria-label={t.seekForwardLabel}
           data-testid="seek-forward"
           disabled={disabled}
-          onClick={() => void onSeek()?.then(() => song.add(SEEK_STEP_MS))}
+          onClick={seek}
         >
           {t.seekForward}
         </Button>

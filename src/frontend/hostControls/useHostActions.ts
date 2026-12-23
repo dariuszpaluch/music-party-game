@@ -1,0 +1,90 @@
+import { GAME_ERRORS, JOIN_ERRORS, PLAYER_KEY_HEADER } from '../../shared/game';
+import {
+  HOST_ACTIONS,
+  HOST_MOVE_ACTIONS,
+  HOST_SENDER_PATHS,
+  type HostActionData,
+  type HostActionName,
+  type HostActionNameOf,
+  type HostSender,
+} from '../../shared/hostActions';
+import type { GameProblem, JoinProblem } from '../shared/i18n';
+import { jsonPost, postAction, sendRequest } from '../shared/postAction';
+import { useAction, type ActionResult } from '../shared/useAction';
+import { useHostControls, type HostControls, type TvControls } from './hostControls';
+
+type Act<Data> = (...data: keyof Data extends never ? [] : [data: Data]) => Promise<ActionResult>;
+
+export type HostActions<Sender extends HostSender> = {
+  [Name in HostActionNameOf<Sender>]: Act<Omit<HostActionData<Sender>[Name], 'turnId'>>;
+};
+
+/**
+ * The host actions of one screen or window. Its buttons share `sending`: a second click before the answer gives `busy`
+ * and sends nothing. Only `changeSettings` and `changeTarget` never give `busy`. `problem`: the last refusal.
+ * `joinProblem`: the last refusal of `addPlayer`.
+ */
+export type HostActionGroup<Sender extends HostSender> = {
+  actions: HostActions<Sender>;
+  sending: boolean;
+  problem: GameProblem | null;
+  joinProblem: JoinProblem | null;
+  clearProblem: () => void;
+};
+
+const ACTION_NAMES = Object.keys(HOST_ACTIONS) as HostActionName[];
+
+const turnOf = (name: HostActionName, turnId: string | null): { turnId?: string } => {
+  if (!(name in HOST_MOVE_ACTIONS) || name === 'hostTrade') {
+    return {};
+  }
+
+  if (turnId === null) {
+    throw new Error(`the Move ${name} needs the id of its Turn`);
+  }
+
+  return { turnId };
+};
+
+type UseHostActionsFor = {
+  (controls: TvControls): HostActionGroup<'tv'>;
+  (controls: HostControls): HostActionGroup<'phoneHost'>;
+};
+
+/** For `useHostActions` and `useTvHostActions`: only the controls of the TV give the actions of the TV. */
+export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): HostActionGroup<'tv'> => {
+  const game = useAction();
+  const join = useAction<JoinProblem>();
+  const headers: Record<string, string> =
+    controls.sender === 'phoneHost' ? { [PLAYER_KEY_HEADER]: controls.playerKey } : {};
+  const urlOf = (name: HostActionName): string =>
+    `/api${HOST_SENDER_PATHS[controls.sender]}${HOST_ACTIONS[name].address}`;
+  const post = (name: HostActionName, data?: object): Promise<GameProblem | null> =>
+    postAction(urlOf(name), { ...data, ...turnOf(name, controls.turnId) }, headers);
+
+  const actions = {
+    ...Object.fromEntries(ACTION_NAMES.map((name) => [name, (data?: object) => game.run(() => post(name, data))])),
+    changeSettings: (data) => game.runAlways(() => post('changeSettings', data)),
+    changeTarget: (data) => game.runAlways(() => post('changeTarget', data)),
+    addPlayer: (data) => join.run(() => sendRequest(urlOf('addPlayer'), jsonPost(data, headers), JOIN_ERRORS)),
+    removePlayer: ({ playerId }) =>
+      game.run(() =>
+        sendRequest(
+          urlOf('removePlayer').replace(':playerId', encodeURIComponent(playerId)),
+          { method: 'DELETE', headers },
+          GAME_ERRORS,
+        ),
+      ),
+  } as HostActions<'tv'>;
+
+  return {
+    actions,
+    sending: game.sending || join.sending,
+    problem: game.problem,
+    joinProblem: join.problem,
+    clearProblem: game.clear,
+  };
+};
+
+/** The host actions that both the TV and the Phone host may send. The TV has more: `useTvHostActions`. */
+export const useHostActions = (): HostActionGroup<'phoneHost'> => useHostActionsFor(useHostControls());

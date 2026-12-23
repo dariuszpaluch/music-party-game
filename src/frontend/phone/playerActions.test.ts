@@ -1,12 +1,12 @@
-import type { PLAYER_MOVE_ADDRESSES } from '../../shared/moves';
-import { sendPlayerAction, type PlayerAction } from './playerActions';
+import type { PLAYER_MOVE_ADDRESSES, PlayerMove } from '../../shared/moves';
+import { sendPlayerAction } from './playerActions';
 
 // @ts-expect-error a wrong name
-void ({ name: 'selct', position: 1 } satisfies PlayerAction);
+void ({ name: 'selct', position: 1 } satisfies PlayerMove);
 // @ts-expect-error a wrong field
-void ({ name: 'select', positon: 1 } satisfies PlayerAction);
+void ({ name: 'select', positon: 1 } satisfies PlayerMove);
 // @ts-expect-error a field of another Move
-void ({ name: 'skip', position: 1 } satisfies PlayerAction);
+void ({ name: 'skip', position: 1 } satisfies PlayerMove);
 // @ts-expect-error a wrong address
 void ('/player/selct' satisfies (typeof PLAYER_MOVE_ADDRESSES)['select']);
 
@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 
 describe('sendPlayerAction', () => {
-  it.each<[PlayerAction, string, object]>([
+  it.each<[PlayerMove, string, object]>([
     [{ name: 'select', position: 2 }, '/api/player/select', { position: 2 }],
     [{ name: 'confirm', position: 1 }, '/api/player/confirm', { position: 1 }],
     [{ name: 'ask', knows: true }, '/api/player/ask', { knows: true }],
@@ -31,11 +31,6 @@ describe('sendPlayerAction', () => {
     [{ name: 'confirmSteal', position: 3 }, '/api/player/steal', { position: 3 }],
     [{ name: 'skip' }, '/api/player/skip', {}],
     [{ name: 'trade' }, '/api/player/trade', {}],
-    [
-      { name: 'verdict', accepted: true, turnId: 't-1' },
-      '/api/player/phone-host/game/verdict',
-      { accepted: true, turnId: 't-1' },
-    ],
   ])('sends %j to its route with the Player key', async (action, url, body) => {
     await expect(sendPlayerAction('key-1', action)).resolves.toBeNull();
 

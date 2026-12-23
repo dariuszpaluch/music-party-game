@@ -2,20 +2,19 @@ import type { ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../../shared/game';
 import windowStyles from '../../hostControls/settings/Settings.module.css';
-import type { SendChange } from '../../hostControls/settings/useSettingsChange';
+import type { HostActions } from '../../hostControls/useHostActions';
 import { Select } from '../../ui/Select';
 import panelStyles from '../SettingsPanel.module.css';
-import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
 
 export const PhoneHostField = ({
   settings,
   players,
-  sendChange,
+  changeSettings,
 }: {
   settings: GameSettings;
   players: PublicPlayer[];
-  sendChange: SendChange;
+  changeSettings: HostActions<'tv'>['changeSettings'];
 }): ReactNode => {
   const t = useTvText();
 
@@ -26,7 +25,7 @@ export const PhoneHostField = ({
         className={panelStyles.fill}
         value={settings.phoneHost ?? ''}
         data-testid="phone-host"
-        onChange={({ target }) => sendChange(() => tvHost.send({ name: 'settings', phoneHost: target.value || null }))}
+        onChange={({ target }) => void changeSettings({ phoneHost: target.value || null })}
       >
         <option value="">{t.phoneHostNobody}</option>
         {players

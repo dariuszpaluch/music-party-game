@@ -45,8 +45,12 @@ export const useSpend = ({
   const confirm = (action: SpendAction): void => {
     void spending
       .run(() => sendPlayerAction(playerKey, { name: action }))
-      ?.then((refused) => {
-        if (!refused && action === 'skip') {
+      .then((result) => {
+        if (result === 'busy') {
+          return;
+        }
+
+        if (result === 'accepted' && action === 'skip') {
           onSkipped?.();
         }
 

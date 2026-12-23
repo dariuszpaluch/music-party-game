@@ -47,8 +47,8 @@ export const ThiefSelection = ({
       return;
     }
 
-    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position }))?.then((refused) => {
-      if (!refused) {
+    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position })).then((result) => {
+      if (result === 'accepted') {
         onPosition(null);
       }
     });

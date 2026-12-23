@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 
 import type { AnswerView, PublicPlayer, RevealView } from '../../../shared/game';
+import { useHostActions } from '../../hostControls/useHostActions';
 import type { Dictionary } from '../../shared/i18n';
-import { useAction } from '../../shared/useAction';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { InfoScreen } from '../InfoScreen';
-import { sendPlayerAction } from '../playerActions';
 import styles from './VerdictScreen.module.css';
 
 const givenAnswerOf = (t: Dictionary, { mode, title, artist }: AnswerView): string => {
@@ -20,21 +19,17 @@ const givenAnswerOf = (t: Dictionary, { mode, title, artist }: AnswerView): stri
 /** The Phone host's Verdict: the right Answer and "Źle" / "Dobrze · +1 żeton". */
 export const VerdictScreen = ({
   t,
-  playerKey,
   reveal,
   active,
   isOwnTurn,
 }: {
   t: Dictionary;
-  playerKey: string;
   reveal: RevealView;
   active: PublicPlayer;
   isOwnTurn: boolean;
 }): ReactNode => {
-  const action = useAction();
-  const { card, answer, turnId } = reveal;
-  const judge = (accepted: boolean): void =>
-    void action.run(() => sendPlayerAction(playerKey, { name: 'verdict', accepted, turnId }));
+  const { actions, sending, problem } = useHostActions();
+  const { card, answer } = reveal;
 
   return (
     <InfoScreen
@@ -61,9 +56,9 @@ export const VerdictScreen = ({
         <Button
           size="xl"
           icon="x"
-          disabled={action.sending}
+          disabled={sending}
           data-testid="phone-verdict-no"
-          onClick={() => judge(false)}
+          onClick={() => void actions.verdict({ accepted: false })}
         >
           {t.hostWrong}
         </Button>
@@ -71,16 +66,16 @@ export const VerdictScreen = ({
           variant="primary"
           size="xl"
           icon="check"
-          disabled={action.sending}
+          disabled={sending}
           data-testid="phone-verdict-give"
-          onClick={() => judge(true)}
+          onClick={() => void actions.verdict({ accepted: true })}
         >
           {t.hostRight}
         </Button>
       </div>
-      {action.problem && (
+      {problem && (
         <p className={styles.problem} role="alert">
-          {t.gameErrors[action.problem]}
+          {t.gameErrors[problem]}
         </p>
       )}
     </InfoScreen>

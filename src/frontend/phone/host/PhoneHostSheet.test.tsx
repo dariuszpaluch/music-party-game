@@ -4,7 +4,7 @@
 import { act } from 'react';
 
 import { DEFAULT_SETTINGS, type HostSheetView } from '../../../shared/game';
-import { UndoButton } from '../../hostControls/UndoButton';
+import { HostControlsContext } from '../../hostControls/hostControls';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
 import { makePlayer, makeTable, makeTurn } from '../../testing/viewFixtures';
@@ -34,7 +34,9 @@ beforeEach(() => {
 
 const openSheet = (sheetView = SHEET_VIEW): void =>
   screen.rerender(
-    <PhoneHostSheet t={t} table={TABLE} players={[OLA]} sheetView={sheetView} playerKey="key-1" onClose={onClose} />,
+    <HostControlsContext.Provider value={{ t, sender: 'phoneHost', playerKey: 'key-1', turnId: 'turn-1' }}>
+      <PhoneHostSheet table={TABLE} players={[OLA]} sheetView={sheetView} onClose={onClose} />
+    </HostControlsContext.Provider>,
   );
 
 const sent = (): unknown[] =>
@@ -145,15 +147,5 @@ describe('PhoneHostSheet', () => {
       t.answerModes.voice,
       t.gameSettingsClose,
     ]);
-  });
-});
-
-describe('a host control on a screen that does not say who sends', () => {
-  it('throws at once', () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const action = { sending: false, problem: null, run: () => null, clear: () => undefined };
-
-    expect(() => screen.rerender(<UndoButton undo={null} action={action} />)).toThrow('it has no sender');
-    consoleError.mockRestore();
   });
 });

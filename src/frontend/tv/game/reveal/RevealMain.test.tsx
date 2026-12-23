@@ -6,7 +6,7 @@ import { act } from 'react';
 import type { RevealView, TvPlayer } from '../../../../shared/game';
 import { mount } from '../../../testing/mount';
 import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../../testing/viewFixtures';
-import { rowActionsOf, type HostPlay } from '../turn/HostPlayPanel';
+import { rowActionsOf } from '../turn/HostPlayPanel';
 import { RevealMain } from './RevealMain';
 
 const guest = makeTvPlayer({
@@ -25,7 +25,7 @@ const table = makeTable({
 });
 
 describe('RevealMain', () => {
-  const show = (active: TvPlayer, reveal: Partial<RevealView> = {}, sent: HostPlay['act'] = jest.fn()): HTMLElement =>
+  const show = (active: TvPlayer, reveal: Partial<RevealView> = {}, hostTrade = jest.fn()): HTMLElement =>
     mount(
       <RevealMain
         active={active}
@@ -37,7 +37,9 @@ describe('RevealMain', () => {
         spotifyId={null}
         onJudge={() => undefined}
         judging={false}
-        rowActions={(player) => rowActionsOf(player, { busy: false, act: sent })}
+        rowActions={(player) =>
+          rowActionsOf(player, { sending: false, actions: { hostClaimSteal: jest.fn(), hostTrade } })
+        }
       />,
     ).container;
 
@@ -54,12 +56,12 @@ describe('RevealMain', () => {
       reveal: { answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false } },
     },
   ])('lets the host trade for the active Phoneless player: $name', ({ reveal }) => {
-    const sent = jest.fn();
-    const container = show(guest, reveal, sent);
+    const hostTrade = jest.fn();
+    const container = show(guest, reveal, hostTrade);
 
     act(() => container.querySelector<HTMLElement>('[data-player-id="p1"] [data-testid="row-trade"]')?.click());
 
-    expect(sent.mock.calls).toEqual([[{ name: 'hostTrade', playerId: 'p1' }]]);
+    expect(hostTrade.mock.calls).toEqual([[{ playerId: 'p1' }]]);
   });
 
   it('shows no Trade button on the row of a Phoneless player who cannot trade', () => {
