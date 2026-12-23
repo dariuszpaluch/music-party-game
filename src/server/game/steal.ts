@@ -105,6 +105,10 @@ export const steal = (state: PlayingGame, playerId: string, position: number, no
     return refuse('not-thief');
   }
 
+  if (!findPlayer(state, playerId)) {
+    return refuse('no-player');
+  }
+
   if (!turn.thief.selecting) {
     return refuse(turn.steals.some((confirmed) => confirmed.playerId === playerId) ? 'already-stole' : 'time-over');
   }
