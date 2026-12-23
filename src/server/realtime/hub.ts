@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { constants } from 'http2';
 
 import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
 import type { Log } from '../game/gameLog';
@@ -27,7 +28,6 @@ export type HubOptions = {
 // A browser drops an event with no data, and a comment line never reaches the page.
 const PING = `event: ${PING_EVENT}\ndata: 1\n\n`;
 const RECONNECT_RETRY_MS = 2_000;
-const HTTP_UNAVAILABLE = 503;
 const AWAY_AFTER_MS = 60_000;
 
 export const createHub = ({
@@ -109,10 +109,10 @@ export const createHub = ({
       if (clients.size >= maxStreams) {
         log(`stream refused: ${clients.size} are open`);
 
-        return void res.status(HTTP_UNAVAILABLE).json({ error: 'busy' });
+        return void res.status(constants.HTTP_STATUS_SERVICE_UNAVAILABLE).json({ error: 'busy' });
       }
 
-      res.writeHead(200, {
+      res.writeHead(constants.HTTP_STATUS_OK, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',

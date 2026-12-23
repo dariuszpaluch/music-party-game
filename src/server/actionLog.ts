@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 
 import type { Log } from './game/gameLog';
-import { playerKeyOf } from './player/playerRoutes';
+import { playerKeyOf } from './player/playerKey';
 
 const SECRET_KEY = /token|secret|password|playerKey|^(code|key)$/i;
 const redact = (key: string, value: unknown): unknown => (SECRET_KEY.test(key) ? undefined : value);

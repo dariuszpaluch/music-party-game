@@ -1,3 +1,4 @@
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import { KvDocument, type Kv } from '../core';
@@ -64,7 +65,7 @@ export const createSpotifyConnection = ({
       body: new URLSearchParams(params).toString(),
     });
 
-    if (res.status === 400 || res.status === 401) {
+    if (res.status === constants.HTTP_STATUS_BAD_REQUEST || res.status === constants.HTTP_STATUS_UNAUTHORIZED) {
       throw new MusicError('token-invalid');
     }
 
@@ -116,7 +117,7 @@ export const createSpotifyConnection = ({
       });
     const res = await send(await accessToken());
 
-    return res.status === 401 ? send(await accessToken(true)) : res;
+    return res.status === constants.HTTP_STATUS_UNAUTHORIZED ? send(await accessToken(true)) : res;
   };
 
   return {

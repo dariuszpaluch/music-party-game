@@ -1,4 +1,5 @@
-import express, { type ErrorRequestHandler } from 'express';
+import express from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import {
@@ -22,14 +23,11 @@ import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
-import { MusicError } from '../music/musicPlayer';
 import type { Speaker } from '../music/speaker';
 import { plain } from '../text/normalize';
 import type { SongEditsStore } from './songEdits';
 import type { SwitchedOffSongs } from './switchedOffSongs';
 
-const HTTP_CONFLICT = 409;
-const HTTP_NOT_FOUND = 404;
 const MAX_SONGS_LIMIT = 10_000;
 const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 const spotifyIdSchema = z.object({ spotifyId: spotifyIdText });
@@ -201,17 +199,17 @@ export const createSongRoutes = ({
     if (switchedOn) {
       await switchedOffSongs.remove(...spotifyIds);
 
-      return void res.status(204).end();
+      return void res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     }
 
     await switchedOffSongs.add(...spotifyIds);
 
     if (!(await game.get()).table) {
-      return void res.status(204).end();
+      return void res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     }
 
     await changeGame((state) => removeFromDeck(state, spotifyIds));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   const findSong = async (spotifyId: string) => {
@@ -221,7 +219,7 @@ export const createSongRoutes = ({
     const year = csv?.year ?? listed?.year;
 
     if (!csv || year === undefined) {
-      throw new HttpError(HTTP_NOT_FOUND, 'song-unknown');
+      throw new HttpError(constants.HTTP_STATUS_NOT_FOUND, 'song-unknown');
     }
 
     return { text: listed ?? csv, year, isYearInFile: csv.year !== undefined };
@@ -229,11 +227,11 @@ export const createSongRoutes = ({
 
   const saveConfirmedYear = async (spotifyId: string, year: number): Promise<void> => {
     const written = await confirmYear(spotifyId, year).catch((error: unknown) => {
-      throw isReadOnlyError(error) ? new HttpError(HTTP_CONFLICT, 'collections-read-only') : error;
+      throw isReadOnlyError(error) ? new HttpError(constants.HTTP_STATUS_CONFLICT, 'collections-read-only') : error;
     });
 
     if (!written) {
-      throw new HttpError(HTTP_CONFLICT, 'year-not-written');
+      throw new HttpError(constants.HTTP_STATUS_CONFLICT, 'year-not-written');
     }
   };
 
@@ -256,7 +254,7 @@ export const createSongRoutes = ({
     }
 
     await changeGame((state) => editCard(state, spotifyId, { title, artist, year }));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   host.put('/songs/:spotifyId/year', async (req, res) => {
@@ -265,7 +263,7 @@ export const createSongRoutes = ({
     await findSong(spotifyId);
     await saveConfirmedYear(spotifyId, year);
     await changeGame((state) => editCard(state, spotifyId, { year }));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   host.post('/songs/:spotifyId/preview', async (req, res) => {
@@ -273,18 +271,14 @@ export const createSongRoutes = ({
 
     await refuseWhileGameRuns();
     await speaker.playOverBackground(`spotify:track:${spotifyId}`, refuseWhileGameRuns);
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   host.post('/songs/preview/stop', async (_req, res) => {
     await refuseWhileGameRuns();
     await speaker.returnToBackground();
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-
-  const musicErrorsAsConflict: ErrorRequestHandler = (error, _req, _res, next) =>
-    next(error instanceof MusicError ? new HttpError(HTTP_CONFLICT, error.code) : error);
-  host.use(musicErrorsAsConflict);
 
   return { host };
 };

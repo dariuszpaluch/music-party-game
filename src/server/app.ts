@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler, type Express } from 'express';
+import { constants } from 'http2';
 import path from 'path';
 
 import { requestLog } from './actionLog';
@@ -21,7 +22,7 @@ import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
-import type { MusicBackend } from './music/musicPlayer';
+import { MusicError, type MusicBackend } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
 import { createSpeaker } from './music/speaker';
@@ -41,9 +42,6 @@ import { createYearCheck, type YearAi } from './years/yearCheck';
 import { createYearRoutes } from './years/yearRoutes';
 
 export const NAME = 'music-party';
-const HTTP_NOT_FOUND = 404;
-const HTTP_UNAUTHORIZED = 401;
-const HTTP_BAD_REQUEST = 400;
 export const NO_TV_GRACE_MS = 10_000;
 
 const baseManifest = pwaManifest({
@@ -90,9 +88,19 @@ export type AppOptions = {
   covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
-/** A rule refused a Move: answer 400 `{ error: code }`. */
-const refusalAnswer: ErrorRequestHandler = (error, _req, _res, next) =>
-  next(error instanceof Refusal ? new HttpError(HTTP_BAD_REQUEST, error.message) : error);
+const toHttpError = (error: unknown): unknown => {
+  if (error instanceof Refusal) {
+    return new HttpError(constants.HTTP_STATUS_BAD_REQUEST, error.message);
+  }
+
+  if (error instanceof MusicError) {
+    return new HttpError(constants.HTTP_STATUS_CONFLICT, error.code);
+  }
+
+  return error;
+};
+
+const answerRefusalOrMusicProblem: ErrorRequestHandler = (error, _req, _res, next) => next(toHttpError(error));
 
 /** Resolves when the look-ahead of a Collection with only Spotify links has nothing left to load. */
 export const whenDeckIdle = (app: Express): Promise<void> =>
@@ -286,7 +294,7 @@ export const createApp = ({
   api.use(
     '/host',
     requireHostKey(hostKey),
-    express.Router().get('/session', (_req, res) => void res.status(204).end()),
+    express.Router().get('/session', (_req, res) => void res.status(constants.HTTP_STATUS_NO_CONTENT).end()),
     createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
     hostActions.host,
     musicRoutes.host,
@@ -298,19 +306,19 @@ export const createApp = ({
   api.get('/spotify/callback', musicRoutes.callback);
   api.use(playerRoutes, gameRoutes.player);
   api.use('/player/phone-host', hostActions.phoneHost);
-  api.use((_req, res) => void res.status(HTTP_NOT_FOUND).json({ error: 'not-found' }));
+  api.use((_req, res) => void res.status(constants.HTTP_STATUS_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 
   const renderShell: express.RequestHandler = (_req, res) => res.render('index', { version, assets: pageAssets() });
   app.get('/', renderShell);
   app.get('/admin', (req, res, next) => {
     if (!hostKeyHeld(req, hostKey)) {
-      res.status(HTTP_UNAUTHORIZED);
+      res.status(constants.HTTP_STATUS_UNAUTHORIZED);
     }
 
     renderShell(req, res, next);
   });
-  app.use(refusalAnswer);
+  app.use(answerRefusalOrMusicProblem);
   app.use(jsonErrorHandler);
 
   return app;

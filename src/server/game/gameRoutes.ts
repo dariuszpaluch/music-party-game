@@ -1,4 +1,5 @@
 import express from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { Song } from '../../shared/collections';
@@ -110,7 +111,7 @@ export const createGameRoutes = ({
       const dealt = await deckLoader.deal(cards);
       await changeGame((current) => start(current, { ...dealt, collections: names, random }));
       effects.backgroundMusic.stop();
-      res.status(204).end();
+      res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     } finally {
       starting = false;
     }
@@ -119,28 +120,28 @@ export const createGameRoutes = ({
   host.post('/game/target', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/settings', async (req, res, { by, guard }) => {
     const change = parseWith(by === 'tv' ? settingsSchema : phoneHostSettingsSchema, req.body);
     await changeGame(guard((state) => setSettings(state, change)));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/end-game', async (_req, res) => {
     await endGameChange(endGame);
     await deckLoader.forget();
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/pause', async (_req, res, { guard }) => {
     await changeGame(guard((state) => setPaused(state, true, now())));
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/resume', async (_req, res, { guard }) => {
     await changeGame(
       guard((state) => setPaused(state, false, now())),
       'resume',
     );
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/seek', async (_req, res) => {
     if ((await game.get()).table?.paused) {
@@ -148,7 +149,7 @@ export const createGameRoutes = ({
     }
 
     await effects.seekTurn(SEEK_STEP_MS);
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   hostActions.add('post', '/game/undo', async (req, res, { guard }) => {
@@ -161,7 +162,7 @@ export const createGameRoutes = ({
       await switchedOffSongs.remove(switchOn);
     }
 
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/replay-song', async (_req, res) => {
     if ((await game.get()).table?.paused) {
@@ -169,7 +170,7 @@ export const createGameRoutes = ({
     }
 
     await effects.replaySong();
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/retry', async (_req, res) => {
     if ((await game.get()).table?.paused) {
@@ -177,7 +178,7 @@ export const createGameRoutes = ({
     }
 
     await effects.retryTurn();
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   return { host, player: createPlayerMoveRoutes({ game, changeGame, now }) };

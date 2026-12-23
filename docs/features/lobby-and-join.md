@@ -26,7 +26,7 @@ Design notes:
 
 - `src/server/game/lobby.ts` - join rules, names, avatars, the Turn skip of a join in a running game.
 - `src/frontend/tv/lobbySizes.ts` - the sizes of a player card, from the number of players and the screen.
-- `src/server/player/playerRoutes.ts` - join and the phone stream. `src/server/host/hostRoutes.ts` - the join link and QR code.
+- `src/server/player/playerRoutes.ts` - join and the phone stream. `src/server/player/playerKey.ts` - the Player key of a request. `src/server/host/hostRoutes.ts` - the join link and QR code.
 
 ## Decisions and limits
 

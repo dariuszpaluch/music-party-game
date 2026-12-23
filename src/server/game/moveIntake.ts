@@ -1,4 +1,5 @@
 import express, { type Router } from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import { ANSWER_MAX_LENGTH, ANSWER_MODES } from '../../shared/game';
@@ -13,7 +14,7 @@ import {
 } from '../../shared/moves';
 import { parseWith } from '../core';
 import type { HostActionRoutes } from '../player/hostActionRoutes';
-import { playerKeyOf, requirePlayer } from '../player/playerRoutes';
+import { playerKeyOf, requirePlayer } from '../player/playerKey';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { playMove, type MoveInput } from './move';
@@ -88,7 +89,7 @@ export const createPlayerMoveRoutes = ({ game, changeGame, now }: MoveIntakeOpti
       const data = read(req.body);
       const { id } = requirePlayer(await game.get(), playerKeyOf(req));
       await changeGame((state) => playMove(state, toMove(id, data), now()));
-      res.status(204).end();
+      res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     });
   };
 
@@ -167,7 +168,7 @@ export const addHostMoves = ({ hostActions, changeGame, switchedOffSongs, now }:
       const move = toMove(read(req.body));
       const { before } = await changeGame(guard((state) => playMove(state, move, now())));
       await afterMove?.(before, switchedOffSongs);
-      res.status(204).end();
+      res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     });
   };
 

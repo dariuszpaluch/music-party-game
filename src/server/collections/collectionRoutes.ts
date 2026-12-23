@@ -1,4 +1,5 @@
 import express from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { Song, CollectionPickStatus, CollectionCode } from '../../shared/collections';
@@ -7,8 +8,6 @@ import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
 import { loadCollections, savedCodes, type LoadedCollection } from './loadCollections';
-
-const HTTP_BAD_REQUEST = 400;
 
 const playableCount = (rows: LoadedCollection['rows'], switchedOff: readonly string[]): number =>
   rows.filter(({ spotifyId }) => !switchedOff.includes(spotifyId)).length;
@@ -90,7 +89,7 @@ export const createCollections = ({
     );
 
     if (!everyPickedHasAFile) {
-      throw new HttpError(HTTP_BAD_REQUEST, 'collection-missing');
+      throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'collection-missing');
     }
 
     await settings.set({ picked: [...new Set(picked)] });

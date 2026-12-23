@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'crypto';
 import express, { type Request, type RequestHandler } from 'express';
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import { parseWith } from '../core';
@@ -9,8 +10,6 @@ import { createWindowLimit } from './windowLimit';
 
 export const HOST_KEY_COOKIE = 'mp_host_key';
 const HOST_KEY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-const HTTP_UNAUTHORIZED = 401;
-const HTTP_TOO_MANY_REQUESTS = 429;
 
 const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
 
@@ -24,7 +23,7 @@ export const hostKeyHeld = (req: Request, key: string | undefined): boolean =>
 export const requireHostKey =
   (key: string | undefined): RequestHandler =>
   (req, res, next) =>
-    hostKeyHeld(req, key) ? next() : void res.status(HTTP_UNAUTHORIZED).json({ error: 'host-key' });
+    hostKeyHeld(req, key) ? next() : void res.status(constants.HTTP_STATUS_UNAUTHORIZED).json({ error: 'host-key' });
 
 const keySchema = z.object({ key: z.string().max(500) });
 
@@ -34,15 +33,15 @@ export const createHostKeyRoutes = (key: string | undefined, now: () => number =
   const router = express.Router();
   router.post('/host-key', (req, res) => {
     if (key === undefined) {
-      return void res.status(204).end();
+      return void res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     }
 
     if (!tries.take()) {
-      return void res.status(HTTP_TOO_MANY_REQUESTS).json({ error: 'too-many-tries' });
+      return void res.status(constants.HTTP_STATUS_TOO_MANY_REQUESTS).json({ error: 'too-many-tries' });
     }
 
     if (!hostKeyMatches(parseWith(keySchema, req.body).key, key)) {
-      return void res.status(HTTP_UNAUTHORIZED).json({ error: 'wrong-key' });
+      return void res.status(constants.HTTP_STATUS_UNAUTHORIZED).json({ error: 'wrong-key' });
     }
 
     res.cookie(HOST_KEY_COOKIE, key, {
@@ -50,7 +49,7 @@ export const createHostKeyRoutes = (key: string | undefined, now: () => number =
       path: '/',
       maxAge: HOST_KEY_MAX_AGE_MS,
     });
-    res.status(204).end();
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   return router;

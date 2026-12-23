@@ -1,4 +1,5 @@
 import type { Server } from 'http';
+import { constants } from 'http2';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
@@ -9,7 +10,6 @@ import { KvStore } from '../core';
 import { createGameDocument } from '../game/gameStore';
 import type { GameState } from '../game/state';
 
-const HTTP_BAD_REQUEST = 400;
 const SPEAKER = 'sonos-salon';
 const LOGIN_DONE_PAGE = '/admin';
 const FIXTURE_COLLECTIONS: CollectionCode[] = ['fx-oldies', 'fx-mixed', 'fx-sunny'];
@@ -58,7 +58,7 @@ const keyHeader = (sender?: Sender): Record<string, string> => (sender ? { 'X-Pl
 const accepted = async (request: Promise<Response>): Promise<Response> => {
   const res = await request;
 
-  if (res.status >= HTTP_BAD_REQUEST) {
+  if (res.status >= constants.HTTP_STATUS_BAD_REQUEST) {
     throw new Error(`test party set-up failed: ${res.url} ${res.status} ${await res.text()}`);
   }
 

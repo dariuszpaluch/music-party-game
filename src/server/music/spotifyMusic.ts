@@ -1,3 +1,4 @@
+import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { SpeakerDevice } from '../../shared/music';
@@ -17,10 +18,10 @@ const devicesAnswerSchema = z.object({
 });
 
 const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
-  401: 'token-invalid',
-  403: 'speaker-restricted',
-  404: 'speaker-offline',
-  429: 'rate-limited',
+  [constants.HTTP_STATUS_UNAUTHORIZED]: 'token-invalid',
+  [constants.HTTP_STATUS_FORBIDDEN]: 'speaker-restricted',
+  [constants.HTTP_STATUS_NOT_FOUND]: 'speaker-offline',
+  [constants.HTTP_STATUS_TOO_MANY_REQUESTS]: 'rate-limited',
 };
 
 const playbackSchema = z.object({
@@ -63,7 +64,11 @@ export const createSpotifyMusic = ({
       return res;
     }
 
-    throw new MusicError(res.status === 403 ? await problemOf403(res) : (PROBLEM_OF_STATUS[res.status] ?? 'failed'));
+    throw new MusicError(
+      res.status === constants.HTTP_STATUS_FORBIDDEN
+        ? await problemOf403(res)
+        : (PROBLEM_OF_STATUS[res.status] ?? 'failed'),
+    );
   };
 
   const requestTrack = (trackUri: string): Promise<Response> =>
@@ -75,14 +80,18 @@ export const createSpotifyMusic = ({
   const trackUnavailable = async (trackUri: string): Promise<boolean> => {
     const res = await requestTrack(trackUri);
 
-    return res.status === 404 || (await trackOf(res))?.is_playable === false;
+    return res.status === constants.HTTP_STATUS_NOT_FOUND || (await trackOf(res))?.is_playable === false;
   };
 
   const trackAnswer = async (spotifyId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
       const res = await requestTrack(spotifyId).catch(() => null);
 
-      if (res && res.status !== 429 && res.status < 500) {
+      if (
+        res &&
+        res.status !== constants.HTTP_STATUS_TOO_MANY_REQUESTS &&
+        res.status < constants.HTTP_STATUS_INTERNAL_SERVER_ERROR
+      ) {
         return res;
       }
 
@@ -107,7 +116,7 @@ export const createSpotifyMusic = ({
     track: async (spotifyId) => {
       const res = await trackAnswer(spotifyId);
 
-      if (res.status === 404) {
+      if (res.status === constants.HTTP_STATUS_NOT_FOUND) {
         return null;
       }
 
@@ -163,7 +172,7 @@ export const createSpotifyMusic = ({
       seekBy: async (deltaMs, deviceId) => {
         const res = await call('GET', '');
 
-        if (res.status === 204) {
+        if (res.status === constants.HTTP_STATUS_NO_CONTENT) {
           throw new MusicError('speaker-offline');
         }
 
