@@ -1,9 +1,10 @@
 import { MAX_TOKENS, STEAL_MS, type PlayerView } from '../../shared/game';
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishClocks, settleClock } from './clock';
-import { removePlayer, setPaused } from './hostActions';
+import { setPaused } from './hostActions';
 import { playMove } from './move';
 import { Refusal } from './refusal';
+import { removePlayer } from './removal';
 import { trade } from './spend';
 import type { GameState, Player } from './state';
 import { allPassed, claimSteal, endSteal, finishSteal, passSteal, steal as thiefConfirms, thiefTimeout } from './steal';

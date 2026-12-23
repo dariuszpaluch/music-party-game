@@ -40,7 +40,7 @@ Design notes:
 
 ## Code
 
-- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts`.
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts` (pause, Repeat turn, Omit song), `removal.ts` (the removal of a player).
 - `src/frontend/hostControls/` - the controls of both the TV and the Host sheet: `HostNextButton`, `UndoButton`, `PlayersDialog` and `SettingsDialog`. They take their texts and the sender from `useHostControls`, so none of them imports from a screen. `SettingsDialog` takes the parts that only the TV has through `tv`.
 - `src/frontend/tv/TvSettingsDialog.tsx` gives `SettingsDialog` these parts (music, the choice of the Phone host, Players, the Song list, the target, the years, Replay song, End game).
 - `src/frontend/phone/PhoneHostSheet.tsx` (the Host sheet) provides the texts of the phone and a sender with the Player key.

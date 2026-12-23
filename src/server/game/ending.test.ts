@@ -1,8 +1,8 @@
 import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
-import { removePlayer } from './hostActions';
 import { playMove } from './move';
 import { next } from './nextTurn';
+import { removePlayer } from './removal';
 import { skip, trade } from './spend';
 import { newGame, type GameState, type Player } from './state';
 import { claimSteal } from './steal';
