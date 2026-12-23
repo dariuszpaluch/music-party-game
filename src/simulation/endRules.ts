@@ -148,7 +148,7 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
     endCounts.tieBreakStarted += 1;
   }
 
-  const movedOn = state.phase === 'ended' || (state.table && state.table.turn.step !== 'revealed');
+  const movedOn = state.phase === 'ended' || state.table.turn.step !== 'revealed';
 
   if (was.turn.step !== 'revealed' || !movedOn) {
     return;
@@ -199,11 +199,7 @@ export const goOn = (state: GameState): GoOn | null => {
     return 'endFinishedGame';
   }
 
-  const table = state.table;
-
-  if (!table) {
-    return null;
-  }
+  const { table } = state;
 
   if (table.paused) {
     return 'resume';

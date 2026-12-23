@@ -1,3 +1,4 @@
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { placementIsRight } from './timeline';
 
@@ -16,18 +17,20 @@ describe('undo routes (a real window of 400 ms)', () => {
   const started = async (phoneless: string[] = []) => {
     const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'], phoneless });
     const state = await party.game();
-    const active = joinedPlayers.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
+    const active = joinedPlayers.find(({ playerId }) => playerId === startedGame(state).table.turn.playerId)!;
     const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
-    const wrong = [0, 1].find((position) => !placementIsRight(timeline, position, state.table!.turn.card.year))!;
+    const wrong = [0, 1].find(
+      (position) => !placementIsRight(timeline, position, startedGame(state).table.turn.card.year),
+    )!;
 
     return { joinedPlayers, active, others: joinedPlayers.filter((joinedPlayer) => joinedPlayer !== active), wrong };
   };
 
   const snapshotOf = async () => {
-    const { undo, table, ...rest } = await party.game();
-    const turn = { ...table!.turn, clock: table!.turn.clock?.name };
+    const { undo, table, ...rest } = startedGame(await party.game());
+    const turn = { ...table.turn, clock: table.turn.clock?.name };
 
-    return { rest, table: { ...table!, deck: undefined, turn }, undo: undo.length };
+    return { rest, table: { ...table, deck: undefined, turn }, undo: undo.length };
   };
 
   const host = async (path: string) =>
@@ -79,12 +82,12 @@ describe('undo routes (a real window of 400 ms)', () => {
     const revealed = await snapshotOf();
     await host('next');
     expect((await party.tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
-    const song = (await party.game()).table!.turn.card.spotifyId;
+    const song = startedGame(await party.game()).table.turn.card.spotifyId;
 
     expect((await host('undo')).status).toBe(204);
 
     expect(await snapshotOf()).toEqual(revealed);
-    expect((await party.game()).table!.turn.card.spotifyId).not.toBe(song);
+    expect(startedGame(await party.game()).table.turn.card.spotifyId).not.toBe(song);
   });
 
   it('removing a player clears the steps and the player stays removed', async () => {

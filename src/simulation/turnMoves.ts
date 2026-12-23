@@ -291,7 +291,7 @@ export const nextChange = (before: GameState, after: GameState): void => {
 };
 
 export const pressNext = move('next', async (sim, state) => {
-  const revealed = state.phase === 'playing' && !state.table?.paused && state.table?.turn.step === 'revealed';
+  const revealed = state.phase === 'playing' && !state.table.paused && state.table.turn.step === 'revealed';
   const { table } = state;
   const nobody = !!table && !table.order.length && !table.turnSkip.length;
   const waits = nobody && table.deck.length > 0;

@@ -3,26 +3,31 @@ import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
 import { startDeadline } from './deadline';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
-import type { GameState, UndoEntry } from './state';
+import type { GameState, PlayingGame, StartedGame, UndoEntry } from './state';
+import { isPaused } from './table';
 
-/** Returns `before` itself when the move changed nothing. */
-export const recordUndo = (before: GameState, move: Move, playerId: string | null, after: GameState): GameState => {
+/** Returns `after` itself when the move changed nothing. */
+export const recordUndo = <Game extends StartedGame>(
+  before: PlayingGame,
+  move: Move,
+  playerId: string | null,
+  after: Game,
+): Game => {
   if (after === before) {
-    return before;
+    return after;
   }
 
-  const deckBefore = before.table?.deck ?? [];
-  const deckAfter = after.table?.deck ?? [];
+  const { phase, players, table, result } = before;
   const entry: UndoEntry = {
     move,
     player: playerId === null ? null : (findPlayer(before, playerId)?.name ?? null),
     snapshot: {
-      phase: before.phase,
-      players: before.players,
-      table: before.table && { ...before.table, deck: [], upcoming: [] },
-      result: before.result,
+      phase,
+      players,
+      table: { ...table, deck: [], upcoming: [] },
+      result,
     },
-    drawn: deckBefore.slice(0, Math.max(0, deckBefore.length - deckAfter.length)),
+    drawn: table.deck.slice(0, Math.max(0, table.deck.length - after.table.deck.length)),
   };
 
   return { ...after, undo: [...before.undo, entry].slice(-UNDO_LIMIT) };
@@ -35,8 +40,8 @@ export const nextUndo = ({ undo }: GameState): UndoView | null => {
 };
 
 /** Adds cards that a later effect took from the top of the deck to the last step, so its undo puts them back. */
-export const keepDrawn = (before: GameState, after: GameState): GameState => {
-  const taken = (before.table?.deck.length ?? 0) - (after.table?.deck.length ?? 0);
+export const keepDrawn = (before: PlayingGame, after: PlayingGame): PlayingGame => {
+  const taken = before.table.deck.length - after.table.deck.length;
   const last = after.undo.at(-1);
 
   if (taken <= 0 || !last) {
@@ -45,15 +50,15 @@ export const keepDrawn = (before: GameState, after: GameState): GameState => {
 
   return {
     ...after,
-    undo: [...after.undo.slice(0, -1), { ...last, drawn: [...last.drawn, ...before.table!.deck.slice(0, taken)] }],
+    undo: [...after.undo.slice(0, -1), { ...last, drawn: [...last.drawn, ...before.table.deck.slice(0, taken)] }],
   };
 };
 
 /** Refused (`stale-undo`) unless `expected` names the move and the depth of the last step. */
-export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoView, 'move' | 'depth'>): GameState => {
+export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoView, 'move' | 'depth'>): PlayingGame => {
   const entry = state.undo.at(-1);
 
-  if (!entry) {
+  if (state.phase === 'lobby' || !entry) {
     return refuse('nothing-to-undo');
   }
 
@@ -61,23 +66,22 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     return refuse('stale-undo');
   }
 
-  if (state.table?.paused) {
+  if (isPaused(state)) {
     return refuse('paused');
   }
 
   const { snapshot } = entry;
-  const table = snapshot.table && {
+  const { turn } = snapshot.table;
+  const table = {
     ...snapshot.table,
-    deck: [...entry.drawn, ...(state.table?.deck ?? [])],
-    upcoming: state.table?.upcoming ?? [],
+    deck: [...entry.drawn, ...state.table.deck],
+    upcoming: state.table.upcoming,
     paused: false,
     turn: {
-      ...snapshot.table.turn,
+      ...turn,
       clock: null,
-      ...(snapshot.table.turn.step === 'stealing' &&
-      snapshot.table.turn.stealWindow &&
-      !snapshot.table.turn.thief?.selecting
-        ? { stealWindow: startDeadline(snapshot.table.turn.stealWindow.ms, nowMs) }
+      ...(turn.step === 'stealing' && turn.stealWindow && !turn.thief?.selecting
+        ? { stealWindow: startDeadline(turn.stealWindow.ms, nowMs) }
         : {}),
     },
   };

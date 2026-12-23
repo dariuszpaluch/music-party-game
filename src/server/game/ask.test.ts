@@ -5,7 +5,8 @@ import { finishClocks, nextDeadline, settleClock } from './clock';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
 import { setSettings } from './settings';
-import type { GameState } from './state';
+import type { PlayingGame } from './state';
+import { playingGame } from './table';
 import { giveAnswer, confirmSelection } from './turn';
 import { undoLast } from './undo';
 import { tvView, playerView } from './views';
@@ -13,16 +14,16 @@ import { tvView, playerView } from './views';
 const NOW = 1_000_000;
 const ASK_MS = 10_000;
 
-const placing = (): GameState => {
+const placing = (): PlayingGame => {
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
   return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
-const turnOf = (state: GameState) => state.table!.turn;
-const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
-const sayNo = (state: GameState, at: number): GameState =>
-  playMove(state, { kind: 'ask', playerId: 'p2', knows: false }, at);
+const turnOf = (state: PlayingGame) => state.table.turn;
+const asking = (): PlayingGame => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
+const sayNo = (state: PlayingGame, at: number): PlayingGame =>
+  playingGame(playMove(state, { kind: 'ask', playerId: 'p2', knows: false }, at));
 
 describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
   it('starts when a phone confirms its position, with a fixed 10 s clock that no setting changes', () => {
@@ -114,7 +115,7 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
     const state = asking();
     expect(finishClocks(state, NOW + ASK_MS - 1)).toBeNull();
 
-    const done = playMove(state, { kind: 'clock-end' }, NOW + ASK_MS);
+    const done = playingGame(playMove(state, { kind: 'clock-end' }, NOW + ASK_MS));
     expect(done.undo.at(-1)?.move).toBe('ask-no');
     expect(turnOf(done)).toMatchObject({
       step: 'stealing',

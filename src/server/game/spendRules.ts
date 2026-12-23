@@ -70,11 +70,11 @@ const stealRefusal = (
  * The rules refuse the Move with it, and the views show it, so the screens never work it out again.
  */
 export const spendRefusal = (state: GameState, request: SpendRequest): GameError | null => {
-  const { table } = state;
-
-  if (state.phase !== 'playing' || !table) {
+  if (state.phase !== 'playing') {
     return 'not-playing';
   }
+
+  const { table } = state;
 
   if (table.paused) {
     return 'paused';

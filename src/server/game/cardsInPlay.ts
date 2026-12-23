@@ -1,6 +1,5 @@
 import { drawCard } from './deck';
-import type { Card, GameState, Table } from './state';
-import { tableOf } from './table';
+import type { Card, GameState, PlayingGame, Table } from './state';
 import { newTurn } from './turn';
 
 export type CardEdit = Partial<Pick<Card, 'title' | 'artist' | 'year'>>;
@@ -10,9 +9,16 @@ export type CardEdit = Partial<Pick<Card, 'title' | 'artist' | 'year'>>;
  * Dropped card keep the old data.
  */
 export const editCard = (state: GameState, spotifyId: string, edit: CardEdit): GameState => {
+  if (state.phase === 'lobby') {
+    return state;
+  }
+
   const edited = (card: Card): Card => (card.spotifyId === spotifyId ? { ...card, ...edit } : card);
-  const withEdit = (table: Table | null): Table | null =>
-    table && { ...table, deck: table.deck.map(edited), turn: { ...table.turn, card: edited(table.turn.card) } };
+  const withEdit = (table: Table): Table => ({
+    ...table,
+    deck: table.deck.map(edited),
+    turn: { ...table.turn, card: edited(table.turn.card) },
+  });
 
   return {
     ...state,
@@ -30,12 +36,16 @@ export const editCard = (state: GameState, spotifyId: string, edit: CardEdit): G
  * the Deck. The Song in play stays.
  */
 export const removeFromDeck = (state: GameState, spotifyIds: readonly string[]): GameState => {
+  if (state.phase === 'lobby') {
+    return state;
+  }
+
   const removed = new Set(spotifyIds);
   const isKept = (card: Card): boolean => !removed.has(card.spotifyId);
 
   return {
     ...state,
-    table: state.table && {
+    table: {
       ...state.table,
       deck: state.table.deck.filter(isKept),
       upcoming: state.table.upcoming.filter((spotifyId) => !removed.has(spotifyId)),
@@ -44,8 +54,7 @@ export const removeFromDeck = (state: GameState, spotifyIds: readonly string[]):
   };
 };
 
-const isInGame = ({ table, players }: GameState, spotifyId: string): boolean =>
-  !!table &&
+const isInGame = ({ table, players }: PlayingGame, spotifyId: string): boolean =>
   [table.deck, table.droppedCards, [table.turn.card], ...players.map(({ timeline }) => timeline)].some((cards) =>
     cards.some((card) => card.spotifyId === spotifyId),
   );
@@ -55,12 +64,11 @@ const isInGame = ({ table, players }: GameState, spotifyId: string): boolean =>
  * next one to load any more (it was switched off, or a new game started).
  */
 export const takeLoaded = (state: GameState, spotifyId: string, card: Card | null): GameState => {
-  const table = state.table;
-
-  if (state.phase !== 'playing' || table?.upcoming[0] !== spotifyId) {
+  if (state.phase !== 'playing' || state.table.upcoming[0] !== spotifyId) {
     return state;
   }
 
+  const { table } = state;
   const add = card && !isInGame(state, spotifyId) ? [card] : [];
 
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
@@ -68,10 +76,10 @@ export const takeLoaded = (state: GameState, spotifyId: string, card: Card | nul
 
 /**
  * The same Player gets the next Card in a new Turn, and the old Card becomes a Dropped card. Undefined when the Deck has
- * no Card to draw. Refused with `not-playing` when no game runs.
+ * no Card to draw.
  */
-export const swapCard = (state: GameState): GameState | undefined => {
-  const table = tableOf(state);
+export const swapCard = (state: PlayingGame): PlayingGame | undefined => {
+  const { table } = state;
   const drawn = drawCard(table.deck);
 
   if (!drawn) {

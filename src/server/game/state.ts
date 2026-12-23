@@ -107,17 +107,16 @@ export type Table = z.infer<typeof tableSchema>;
 
 export const standingSchema = z.object({ playerId: z.string(), place: z.number().int() });
 
-/** The game just before a move. The deck is not copied: `drawn` holds the cards the move took from its top. */
+const lobbyPhase = { phase: z.literal('lobby'), table: z.null(), result: z.null() };
+const playingPhase = { phase: z.literal('playing'), table: tableSchema, result: z.null() };
+const endedPhase = { phase: z.literal('ended'), table: tableSchema, result: z.array(standingSchema) };
+
+/** The running game just before a move. The deck is not copied: `drawn` holds the cards the move took from its top. */
 export const undoEntrySchema = z.object({
   move: z.enum(MOVES),
   /** Null for the host's moves. */
   player: z.string().nullable(),
-  snapshot: z.object({
-    phase: z.enum(PHASES),
-    players: z.array(playerSchema),
-    table: tableSchema.nullable(),
-    result: z.array(standingSchema).nullable(),
-  }),
+  snapshot: z.object({ ...playingPhase, players: z.array(playerSchema) }),
   drawn: z.array(cardSchema),
 });
 export type UndoEntry = z.infer<typeof undoEntrySchema>;
@@ -141,24 +140,37 @@ export const settingsSchema = z.object({
   phoneHost: z.string().nullable(),
 }) satisfies z.ZodType<GameSettings>;
 
-/**
- * `table` is set while the phase is `playing` and stays for the end screen. Give a new field a `.default()`: the saved
- * games still fit. With any other change raise `oldestVersion` of `game` in `SAVED_RENAMES`: an old saved game then
- * opens an empty lobby.
- */
-export const gameSchema = z.object({
-  phase: z.enum(PHASES),
+const everyPhase = {
   players: z.array(playerSchema),
   removed: z.array(z.object({ id: z.string(), playerKey: z.string() })),
-  table: tableSchema.nullable(),
   target: z.number().int(),
   settings: settingsSchema,
-  result: z.array(standingSchema).nullable(),
   undo: z.array(undoEntrySchema),
-});
-export type GameState = z.infer<typeof gameSchema>;
+};
 
-export const newGame = (): GameState => ({
+/**
+ * One type per phase: the table comes with the start of the game and stays for the end screen. The first schema of the
+ * pipe reports a wrong phase together with the other misfits. Give a new field a `.default()`: the saved games still
+ * fit. With any other change raise `oldestVersion` of `game` in `SAVED_RENAMES`: an old saved game then opens an empty
+ * lobby.
+ */
+export const gameSchema = z
+  .looseObject({ phase: z.enum(PHASES), ...everyPhase })
+  .pipe(
+    z.discriminatedUnion('phase', [
+      z.object({ ...lobbyPhase, ...everyPhase }),
+      z.object({ ...playingPhase, ...everyPhase }),
+      z.object({ ...endedPhase, ...everyPhase }),
+    ]),
+  );
+export type GameState = z.infer<typeof gameSchema>;
+export type LobbyGame = Extract<GameState, { phase: 'lobby' }>;
+export type PlayingGame = Extract<GameState, { phase: 'playing' }>;
+export type EndedGame = Extract<GameState, { phase: 'ended' }>;
+/** A game with a table: it runs or has ended. */
+export type StartedGame = PlayingGame | EndedGame;
+
+export const newGame = (): LobbyGame => ({
   phase: 'lobby',
   players: [],
   removed: [],

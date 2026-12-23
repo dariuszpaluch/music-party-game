@@ -89,7 +89,7 @@ export const createSongRoutes = ({
 
     await switchedOffSongs.add(...spotifyIds);
 
-    if (!(await game.get()).table) {
+    if ((await game.get()).phase === 'lobby') {
       return void res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     }
 

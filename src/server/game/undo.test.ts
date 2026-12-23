@@ -1,33 +1,36 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
-import { endGame } from './ending';
+import { endGame, finishGame } from './ending';
 import { omitSong, setPaused } from './hostActions';
 import { playMove } from './move';
 import { skipUnavailable } from './musicResults';
 import { next } from './nextTurn';
 import { removePlayer } from './removal';
 import { skip, trade } from './spend';
-import type { GameState } from './state';
+import type { PlayingGame } from './state';
 import { claimSteal, finishSteal, steal } from './steal';
+import { playingGame } from './table';
 import { type GivenAnswer, judgeAnswer, giveAnswer, reveal } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
 const NOW = 1_000_000;
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010), card(7, 1985)];
 
-const playFor = (state: GameState, position: number, typed?: GivenAnswer): GameState =>
+const playFor = (state: PlayingGame, position: number, typed?: GivenAnswer): PlayingGame =>
   reveal(giveAnswer(state, 'p2', position, typed));
-const answered = (state: GameState, position: number): GameState =>
-  playMove(state, { kind: 'answer', playerId: 'p2', position, answer: { title: '', artist: '' }, by: 'player' }, NOW);
+const answered = (state: PlayingGame, position: number): PlayingGame =>
+  playingGame(
+    playMove(state, { kind: 'answer', playerId: 'p2', position, answer: { title: '', artist: '' }, by: 'player' }, NOW),
+  );
 
-const playing = (): GameState => {
+const playing = (): PlayingGame => {
   const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
   return { ...started, players: started.players.map((player) => ({ ...player, tokens: 3 })) };
 };
 
-const bare = (state: GameState): GameState => ({ ...state, undo: [] });
-const withoutNotice = (state: GameState): GameState => ({
+const bare = (state: PlayingGame): PlayingGame => ({ ...state, undo: [] });
+const withoutNotice = (state: PlayingGame): PlayingGame => ({
   ...bare(state),
   table: state.table && { ...state.table, lastTrade: null },
 });
@@ -39,7 +42,7 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const before = playing();
     const after = answered(before, wrongPosition);
 
-    expect(after.table!.turn.step).toBe('stealing');
+    expect(after.table.turn.step).toBe('stealing');
     expect(nextUndo(after)).toEqual({ move: 'answer', player: 'Ola', depth: 1 });
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
@@ -48,11 +51,11 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const open = answered(playing(), 1);
     const revealed = recordUndo(open, 'reveal', 'p2', finishSteal(open, NOW + STEAL_MS));
 
-    expect(revealed.table!.turn.step).toBe('revealed');
+    expect(revealed.table.turn.step).toBe('revealed');
     const restored = undoLast(revealed, NOW + 50_000);
-    expect(restored.table!.turn).toMatchObject({ step: 'stealing', stealWindow: { endsAt: NOW + 50_000 + STEAL_MS } });
+    expect(restored.table.turn).toMatchObject({ step: 'stealing', stealWindow: { endsAt: NOW + 50_000 + STEAL_MS } });
     expect(bare(restored).players).toEqual(open.players);
-    expect(restored.table!.droppedCards).toEqual(open.table!.droppedCards);
+    expect(restored.table.droppedCards).toEqual(open.table.droppedCards);
   });
 
   it('a reveal', () => {
@@ -66,12 +69,12 @@ describe('undo: each move, then undo, gives the state from before', () => {
   it('the Verdict (the token goes away and the Verdict is open again)', () => {
     const before = playFor(playing(), 1, { title: '', artist: '', mode: 'voice' });
     const after = recordUndo(before, 'verdict', 'p2', judgeAnswer(before, true));
-    const tokens = (state: GameState) => state.players[1].tokens;
+    const tokens = (state: PlayingGame) => state.players[1].tokens;
 
-    expect(after.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+    expect(after.table.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
     expect(tokens(after)).toBe(tokens(before) + 1);
     const undone = undoLast(after, NOW);
-    expect(undone.table!.turn.answer?.verdict).toBe('pending');
+    expect(undone.table.turn.answer?.verdict).toBe('pending');
     expect(tokens(undone)).toBe(tokens(before));
     expect(bare(undone)).toEqual(bare(before));
   });
@@ -80,23 +83,23 @@ describe('undo: each move, then undo, gives the state from before', () => {
     const before = playing();
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
 
-    expect(after.table!.turn.card).toEqual(DECK[4]);
+    expect(after.table.turn.card).toEqual(DECK[4]);
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
 
   it('keeps the queue of the deck loader as it is now: the cards it moved into the deck are not queued again', () => {
     const queued = playing();
-    const before = { ...queued, table: { ...queued.table!, upcoming: ['a', 'b'] } };
+    const before = { ...queued, table: { ...queued.table, upcoming: ['a', 'b'] } };
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
-    const loaded = { ...after, table: { ...after.table!, upcoming: ['b'] } };
-    expect(undoLast(loaded, NOW).table!.upcoming).toEqual(['b']);
+    const loaded = { ...after, table: { ...after.table, upcoming: ['b'] } };
+    expect(undoLast(loaded, NOW).table.upcoming).toEqual(['b']);
   });
 
   it('omit-song (the card and the player come back, the new card goes back to the deck)', () => {
     const before = playing();
     const after = recordUndo(before, 'omit-song', null, omitSong(before));
 
-    expect(after.table!.turn.card).toEqual(DECK[4]);
+    expect(after.table.turn.card).toEqual(DECK[4]);
     expect(after.players).toEqual(before.players);
     expect(bare(undoLast(after, NOW))).toEqual(bare(before));
   });
@@ -116,20 +119,20 @@ describe('undo: each move, then undo, gives the state from before', () => {
     expect(after.players[0].tokens).toBe(2);
     const restored = undoLast(after, NOW + 2_000);
     expect(restored.players).toEqual(open.players);
-    expect(restored.table!.turn.steals).toEqual([]);
+    expect(restored.table.turn.steals).toEqual([]);
   });
 
   it('"Next" (the player, the round and the deck)', () => {
     const revealed = playFor(playing(), 1);
     const after = recordUndo(revealed, 'next', null, next(revealed));
 
-    expect(after.table!.turn.playerId).toBe('p3');
+    expect(after.table.turn.playerId).toBe('p3');
     expect(nextUndo(after)).toEqual({ move: 'next', player: null, depth: 1 });
     expect(bare(undoLast(after, NOW))).toEqual(bare(revealed));
   });
 
   it('"Next" that ends the game: back to the revealed turn', () => {
-    const revealed = { ...playFor(playing(), 1), table: { ...playFor(playing(), 1).table!, deck: [] } };
+    const revealed = { ...playFor(playing(), 1), table: { ...playFor(playing(), 1).table, deck: [] } };
     const ended = recordUndo(revealed, 'next', null, next(revealed));
 
     expect(ended.phase).toBe('ended');
@@ -168,7 +171,7 @@ describe('undo: the stack', () => {
     const s = recordUndo(playing(), 'trade', 'p1', trade(playing(), 'p1'));
     expect(s.undo).toHaveLength(1);
 
-    const ended = { ...s, phase: 'ended' as const };
+    const ended = finishGame(s);
     const lobbyAgain = endGame(ended);
     expect(lobbyAgain.undo).toEqual([]);
 
@@ -203,8 +206,8 @@ describe('undo: the stack', () => {
     const s0 = playing();
     const s1 = recordUndo(s0, 'trade', 'p1', trade(s0, 'p1'));
 
-    expect(s1.table!.lastTrade).not.toBeNull();
-    expect(undoLast(s1, NOW).table!.lastTrade).toBeNull();
+    expect(s1.table.lastTrade).not.toBeNull();
+    expect(undoLast(s1, NOW).table.lastTrade).toBeNull();
   });
 
   it('refuses a step other than the one the host confirmed (stale-undo)', () => {
@@ -220,13 +223,13 @@ describe('undo: the stack', () => {
   it('puts back the card an unplayable song was swapped for (skipUnavailable after the move)', () => {
     const before = playing();
     const moved = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
-    const unplayable = moved.table!.turn.card;
+    const unplayable = moved.table.turn.card;
     const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.spotifyId));
 
-    expect(swapped.table!.turn.card).not.toEqual(unplayable);
-    expect(swapped.table!.droppedCards).toContainEqual(unplayable);
+    expect(swapped.table.turn.card).not.toEqual(unplayable);
+    expect(swapped.table.droppedCards).toContainEqual(unplayable);
     const restored = undoLast(swapped, NOW);
-    expect(restored.table!.deck).toEqual(before.table!.deck);
+    expect(restored.table.deck).toEqual(before.table.deck);
     expect(bare(restored)).toEqual(bare(before));
   });
 });

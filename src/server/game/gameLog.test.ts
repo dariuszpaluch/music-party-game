@@ -11,7 +11,7 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 describe('describeChange', () => {
   const joined = lobby('Kasia', 'Ola');
   const started = runningGame(joined, DECK);
-  const turn = started.table!.turn;
+  const turn = started.table.turn;
   const active = started.players.find(({ id }) => id === turn.playerId)!.name;
 
   it('logs a join and a removal', () => {
@@ -28,13 +28,13 @@ describe('describeChange', () => {
       random: () => 0,
     });
     const [, round] = describeChange({ prev: joined, next: fromSpotify });
-    expect(round).toBe(`round 1: ${active} places song ${fromSpotify.table!.turn.card.spotifyId}`);
+    expect(round).toBe(`round 1: ${active} places song ${fromSpotify.table.turn.card.spotifyId}`);
     expect(round).not.toContain('Song');
   });
 
   it('logs the start with the first turn and its song', () => {
     expect(describeChange({ prev: joined, next: started })).toEqual([
-      `game started: 2 players, ${started.table!.target} cards to win`,
+      `game started: 2 players, ${started.table.target} cards to win`,
       `round 1: ${active} places "${turn.card.title}" - ${turn.card.artist} (${turn.card.year})`,
     ]);
   });
@@ -45,7 +45,7 @@ describe('describeChange', () => {
     expect(describeChange({ prev: started, next: confirmed })).toEqual([`${active} confirmed position 1`]);
     expect(describeChange({ prev: confirmed, next: revealed })).toEqual([
       `${active} gave the answer at position 1`,
-      `reveal: ${revealed.table!.turn.outcome}`,
+      `reveal: ${revealed.table.turn.outcome}`,
     ]);
     expect(describeChange({ prev: revealed, next: next(revealed) })[0]).toMatch(/^round \d+: .+ places "Song \d+"/);
   });

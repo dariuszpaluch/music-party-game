@@ -52,7 +52,7 @@ const clockCase = (kind: Case): SimCommand => ({
     await toPlacing.run(model, sim);
     const { phase, table } = await latestGame(sim);
 
-    if (phase !== 'playing' || table?.paused || table?.turn.step !== 'placing') {
+    if (phase !== 'playing' || table.paused || table.turn.step !== 'placing') {
       return;
     }
 

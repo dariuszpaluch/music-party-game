@@ -15,9 +15,9 @@ export const windowOf = (state: GameState): Turn | undefined => {
 };
 
 const withThiefConfirmedSelection = (state: GameState, playerId: string, position: number): GameState =>
-  state.table
-    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, position }] } } }
-    : state;
+  state.phase === 'lobby'
+    ? state
+    : { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, position }] } } };
 
 /** At most one thief per window: a Confirmed selection belongs to the thief, and the thief is not the active player. */
 export const oneThiefPerWindow: Invariant = ({ table }) => {
@@ -45,7 +45,7 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
  * only when another player has a token to steal with. Else the card is revealed at once.
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
-  const [was, turn] = [before?.phase === 'playing' ? before.table?.turn : undefined, table?.turn];
+  const [was, turn] = [before?.phase === 'playing' ? before.table.turn : undefined, table?.turn];
   const answered = !!before && !!was && !!turn && was.card.spotifyId === turn.card.spotifyId && was.step === 'placing';
   const endsTheTurnWithoutAnswer = sim.lastMove === 'undo' || sim.lastMove === 'remove';
 

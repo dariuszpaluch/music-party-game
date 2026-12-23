@@ -23,26 +23,26 @@ const phaseLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
 
   switch (next.phase) {
     case 'playing':
-      return [`game started: ${next.players.length} players, ${next.table?.target} cards to win`];
+      return [`game started: ${next.players.length} players, ${next.table.target} cards to win`];
     case 'ended':
-      return [`game ended: ${(next.result ?? []).map((s) => `${s.place}. ${nameOf(s.playerId)}`).join(', ')}`];
+      return [`game ended: ${next.result.map((s) => `${s.place}. ${nameOf(s.playerId)}`).join(', ')}`];
     default:
       return ['back to the lobby'];
   }
 };
 
 const turnLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
-  const table = next.table;
-
-  if (!table || next.phase !== 'playing') {
+  if (next.phase !== 'playing') {
     return [];
   }
 
   const lines: string[] = [];
-  const before = prev.table?.turn;
-  const turn = table.turn;
+  const { table } = next;
+  const { turn } = table;
+  const tableBefore = prev.phase === 'lobby' ? undefined : prev.table;
+  const before = tableBefore?.turn;
 
-  if (prev.table?.paused !== table.paused && prev.table) {
+  if (tableBefore && tableBefore.paused !== table.paused) {
     lines.push(table.paused ? 'game paused' : 'game resumed');
   }
 

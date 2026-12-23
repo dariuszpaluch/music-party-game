@@ -42,10 +42,10 @@ const checkedPhoneHost = (state: GameState, playerId: string | null): string | n
   playerId === null || findPlayer(state, playerId)?.phone ? playerId : refuse('no-player');
 
 /** Refuses `no-player` for a Phone host who is not a player with a phone. */
-export const setSettings = (
-  state: GameState,
+export const setSettings = <Game extends GameState>(
+  state: Game,
   { times = {}, answerMode, songStart, phoneHost }: SettingsChange,
-): GameState => ({
+): Game => ({
   ...state,
   settings: {
     times: { ...state.settings.times, ...times },

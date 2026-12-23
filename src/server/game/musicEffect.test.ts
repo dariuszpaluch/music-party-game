@@ -3,7 +3,7 @@ import { createFakeMusic, type FakeCall, type FakeMusic } from '../music/fakeMus
 import { createMusicSettings } from '../music/musicSettings';
 import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
-import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
+import { card, lobby, runningGame, withPlayer, startedGame } from '../testing/gameFixtures';
 import { settleClock } from './clock';
 import { endGame, setTarget } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
@@ -13,7 +13,7 @@ import { withMusic, type MusicRequest } from './musicEffect';
 import { removePlayer } from './removal';
 import { setSettings } from './settings';
 import type { GameState } from './state';
-import { turnStepOf } from './table';
+import { turnStepOf, playingGame } from './table';
 import { createTurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
@@ -34,11 +34,13 @@ const move =
 const onTurn =
   (input: (turnId: string) => MoveInput) =>
   (state: GameState): GameState =>
-    move(input(state.table!.turn.id))(state);
-const noDeck = (state: GameState): GameState => ({
-  ...state,
-  table: { ...state.table!, deck: [], upcoming: [] },
-});
+    move(input(startedGame(state).table.turn.id))(state);
+
+const noDeck = (state: GameState): GameState => {
+  const started = playingGame(state);
+
+  return { ...started, table: { ...started.table, deck: [], upcoming: [] } };
+};
 
 const placing = (): GameState => settleClock(startGame(kasiaAndOla()), NOW);
 const asking = (): GameState => move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' })(placing());
@@ -63,7 +65,7 @@ const quietPlay = (after: GameState): FakeCall[] => [
   {
     action: 'play',
     deviceId: SALON.id,
-    trackUri: `spotify:track:${after.table!.turn.card.spotifyId}`,
+    trackUri: `spotify:track:${startedGame(after).table.turn.card.spotifyId}`,
     positionMs: 30_000,
   },
 ];
@@ -72,7 +74,7 @@ const revealPlay = (after: GameState): FakeCall[] => [
   {
     action: 'play',
     deviceId: SALON.id,
-    trackUri: `spotify:track:${after.table!.turn.card.spotifyId}`,
+    trackUri: `spotify:track:${startedGame(after).table.turn.card.spotifyId}`,
     positionMs: 30_000,
   },
   { action: 'setVolume', deviceId: SALON.id, percent: REVEAL },

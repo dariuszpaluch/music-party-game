@@ -2,10 +2,10 @@ import { STEAL_COST } from '../../shared/game';
 import { startNextTurn } from './nextTurn';
 import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
-import type { GameState, Player, Table, Turn } from './state';
+import type { GameState, Player, PlayingGame, StartedGame, Table, Turn } from './state';
 import { endedTurn } from './turn';
 
-const refundUnplayedSteals = (state: GameState, { step, steals, thief }: Turn): GameState => {
+const refundUnplayedSteals = (state: PlayingGame, { step, steals, thief }: Turn): PlayingGame => {
   if (step !== 'stealing') {
     return state;
   }
@@ -18,7 +18,7 @@ const refundUnplayedSteals = (state: GameState, { step, steals, thief }: Turn): 
   );
 };
 
-const takePlayerOut = (state: GameState, { id, playerKey }: Player): GameState => ({
+const takePlayerOut = <Game extends GameState>(state: Game, { id, playerKey }: Player): Game => ({
   ...state,
   players: state.players.filter((other) => other.id !== id),
   removed: [...state.removed, { id, playerKey }],
@@ -53,27 +53,10 @@ const endTurn = (table: Table): Table => {
   };
 };
 
-/**
- * Their cards are dropped and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
- * stays revealed with outcome `ended` until the host adds a player. The tie-break ends with its last tied leader. A
- * removed Phone host clears the choice of the Phone host.
- */
-export const removePlayer = (state: GameState, playerId: string): GameState => {
-  const player = findPlayer(state, playerId) ?? refuse('no-player');
-
-  if (state.phase === 'ended') {
-    return refuse('not-playing');
-  }
-
+const removeFromTable = (state: PlayingGame, player: Player): StartedGame => {
   const { table } = state;
-  const isActive = table?.turn.playerId === playerId;
-  const refunded = table && isActive ? refundUnplayedSteals(state, table.turn) : state;
-  const stateWithoutPlayer = takePlayerOut(refunded, player);
-
-  if (!table) {
-    return stateWithoutPlayer;
-  }
-
+  const isActive = table.turn.playerId === player.id;
+  const stateWithoutPlayer = takePlayerOut(isActive ? refundUnplayedSteals(state, table.turn) : state, player);
   const tableWithoutPlayer = takeOffTable(table, player);
 
   if (!isActive) {
@@ -90,4 +73,22 @@ export const removePlayer = (state: GameState, playerId: string): GameState => {
   const indexAfterRemoved = ended.turnIndex;
 
   return startNextTurn(stateWithoutPlayer, ended, indexAfterRemoved);
+};
+
+/**
+ * Their cards are dropped and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
+ * stays revealed with outcome `ended` until the host adds a player. The tie-break ends with its last tied leader. A
+ * removed Phone host clears the choice of the Phone host.
+ */
+export const removePlayer = (state: GameState, playerId: string): GameState => {
+  const player = findPlayer(state, playerId) ?? refuse('no-player');
+
+  switch (state.phase) {
+    case 'lobby':
+      return takePlayerOut(state, player);
+    case 'playing':
+      return removeFromTable(state, player);
+    case 'ended':
+      return refuse('not-playing');
+  }
 };

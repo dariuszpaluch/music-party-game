@@ -4,9 +4,9 @@ import { isFrozen, isOver, startDeadline, timeLeft } from './deadline';
 import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { clockMs } from './settings';
-import type { GameState, Turn } from './state';
+import type { GameState, PlayingGame, StartedGame, Turn } from './state';
 import { finishSteal, thiefTimeout } from './steal';
-import { tableOf, withTurn } from './table';
+import { withTurn } from './table';
 import { endedTurn, toConfirmedSelection, giveAnswer } from './turn';
 
 const clockFor = (turn: Turn): ClockName | null => {
@@ -29,8 +29,8 @@ const clockFor = (turn: Turn): ClockName | null => {
   return turn.ask === 'open' ? 'ask' : 'answerStep';
 };
 
-const dropCard = (state: GameState): GameState => {
-  const table = tableOf(state);
+const dropCard = (state: PlayingGame): PlayingGame => {
+  const { table } = state;
 
   return {
     ...state,
@@ -38,13 +38,13 @@ const dropCard = (state: GameState): GameState => {
   };
 };
 
-const giveEmptyAnswer = (state: GameState): GameState => {
-  const { turn } = tableOf(state);
+const giveEmptyAnswer = (state: PlayingGame): PlayingGame => {
+  const { turn } = state.table;
 
   return giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0);
 };
 
-const CLOCK_ENDS: Readonly<Record<ClockName, (state: GameState, nowMs: number) => GameState>> = {
+const CLOCK_ENDS: Readonly<Record<ClockName, (state: PlayingGame, nowMs: number) => StartedGame>> = {
   selection: dropCard,
   ask: giveUp,
   answerStep: giveEmptyAnswer,
@@ -59,14 +59,12 @@ const CLOCK_ENDS: Readonly<Record<ClockName, (state: GameState, nowMs: number) =
 export type ClockEnd = ClockName | 'stealWindow' | 'selectionTaken';
 
 /** Starts the clock of the current step, or clears an old one. A running clock keeps its time. */
-export const settleClock = (state: GameState, nowMs: number): GameState => {
-  const table = state.phase === 'playing' ? state.table : null;
-
-  if (!table) {
+export const settleClock = <Game extends GameState>(state: Game, nowMs: number): Game | PlayingGame => {
+  if (state.phase !== 'playing') {
     return state;
   }
 
-  const { turn } = table;
+  const { turn, paused } = state.table;
   const name = clockFor(turn);
 
   if ((turn.clock?.name ?? null) === name) {
@@ -77,11 +75,11 @@ export const settleClock = (state: GameState, nowMs: number): GameState => {
     return withTurn(state, { clock: null });
   }
 
-  return withTurn(state, { clock: { name, ...startDeadline(clockMs(state, name), nowMs, table.paused) } });
+  return withTurn(state, { clock: { name, ...startDeadline(clockMs(state, name), nowMs, paused) } });
 };
 
-export const stopAutoAdvance = (state: GameState): GameState => {
-  if (tableOf(state).turn.step !== 'revealed') {
+export const stopAutoAdvance = (state: PlayingGame): PlayingGame => {
+  if (state.table.turn.step !== 'revealed') {
     return refuse('not-revealed');
   }
 
@@ -90,13 +88,11 @@ export const stopAutoAdvance = (state: GameState): GameState => {
 
 /** The next deadline in ms since 1970; null while paused. */
 export const nextDeadline = (state: GameState): number | null => {
-  const table = state.phase === 'playing' ? state.table : null;
-
-  if (!table || table.paused) {
+  if (state.phase !== 'playing' || state.table.paused) {
     return null;
   }
 
-  const { turn } = table;
+  const { turn } = state.table;
   const deadlines = [turn.step === 'stealing' ? (turn.stealWindow?.endsAt ?? null) : null, turn.clock?.endsAt ?? null];
   const due = deadlines.filter((at): at is number => at !== null);
 
@@ -104,21 +100,19 @@ export const nextDeadline = (state: GameState): number | null => {
 };
 
 /** Null when no deadline ran out. An Answer it gives does not open the Steal window: `playMove` does. */
-export const finishClocks = (state: GameState, nowMs: number): { state: GameState; ended: ClockEnd } | null => {
+export const finishClocks = (state: PlayingGame, nowMs: number): { state: StartedGame; ended: ClockEnd } | null => {
   const revealed = finishSteal(state, nowMs);
 
   if (revealed !== state) {
     return { state: revealed, ended: 'stealWindow' };
   }
 
-  const table = state.phase === 'playing' ? state.table : null;
-  const clock = table?.turn.clock;
+  const { paused, turn } = state.table;
+  const { clock, selection } = turn;
 
-  if (!table || table.paused || !clock || !isOver(clock, nowMs)) {
+  if (paused || !clock || !isOver(clock, nowMs)) {
     return null;
   }
-
-  const { selection } = table.turn;
 
   if (clock.name === 'selection' && selection !== null) {
     return { state: toConfirmedSelection(state, selection), ended: 'selectionTaken' };

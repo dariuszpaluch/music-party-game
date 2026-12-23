@@ -17,6 +17,7 @@ import { refuse } from './refusal';
 import { setSettings } from './settings';
 import { start } from './startGame';
 import { songStartSchema, clockSettingSchema } from './state';
+import { isPaused } from './table';
 import { undoLast } from './undo';
 
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
@@ -134,7 +135,7 @@ export const createGameRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('seek', async (_req, res) => {
-    if ((await game.get()).table?.paused) {
+    if (isPaused(await game.get())) {
       refuse('paused');
     }
 
@@ -146,7 +147,7 @@ export const createGameRoutes = ({
     const expected = parseWith(undoSchema, req.body);
     const { before } = await changeGame(guard((state) => undoLast(state, now(), expected)));
     const undone = before.undo.at(-1);
-    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table?.turn.card.spotifyId : undefined;
+    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table.turn.card.spotifyId : undefined;
 
     if (switchOn) {
       await switchedOffSongs.remove(switchOn);
@@ -155,7 +156,7 @@ export const createGameRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('replaySong', async (_req, res) => {
-    if ((await game.get()).table?.paused) {
+    if (isPaused(await game.get())) {
       refuse('paused');
     }
 
@@ -163,7 +164,7 @@ export const createGameRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('retry', async (_req, res) => {
-    if ((await game.get()).table?.paused) {
+    if (isPaused(await game.get())) {
       refuse('paused');
     }
 

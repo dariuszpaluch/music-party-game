@@ -1,7 +1,7 @@
 import { deckIsEnough, START_TOKENS } from '../../shared/game';
 import { shuffle } from '../../shared/shuffle';
 import { refuse } from './refusal';
-import type { Card, GameState, Table } from './state';
+import type { Card, GameState, PlayingGame, Table } from './state';
 import { newTurn } from './turn';
 
 type StartInput = {
@@ -12,7 +12,7 @@ type StartInput = {
   random: () => number;
 };
 
-export const start = (state: GameState, { cards, upcoming = [], collections, random }: StartInput): GameState => {
+export const start = (state: GameState, { cards, upcoming = [], collections, random }: StartInput): PlayingGame => {
   if (state.phase !== 'lobby') {
     return refuse('already-started');
   }

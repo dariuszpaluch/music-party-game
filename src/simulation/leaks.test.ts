@@ -35,7 +35,7 @@ describe('noSongBeforeReveal', () => {
   const game = runningGame(lobby('Gracz'), [card(1, 1980), card(2, 1970)]);
   const stateOf = (card: Card, step: 'placing' | 'revealed'): GameState => ({
     ...game,
-    table: { ...game.table!, turn: { ...game.table!.turn, card, step } },
+    table: { ...game.table, turn: { ...game.table.turn, card, step } },
   });
   const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
     ({

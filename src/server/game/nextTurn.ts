@@ -1,7 +1,7 @@
 import { deckIsEmpty, drawCard } from './deck';
 import { finishGame, leadersOf, targetReached } from './ending';
 import { refuse } from './refusal';
-import type { Card, GameState, Table } from './state';
+import type { Card, PlayingGame, StartedGame, Table } from './state';
 import { unpausedTableOf } from './table';
 import { newTurn } from './turn';
 
@@ -18,7 +18,7 @@ const moveTo = (table: Table, index: number): Table => {
   return { ...table, order, turnSkip: [], turnIndex: Math.max(0, order.findIndex(plays)), round: table.round + 1 };
 };
 
-const nextTable = (state: GameState, table: Table, index: number): Table | undefined => {
+const nextTable = (state: PlayingGame, table: Table, index: number): Table | undefined => {
   const moved = moveTo(table, index);
 
   if (moved.round === table.round) {
@@ -47,7 +47,7 @@ type WhoComesNext =
  * Round or a Tie-break. `nobody`: nobody is in the Turn order and nobody has a Turn skip. Changes nothing. A Card that
  * still loads counts as a Card of the Deck. The scores come from `state`, which may be older than `table`.
  */
-export const whoComesNext = (state: GameState, table: Table, index: number): WhoComesNext => {
+export const whoComesNext = (state: PlayingGame, table: Table, index: number): WhoComesNext => {
   if (deckIsEmpty(table)) {
     return { kind: 'end', shared: leadersOfUnfinishedTieBreak(table, index) };
   }
@@ -67,7 +67,7 @@ type WhatComesNext =
   | Exclude<WhoComesNext, { kind: 'turn' }>
   | { kind: 'turn'; table: Table; playerId: string; card: Card };
 
-const whatComesNext = (state: GameState, table: Table, index: number): WhatComesNext => {
+const whatComesNext = (state: PlayingGame, table: Table, index: number): WhatComesNext => {
   const drawn = drawCard(table.deck);
 
   if (!drawn) {
@@ -85,7 +85,7 @@ const whatComesNext = (state: GameState, table: Table, index: number): WhatComes
  * Starts the Turn of the player that `whoComesNext` gives, or ends the game with `table`. Refused when nobody can play.
  * Load an upcoming Card before the call: with no loaded Card in the Deck the game ends.
  */
-export const startNextTurn = (state: GameState, table: Table, index: number): GameState => {
+export const startNextTurn = (state: PlayingGame, table: Table, index: number): StartedGame => {
   const coming = whatComesNext(state, table, index);
 
   switch (coming.kind) {
@@ -98,7 +98,7 @@ export const startNextTurn = (state: GameState, table: Table, index: number): Ga
   }
 };
 
-export const next = (state: GameState): GameState => {
+export const next = (state: PlayingGame): StartedGame => {
   const table = unpausedTableOf(state);
 
   if (table.turn.step !== 'revealed') {

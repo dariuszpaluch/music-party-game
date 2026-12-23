@@ -2,15 +2,16 @@ import { swapCard } from './cardsInPlay';
 import { freezeDeadline, resumeDeadline } from './deadline';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
-import type { GameState } from './state';
-import { tableOf, unpausedTableOf } from './table';
+import type { GameState, PlayingGame } from './state';
+import { playingGame, unpausedTableOf } from './table';
 
 /** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
-export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): GameState => {
-  const table = tableOf(state);
+export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): PlayingGame => {
+  const game = playingGame(state);
+  const { table } = game;
 
   if (table.paused === paused) {
-    return state;
+    return game;
   }
 
   const { turn } = table;
@@ -20,11 +21,11 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
   const stealWindow =
     turn.step === 'stealing' && turn.stealWindow && !thiefSelects ? pause(turn.stealWindow, nowMs) : turn.stealWindow;
 
-  return { ...state, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
+  return { ...game, table: { ...table, paused, turn: { ...turn, clock, stealWindow } } };
 };
 
-/** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game runs. */
-export const repeatTurn = (state: GameState): GameState => {
+/** "Powtórz turę": the next card, free. The old song stays switched on. Refused unless the turn is in the placing step and the game is not paused. */
+export const repeatTurn = (state: PlayingGame): PlayingGame => {
   const { turn } = unpausedTableOf(state);
 
   if (turn.step !== 'placing') {

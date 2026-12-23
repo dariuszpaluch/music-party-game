@@ -235,7 +235,7 @@ describe('buildSongsPage', () => {
     const placing = runningGame(lobby('Kasia'), [started, inPlay, next]);
     const revealed: GameState = {
       ...placing,
-      table: { ...placing.table!, turn: { ...placing.table!.turn, step: 'revealed' } },
+      table: { ...placing.table, turn: { ...placing.table.turn, step: 'revealed' } },
     };
     const catalog = {
       ...CATALOG,
@@ -248,7 +248,7 @@ describe('buildSongsPage', () => {
     };
     const query = { edited: inPlay.spotifyId };
 
-    expect(placing.table!.turn.card).toEqual(inPlay);
+    expect(placing.table.turn.card).toEqual(inPlay);
     expect(idsOf(query, { state: placing, catalog })).toEqual(['song-1', 'song-3']);
     expect(page(query, { state: placing, catalog })).toMatchObject({ edited: undefined, total: 2, scope: 2 });
     expect(idsOf(query, { state: revealed, catalog })).toEqual(['song-1', 'song-2', 'song-3']);

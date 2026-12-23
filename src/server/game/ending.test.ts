@@ -2,10 +2,12 @@ import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '
 import { finishGame, rankPlayers, endGame, setTarget, targetReached } from './ending';
 import { playMove } from './move';
 import { next } from './nextTurn';
+import { activePlayer } from './players';
 import { removePlayer } from './removal';
-import { skip, trade } from './spend';
-import { newGame, type GameState, type Player } from './state';
+import { trade } from './spend';
+import { newGame, type GameState, type Player, type PlayingGame, type StartedGame } from './state';
 import { claimSteal } from './steal';
+import { playingGame } from './table';
 import { giveAnswer, reveal } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView } from './views';
@@ -14,14 +16,14 @@ const DECK = Array.from({ length: 30 }, (_, i) => card(i + 1, 1950 + i));
 
 const lobbyWithTarget5 = (...names: string[]): GameState => setTarget(lobby(...names), 5);
 
-const play = (state: GameState): GameState => {
-  const table = state.table!;
-  const active = state.players.find(({ id }) => id === table.turn.playerId)!;
+const play = (state: GameState): PlayingGame => {
+  const running = playingGame(state);
+  const active = activePlayer(running)!;
 
-  return reveal(giveAnswer(state, active.id, active.timeline.length));
+  return reveal(giveAnswer(running, active.id, active.timeline.length));
 };
 
-const score = (state: GameState, id: string, cards: number, tokens: number): GameState =>
+const score = <Game extends GameState>(state: Game, id: string, cards: number, tokens: number): Game =>
   withPlayer(state, id, { tokens, timeline: DECK.slice(0, cards) });
 
 const player = (id: string, cards: number, tokens: number): Player => ({
@@ -86,7 +88,7 @@ describe('the end of the round', () => {
 
   it('counts the card of a Trade after the Reveal at the wrap', () => {
     const second = next(play(started));
-    const wrong = reveal(giveAnswer(score(second, 'p1', 4, 3), 'p1', 0));
+    const wrong = reveal(giveAnswer(score(playingGame(second), 'p1', 4, 3), 'p1', 0));
     const traded = trade(wrong, 'p1');
 
     expect(wrong.table?.turn.outcome).toBe('wrong');
@@ -110,18 +112,20 @@ describe('the end of the round', () => {
   it('refuses every turn action after the end', () => {
     const ended = finishGame(started);
 
-    expect(refusal(() => next(ended))).toBe('not-playing');
-    expect(refusal(() => trade(score(ended, 'p1', 1, 5), 'p1'))).toBe('not-playing');
-    expect(refusal(() => skip(ended, 'p2'))).toBe('not-playing');
+    expect(refusal(() => playMove(ended, { kind: 'next' }, 0))).toBe('not-playing');
+    expect(refusal(() => playMove(score(ended, 'p1', 1, 5), { kind: 'trade', playerId: 'p1', by: 'player' }, 0))).toBe(
+      'not-playing',
+    );
+    expect(refusal(() => playMove(ended, { kind: 'skip', playerId: 'p2' }, 0))).toBe('not-playing');
   });
 });
 
 describe('the tie-break', () => {
-  const finishRound = (state: GameState): GameState => {
-    let current = state;
-    const round = current.table!.round;
+  const finishRound = (state: PlayingGame): StartedGame => {
+    let current: StartedGame = state;
+    const round = current.table.round;
 
-    while (current.phase === 'playing' && current.table!.round === round) {
+    while (current.phase === 'playing' && current.table.round === round) {
       current = next(play(current));
     }
 
@@ -161,9 +165,9 @@ describe('the tie-break', () => {
     expect(current.table?.round).toBe(3);
     expect(current.table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
 
-    const first = current.table!.turn.playerId;
+    const first = current.table.turn.playerId;
     const afterFirst = next(play(current));
-    const wrong = reveal(giveAnswer(afterFirst, afterFirst.table!.turn.playerId, 0));
+    const wrong = reveal(giveAnswer(playingGame(afterFirst), afterFirst.table.turn.playerId, 0));
     const ended = next(wrong);
 
     expect(ended.phase).toBe('ended');
@@ -172,12 +176,12 @@ describe('the tie-break', () => {
   });
 
   it('shows on the TV view and goes back with undo across the start of the tie-break', () => {
-    let last = tied();
+    let last: StartedGame = tied();
 
-    for (let guard = 0; guard < 10 && last.table!.round === 1; guard += 1) {
+    for (let guard = 0; guard < 10 && last.table.round === 1; guard += 1) {
       const revealed = play(last);
       const after = next(revealed);
-      last = after.table!.round === 1 ? after : recordUndo(revealed, 'next', null, after);
+      last = after.table.round === 1 ? after : recordUndo(revealed, 'next', null, after);
     }
 
     expect(tvView(last).table?.tieBreak?.slice().sort()).toEqual(['p1', 'p2']);
@@ -195,7 +199,7 @@ describe('the tie-break', () => {
       ['p3', 1],
       ['p4', 1],
     ].reduce((current, [id, cards]) => score(current, id as string, cards as number, 2), started);
-    const tomekFirstInOrder = { ...scored.table!, order: ['p3', 'p1', 'p2', 'p4'], turnIndex: 3 };
+    const tomekFirstInOrder = { ...scored.table, order: ['p3', 'p1', 'p2', 'p4'], turnIndex: 3 };
     const lastTurnOfRound = { ...tomekFirstInOrder, turn: { ...tomekFirstInOrder.turn, playerId: 'p4' } };
     const lastTurn = play({ ...scored, table: lastTurnOfRound });
 
@@ -204,13 +208,14 @@ describe('the tie-break', () => {
   });
 
   describe('when players are removed during it', () => {
-    const remove = (state: GameState, ...ids: string[]): GameState => ids.reduce(removePlayer, state);
+    const remove = (state: GameState, ...ids: string[]): PlayingGame =>
+      playingGame(ids.reduce<GameState>(removePlayer, state));
 
-    const stealByTomek = (state: GameState): GameState => {
+    const stealByTomek = (state: PlayingGame): PlayingGame => {
       const answer = { title: '', artist: '' };
       const open = playMove(state, { kind: 'answer', playerId: 'p2', position: 0, answer, by: 'player' }, 0);
 
-      return claimSteal(open, 'p3', 0);
+      return claimSteal(playingGame(open), 'p3', 0);
     };
 
     it('goes on with the tied leader who stays', () => {
@@ -230,7 +235,7 @@ describe('the tie-break', () => {
       const empty = remove(finishRound(tied()), 'p3', 'p1', 'p2');
       const joined = join(empty, 'Ala', 4);
 
-      const first = next(joined);
+      const first = next(playingGame(joined));
       expect(first).toMatchObject({ phase: 'playing', table: { turn: { playerId: 'p4', step: 'placing' } } });
 
       const second = next(play(first));
@@ -238,12 +243,12 @@ describe('the tie-break', () => {
     });
 
     it.each([
-      ['the placing step', (state: GameState) => state],
+      ['the placing step', (state: PlayingGame) => state],
       ['the Steal window', stealByTomek],
       ['the Reveal', play],
     ])('plays on to the target with the others when the last tied leader is removed in %s', (_step, toStep) => {
       const oneLeader = remove(finishRound(tied()), 'p1');
-      let current = remove(toStep(oneLeader), 'p2');
+      let current: StartedGame = remove(toStep(oneLeader), 'p2');
 
       expect(tvView(current).table).toMatchObject({ tieBreak: null, lastRound: false });
 
@@ -326,7 +331,7 @@ describe('the ranking', () => {
   });
 
   it('ranks the players who are left, not the removed ones', () => {
-    const state = { ...lobbyWithTarget5('Kasia', 'Ola'), removed: [{ id: 'gone', playerKey: 'x' }] };
+    const state = { ...runningGame(lobby('Kasia', 'Ola'), DECK), removed: [{ id: 'gone', playerKey: 'x' }] };
 
     expect(finishGame(state).result).toHaveLength(2);
   });
@@ -372,7 +377,7 @@ describe('endGame', () => {
     const playing = runningGame(lobbyWithTarget5('Kasia'), DECK);
     const joined = join(playing, 'Ola');
 
-    expect(endGame(finishGame(joined)).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
+    expect(endGame(finishGame(playingGame(joined))).players.map(({ id }) => id)).toEqual(['p1', 'p2']);
   });
 });
 

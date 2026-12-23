@@ -167,19 +167,19 @@ describe('views', () => {
   it('tells the TV who plays after Next, but nothing of the card of that Turn', () => {
     const NOW = { spotifyId: 'now-1', title: 'Now', artist: 'Now Artist', year: 2001 };
     const twoTurns = start(STATE, { cards: [...STARTERS, NOW, SECRET], collections: ['fx-oldies'], random: () => 0 });
-    const revealed = reveal(giveAnswer(twoTurns, twoTurns.table!.turn.playerId, 0));
-    const other = revealed.table!.order.find((id) => id !== revealed.table!.turn.playerId);
+    const revealed = reveal(giveAnswer(twoTurns, twoTurns.table.turn.playerId, 0));
+    const other = revealed.table.order.find((id) => id !== revealed.table.turn.playerId);
 
-    expect(revealed.table!.deck).toEqual([SECRET]);
+    expect(revealed.table.deck).toEqual([SECRET]);
     expect(tvView(revealed).next).toEqual({ kind: 'turn', playerId: other });
     expectNoSecret(tvView(revealed));
   });
 
   it('tells the TV that Next starts a Turn while the Deck has cards only in the upcoming ones', () => {
     const oneTurn = start(STATE, { cards: [...STARTERS, SECRET], collections: ['fx-oldies'], random: () => 0 });
-    const revealed = reveal(giveAnswer(oneTurn, oneTurn.table!.turn.playerId, 0));
-    const other = revealed.table!.order.find((id) => id !== revealed.table!.turn.playerId);
-    const loading = { ...revealed, table: { ...revealed.table!, deck: [], upcoming: ['upcoming-1'] } };
+    const revealed = reveal(giveAnswer(oneTurn, oneTurn.table.turn.playerId, 0));
+    const other = revealed.table.order.find((id) => id !== revealed.table.turn.playerId);
+    const loading = { ...revealed, table: { ...revealed.table, deck: [], upcoming: ['upcoming-1'] } };
 
     expect(tvView(loading).next).toEqual({ kind: 'turn', playerId: other });
   });
@@ -218,7 +218,7 @@ describe('views', () => {
       step: 'stealing',
       stealWindow: startDeadline(10_000, nowMs),
     });
-    const withTurnSkip: GameState = { ...open, table: { ...open.table!, turnSkip: ['p3'] } };
+    const withTurnSkip: GameState = { ...open, table: { ...open.table, turnSkip: ['p3'] } };
 
     expect(tvView(withTurnSkip, nowMs)).toMatchObject({
       table: { turnSkip: ['p3'] },
@@ -263,10 +263,10 @@ describe('views', () => {
       ...start(STATE, { cards, collections: ['fx-oldies'], random: () => 0 }),
       players: STATE.players.map((player) => ({ ...player, tokens: 5 })),
     };
-    const active = rich.table!.turn.playerId;
+    const active = rich.table.turn.playerId;
     const cardKey = (state: GameState): string => tvView(state, NOW_MS).table!.turn.cardKey;
     const play = (state: GameState, move: Parameters<typeof playMove>[1]): GameState => playMove(state, move, NOW_MS);
-    const turnId = rich.table!.turn.id;
+    const turnId = rich.table.turn.id;
 
     const trader = rich.players.find(({ id }) => id !== active)!.id;
     const traded = play(rich, { kind: 'trade', playerId: trader, by: 'player' });
@@ -368,7 +368,7 @@ describe('views', () => {
   it('says "last round" once a player has the target, and shows the ranking after the end', () => {
     const atTarget: GameState = {
       ...playing,
-      table: { ...playing.table!, target: 1 },
+      table: { ...playing.table, target: 1 },
     };
     const ended = finishGame(atTarget);
 

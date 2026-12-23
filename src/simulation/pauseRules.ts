@@ -43,7 +43,7 @@ const placingClock = (turn: Turn): 'selection' | 'ask' | 'answerStep' => {
 };
 
 export const playingTable = (state: GameState): Table | undefined =>
-  state.phase === 'playing' ? (state.table ?? undefined) : undefined;
+  state.phase === 'playing' ? state.table : undefined;
 
 export const unchanged = (before: GameState, after: GameState): void => {
   if (!isDeepStrictEqual(before, after)) {
@@ -136,7 +136,7 @@ export const resumeChange =
 
 /** A clock is frozen exactly when the game is paused. */
 export const clocksFollowPause: Invariant = ({ phase, table }) => {
-  if (phase !== 'playing' || !table) {
+  if (phase !== 'playing') {
     return;
   }
 
@@ -165,7 +165,7 @@ const clockNeeded = (turn: Turn): string | null => {
 
 /** A stopped auto-advance stays stopped. */
 export const clockFitsStep: Invariant = ({ phase, table }) => {
-  if (phase !== 'playing' || !table) {
+  if (phase !== 'playing') {
     return;
   }
 

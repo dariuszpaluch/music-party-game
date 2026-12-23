@@ -99,7 +99,7 @@ const hostForPhoneMove = fc
       const activeWithPhone = active?.phone ? active : undefined;
       const who = route === 'confirm' || route === 'answer' ? activeWithPhone : phones[index % (phones.length || 1)];
 
-      if (!who || state.phase !== 'playing' || !state.table) {
+      if (!who || state.phase !== 'playing') {
         return null;
       }
 
@@ -145,11 +145,11 @@ export const everybodyLeaves: SimCommand = {
   run: async (model, sim) => {
     const first = await sim.game();
 
-    if (first.phase !== 'playing' || !first.table) {
+    if (first.phase !== 'playing') {
       return;
     }
 
-    for (let state = first; state.phase === 'playing' && state.players.length; state = await sim.game()) {
+    for (let state: GameState = first; state.phase === 'playing' && state.players.length; state = await sim.game()) {
       const other = state.players.find(({ id }) => id !== activeId(state));
       await removeWho('remove(everybody)', () => other?.id ?? activeId(state)).run(model, sim);
     }
@@ -165,7 +165,7 @@ export const everybodyLeaves: SimCommand = {
     await fairStep('none').run(model, sim);
     const now = await sim.game();
 
-    if (now.phase === 'playing' && now.table?.turn.step === 'placing' && now.players.length === 1) {
+    if (now.phase === 'playing' && now.table.turn.step === 'placing' && now.players.length === 1) {
       countPlayerCase('everybodyThenAdd');
     }
   },
@@ -209,7 +209,7 @@ const hostTrade: SimCommand = {
       const state = await sim.game();
       const guest = state.players.find(({ phone, id }) => !phone && mayTrade(state, id));
 
-      if (state.phase !== 'playing' || !state.table || !state.players.some(({ phone }) => !phone)) {
+      if (state.phase !== 'playing' || !state.players.some(({ phone }) => !phone)) {
         return;
       }
 
@@ -243,7 +243,7 @@ const turnSkipJoinRound = (kind: JoinKind): SimCommand => ({
   run: async (model, sim) => {
     const first = await sim.game();
 
-    if (first.phase !== 'playing' || !first.table) {
+    if (first.phase !== 'playing') {
       return;
     }
 
@@ -253,7 +253,7 @@ const turnSkipJoinRound = (kind: JoinKind): SimCommand => ({
     for (let i = 0; i < MAX_ROUND_STEPS; i += 1) {
       const state = await sim.game();
 
-      if (state.phase !== 'playing' || (state.table?.round ?? round) > round) {
+      if (state.phase !== 'playing' || state.table.round > round) {
         return;
       }
 

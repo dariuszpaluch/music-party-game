@@ -26,7 +26,7 @@ export const guestName = (sim: Sim): string => {
 
 /** A running game needs a card in the deck for the start card. After the end and in the lobby the player just waits. */
 export const mayJoin = (state: GameState): boolean =>
-  state.players.length < PLAYER_COLORS.length && (state.phase !== 'playing' || (state.table?.deck.length ?? 0) > 0);
+  state.players.length < PLAYER_COLORS.length && (state.phase !== 'playing' || state.table.deck.length > 0);
 
 /**
  * A join must add one new player with the start tokens. In a running game: with the top card of the deck as their
@@ -65,9 +65,7 @@ export const joinChange =
       throw new Error('a join changed another player');
     }
 
-    const { table } = before;
-
-    if (before.phase !== 'playing' || !table) {
+    if (before.phase !== 'playing') {
       if (me.timeline.length || !isDeepStrictEqual(after.table, before.table)) {
         throw new Error('a join outside a running game gave a card or changed the table');
       }
@@ -75,6 +73,7 @@ export const joinChange =
       return;
     }
 
+    const { table } = before;
     const now = after.table;
 
     if (!isDeepStrictEqual(me.timeline, table.deck.slice(0, 1))) {
@@ -111,7 +110,7 @@ export const playerRules: Invariant = ({ phase, table, players, removed }, sim, 
     throw new Error('a player is twice at the table');
   }
 
-  if (phase !== 'playing' || !table) {
+  if (phase !== 'playing') {
     return;
   }
 

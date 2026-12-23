@@ -5,9 +5,9 @@ import { omitSong, repeatTurn, requirePhoneless } from './hostActions';
 import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
-import type { GameState } from './state';
+import type { GameState, PlayingGame, StartedGame } from './state';
 import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
-import { tableOf } from './table';
+import { playingGame } from './table';
 import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, select } from './turn';
 import { recordUndo } from './undo';
 
@@ -60,36 +60,41 @@ export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> 
 };
 
 /** The follow-on rule of an undo step: it runs after the rule, in the same undo step. */
-const FOLLOW_ON: Partial<Record<Move, (state: GameState, nowMs: number) => GameState>> = {
+const FOLLOW_ON: Partial<Record<Move, (state: PlayingGame, nowMs: number) => PlayingGame>> = {
   answer: startSteal,
   'ask-no': startSteal,
   pass: endIfAllPassed,
 };
 
-type Played = { state: GameState; undo: Move | null; playerId: string | null };
+type Played = { state: StartedGame; undo: Move | null; playerId: string | null };
 
-const isOnTurn = (state: GameState, move: MoveInput): boolean => {
+const gameToPlayIn = (state: GameState, move: MoveInput): PlayingGame | null => {
+  if (move.kind === 'clock-end') {
+    return state.phase === 'playing' ? state : null;
+  }
+
   if (!('turnId' in move) || move.turnId === undefined) {
-    return true;
+    return playingGame(state);
   }
 
   const stale = STALE_TURN[move.kind];
 
   if (stale === 'ignore') {
-    return state.phase === 'playing' && state.table?.turn.id === move.turnId;
+    return state.phase === 'playing' && state.table.turn.id === move.turnId ? state : null;
   }
 
-  const { turn } = tableOf(state);
+  const game = playingGame(state);
+  const { turn } = game.table;
 
   if (turn.id !== move.turnId && (stale === 'refuse' || turn.step === 'revealed')) {
     refuse('stale-turn');
   }
 
-  return true;
+  return game;
 };
 
-const phonelessActive = (state: GameState): string => {
-  const { playerId } = tableOf(state).turn;
+const phonelessActive = (state: PlayingGame): string => {
+  const { playerId } = state.table.turn;
   requirePhoneless(state, playerId);
 
   return playerId;
@@ -113,7 +118,7 @@ const CLOCK_END_UNDO: Readonly<Record<ClockEnd, Move | null>> = {
   autoAdvance: 'next',
 };
 
-const playClockEnd = (state: GameState, nowMs: number): Played => {
+const playClockEnd = (state: PlayingGame, nowMs: number): Played => {
   const due = finishClocks(state, nowMs);
 
   if (!due) {
@@ -121,12 +126,12 @@ const playClockEnd = (state: GameState, nowMs: number): Played => {
   }
 
   const undo = CLOCK_END_UNDO[due.ended];
-  const playerId = undo === 'next' ? null : tableOf(state).turn.playerId;
+  const playerId = undo === 'next' ? null : state.table.turn.playerId;
 
   return { state: due.state, undo, playerId };
 };
 
-const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
+const playRule = (state: PlayingGame, move: MoveInput, nowMs: number): Played => {
   switch (move.kind) {
     case 'select':
       return { state: select(state, move.playerId, move.position, nowMs), undo: null, playerId: move.playerId };
@@ -169,17 +174,14 @@ const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
     case 'skip':
       return { state: skip(state, move.playerId), undo: 'skip', playerId: move.playerId };
 
-    case 'trade': {
-      const playerId = forPhoneless(state, move);
-
-      return { state: trade(state, playerId), undo: 'trade', playerId };
-    }
+    case 'trade':
+      return { state: trade(state, move.playerId), undo: 'trade', playerId: move.playerId };
 
     case 'reveal':
       return { state: endSteal(state), undo: 'reveal', playerId: null };
 
     case 'verdict': {
-      const { playerId } = tableOf(state).turn;
+      const { playerId } = state.table.turn;
 
       return { state: judgeAnswer(state, move.accepted), undo: 'verdict', playerId };
     }
@@ -203,17 +205,24 @@ const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
 
 /**
  * Plays one Move: the stale-turn check of a host click, the rule, its follow-on rule (`FOLLOW_ON`), then its undo
- * step. A stale click that `STALE_TURN` ignores returns `state` itself. Throws a `Refusal` when a rule says no. Call it
+ * step. A stale click that `STALE_TURN` ignores returns `state` itself. A host Trade first checks that the player is a
+ * Phoneless player, in every phase. Throws a `Refusal` when a rule says no. Call it
  * inside `changeGame`, which applies the test clock lengths.
  */
 export const playMove = (state: GameState, move: MoveInput, nowMs: number): GameState => {
-  if (!isOnTurn(state, move)) {
+  if (move.kind === 'trade') {
+    forPhoneless(state, move);
+  }
+
+  const game = gameToPlayIn(state, move);
+
+  if (!game) {
     return state;
   }
 
-  const played = playRule(state, move, nowMs);
+  const played = playRule(game, move, nowMs);
   const followOn = played.undo && FOLLOW_ON[played.undo];
-  const followed = followOn ? followOn(played.state, nowMs) : played.state;
+  const followed = followOn && played.state.phase === 'playing' ? followOn(played.state, nowMs) : played.state;
 
-  return played.undo ? recordUndo(state, played.undo, played.playerId, followed) : followed;
+  return played.undo ? recordUndo(game, played.undo, played.playerId, followed) : followed;
 };

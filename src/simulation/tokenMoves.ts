@@ -20,7 +20,7 @@ import {
 } from './turnMoves';
 
 const runningTable = (state: GameState): Table | undefined =>
-  state.phase === 'playing' && state.table && !state.table.paused ? state.table : undefined;
+  state.phase === 'playing' && !state.table.paused ? state.table : undefined;
 
 const chooseJoinedPlayer = <T extends { playerId: string }>(
   joinedPlayers: readonly T[],
@@ -235,11 +235,12 @@ const activeTrade = (confirmed: boolean): SimCommand => ({
 
     for (let i = 0; i < MAX_ACTIVE_TRADE_STEPS; i += 1) {
       const state = await latestGame(sim);
-      const turn = state.table?.turn;
 
-      if (state.phase !== 'playing' || !turn) {
+      if (state.phase !== 'playing') {
         return;
       }
+
+      const { turn } = state.table;
 
       const canPay = canPayForTrade(state, turn.playerId);
 
@@ -270,7 +271,9 @@ const verdictMove = fc
     move(`verdict(${accepted ? '+1' : 'no'}${stale ? ', stale' : ''}${able ? ', able' : ''})`, async (sim, state) => {
       const { table } = state;
       const open =
-        state.phase === 'playing' && table?.turn.step === 'revealed' && table.turn.answer?.verdict === 'pending';
+        state.phase === 'playing' &&
+        state.table.turn.step === 'revealed' &&
+        state.table.turn.answer?.verdict === 'pending';
       const turnId = table && !stale ? table.turn.id : 'old';
 
       if (able && !open) {

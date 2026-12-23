@@ -1,5 +1,6 @@
 import type { JoinedPlayer } from '../../shared/game';
 import { KvDocument } from '../core';
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import type { GameState } from './state';
 
@@ -13,13 +14,13 @@ describe('the Moves of a Phone', () => {
   beforeEach(async () => {
     party = await startTestParty({ stealMs: STEAL_WINDOW_MS });
     const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'] });
-    const { playerId } = (await party.game()).table!.turn;
+    const { playerId } = startedGame(await party.game()).table.turn;
     active = joinedPlayers.find((player) => player.playerId === playerId)!;
     others = joinedPlayers.filter((player) => player !== active);
   });
   afterEach(() => party.stop());
 
-  const turnOf = ({ table }: GameState) => table!.turn;
+  const turnOf = (state: GameState) => startedGame(state).table.turn;
 
   it.each([
     ['select', { position: 0 }],
@@ -125,7 +126,7 @@ describe('the Moves of the Host', () => {
     await party.stop();
   });
 
-  const turnId = async (): Promise<string> => (await party.game()).table!.turn.id;
+  const turnId = async (): Promise<string> => startedGame(await party.game()).table.turn.id;
   const switchedOffSongs = async () => (await party.store.get<string[]>('switchedOffSongs'))?.value ?? [];
 
   const reveal = async (): Promise<void> => {

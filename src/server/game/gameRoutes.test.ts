@@ -1,6 +1,7 @@
 import type { CollectionCode } from '../../shared/collections';
 import type { TvView, JoinedPlayer } from '../../shared/game';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 
 const COVER = 'https://i.scdn.co/image/test-cover';
@@ -27,7 +28,7 @@ describe('game routes (start, Answer, next)', () => {
   const songId = async (): Promise<string> => (await party.tvView()).turnId ?? 'none';
   const turnId = async (): Promise<string> => (await party.tvView()).table!.turn.reveal?.turnId ?? 'none';
   const errorOrOk = async (res: Response) => (res.status === 204 ? 204 : errorOf(res));
-  const secretCard = async () => (await party.game()).table!.turn.card;
+  const secretCard = async () => startedGame(await party.game()).table.turn.card;
 
   const ready = async (collections = FEW_COLLECTIONS) => {
     const [kasia, ola] = await party.readyToStart({ players: ['Kasia', 'Ola'], collections });
@@ -684,8 +685,8 @@ describe('game routes (start, Answer, next)', () => {
         expect(second.spotifyId).not.toBe(first.spotifyId);
         await party.send('/api/host/game/end-game');
         await party.send('/api/host/game/start');
-        const game = await party.game();
-        const cards = [game.table!.turn.card, ...game.table!.deck, ...game.players.flatMap((p) => p.timeline)];
+        const game = startedGame(await party.game());
+        const cards = [game.table.turn.card, ...game.table.deck, ...game.players.flatMap((p) => p.timeline)];
         expect(cards.map(({ spotifyId }) => spotifyId)).not.toContain(first.spotifyId);
       });
 

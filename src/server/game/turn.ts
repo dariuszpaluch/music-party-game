@@ -5,8 +5,8 @@ import { checkAnswer, type Answer } from './answer';
 import { isOver } from './deadline';
 import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
-import type { Card, GameState, Player, Turn } from './state';
-import { tableOf, unpausedTableOf, withTurn } from './table';
+import type { Card, PlayingGame, Player, Turn } from './state';
+import { unpausedTableOf, withTurn } from './table';
 import { insertAt, insertSorted, isPosition, placementIsRight } from './timeline';
 
 export const newTurn = (playerId: string, card: Card): Turn => ({
@@ -31,7 +31,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   clock: null,
 });
 
-const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
+const checkPositionChoice = (state: PlayingGame, playerId: string, position: number, nowMs?: number): void => {
   const { turn } = unpausedTableOf(state);
 
   if (turn.playerId !== playerId || turn.step !== 'placing') {
@@ -47,14 +47,14 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
   }
 };
 
-export const select = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
+export const select = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlayingGame => {
   checkPositionChoice(state, playerId, position, nowMs);
 
   return withTurn(state, { selection: position });
 };
 
-export const toConfirmedSelection = (state: GameState, position: number): GameState => {
-  const { turn } = tableOf(state);
+export const toConfirmedSelection = (state: PlayingGame, position: number): PlayingGame => {
+  const { turn } = state.table;
   const phone = activePlayer(state)?.phone ?? false;
 
   return withTurn(state, {
@@ -64,7 +64,12 @@ export const toConfirmedSelection = (state: GameState, position: number): GameSt
   });
 };
 
-export const confirmSelection = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
+export const confirmSelection = (
+  state: PlayingGame,
+  playerId: string,
+  position: number,
+  nowMs?: number,
+): PlayingGame => {
   checkPositionChoice(state, playerId, position, nowMs);
 
   return toConfirmedSelection(state, position);
@@ -75,17 +80,17 @@ export type GivenAnswer = Answer & { mode?: AnswerMode };
 
 /** Counts as TAK when the ask step is open. The verdict stays open; the reveal follows. */
 export const giveAnswer = (
-  state: GameState,
+  state: PlayingGame,
   playerId: string,
   position: number,
   typed: GivenAnswer = { title: '', artist: '' },
   nowMs?: number,
-): GameState => {
+): PlayingGame => {
   checkPositionChoice(state, playerId, position, nowMs);
   const mode = typed.mode ?? 'type';
   const title = mode === 'voice' ? '' : typed.title.trim();
   const artist = mode === 'voice' ? '' : typed.artist.trim();
-  const { ask } = tableOf(state).turn;
+  const { ask } = state.table.turn;
 
   return withTurn(state, {
     position,
@@ -94,8 +99,8 @@ export const giveAnswer = (
   });
 };
 
-const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): GameState => {
-  const { turn } = tableOf(state);
+const settleAnswer = (state: PlayingGame, verdict: Exclude<Verdict, 'pending'>): PlayingGame => {
+  const { turn } = state.table;
   const { answer } = turn;
 
   if (!answer) {
@@ -110,8 +115,8 @@ const settleAnswer = (state: GameState, verdict: Exclude<Verdict, 'pending'>): G
 };
 
 /** Refused unless the turn is revealed and the verdict is still open (it is decided once). */
-export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
-  const { turn } = tableOf(state);
+export const judgeAnswer = (state: PlayingGame, accepted: boolean): PlayingGame => {
+  const { turn } = state.table;
 
   if (turn.step !== 'revealed') {
     return refuse('not-revealed');
@@ -128,8 +133,8 @@ export const judgeAnswer = (state: GameState, accepted: boolean): GameState => {
   return settleAnswer(state, accepted ? 'given' : 'none');
 };
 
-export const reveal = (state: GameState): GameState => {
-  const table = tableOf(state);
+export const reveal = (state: PlayingGame): PlayingGame => {
+  const table = state.table;
   const { turn } = table;
 
   if ((turn.step !== 'placing' && turn.step !== 'stealing') || turn.position === null) {
@@ -157,7 +162,7 @@ export const reveal = (state: GameState): GameState => {
           stats: { ...player.stats, steals: player.stats.steals + 1 },
         };
   const receiverId = right ? turn.playerId : thief?.playerId;
-  const placed: GameState = {
+  const placed: PlayingGame = {
     ...(receiverId ? changePlayer(state, receiverId, addCard) : state),
     table: {
       ...table,

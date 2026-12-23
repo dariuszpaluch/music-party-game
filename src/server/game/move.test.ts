@@ -1,9 +1,9 @@
 import { STEAL_MS } from '../../shared/game';
-import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
+import { card, lobby, runningGame, withPlayer, startedGame } from '../testing/gameFixtures';
 import { settleClock } from './clock';
 import { playMove, STALE_TURN, type MoveInput } from './move';
 import { setSettings } from './settings';
-import { newGame, type GameState } from './state';
+import { newGame, type GameState, type PlayingGame } from './state';
 import { confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 
@@ -13,17 +13,17 @@ const ANSWER_MS = 20_000;
 const SELECTION_MS = 60_000;
 const AUTO_MS = 20_000;
 
-const placing = (): GameState => {
+const placing = (): PlayingGame => {
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
   return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
-const turnOf = (state: GameState) => state.table!.turn;
+const turnOf = (state: GameState) => startedGame(state).table.turn;
 const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
 const typing = (): GameState => settleClock(playMove(asking(), { kind: 'ask', playerId: 'p2', knows: true }, NOW), NOW);
 
-const placingPhoneless = (): GameState => withPlayer(placing(), 'p2', { phone: false });
+const placingPhoneless = (): PlayingGame => withPlayer(placing(), 'p2', { phone: false });
 const phoneless = (): GameState => settleClock(confirmSelection(placingPhoneless(), 'p2', 1, NOW), NOW);
 
 const answer = { title: 'Song 3', artist: 'Artist 3' };
@@ -218,6 +218,13 @@ describe('playMove: a host click that names a Turn', () => {
         expect(play).toThrow('not-playing');
       }
     });
+  });
+
+  it('refuses a host Trade for a player with a phone as has-phone, also when no game runs', () => {
+    const trade: MoveInput = { kind: 'trade', playerId: 'p1', by: 'host' };
+
+    expect(() => playMove(lobby('Kasia'), trade, NOW)).toThrow('has-phone');
+    expect(() => playMove(withPlayer(lobby('Kasia'), 'p1', { phone: false }), trade, NOW)).toThrow('not-playing');
   });
 
   it('refuses a stale Verdict before the reveal with the rule code, not stale-turn', () => {

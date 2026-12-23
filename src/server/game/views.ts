@@ -19,6 +19,7 @@ import { findPlayer } from './players';
 import { clockMs } from './settings';
 import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, Table, Turn } from './state';
+import { turnOf } from './table';
 import { nextUndo } from './undo';
 
 const CARD_KEY_LENGTH = 16;
@@ -96,10 +97,10 @@ const tableView = (
 });
 
 const tableOfView = (state: GameState, nowMs: number): TableView | null =>
-  state.table && tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
+  state.phase === 'lobby' ? null : tableView(state.table, nowMs, state.phase === 'playing' && targetReached(state));
 
 const nextView = (state: GameState): NextView | null => {
-  if (state.phase !== 'playing' || !state.table) {
+  if (state.phase !== 'playing') {
     return null;
   }
 
@@ -113,20 +114,24 @@ export const tvView = (
   state: GameState,
   nowMs: number = Date.now(),
   isAway: (playerId: string) => boolean = () => false,
-): TvView => ({
-  phase: state.phase,
-  undo: nextUndo(state),
-  players: state.players.map((player) => ({ ...playerWithSpends(state, player, nowMs), away: isAway(player.id) })),
-  table: tableOfView(state, nowMs),
-  turnId: state.table ? state.table.turn.id : null,
-  problem: state.table?.turn.problem ?? null,
-  songDurationMs: state.table?.turn.durationMs ?? null,
-  revealedSpotifyId: state.table?.turn.step === 'revealed' ? state.table.turn.card.spotifyId : null,
-  target: state.target,
-  settings: state.settings,
-  standings: state.result,
-  next: nextView(state),
-});
+): TvView => {
+  const turn = turnOf(state);
+
+  return {
+    phase: state.phase,
+    undo: nextUndo(state),
+    players: state.players.map((player) => ({ ...playerWithSpends(state, player, nowMs), away: isAway(player.id) })),
+    table: tableOfView(state, nowMs),
+    turnId: turn?.id ?? null,
+    problem: turn?.problem ?? null,
+    songDurationMs: turn?.durationMs ?? null,
+    revealedSpotifyId: turn?.step === 'revealed' ? turn.card.spotifyId : null,
+    target: state.target,
+    settings: state.settings,
+    standings: state.result,
+    next: nextView(state),
+  };
+};
 
 /** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host fixes it. */
 export const playerView = (
@@ -140,6 +145,8 @@ export const playerView = (
     return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
   }
 
+  const turn = turnOf(state);
+
   return {
     phase: state.phase,
     answerMode: state.settings.answerMode,
@@ -149,13 +156,11 @@ export const playerView = (
     table: tableOfView(state, nowMs),
     standings: state.result,
     selection:
-      state.phase === 'playing' && state.table?.turn.playerId === playerId && state.table.turn.step === 'placing'
-        ? state.table.turn.selection
-        : null,
+      state.phase === 'playing' && turn?.playerId === playerId && turn.step === 'placing' ? turn.selection : null,
     phoneHost:
       state.settings.phoneHost === playerId
         ? {
-            turnId: state.table ? state.table.turn.id : null,
+            turnId: turn?.id ?? null,
             undo: nextUndo(state),
             next: nextView(state),
             settings: state.settings,
