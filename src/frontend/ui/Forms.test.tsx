@@ -2,17 +2,12 @@
  * @jest-environment jsdom
  */
 import { act, useState, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
+import { mount, typeInto } from '../testing/mount';
 import { Input } from './Input';
 import { Select } from './Select';
 import { Slider } from './Slider';
 import { Switch } from './Switch';
-
-let container: HTMLDivElement;
-let root: Root;
-
-const render = (node: ReactNode): void => act(() => root.render(node));
 
 const byId = (id: string): HTMLElement => {
   const element = document.getElementById(id);
@@ -25,7 +20,7 @@ const byId = (id: string): HTMLElement => {
 };
 
 const nameOf = (control: HTMLElement): string =>
-  control.getAttribute('aria-label') ?? container.querySelector(`label[for="${control.id}"]`)?.textContent ?? '';
+  control.getAttribute('aria-label') ?? document.querySelector(`label[for="${control.id}"]`)?.textContent ?? '';
 
 const descriptionOf = (control: HTMLElement): string =>
   (control.getAttribute('aria-describedby') ?? '')
@@ -35,24 +30,11 @@ const descriptionOf = (control: HTMLElement): string =>
     .join(' ');
 
 describe('form controls', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
-  beforeEach(() => {
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
-  });
-
   describe('Switch', () => {
     it('passes native props through', () => {
-      render(<Switch checked={false} onChange={() => undefined} aria-label="Wyłącz" data-testid="sw" title="tip" />);
+      const { container } = mount(
+        <Switch checked={false} onChange={() => undefined} aria-label="Wyłącz" data-testid="sw" title="tip" />,
+      );
       const button = container.querySelector('button')!;
       expect(button.dataset.testid).toBe('sw');
       expect(button.title).toBe('tip');
@@ -65,7 +47,7 @@ describe('form controls', () => {
         return <Switch checked={on} onChange={setOn} onLabel="Tak" offLabel="Nie" aria-label="Wonderwall" />;
       };
 
-      render(<Screen />);
+      const { container } = mount(<Screen />);
       const button = container.querySelector('button')!;
       const before = [button.getAttribute('role'), button.getAttribute('aria-label')];
       expect(button.querySelector('[aria-hidden="true"]')!.textContent).toBe('Nie');
@@ -78,25 +60,25 @@ describe('form controls', () => {
 
   describe('Input', () => {
     it('is named by the label only, with the hint and the error as its description', () => {
-      render(<Input label="Nazwa" hint="Do 10 znaków" />);
+      const { container, rerender } = mount(<Input label="Nazwa" hint="Do 10 znaków" />);
       const input = container.querySelector('input')!;
       expect(nameOf(input)).toBe('Nazwa');
       expect(descriptionOf(input)).toBe('Do 10 znaków');
-      render(<Input label="Nazwa" hint="Do 10 znaków" error="Za krótka" />);
+      rerender(<Input label="Nazwa" hint="Do 10 znaków" error="Za krótka" />);
       expect(nameOf(container.querySelector('input')!)).toBe('Nazwa');
       expect(descriptionOf(container.querySelector('input')!)).toBe('Za krótka');
       expect(container.querySelector('label')!.textContent).toBe('Nazwa');
     });
 
     it('announces an error line as an alert, a hint is not one', () => {
-      render(<Input label="Nazwa" hint="Do 10 znaków" />);
+      const { container, rerender } = mount(<Input label="Nazwa" hint="Do 10 znaków" />);
       expect(container.querySelector('[role="alert"]')).toBeNull();
-      render(<Input label="Nazwa" error="Za krótka" />);
+      rerender(<Input label="Nazwa" error="Za krótka" />);
       expect(container.querySelector('[role="alert"]')?.textContent).toBe('Za krótka');
     });
 
     it('uses a passed id for the label link and merges aria-describedby', () => {
-      render(<Input id="mine" label="Nazwa" hint="Podpowiedź" aria-describedby="extra" />);
+      const { container } = mount(<Input id="mine" label="Nazwa" hint="Podpowiedź" aria-describedby="extra" />);
       const input = byId('mine');
       expect(container.querySelector('label')!.htmlFor).toBe('mine');
       expect(input.getAttribute('aria-describedby')!.split(' ')).toEqual(['extra', expect.stringContaining('mine')]);
@@ -105,14 +87,13 @@ describe('form controls', () => {
 
     it('counts the typing of an uncontrolled field and calls the passed onChange', () => {
       const onChange = jest.fn();
-      render(<Input aria-label="Nazwa" maxLength={10} defaultValue="abc" counter onChange={onChange} />);
+      const { container } = mount(
+        <Input aria-label="Nazwa" maxLength={10} defaultValue="abc" counter onChange={onChange} />,
+      );
       const counter = (): string => container.querySelector('[aria-hidden="true"]')!.textContent ?? '';
       expect(counter()).toBe('3 / 10');
       const input = container.querySelector('input')!;
-      act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'abcde');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      });
+      typeInto(input, 'abcde');
       expect(counter()).toBe('5 / 10');
       expect(onChange).toHaveBeenCalledTimes(1);
     });
@@ -120,7 +101,7 @@ describe('form controls', () => {
 
   describe('Select', () => {
     it('is named by the label with a label-for link', () => {
-      render(
+      const { container } = mount(
         <Select label="Głośnik">
           <option>A</option>
         </Select>,
@@ -137,7 +118,9 @@ describe('form controls', () => {
       [20, 100, 10, '60'],
       [5, 20, 5, '15'],
     ])('puts the middle tick of %i to %i with step %i on the step grid (%s)', (min, max, step, middle) => {
-      render(<Slider label="Cel" value={min} min={min} max={max} step={step} ticks onChange={() => undefined} />);
+      const { container } = mount(
+        <Slider label="Cel" value={min} min={min} max={max} step={step} ticks onChange={() => undefined} />,
+      );
       const ticks = [...container.querySelectorAll('[aria-hidden="true"] > span')].map((span) => span.textContent);
       expect(ticks).toEqual([String(min), middle, String(max)]);
     });

@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
 
+import { mount } from '../testing/mount';
 import type { GameProblem } from './i18n';
 import { useAction } from './useAction';
 
@@ -21,7 +21,7 @@ const answerLater = () => {
   return { send, answer: (problem: GameProblem | null) => answer(problem) };
 };
 
-const mount = (): (() => Action) => {
+const mountAction = (): (() => Action) => {
   let action: Action | undefined;
 
   const Probe = () => {
@@ -30,16 +30,14 @@ const mount = (): (() => Action) => {
     return null;
   };
 
-  act(() => createRoot(document.createElement('div')).render(<Probe />));
+  mount(<Probe />);
 
   return () => action as Action;
 };
 
-beforeAll(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }));
-
 describe('useAction', () => {
   it('sends nothing on a second tap while the first request is in flight', async () => {
-    const action = mount();
+    const action = mountAction();
     const { send, answer } = answerLater();
 
     act(() => void action().run(send));
@@ -54,7 +52,7 @@ describe('useAction', () => {
   });
 
   it('shows the refusal and lets the player try again', async () => {
-    const action = mount();
+    const action = mountAction();
     const { send, answer } = answerLater();
 
     act(() => void action().run(send));
@@ -64,7 +62,7 @@ describe('useAction', () => {
   });
 
   it('clears the last refusal when a new request succeeds', async () => {
-    const action = mount();
+    const action = mountAction();
     await act(async () => void (await action().run(async () => 'failed')));
     expect(action().problem).toBe('failed');
 

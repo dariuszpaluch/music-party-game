@@ -2,14 +2,12 @@
  * @jest-environment jsdom
  */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
 import { DICTIONARY, LANGS } from '../shared/i18n';
+import { mount } from '../testing/mount';
 import { NeonSign, type NeonWord } from './NeonSign';
 
 const WORDS: NeonWord[] = ['hit', 'miss', 'stolen', 'stolenCard', 'steal', 'steals', 'yourTurn'];
-let container: HTMLDivElement;
-let root: Root;
 
 const mockMotion = (reduce: boolean): void => {
   window.matchMedia = ((query: string) => ({
@@ -39,28 +37,13 @@ const mockChangingMotion = (): ((reduce: boolean) => void) => {
 };
 
 describe('NeonSign', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
-  beforeEach(() => {
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
-  });
-
   it.each(LANGS)('has every sign word in %s', (lang) => {
     WORDS.forEach((word) => expect(DICTIONARY[lang].neonSigns[word]).toMatch(/\S/));
   });
 
   it('is named by its word and hides the letters from screen readers', () => {
     mockMotion(false);
-    act(() => root.render(<NeonSign tone="miss" word="miss" lang="en" />));
+    const { container } = mount(<NeonSign tone="miss" word="miss" lang="en" />);
     const sign = container.querySelector('[role="img"]')!;
     expect(sign.getAttribute('aria-label')).toBe('MISS');
     expect(sign.querySelector('[aria-hidden="true"]')!.textContent).toBe('MISS');
@@ -68,18 +51,18 @@ describe('NeonSign', () => {
 
   it('shows free text (a name with Polish letters) and the gold and pink tones', () => {
     mockMotion(false);
-    act(() => root.render(<NeonSign tone="gold" text="MAŁGORZATA-ŹDŹBŁO" />));
+    const { container, rerender } = mount(<NeonSign tone="gold" text="MAŁGORZATA-ŹDŹBŁO" />);
     const sign = container.querySelector('[role="img"]')!;
     expect(sign.getAttribute('aria-label')).toBe('MAŁGORZATA-ŹDŹBŁO');
     expect(sign.querySelector('[aria-hidden="true"]')!.textContent).toBe('MAŁGORZATA-ŹDŹBŁO');
     expect(sign.className).toContain('gold');
-    act(() => root.render(<NeonSign tone="pink" text="LISTA PRZEBOJÓW" mode="faulty" />));
+    rerender(<NeonSign tone="pink" text="LISTA PRZEBOJÓW" mode="faulty" />);
     expect(container.querySelector('[role="img"]')!.className).toContain('pink');
   });
 
   it('strikes the letters on while motion is allowed, with the last letter loose when broken', () => {
     mockMotion(false);
-    act(() => root.render(<NeonSign tone="miss" word="miss" mode="broken" />));
+    const { container } = mount(<NeonSign tone="miss" word="miss" mode="broken" />);
     expect(container.querySelector('.live')).not.toBeNull();
     expect(container.querySelector('.still')).toBeNull();
     expect(container.querySelectorAll('.drop')).toHaveLength(1);
@@ -88,17 +71,17 @@ describe('NeonSign', () => {
 
   it('renders no animation class with reduced motion, also for broken and tube', () => {
     mockMotion(true);
-    act(() => root.render(<NeonSign tone="miss" word="miss" mode="broken" />));
+    const { container, rerender } = mount(<NeonSign tone="miss" word="miss" mode="broken" />);
     expect(container.querySelector('.live')).toBeNull();
     expect(container.querySelector('.still')).not.toBeNull();
     expect(container.querySelector('.sparks')).toBeNull();
-    act(() => root.render(<NeonSign tone="steal" word="steals" mode="tube" />));
+    rerender(<NeonSign tone="steal" word="steals" mode="tube" />);
     expect(container.querySelector('.live')).toBeNull();
   });
 
   it('switches to the still sign when the motion setting changes, and sets the language of the sign', () => {
     const setReduced = mockChangingMotion();
-    act(() => root.render(<NeonSign tone="hit" word="hit" lang="en" />));
+    const { container } = mount(<NeonSign tone="hit" word="hit" lang="en" />);
     expect(container.querySelector('.live')).not.toBeNull();
     expect(container.querySelector('[role="img"]')!.getAttribute('lang')).toBe('en');
     act(() => setReduced(true));
@@ -115,7 +98,7 @@ describe('NeonSign', () => {
     });
 
     try {
-      act(() => root.render(<NeonSign tone="hit" word="hit" />));
+      const { container } = mount(<NeonSign tone="hit" word="hit" />);
       expect(container.querySelector('.pending')).not.toBeNull();
       expect(container.querySelector('.live')).toBeNull();
       await act(async () => loaded());

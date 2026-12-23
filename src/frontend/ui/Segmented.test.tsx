@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { act, useState, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 
+import { mount, type Mounted } from '../testing/mount';
 import { Segmented } from './Segmented';
 
 type Lang = 'pl' | 'en' | 'de';
@@ -14,8 +14,7 @@ const OPTIONS = [
   { value: 'de', label: 'DE', badge: 2 },
 ] as const;
 
-let container: HTMLDivElement;
-let root: Root;
+let screen: Mounted;
 const onChange = jest.fn<void, [Lang]>();
 
 const StatefulScreen = (): ReactNode => {
@@ -34,7 +33,7 @@ const StatefulScreen = (): ReactNode => {
   );
 };
 
-const radios = (): HTMLButtonElement[] => [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+const radios = (): HTMLButtonElement[] => [...screen.container.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
 
 const press = (key: string): void => {
   act(() => {
@@ -43,24 +42,12 @@ const press = (key: string): void => {
 };
 
 describe('Segmented', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
   beforeEach(() => {
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-    act(() => root.render(<StatefulScreen />));
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
+    screen = mount(<StatefulScreen />);
   });
 
   it('is a named radio group with the chosen option checked and the only one in the tab order', () => {
-    const group = container.querySelector('[role="radiogroup"]');
+    const group = screen.container.querySelector('[role="radiogroup"]');
     expect(group?.getAttribute('aria-label')).toBe('Język');
     expect(radios().map((radio) => radio.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
     expect(radios().map((radio) => radio.tabIndex)).toEqual([0, -1, -1]);
@@ -113,15 +100,13 @@ describe('Segmented', () => {
   });
 
   it('skips a disabled option with the keys and does not choose it by click', () => {
-    act(() =>
-      root.render(
-        <Segmented
-          options={[OPTIONS[0], { ...OPTIONS[1], disabled: true }, OPTIONS[2]]}
-          value="pl"
-          aria-label="Język"
-          onChange={onChange}
-        />,
-      ),
+    screen.rerender(
+      <Segmented
+        options={[OPTIONS[0], { ...OPTIONS[1], disabled: true }, OPTIONS[2]]}
+        value="pl"
+        aria-label="Język"
+        onChange={onChange}
+      />,
     );
     expect(radios()[1].disabled).toBe(true);
     act(() => radios()[1].click());
@@ -133,7 +118,7 @@ describe('Segmented', () => {
   });
 
   it('a disabled group disables every option and leaves none in the tab order', () => {
-    act(() => root.render(<Segmented options={OPTIONS} value="pl" aria-label="Język" onChange={onChange} disabled />));
+    screen.rerender(<Segmented options={OPTIONS} value="pl" aria-label="Język" onChange={onChange} disabled />);
     expect(radios().every((radio) => radio.disabled)).toBe(true);
     act(() => radios()[1].click());
     expect(onChange).not.toHaveBeenCalled();

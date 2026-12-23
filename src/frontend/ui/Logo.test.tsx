@@ -1,22 +1,11 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from 'react';
-import { createRoot } from 'react-dom/client';
-
+import { mount } from '../testing/mount';
 import { Logo } from './Logo';
 
 describe('Logo', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
-
-  const render = (props: Parameters<typeof Logo>[0]): HTMLElement => {
-    const container = document.createElement('div');
-    act(() => createRoot(container).render(<Logo {...props} />));
-
-    return container;
-  };
+  const render = (props: Parameters<typeof Logo>[0]): HTMLElement => mount(<Logo {...props} />).container;
 
   it('is one image named Music Party, with or without the sign', () => {
     expect(render({}).querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Music Party');
