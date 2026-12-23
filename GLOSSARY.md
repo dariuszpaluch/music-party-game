@@ -285,8 +285,7 @@ One action of a player or of the **Host** that changes the game and that the hos
 _PL_: ruch
 
 **Host action**:
-What the **Host** can do with a button or a setting on the **TV**. Some host actions are **Moves** (Next, **Verdict**, **Omit song**). The others are not, and **Undo** cannot take them back (**Pause**, End game, a changed setting).
-_PL_: akcja hosta
+What the **Host** can do with a button or a setting on the **TV**. The **Phone host** can send some of them too, from the **Host sheet**. Some host actions are **Moves** (Next, **Verdict**, **Omit song**). The others are not, and **Undo** cannot take them back (**Pause**, End game, a changed setting).
 
 **Undo**:
 The **Host** takes back the last **Move**. The host can do it again for earlier moves.

@@ -69,7 +69,7 @@ Docs (`docs/`) hold the knowledge of a whole feature or of many files. Write dow
 - Derive types from values. TypeScript: `keyof typeof handlers`, `z.infer<typeof schema>`.
 - An invariant is a rule about the data that is always true, for example "the list is sorted". Put it in the name: `sortedItems`, not `items`.
 - Parse, don't validate: check data once where it comes in, and give it a type that carries the proof. When the value travels between modules or storage, breaks silently and is made in few places, use a type that only one function can create (TS: branded type). TypeScript with Zod: `.refine(isSorted).brand<'SortedItems'>()`. The proof is lost in JSON: parse data from storage or the network again.
-- Stored data has one strict type. When the schema changes, migrate the data (a database migration, or a migration when the app loads), so the code sees only the new shape. Do not widen the type for old data (`string | null` where the new schema says `string`) and do not add fallbacks for old shapes across the code. If a migration fails, keep the original data and report the error.
+- Stored data has one strict type. When the schema changes, migrate the data (a database migration, or a migration when the app loads), so the code sees only the new shape. Do not widen the type for old data (`string | null` where the new schema says `string`) and do not add fallbacks for old shapes across the code. If a migration fails, keep the original data and report the error. The saved game is the exception: a saved game that does not fit opens an empty lobby ([code-names.md, The game](code-names.md#the-game)).
 
 ## Modules
 
