@@ -42,7 +42,7 @@ The typecheck fails until steps 1 to 3 agree.
 1. The rule: add the kind to `MoveInput` and its case to `playRule` (`move.ts`). A Move of the Host that names a Turn also needs a line in `STALE_TURN`.
 2. The shared list (`src/shared/moves.ts`): add the name and the data to `PlayerMove` or `HostMove`. The address goes to `PLAYER_MOVE_ADDRESSES`, or for the Host to `HOST_MOVE_ACTIONS` (`src/shared/hostActions.ts`).
 3. The intake (`moveIntake.ts`): add the `fields` that check the data, and `toMove` that gives the `MoveInput`. Work outside the game goes to `afterMove` (Omit song switches the Song off there).
-4. A Move of the Host also names its `senders`: only the TV, or also the Phone host. Add it to the list in `hostActionRoutes.test.ts` too: that list is written by hand. `worksInPause` says if the server takes it during a Pause. Add its case to `simulation/hostActions.test.ts`.
+4. A Move of the Host also names its `senders`: only the TV, or also the Phone host. Add it to the list in `hostActionRoutes.test.ts` too: that list is written by hand. `canRunInPause` says if the server takes it during a Pause. Add its case to `simulation/hostActions.test.ts`.
 5. The screen sends the Move by its name: a phone with `usePlayerActions`, the TV with `useTvHostActions`, a shared host control and the Phone host with `useHostActions`. The button of a host action is locked when `can.<action>` of the hook is false.
 
 A host action that is not a Move (start, settings, Pause, Undo) has a row in `HOST_ACTIONS`, its data in `HostActionData` and its own handler (`hostActions.add` in `gameRoutes.ts` or `playerRoutes.ts`).

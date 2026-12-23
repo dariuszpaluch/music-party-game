@@ -142,7 +142,7 @@ describe('a host action in a paused game', () => {
 
     const duringPause = await send(sim);
 
-    if (HOST_ACTIONS[name].worksInPause) {
+    if (HOST_ACTIONS[name].canRunInPause) {
       expect(duringPause).toBe('accepted');
 
       return;

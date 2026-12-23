@@ -36,7 +36,7 @@ export type HostActionGroup<Sender extends HostSender> = {
 
 const ACTION_NAMES = Object.keys(HOST_ACTIONS) as HostActionName[];
 
-const turnOf = (name: HostActionName, game: HostedGame | null): { turnId?: string } => {
+const turnIdFieldOf = (name: HostActionName, game: HostedGame | null): { turnId?: string } => {
   if (!(name in HOST_MOVE_ACTIONS) || name === 'hostTrade') {
     return {};
   }
@@ -53,7 +53,7 @@ const isPossibleNow = (name: HostActionName, game: HostedGame | null): boolean =
     return !(name in HOST_MOVE_ACTIONS);
   }
 
-  if (game.paused && !HOST_ACTIONS[name].worksInPause) {
+  if (game.paused && !HOST_ACTIONS[name].canRunInPause) {
     return false;
   }
 
@@ -79,8 +79,8 @@ type UseHostActionsFor = {
 
 /** For `useHostActions` and `useTvHostActions`: only the controls of the TV give the actions of the TV. */
 export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): HostActionGroup<'tv'> => {
-  const game = useAction();
-  const join = useAction<JoinProblem>();
+  const gameAction = useAction();
+  const joinAction = useAction<JoinProblem>();
   const headers: Record<string, string> =
     controls.sender === 'phoneHost' ? { [PLAYER_KEY_HEADER]: controls.playerKey } : {};
   const urlOf = (address: string): string => `/api${HOST_SENDER_PATHS[controls.sender]}${address}`;
@@ -91,17 +91,17 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
 
     return method === 'delete'
       ? sendRequest(url, { method: 'DELETE', headers }, GAME_ERRORS)
-      : postAction(url, { ...data, ...turnOf(name, controls.game) }, headers);
+      : postAction(url, { ...data, ...turnIdFieldOf(name, controls.game) }, headers);
   };
 
   const actions = {
     ...Object.fromEntries(
-      ACTION_NAMES.map((name) => [name, (data?: Record<string, unknown>) => game.run(() => send(name, data))]),
+      ACTION_NAMES.map((name) => [name, (data?: Record<string, unknown>) => gameAction.run(() => send(name, data))]),
     ),
-    changeSettings: (data) => game.runAlways(() => send('changeSettings', data)),
-    changeTarget: (data) => game.runAlways(() => send('changeTarget', data)),
+    changeSettings: (data) => gameAction.runAlways(() => send('changeSettings', data)),
+    changeTarget: (data) => gameAction.runAlways(() => send('changeTarget', data)),
     addPlayer: (data) =>
-      join.run(() => sendRequest(urlOf(HOST_ACTIONS.addPlayer.address), jsonPost(data, headers), JOIN_ERRORS)),
+      joinAction.run(() => sendRequest(urlOf(HOST_ACTIONS.addPlayer.address), jsonPost(data, headers), JOIN_ERRORS)),
   } as HostActions<'tv'>;
 
   const can = Object.fromEntries(ACTION_NAMES.map((name) => [name, isPossibleNow(name, controls.game)])) as Record<
@@ -112,10 +112,10 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
   return {
     actions,
     can,
-    sending: game.sending || join.sending,
-    problem: game.problem,
-    joinProblem: join.problem,
-    clearProblem: game.clear,
+    sending: gameAction.sending || joinAction.sending,
+    problem: gameAction.problem,
+    joinProblem: joinAction.problem,
+    clearProblem: gameAction.clear,
   };
 };
 
