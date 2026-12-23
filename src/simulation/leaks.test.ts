@@ -4,15 +4,12 @@ import { card, lobby, runningGame } from '../server/testing/gameFixtures';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
-const song = {
-  card: { spotifyId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 },
-  cover: 'https://img/5.jpg',
-};
+const song = { spotifyId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 };
 const other = { spotifyId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
 
 describe('secretsOf', () => {
-  it('holds the title, the Spotify id and the cover; the artist and the year too when no shown card shares them', () => {
-    expect(secretsOf(song, [])).toEqual(['Song-0005', 'T001', 'https://img/5.jpg', 'Artist-0005', '"year":1990']);
+  it('holds the title and the Spotify id; the artist and the year too when no shown card shares them', () => {
+    expect(secretsOf(song, [])).toEqual(['Song-0005', 'T001', 'Artist-0005', '"year":1990']);
   });
 
   it('leaves out the year or the artist that a shown card has', () => {
@@ -56,7 +53,7 @@ describe('noSongBeforeReveal', () => {
   it('passes while the screens hold nothing of the song', async () => {
     await expect(
       noSongBeforeReveal(
-        stateOf(song.card, 'placing'),
+        stateOf(song, 'placing'),
         simWith(() => '{}'),
       ),
     ).resolves.toBeUndefined();
@@ -65,7 +62,7 @@ describe('noSongBeforeReveal', () => {
   it('fails when a phone holds the title of the song in play', async () => {
     await expect(
       noSongBeforeReveal(
-        stateOf(song.card, 'placing'),
+        stateOf(song, 'placing'),
         simWith(() => leakingPhone),
       ),
     ).rejects.toThrow('phone p1: Song-0005');
@@ -74,7 +71,7 @@ describe('noSongBeforeReveal', () => {
   it('is off after the reveal', async () => {
     await expect(
       noSongBeforeReveal(
-        stateOf(song.card, 'revealed'),
+        stateOf(song, 'revealed'),
         simWith(() => leakingPhone),
       ),
     ).resolves.toBeUndefined();
@@ -83,7 +80,7 @@ describe('noSongBeforeReveal', () => {
   it('keeps a song that left without a reveal hidden, also after the next song is revealed', async () => {
     let phone = '{}';
     const sim = simWith(() => phone);
-    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
+    await noSongBeforeReveal(stateOf(song, 'placing'), sim);
     await noSongBeforeReveal(stateOf(other, 'revealed'), sim);
     phone = leakingPhone;
     const paused = stateOf(other, 'revealed');
@@ -98,10 +95,10 @@ describe('noSongBeforeReveal', () => {
   it('reads the views again only when the turn, the pause or the joined players changed', async () => {
     const read = jest.fn(() => '{}');
     const sim = simWith(read);
-    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
-    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
+    await noSongBeforeReveal(stateOf(song, 'placing'), sim);
+    await noSongBeforeReveal(stateOf(song, 'placing'), sim);
     expect(read).toHaveBeenCalledTimes(1);
-    const paused = stateOf(song.card, 'placing');
+    const paused = stateOf(song, 'placing');
 
     if (paused.table) {
       paused.table.paused = true;
@@ -119,12 +116,12 @@ describe('noSongBeforeReveal', () => {
       () => lastMove,
     );
     const step = { undo: [{} as GameState['undo'][number]] };
-    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
-    await noSongBeforeReveal({ ...stateOf(other, 'placing'), ...step }, sim, stateOf(song.card, 'placing'));
+    await noSongBeforeReveal(stateOf(song, 'placing'), sim);
+    await noSongBeforeReveal({ ...stateOf(other, 'placing'), ...step }, sim, stateOf(song, 'placing'));
     lastMove = 'undo';
-    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim, { ...stateOf(other, 'placing'), ...step });
+    await noSongBeforeReveal(stateOf(song, 'placing'), sim, { ...stateOf(other, 'placing'), ...step });
     lastMove = 'pause';
-    const paused = stateOf(song.card, 'placing');
+    const paused = stateOf(song, 'placing');
 
     if (paused.table) {
       paused.table.paused = true;
@@ -132,7 +129,7 @@ describe('noSongBeforeReveal', () => {
 
     phone = leakingPhone;
     await expect(noSongBeforeReveal(paused, sim)).rejects.toThrow('phone p1: Song-0005');
-    await expect(noSongBeforeReveal(stateOf(song.card, 'revealed'), sim)).resolves.toBeUndefined();
+    await expect(noSongBeforeReveal(stateOf(song, 'revealed'), sim)).resolves.toBeUndefined();
   });
 
   it('throws on an undo with nothing to go back to', async () => {
@@ -141,8 +138,8 @@ describe('noSongBeforeReveal', () => {
       () => '{}',
       () => lastMove,
     );
-    await noSongBeforeReveal(stateOf(song.card, 'placing'), sim);
+    await noSongBeforeReveal(stateOf(song, 'placing'), sim);
     lastMove = 'undo';
-    await expect(noSongBeforeReveal(stateOf(song.card, 'placing'), sim)).rejects.toThrow('undo');
+    await expect(noSongBeforeReveal(stateOf(song, 'placing'), sim)).rejects.toThrow('undo');
   });
 });

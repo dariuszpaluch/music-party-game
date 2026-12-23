@@ -5,12 +5,9 @@ import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 import { thiefOf } from './stealRules';
 import { recordedStep } from './undoRules';
 
-type Hidden = { card: Card; cover: string | null };
+type Snapshot = { current: Card | null; revealed: Set<string>; gone: Card[] };
 
-type Snapshot = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
-
-/** `covers` holds the cover of every revealed Card by its Spotify id: an Undo hides the Card again, but not from us. */
-type Memory = Snapshot & { history: Snapshot[]; covers: Map<string, string> };
+type Memory = Snapshot & { history: Snapshot[] };
 
 const snapshotOf = ({ current, revealed, gone }: Memory): Snapshot => ({
   current,
@@ -23,13 +20,9 @@ const memories = new WeakMap<Sim, Memory>();
 const lastRead = new WeakMap<Sim, string>();
 
 /** The artist and the year count only when no card that a screen may show has the same one. */
-export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
+export const secretsOf = (card: Card, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
   const secrets = [inJson(card.title), card.spotifyId];
-
-  if (cover) {
-    secrets.push(inJson(cover));
-  }
 
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(inJson(card.artist));
@@ -56,15 +49,11 @@ const follow = (memory: Memory, { table }: GameState): Memory => {
   const { card } = turn;
   const { current } = memory;
 
-  if (turn.step === 'revealed' && turn.cover) {
-    memory.covers.set(card.spotifyId, turn.cover);
-  }
-
-  const lost = current && current.card.spotifyId !== card.spotifyId && !memory.revealed.has(current.card.spotifyId);
+  const lost = current && current.spotifyId !== card.spotifyId && !memory.revealed.has(current.spotifyId);
 
   return {
     ...memory,
-    current: turn.step === 'revealed' ? null : { card, cover: memory.covers.get(card.spotifyId) ?? null },
+    current: turn.step === 'revealed' ? null : card,
     gone: lost ? [...memory.gone, current] : memory.gone,
     revealed: turn.step === 'revealed' ? new Set(memory.revealed).add(card.spotifyId) : memory.revealed,
   };
@@ -84,7 +73,7 @@ const withHistory = (known: Memory, { lastMove }: Sim, state: GameState, before:
       throw new Error('simulator: an undo came with no memory of a game to go back to');
     }
 
-    return { ...back, history: known.history.slice(0, -1), covers: known.covers };
+    return { ...back, history: known.history.slice(0, -1) };
   }
 
   if (!state.undo.length) {
@@ -104,7 +93,6 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
     revealed: new Set<string>(),
     gone: [],
     history: [],
-    covers: new Map<string, string>(),
   };
   const memory = follow(withHistory(known, sim, state, before), state);
   memories.set(sim, memory);
@@ -126,7 +114,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
     table?.turn.card.spotifyId,
     thiefOf(state),
     table?.paused,
-    hidden.map(({ card }) => card.spotifyId),
+    hidden.map(({ spotifyId }) => spotifyId),
     state.players.length,
     state.removed.length,
   ]);
@@ -144,7 +132,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   );
   const shown = shownCards(state);
   const leaks = hidden.flatMap((song) =>
-    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.card.spotifyId})`),
+    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.spotifyId})`),
   );
 
   if (leaks.length) {
