@@ -5,7 +5,7 @@ import { act } from 'react';
 
 import type { SongRow, SongsPage } from '../../shared/songs';
 import type { YearCheckStatus } from '../../shared/years';
-import { mount, type Mounted } from '../testing/mount';
+import { mount, typeInto, type Mounted } from '../testing/mount';
 import { SongListScreen } from './SongListScreen';
 
 const song = (spotifyId: string, title: string): SongRow => ({
@@ -50,6 +50,7 @@ type Call = { url: string; method: string; body: unknown };
 let screen: Mounted;
 let calls: Call[];
 let job: YearCheckStatus;
+let scrollToEnd: () => void;
 
 const answer = (body: unknown): Response => ({ ok: true, status: 200, json: () => Promise.resolve(body) }) as Response;
 
@@ -83,8 +84,13 @@ describe('SongListScreen', () => {
   beforeAll(() => {
     Object.assign(globalThis, {
       IntersectionObserver: class {
-        observe = (): void => undefined;
-        disconnect = (): void => undefined;
+        constructor(private readonly onChange: (entries: { isIntersecting: boolean }[]) => void) {}
+        observe = (): void => {
+          scrollToEnd = () => this.onChange([{ isIntersecting: true }]);
+        };
+        disconnect = (): void => {
+          scrollToEnd = () => undefined;
+        };
       },
     });
   });
@@ -92,6 +98,7 @@ describe('SongListScreen', () => {
   beforeEach(() => {
     calls = [];
     job = IDLE;
+    scrollToEnd = () => undefined;
     globalThis.fetch = jest.fn(fakeFetch) as typeof fetch;
   });
 
@@ -323,6 +330,49 @@ describe('SongListScreen', () => {
         filter().value = value;
         filter().dispatchEvent(new Event('change', { bubbles: true }));
       });
+
+    describe('with more songs than one page', () => {
+      const allSongs = Array.from({ length: 120 }, (_, index) => song(`T${index + 1}`, `Song ${index + 1}`));
+      const listQueries = (): (string | null)[][] =>
+        calls
+          .filter(({ url }) => url.startsWith('/api/host/songs?'))
+          .map(({ url }) => new URL(url, 'http://tv.test').searchParams)
+          .map((params) => [params.get('q'), params.get('limit')]);
+
+      beforeEach(() => {
+        answerPage = (url) => {
+          const limit = Number(new URL(url, 'http://tv.test').searchParams.get('limit'));
+
+          return Promise.resolve(answer({ ...pageOf(allSongs.slice(0, limit)), total: allSongs.length }));
+        };
+      });
+
+      it('loads more songs at each scroll to the end, until it shows all', async () => {
+        await open();
+        expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–50 z 120');
+        await act(async () => scrollToEnd());
+        expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–100 z 120');
+        expect(allByTestId('song-row')).toHaveLength(100);
+        await act(async () => scrollToEnd());
+        expect(allByTestId('songs-range')[0].textContent).toBe('Pokazano 1–120 z 120');
+        expect(allByTestId('songs-more')).toEqual([]);
+      });
+
+      it('goes back to the first rows with no selection at once, before the search waits for the typing', async () => {
+        await open();
+        await act(async () => scrollToEnd());
+        await click(allByTestId('song-select')[0]);
+        calls = [];
+        typeInto(allByTestId<HTMLInputElement>('songs-search')[0], 'Song');
+        expect(allByTestId('songs-selection')).toEqual([]);
+        expect(listQueries()).toEqual([['', '50']]);
+        await act(() => new Promise((resolve) => setTimeout(resolve, SEARCH_WAIT_MS)));
+        expect(listQueries()).toEqual([
+          ['', '50'],
+          ['Song', '50'],
+        ]);
+      });
+    });
 
     it('takes no second click of a double-click on the row that moved under the mouse', async () => {
       await open();
