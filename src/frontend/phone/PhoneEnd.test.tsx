@@ -37,22 +37,65 @@ const notes = (host: HTMLElement): string | null | undefined =>
 
 describe('PhoneEnd', () => {
   it.each([
-    ['P1', 'gold', 'Złota płyta', 'Wygrywasz!', 'Koniec gry · 1.\u00a0miejsce', '18'],
-    ['P2', 'silver', 'Srebrna płyta', '2.\u00a0miejsce', 'Koniec gry · jesteś w top 3', '11'],
-    ['P3', 'bronze', 'Brązowa płyta', '3.\u00a0miejsce', 'Koniec gry · jesteś w top 3', '6'],
-    ['P5', 'none', 'Twoja płyta', '5.\u00a0miejsce', 'Koniec gry · Twój wynik', undefined],
-    ['P8', 'none', 'Twoja płyta', '8.\u00a0miejsce', 'Koniec gry · Twój wynik', undefined],
+    {
+      me: 'P1',
+      medal: 'gold',
+      award: 'Złota płyta',
+      title: 'Wygrywasz!',
+      line: 'Koniec gry · 1.\u00a0miejsce',
+      noteCount: '18',
+      ownRows: ['P1 (Ty)'],
+    },
+    {
+      me: 'P2',
+      medal: 'silver',
+      award: 'Srebrna płyta',
+      title: '2.\u00a0miejsce',
+      line: 'Koniec gry · jesteś w top 3',
+      noteCount: '11',
+      ownRows: ['P2 (Ty)'],
+    },
+    {
+      me: 'P3',
+      medal: 'bronze',
+      award: 'Brązowa płyta',
+      title: '3.\u00a0miejsce',
+      line: 'Koniec gry · jesteś w top 3',
+      noteCount: '6',
+      ownRows: ['P3 (Ty)'],
+    },
+    {
+      me: 'P5',
+      medal: 'none',
+      award: 'Twoja płyta',
+      title: '5.\u00a0miejsce',
+      line: 'Koniec gry · Twój wynik',
+      noteCount: undefined,
+      ownRows: ['P5 (Ty)'],
+    },
+    {
+      me: 'P8',
+      medal: 'none',
+      award: 'Twoja płyta',
+      title: '8.\u00a0miejsce',
+      line: 'Koniec gry · Twój wynik',
+      noteCount: undefined,
+      ownRows: ['P8 (Ty)'],
+    },
   ])(
-    '%s gets the medal %s, the tag %s, the title %s, the line "%s" and %s notes',
-    (me, medal, award, title, line, count) => {
+    '$me gets the medal $medal, the tag $award, the title $title, the line "$line" and $noteCount notes',
+    ({ me, ...expected }) => {
       const host = render(me, [1, 2, 3, 4, 5, 6, 7, 8]);
-      expect(host.querySelector('[data-testid="phone-end-hero"]')?.getAttribute('data-medal')).toBe(medal);
-      expect(tag(host)).toBe(award);
-      expect(host.querySelector('[data-testid="phone-end-title"]')?.textContent).toBe(title);
-      expect(host.querySelector('.heroSub')?.textContent).toBe(line);
-      expect(notes(host)).toBe(count);
       const names = [...host.querySelectorAll('[data-testid="phone-end-list"] .name')].map((name) => name.textContent);
-      expect(names.filter((name) => name?.includes('(Ty)'))).toEqual([`${me} (Ty)`]);
+
+      expect({
+        medal: host.querySelector('[data-testid="phone-end-hero"]')?.getAttribute('data-medal'),
+        award: tag(host),
+        title: host.querySelector('[data-testid="phone-end-title"]')?.textContent,
+        line: host.querySelector('.heroSub')?.textContent,
+        noteCount: notes(host),
+        ownRows: names.filter((name) => name?.includes('(Ty)')),
+      }).toEqual(expected);
     },
   );
 
