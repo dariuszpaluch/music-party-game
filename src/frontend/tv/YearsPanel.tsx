@@ -28,7 +28,7 @@ export const YearsPanel = ({ onShowUnsure, refreshKey }: YearsPanelProps): React
       <YearProviders ai={status.ai} stopped={job.stopped} />
       <Button
         variant="gold"
-        icon="refresh-cw"
+        icon="rotate-ccw"
         loading={job.running}
         data-testid="year-check"
         disabled={job.running}

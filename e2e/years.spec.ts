@@ -1,3 +1,4 @@
+import type { YearsStatus } from '../src/shared/years';
 import { expect, test } from './support';
 
 const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
@@ -72,8 +73,10 @@ test('the host checks one song from its row, and checks it again', { tag: '@desk
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
   await expect(songs.getByTestId('year-check-progress')).toHaveCount(0);
   await expect(songs.getByRole('radio', { name: /Niepewne/ })).toContainText('1');
-  await expect(row.getByTestId('song-check')).toHaveText('Ponów');
-  await row.getByTestId('song-check').click();
+  const again = row.getByRole('button', { name: 'Sprawdź ponownie rok: Słodkiego miłego życia' });
+  await expect(again).toHaveCSS('width', '44px');
+  await expect(again).toHaveCSS('height', '44px');
+  await again.click();
   await expect(row.getByTestId('song-source')).toHaveText('Sprawdzam…');
   await expect(row.getByTestId('song-source')).toHaveText('niepewny');
 });
@@ -108,6 +111,40 @@ test(
     await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 3');
   },
 );
+
+for (const { lang, busy, stop } of [
+  { lang: 'PL', busy: 'MusicBrainz jest zajęty', stop: 'Zatrzymaj' },
+  { lang: 'EN', busy: 'MusicBrainz is busy', stop: 'Stop' },
+]) {
+  test(
+    `the longest progress of a check fits in the corner of the song list at 1280x720 (${lang})`,
+    { tag: '@desktop-only' },
+    async ({ party }) => {
+      const tv = await party.openTv();
+      await tv.setViewportSize({ width: 1280, height: 720 });
+      await tv.route('**/api/host/years', async (route) => {
+        const response = await route.fetch();
+        const status: YearsStatus = await response.json();
+        const job = { ...status.job, running: true, isRetrying: true, run: { done: 1234, left: 1234 } };
+        await route.fulfill({ response, json: { ...status, job } });
+      });
+      await tv.getByTestId('settings-open').click();
+      await tv.getByRole('radio', { name: lang, exact: true }).click();
+      await tv.getByTestId('songs-open').click();
+      const songs = tv.getByTestId('songs');
+      const progress = songs.getByTestId('year-check-progress');
+      await expect(progress).toContainText(busy);
+      await expect(songs.getByTestId('years-stop')).toHaveText(stop);
+      await expect(progress).toBeInViewport({ ratio: 1 });
+      expect(await songs.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
+      expect(await progress.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
+      const count = (await songs.getByTestId('songs-count').boundingBox())!;
+      const corner = (await progress.boundingBox())!;
+      expect(count.height, 'the count stays on one line').toBeLessThan(30);
+      expect(corner.x).toBeGreaterThan(count.x + count.width);
+    },
+  );
+}
 
 test.describe('with an AI key', () => {
   test.use({ aiLimit: 1 });

@@ -215,6 +215,9 @@ describe('SongListScreen', () => {
     job = { ...IDLE, running: true, provider: 'musicBrainz', isRetrying: true, run: { done: 1, left: 2 } };
     await open();
     expect(allByTestId('year-check-progress')[0].textContent).toContain('MusicBrainz jest zajęty, ponawiam');
+    const stopButton = allByTestId('years-stop')[0];
+    expect(stopButton.textContent).toBe('Zatrzymaj');
+    expect(stopButton.querySelector('svg')).toBeNull();
   });
 
   it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {

@@ -2,3 +2,19 @@
   font-size: 12px;
   color: var(--text-3);
 }
+
+.checking,
+.queued {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.checking {
+  color: var(--blue);
+}
+
+.queued {
+  color: var(--text-3);
+}

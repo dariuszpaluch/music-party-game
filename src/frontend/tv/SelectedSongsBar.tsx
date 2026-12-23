@@ -38,7 +38,7 @@ export const SelectedSongsBar = ({
       <Button size="sm" icon="check" data-testid="songs-switch-on" onClick={onSwitchOn}>
         {t.songsSwitchOn}
       </Button>
-      <Button size="sm" icon="search" data-testid="songs-check-years" onClick={onCheck}>
+      <Button size="sm" icon="calendar-search" data-testid="songs-check-years" onClick={onCheck}>
         {t.songsCheckYears}
       </Button>
       <Button size="sm" variant="ghost" data-testid="songs-unselect" onClick={onUnselect}>

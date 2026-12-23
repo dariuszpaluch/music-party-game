@@ -6,10 +6,9 @@ import { Checkbox } from '../ui/Checkbox';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { YearFill } from '../ui/SongCard';
-import { Spinner } from '../ui/Spinner';
 import { Switch } from '../ui/Switch';
 import styles from './SongListRow.module.css';
-import { CheckCell, FoundYears, type CheckState } from './SongYearCheck';
+import { CheckCell, CheckStatus, FoundYears, type CheckState } from './SongYearCheck';
 import { useTvText } from './tvLang';
 import { YearChoices } from './YearChoices';
 
@@ -36,20 +35,10 @@ type SongListRowProps = {
 const SourceCell = ({ song, check }: Pick<SongListRowProps, 'song' | 'check'>): ReactNode => {
   const t = useTvText();
 
-  if (check === 'checking') {
+  if (check !== 'idle') {
     return (
-      <span className={styles.working} data-testid="song-source">
-        <Spinner />
-        {t.songsChecking}
-      </span>
-    );
-  }
-
-  if (check === 'queued') {
-    return (
-      <span className={styles.waiting} data-testid="song-source">
-        <Icon name="clock" size={16} />
-        {t.songsQueued}
+      <span data-testid="song-source">
+        <CheckStatus check={check} />
       </span>
     );
   }
