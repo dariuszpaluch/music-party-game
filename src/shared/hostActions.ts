@@ -17,39 +17,41 @@ export type HostActionRow = {
   address: string;
   /** The server answers 404 to every other sender. */
   senders: readonly HostSender[];
+  /** During a Pause the server refuses every action that does not work then. */
+  worksInPause: boolean;
 };
 
 /** The Moves of the Host: Undo can take them back. */
 export const HOST_MOVE_ACTIONS = {
-  next: { address: '/game/next', senders: ['tv', 'phoneHost'] },
-  stopAutoAdvance: { address: '/game/stop-auto-advance', senders: ['tv'] },
-  verdict: { address: '/game/verdict', senders: ['tv', 'phoneHost'] },
-  omitSong: { address: '/game/omit-song', senders: ['tv', 'phoneHost'] },
-  repeatTurn: { address: '/game/repeat-turn', senders: ['tv', 'phoneHost'] },
-  hostConfirm: { address: '/game/host-play/confirm', senders: ['tv'] },
-  hostAnswer: { address: '/game/host-play/answer', senders: ['tv'] },
-  hostClaimSteal: { address: '/game/host-play/steal/claim', senders: ['tv'] },
-  hostConfirmSteal: { address: '/game/host-play/steal', senders: ['tv'] },
-  hostCloseStealWindow: { address: '/game/host-play/end-steal', senders: ['tv'] },
-  hostTrade: { address: '/game/host-play/trade', senders: ['tv'] },
+  next: { address: '/game/next', senders: ['tv', 'phoneHost'], worksInPause: false },
+  stopAutoAdvance: { address: '/game/stop-auto-advance', senders: ['tv'], worksInPause: true },
+  verdict: { address: '/game/verdict', senders: ['tv', 'phoneHost'], worksInPause: true },
+  omitSong: { address: '/game/omit-song', senders: ['tv', 'phoneHost'], worksInPause: false },
+  repeatTurn: { address: '/game/repeat-turn', senders: ['tv', 'phoneHost'], worksInPause: false },
+  hostConfirm: { address: '/game/host-play/confirm', senders: ['tv'], worksInPause: false },
+  hostAnswer: { address: '/game/host-play/answer', senders: ['tv'], worksInPause: false },
+  hostClaimSteal: { address: '/game/host-play/steal/claim', senders: ['tv'], worksInPause: false },
+  hostConfirmSteal: { address: '/game/host-play/steal', senders: ['tv'], worksInPause: false },
+  hostCloseStealWindow: { address: '/game/host-play/end-steal', senders: ['tv'], worksInPause: false },
+  hostTrade: { address: '/game/host-play/trade', senders: ['tv'], worksInPause: false },
 } as const satisfies Record<HostMoveName, HostActionRow>;
 
 const GAME_ACTIONS = {
-  startGame: { address: '/game/start', senders: ['tv'] },
-  endGame: { address: '/game/end-game', senders: ['tv'] },
-  pause: { address: '/game/pause', senders: ['tv', 'phoneHost'] },
-  resume: { address: '/game/resume', senders: ['tv', 'phoneHost'] },
-  undo: { address: '/game/undo', senders: ['tv', 'phoneHost'] },
-  seek: { address: '/game/seek', senders: ['tv'] },
-  replaySong: { address: '/game/replay-song', senders: ['tv'] },
-  retry: { address: '/game/retry', senders: ['tv'] },
-  changeTarget: { address: '/game/target', senders: ['tv'] },
-  changeSettings: { address: '/game/settings', senders: ['tv', 'phoneHost'] },
+  startGame: { address: '/game/start', senders: ['tv'], worksInPause: false },
+  endGame: { address: '/game/end-game', senders: ['tv'], worksInPause: true },
+  pause: { address: '/game/pause', senders: ['tv', 'phoneHost'], worksInPause: true },
+  resume: { address: '/game/resume', senders: ['tv', 'phoneHost'], worksInPause: true },
+  undo: { address: '/game/undo', senders: ['tv', 'phoneHost'], worksInPause: false },
+  seek: { address: '/game/seek', senders: ['tv'], worksInPause: false },
+  replaySong: { address: '/game/replay-song', senders: ['tv'], worksInPause: false },
+  retry: { address: '/game/retry', senders: ['tv'], worksInPause: false },
+  changeTarget: { address: '/game/target', senders: ['tv'], worksInPause: false },
+  changeSettings: { address: '/game/settings', senders: ['tv', 'phoneHost'], worksInPause: true },
 } as const satisfies Record<string, HostActionRow>;
 
 const PLAYERS_ACTIONS = {
-  addPlayer: { address: '/players', senders: ['tv', 'phoneHost'] },
-  removePlayer: { method: 'delete', address: '/players/:playerId', senders: ['tv', 'phoneHost'] },
+  addPlayer: { address: '/players', senders: ['tv', 'phoneHost'], worksInPause: true },
+  removePlayer: { method: 'delete', address: '/players/:playerId', senders: ['tv', 'phoneHost'], worksInPause: true },
 } as const satisfies Record<string, HostActionRow>;
 
 /** Every host action. The server builds its routes from this table, and the browser its requests and types. */

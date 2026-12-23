@@ -189,7 +189,10 @@ describe('views', () => {
   it('tells the TV and the Phone host, but no other phone, if the Card of the Turn can change now', () => {
     const settings = { ...DEFAULT_SETTINGS, phoneHost: 'p1' };
     const lastCard: PlayingGame = { ...playing, settings };
-    const withTable = (change: Partial<Table>): PlayingGame => ({ ...lastCard, table: { ...lastCard.table, ...change } });
+    const withTable = (change: Partial<Table>): PlayingGame => ({
+      ...lastCard,
+      table: { ...lastCard.table, ...change },
+    });
     const withDeck = withTable({ deck: [SECRET] });
     const games: Record<string, GameState> = {
       lobby: { ...STATE, settings },
