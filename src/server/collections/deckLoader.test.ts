@@ -719,6 +719,36 @@ describe('"Start gry" while Spotify is down', () => {
     }
   });
 
+  it('answers a Skip to a Song that Spotify cannot play as done, and shows the problem when no Card is left', async () => {
+    down = false;
+    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    await party.whenDeckIdle();
+    down = true;
+    const { players, table } = await party.game();
+    const active = players.find((p) => p.id === table!.turn.playerId)!;
+    const lastReady = table!.deck.at(-1)!;
+    const play = music.player.play;
+
+    music.player.play = async (trackUri, ...rest) => {
+      if (trackUri === `spotify:track:${lastReady.spotifyId}`) {
+        throw new MusicError('song-unavailable');
+      }
+
+      return play(trackUri, ...rest);
+    };
+
+    for (let skips = 0; skips < table!.deck.length; skips += 1) {
+      expect((await party.send('/api/player/skip', {}, active)).status).toBe(204);
+    }
+
+    expect(table!.upcoming).not.toEqual([]);
+    expect((await party.game()).table).toMatchObject({
+      turn: { card: lastReady, problem: 'song-unavailable' },
+      deck: [],
+      upcoming: table!.upcoming,
+    });
+  });
+
   it('keeps the game going without a wait when the deck runs dry mid-game, and ends it at once on request', async () => {
     down = false;
     expect((await party.send('/api/host/game/start')).status).toBe(204);
