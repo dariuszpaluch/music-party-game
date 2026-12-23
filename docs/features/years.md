@@ -66,6 +66,7 @@ Design notes:
 
 - `src/server/years/originalYear.ts` (`findOriginalYear`) - the pure rule that finds the Original year.
 - `src/server/years/yearCheck.ts` - `createYearCheck`: the queue (one worker), the copy step at the start of a run and the result of a look-up (`toCheckedYear`). `Run` is the state of one run, and a new run replaces it. The MusicBrainz client and its fake are in the same folder.
+- `src/server/years/yearCheckSongs.ts` (`createYearCheckSongs`) - the songs that a Year check can take, and the Year provider that each one waits for. It owns the cache of that list.
 - `src/server/years/yearRoutes.ts` (`createYearRoutes`) - the host routes of the Year check.
 - `src/server/years/claudeYears.ts` (`createClaudeYears`) - the question to Claude, the reading of its answer and the errors of the API. `fakeAiYears.ts` is its fake for the tests: no test calls the real API.
 - `src/server/collections/songYear.ts` (`withSongYears`, `findUnevenSongs`, `findDisputedSongs`, `isUnsureYear`) - the Year statuses and the rule for the one year of a Song. `loadCollections` applies it to every row, so no caller has to choose between years.

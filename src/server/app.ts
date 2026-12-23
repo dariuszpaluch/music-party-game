@@ -28,6 +28,7 @@ import { createFakeMusicBrainz } from './years/fakeMusicBrainz';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
 import { createYearCheck, type YearAi } from './years/yearCheck';
+import { createYearCheckSongs } from './years/yearCheckSongs';
 import { createYearRoutes } from './years/yearRoutes';
 
 export const NAME = 'music-party';
@@ -130,16 +131,16 @@ export const createApp = ({
     edits: songEdits.get,
     afterCollectionChoice: () => speaker.backgroundMusic.startIfIdle(),
   });
+  const nowMs = (): number => now().getTime();
   const yearCheck = createYearCheck({
     dir: collectionsDir,
     client: musicBrainz,
     ai: yearAi,
-    catalog: collections.catalog,
+    yearCheckSongs: createYearCheckSongs({ catalog: collections.catalog, hasAi: yearAi !== undefined, now: nowMs }),
   });
   const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
   const yearAiState = yearAi ? 'on' : missingKey;
   const musicSettings = createMusicSettings(store);
-  const nowMs = (): number => now().getTime();
   const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, resume, stop } =
     createGameRuntime({
       store,
