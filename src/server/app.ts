@@ -5,7 +5,7 @@ import path from 'path';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { writeConfirmedYear } from './collections/confirmedYear';
-import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
+import { buildVersion, createAppServer, HttpError, jsonErrorHandler, type Kv } from './core';
 import { createGameRoutes } from './game/gameRoutes';
 import { createGameRuntime, type GameRuntimeOptions } from './game/gameRuntime';
 import { findPlayerByKey } from './game/lobby';
@@ -18,11 +18,12 @@ import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
-import { createHostKeyRoutes, hostKeyHeld, requireHostKey } from './security/hostKey';
+import { createHostKeyRoutes, requireHostKey } from './security/hostKey';
 import { requestGuards } from './security/requestGuards';
 import { createSongEdits } from './songs/songEdits';
 import { createSongRoutes } from './songs/songRoutes';
 import { createSwitchedOffSongs } from './songs/switchedOffSongs';
+import { createPageRoutes, pageManifest } from './web/page';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
@@ -31,19 +32,6 @@ import { createYearCheckSongs } from './years/yearCheckSongs';
 import { createYearRoutes } from './years/yearRoutes';
 
 export const NAME = 'music-party';
-
-const baseManifest = pwaManifest({
-  name: 'Music Party',
-  description: 'Muzyczna gra imprezowa: telewizor pokazuje planszę, gracze grają na telefonach',
-  backgroundColor: '#0E0F1A',
-});
-const manifest = {
-  ...baseManifest,
-  icons: [
-    ...(baseManifest.icons as object[]),
-    { src: '/public/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-  ],
-};
 
 export type AppOptions = Partial<
   Pick<GameRuntimeOptions, 'log' | 'music' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'>
@@ -111,35 +99,26 @@ export const createApp = ({
   const app = createAppServer({
     name: NAME,
     rootDir,
-    manifest,
+    manifest: pageManifest,
     release: version,
     csp: { 'img-src': COVER_SOURCES },
     guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
+
   const songEdits = createSongEdits({ store });
-  moveFixedYears({
-    store,
-    dir: collectionsDir,
-    log: (message) => console.error(`[${NAME}] ${message}`),
-  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
   const switchedOffSongs = createSwitchedOffSongs({ store });
+  const musicSettings = createMusicSettings(store);
+
+  const tellMusicChoiceChanged = (): Promise<void> => speaker.backgroundMusic.startIfIdle();
   const collections = createCollections({
     store,
     dir: collectionsDir,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
-    afterCollectionChoice: () => speaker.backgroundMusic.startIfIdle(),
+    afterCollectionChoice: tellMusicChoiceChanged,
   });
+
   const nowMs = (): number => now().getTime();
-  const yearCheck = createYearCheck({
-    dir: collectionsDir,
-    client: musicBrainz,
-    ai: yearAi,
-    yearCheckSongs: createYearCheckSongs({ catalog: collections.catalog, hasAi: yearAi !== undefined, now: nowMs }),
-  });
-  const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
-  const yearAiState = yearAi ? 'on' : missingKey;
-  const musicSettings = createMusicSettings(store);
   const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, resume, stop } =
     createGameRuntime({
       store,
@@ -157,7 +136,15 @@ export const createApp = ({
     });
   app.locals.stopTimers = stop;
   app.locals.deckIdle = deckLoader.idle;
-  resume().catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
+
+  const yearCheck = createYearCheck({
+    dir: collectionsDir,
+    client: musicBrainz,
+    ai: yearAi,
+    yearCheckSongs: createYearCheckSongs({ catalog: collections.catalog, hasAi: yearAi !== undefined, now: nowMs }),
+  });
+  const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
+  const yearAiState = yearAi ? 'on' : missingKey;
 
   const musicRoutes = createMusicRoutes({
     music,
@@ -224,17 +211,16 @@ export const createApp = ({
   api.use((_req, res) => void res.status(constants.HTTP_STATUS_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 
-  const renderShell: express.RequestHandler = (_req, res) => res.render('index', { version, assets: pageAssets() });
-  app.get('/', renderShell);
-  app.get('/admin', (req, res, next) => {
-    if (!hostKeyHeld(req, hostKey)) {
-      res.status(constants.HTTP_STATUS_UNAUTHORIZED);
-    }
-
-    renderShell(req, res, next);
-  });
+  app.use(createPageRoutes({ version, pageAssets, hostKey }));
   app.use(answerRefusalOrMusicProblem);
   app.use(jsonErrorHandler);
+
+  moveFixedYears({
+    store,
+    dir: collectionsDir,
+    log: (message) => console.error(`[${NAME}] ${message}`),
+  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
+  resume().catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
 
   return app;
 };
