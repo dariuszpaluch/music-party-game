@@ -5,30 +5,19 @@ import path from 'path';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { writeConfirmedYear } from './collections/confirmedYear';
-import { createDeckLoader } from './collections/deckLoader';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
-import { settleClock } from './game/clock';
-import { createClockTimer, type ClockTimer } from './game/clockTimer';
-import { endGame } from './game/ending';
-import type { Log } from './game/gameLog';
 import { createGameRoutes } from './game/gameRoutes';
-import { createChangeGame, createGameDocument, type ChangeGame } from './game/gameStore';
+import { createGameRuntime, type GameRuntimeOptions } from './game/gameRuntime';
 import { findPlayerByKey } from './game/lobby';
-import { withMusic } from './game/musicEffect';
 import { Refusal } from './game/refusal';
-import { withClockOverride } from './game/settings';
-import { turnStepOf } from './game/turn';
-import { createTurnEffects } from './game/turnEffects';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
 import { createFakeMusic } from './music/fakeMusic';
-import { MusicError, type MusicBackend } from './music/musicPlayer';
+import { MusicError } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
-import { createSpeaker } from './music/speaker';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
-import { createHub } from './realtime/hub';
 import { createHostKeyRoutes, hostKeyHeld, requireHostKey } from './security/hostKey';
 import { requestGuards } from './security/requestGuards';
 import { createSongEdits } from './songs/songEdits';
@@ -42,7 +31,6 @@ import { createYearCheck, type YearAi } from './years/yearCheck';
 import { createYearRoutes } from './years/yearRoutes';
 
 export const NAME = 'music-party';
-export const NO_TV_GRACE_MS = 10_000;
 
 const baseManifest = pwaManifest({
   name: 'Music Party',
@@ -57,7 +45,9 @@ const manifest = {
   ],
 };
 
-export type AppOptions = {
+export type AppOptions = Partial<
+  Pick<GameRuntimeOptions, 'log' | 'music' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'>
+> & {
   store: Kv;
   rootDir: string;
   /** Origin the phones open (`MUSIC_PARTY_PUBLIC_URL`). Default: the origin of the TV's request. */
@@ -66,26 +56,14 @@ export type AppOptions = {
   loginOrigin?: string;
   /** The key `/admin` and `/api/host/*` need (`HOST_KEY`). Default: none, the TV is open. */
   hostKey?: string;
-  log?: Log;
   version?: string;
   pageAssets?: () => PageAssets;
-  music?: MusicBackend;
   collectionsDir: string;
   musicBrainz?: MusicBrainzClient;
   /** The AI second opinion of the Year check. Default: none, the check uses MusicBrainz only. */
   yearAi?: YearAi;
-  /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
-  stealMs?: number | (() => number);
-  /** Fixed length of every turn clock (the Selection, the Answer step) in ms. Default: the settings. */
-  clockMs?: number;
-  /** How long a phone may hold no stream before its player is an Away player, in ms. Default: a minute. */
-  awayAfterMs?: number;
   now?: () => Date;
-  /** Gets the clock timer: the e2e server moves `now` to a deadline, then calls `sync` to end the clock at once. */
-  onClockTimer?: (clockTimer: ClockTimer) => void;
   random?: () => number;
-  /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
-  covers?: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
 };
 
 const toHttpError = (error: unknown): unknown => {
@@ -138,37 +116,6 @@ export const createApp = ({
     csp: { 'img-src': COVER_SOURCES },
     guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
-  const game = createGameDocument(store);
-  let noTvTimeout: ReturnType<typeof setTimeout> | undefined;
-  let isAppStopped = false;
-
-  const hub = createHub({
-    now: () => now().getTime(),
-    log,
-    awayAfterMs,
-    onLastTvLeft: () => {
-      if (isAppStopped) {
-        return;
-      }
-
-      clearTimeout(noTvTimeout);
-      noTvTimeout = setTimeout(() => void speaker.stopBackgroundMusic(), NO_TV_GRACE_MS).unref();
-    },
-  });
-  const saveChange = createChangeGame(game, hub, log);
-
-  const changeWithClock: ChangeGame = async (change) => {
-    const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
-    const played = await saveChange((state) =>
-      withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
-    );
-    await clockTimer.sync();
-
-    return played;
-  };
-
-  const api = express.Router();
-  api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   const songEdits = createSongEdits({ store });
   moveFixedYears({
     store,
@@ -191,84 +138,49 @@ export const createApp = ({
   });
   const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
   const yearAiState = yearAi ? 'on' : missingKey;
-  const deckLoader = createDeckLoader({
-    game,
-    saveChange,
-    cards: async () => (await collections.buildGameDeck()).cards,
-    switchedOff: switchedOffSongs.list,
-    songData: music.track,
-  });
-
-  const forgetSpotifyData = async (): Promise<void> => {
-    covers.clear?.();
-  };
-
   const musicSettings = createMusicSettings(store);
-  const speaker = createSpeaker({
-    music,
-    settings: musicSettings,
-    turnStep: async () => turnStepOf(await game.get()),
-    backgroundSongs: async () => (await collections.buildGameDeck()).cards.map(({ spotifyId }) => spotifyId),
-    random: Math.random,
-    canPlayBackground: hub.hasTv,
-  });
+  const nowMs = (): number => now().getTime();
+  const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, resume, stop } =
+    createGameRuntime({
+      store,
+      log,
+      music,
+      musicSettings,
+      pickedSongs: async () => (await collections.buildGameDeck()).cards,
+      switchedOff: switchedOffSongs.list,
+      covers,
+      stealMs,
+      clockMs,
+      awayAfterMs,
+      now: nowMs,
+      onClockTimer,
+    });
+  app.locals.stopTimers = stop;
+  app.locals.deckIdle = deckLoader.idle;
+  resume().catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
+
   const musicRoutes = createMusicRoutes({
     music,
     settings: musicSettings,
     speaker,
     publicUrl,
     loginOrigin,
-    now: () => now().getTime(),
+    now: nowMs,
   });
-  const changeAtOnce = deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' });
-  const effects = createTurnEffects({
-    game,
-    changeGame: changeAtOnce,
-    changeWithNextCard: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
-    speaker,
-    cover: covers,
-  });
-  const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
-  const endGameChange = withMusic(changeAtOnce, effects);
-  const clockTimer = createClockTimer({
-    game,
-    changeGame,
-    now: () => now().getTime(),
-  });
-  onClockTimer?.(clockTimer);
-
-  app.locals.stopTimers = (): void => {
-    clockTimer.stop();
-    isAppStopped = true;
-    clearTimeout(noTvTimeout);
-    speaker.backgroundMusic.stop();
-  };
-
-  app.locals.deckIdle = deckLoader.idle;
-  endGameChange((state) => state)
-    .then(async ({ after: state }) => {
-      if (state.phase === 'ended') {
-        await endGameChange(endGame);
-      }
-
-      if (state.phase !== 'playing') {
-        await forgetSpotifyData();
-      }
-    })
-    .catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
   const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
     hostActions,
     game,
     changeGame,
-    endGameChange,
+    endGame,
+    forgetSpotifyData,
     music,
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: collections.buildGameDeck,
-    deckLoader: { ...deckLoader, forget: forgetSpotifyData },
+    deckLoader,
     switchedOffSongs,
     effects,
-    now: () => now().getTime(),
+    now: nowMs,
     random,
   });
   const songRoutes = createSongRoutes({
@@ -290,6 +202,9 @@ export const createApp = ({
     songEdits,
   });
   const playerRoutes = createPlayerRoutes({ game, hostActions, hub, changeGame, now });
+
+  const api = express.Router();
+  api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   api.use(createHostKeyRoutes(hostKey));
   api.use(
     '/host',

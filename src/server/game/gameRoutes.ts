@@ -5,21 +5,18 @@ import { z } from 'zod';
 import type { Song } from '../../shared/collections';
 import { ANSWER_MODES, MAX_TARGET, MIN_TARGET, MOVES } from '../../shared/game';
 import { SEEK_STEP_MS } from '../../shared/music';
-import type { createDeckLoader } from '../collections/deckLoader';
 import { parseWith } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { HostActionRoutes } from '../player/hostActionRoutes';
 import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
-import { endGame, setTarget } from './ending';
-import type { ChangeGame, GameDocument } from './gameStore';
+import { setTarget } from './ending';
+import type { GameRuntime } from './gameRuntime';
 import { setPaused } from './hostActions';
 import { addHostMoves, createPlayerMoveRoutes } from './moveIntake';
-import type { MusicChangeGame } from './musicEffect';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
 import { songStartSchema, clockSettingSchema } from './state';
 import { start } from './turn';
-import type { TurnEffects } from './turnEffects';
 import { undoLast } from './undo';
 
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
@@ -42,17 +39,14 @@ const settingsSchema = z.object({
 const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 
-type GameRouteOptions = {
-  game: GameDocument;
-  changeGame: MusicChangeGame;
-  endGameChange: ChangeGame;
+type GameRouteOptions = Pick<
+  GameRuntime,
+  'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'deckLoader' | 'effects'
+> & {
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
-  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'deal' | 'progress'> & { forget: () => Promise<void> };
   switchedOffSongs: SwitchedOffSongs;
-  /** Only for the host's music commands: Replay song, retry and seek. */
-  effects: TurnEffects;
   now: () => number;
   random: () => number;
   hostActions: HostActionRoutes;
@@ -65,7 +59,8 @@ type GameRouteOptions = {
 export const createGameRoutes = ({
   game,
   changeGame,
-  endGameChange,
+  endGame,
+  forgetSpotifyData,
   music,
   speakerPicked,
   buildGameDeck,
@@ -107,7 +102,7 @@ export const createGameRoutes = ({
       }
 
       const { cards, names } = await buildGameDeck(random);
-      await deckLoader.forget();
+      forgetSpotifyData();
       const dealt = await deckLoader.deal(cards);
       await changeGame((current) => start(current, { ...dealt, collections: names, random }));
       effects.backgroundMusic.stop();
@@ -128,8 +123,7 @@ export const createGameRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   host.post('/game/end-game', async (_req, res) => {
-    await endGameChange(endGame);
-    await deckLoader.forget();
+    await endGame();
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('post', '/game/pause', async (_req, res, { guard }) => {
