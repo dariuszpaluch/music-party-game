@@ -135,16 +135,15 @@ export const mayPass = (state: GameState, playerId: string): boolean => {
 const isLastPass = (state: GameState, passingId: string): boolean => {
   const open = windowOf(state);
 
+  if (!open || open.thief?.selecting || !noOneLeftAfterThief(state, open)) {
+    return false;
+  }
+
   return (
-    !open?.thief?.selecting &&
+    !!open.thief ||
     state.players.every(
-      ({ id, phone }) =>
-        id === open?.playerId ||
-        (phone &&
-          (id === passingId ||
-            open?.passed.includes(id) ||
-            open?.thief?.playerId === id ||
-            tokensOf(state, id) < STEAL_COST)),
+      ({ id }) =>
+        id === open.playerId || id === passingId || open.passed.includes(id) || tokensOf(state, id) < STEAL_COST,
     )
   );
 };
