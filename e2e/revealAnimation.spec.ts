@@ -57,6 +57,29 @@ test.describe('with motion', () => {
     },
   );
 
+  test(
+    'a pause during the show covers it, and the show plays from its start after "Wznów"',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { tv, active, right } = await startThree(page, party);
+      await active.getByTestId(`position-${right}`).click();
+      await active.getByTestId('confirm-selection').click();
+      await knowTitle(active);
+      await giveAnswer(active);
+      await party.endStealWindow();
+      await expect(tv.getByTestId('reveal-animation')).toBeVisible();
+
+      expect((await page.request.post('/api/host/game/pause', { data: {} })).status()).toBe(204);
+      await expect(tv.getByTestId('paused-cover')).toBeVisible();
+      await expect(tv.getByTestId('reveal-animation')).toHaveCount(0);
+      await expect(tv.getByTestId('reveal')).toHaveCount(0);
+
+      await tv.getByTestId('pause-toggle').click();
+      await expect(tv.getByTestId('paused-cover')).toHaveCount(0);
+      await expect(tv.getByTestId('reveal-animation')).toBeVisible();
+    },
+  );
+
   test('a reload on the reveal does not play the show again', { tag: '@phone-only' }, async ({ page, party }) => {
     const table = await startThree(page, party);
     await table.active.getByTestId(`position-${table.right}`).click();

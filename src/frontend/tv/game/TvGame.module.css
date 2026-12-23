@@ -1,5 +1,6 @@
 /* Built for the 1440x810 laptop screen; it fills a wider TV too. */
 .board {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -40,6 +41,19 @@
   color: var(--red);
 }
 
+.playArea {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+}
+
+/* Under the pause cover, together with the notices and overlays inside it */
+.playArea[inert] {
+  isolation: isolate;
+}
+
 .footer {
   display: flex;
   align-items: center;
@@ -61,18 +75,6 @@
 
 .footerProblem + .controls {
   margin-left: 0;
-}
-
-.paused {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 20px;
-  border: 2px solid var(--blue-outline);
-  border-radius: var(--radius-lg);
-  background: var(--blue-label);
-  font-size: 18px;
-  color: var(--text-2);
 }
 
 .tradeNotice {
@@ -99,13 +101,6 @@
   color: var(--yellow);
 }
 
-.pausedTitle {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--blue);
-}
-
 .nobody {
   display: flex;
   flex: 1;
@@ -125,7 +120,10 @@
   color: var(--text);
 }
 
+/* Above the pause cover, so the host can open the rules in a pause */
 .headerEnd {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 16px;

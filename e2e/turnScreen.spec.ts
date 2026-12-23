@@ -1121,3 +1121,69 @@ test(
     }
   },
 );
+
+const pausedOf = (tvView: TvView): TvView => ({
+  ...tvView,
+  table: tvView.table && { ...tvView.table, paused: true },
+});
+
+const PAUSED_VIEWS = [
+  { step: 'Selection', tvView: view({ clock: { ...clockOf('selection', 41_000, 60_000), frozen: true } }) },
+  { step: 'Selection for a Phoneless player', tvView: view({ activePhone: false }) },
+  { step: 'Answer step for a Phoneless player', tvView: view({ activePhone: false, confirmedSelection: 1 }) },
+  { step: 'Steal window', tvView: view({ steal: { ...STEAL_WINDOW, frozen: true, thief: null } }) },
+  { step: 'Reveal with an open Verdict', tvView: REVEAL_KINDS[2].tvView },
+  { step: 'music problem', tvView: { ...view({}), problem: 'speaker-offline' } },
+] satisfies { step: string; tvView: TvView }[];
+
+const usableControlsOf = (tv: Page) =>
+  tv.getByTestId('tv-game').evaluate((game) => {
+    const controls = [...game.querySelectorAll<HTMLElement>('button:enabled, input:enabled, a[href], [tabindex]')];
+    const idsOf = (elements: HTMLElement[]) => elements.map((element) => element.dataset.testid);
+
+    return {
+      clickable: idsOf(
+        controls.filter((control) => {
+          const { x, y, width, height } = control.getBoundingClientRect();
+
+          return control.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }),
+      ),
+      focusable: idsOf(
+        controls.filter((control) => {
+          control.focus();
+
+          return document.activeElement === control;
+        }),
+      ),
+    };
+  });
+
+test(
+  'a pause covers all but the bottom bar and the two header buttons, in every step at every screen size',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const usable = ['rules-open', 'fullscreen-toggle', 'pause-toggle', 'game-settings-open'];
+
+    for (const size of SIZES) {
+      for (const { step, tvView } of PAUSED_VIEWS) {
+        await test.step(`${step} at ${sizeName(size)}`, async () => {
+          await showTurn(tv, pausedOf(tvView), size);
+          const cover = tv.getByTestId('paused-cover');
+          await expect(cover).toHaveText('PauzaGra wstrzymana. Muzyka stoi, a telefony czekają na hosta.');
+          await tv.screenshot({ path: test.info().outputPath(`pause-${step}-${sizeName(size)}.png`) });
+
+          const coverBox = await partBoxOf(cover);
+          const main = await partBoxOf(tv.getByTestId('tv-game').locator('main'));
+          const footer = await partBoxOf(tv.getByTestId('tv-game').locator('footer'));
+          expect({ x: coverBox.x, y: coverBox.y, width: coverBox.width }).toEqual({ x: 0, y: 0, width: size.width });
+          expect(coverBox.y + coverBox.height).toBeGreaterThanOrEqual(main.y + main.height);
+          expect(coverBox.y + coverBox.height).toBeLessThanOrEqual(footer.y);
+          expect(await cover.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+          expect(await usableControlsOf(tv)).toEqual({ clickable: usable, focusable: usable });
+        });
+      }
+    }
+  },
+);

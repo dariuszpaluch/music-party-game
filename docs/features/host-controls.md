@@ -7,7 +7,9 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 **Footer and music bar** (in the game)
 - "Następny" has four states: `locked` (before the reveal), `counting` (auto-advance), `waiting` (a verdict is open), `ready`. The host can still press it while a verdict waits.
 - In `counting` the button stays bright and can be pressed. A light fill grows from the left over the time of the Auto-advance, and the glow grows toward the end. The button shows no seconds: only a screen reader gets them, in the label. With reduced motion the fill stays at 65% and the glow does not grow.
-- "Pauza" stops the music, all clocks and the phones (a banner on the phones). "Następny" is refused while paused. Removing the last player pauses the speaker.
+- "Pauza" stops the music, all clocks and the phones (a pause screen on each phone). "Następny" is refused while paused. Removing the last player pauses the speaker.
+- In a pause a dark cover with "Pauza" lies over the TV: the header, the board and the player list, in every step and in the Reveal. Nothing under it takes a click or the keyboard focus. The bottom bar stays in view with "Wznów". The info and full screen buttons of the header stay above the cover. The rules, the settings window and the windows it opens also open above it.
+- An open Verdict waits for "Wznów": the buttons are under the cover, and the phone of the Phone host shows the pause screen. The server still takes a Verdict in a pause, so a click sent just before the pause counts.
 - "Powtórz turę" (Repeat turn): the active player gets a new song for free. The old song stays switched on. Only in the placing step and while the game runs.
 - "Wyłącz piosenkę" (Omit song): the song is bad (wrong year, does not play). It is switched off for good and the player gets a new card for free. Only in the placing step.
 - Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
@@ -34,6 +36,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 ## Design
 
 Design notes:
+- The board of the pause covers the two header buttons too. The app keeps them above the cover, because the host may want to explain the rules in a pause.
 - "Pauza" and "Wyłącz piosenkę" are in the music bar, not in the right group.
 - The Omit song button says "Wyłącz piosenkę", also where a board still says "Pomiń piosenkę": "Pomiń piosenkę" is the Skip of a player.
 - The Host sheet has no volume buttons and no "+15 s", although board F11 shows them: the Phone host gets no music controls. "Host" sits next to the "me" bar, not inside it, because the bar is one button.
@@ -42,7 +45,7 @@ Design notes:
 
 ## Code
 
-- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts` (pause, Repeat turn, Omit song), `removal.ts` (the removal of a player).
+- `src/frontend/tv/game/TvGame.tsx` (game screen, footer), `mainScreen.ts` (which main screen), `PauseCover.tsx` (the pause), `SongControls.tsx` (the music bar). `src/server/game/hostActions.ts` (pause, Repeat turn, Omit song), `removal.ts` (the removal of a player).
 - `src/frontend/hostControls/` - the controls of both the TV and the Host sheet: `HostNextButton`, `UndoButton`, `PlayersDialog` and `SettingsDialog`. They take their texts and the sender from `useHostControls`, so none of them imports from a screen. `SettingsDialog` takes the parts that only the TV has through `tv`.
 - `src/frontend/tv/TvSettingsDialog.tsx` gives `SettingsDialog` these parts (music, the choice of the Phone host, Players, the Song list, the target, the years, Replay song, End game).
 - `src/frontend/phone/PhoneHostSheet.tsx` (the Host sheet) provides the texts of the phone and a sender with the Player key.
@@ -52,6 +55,7 @@ Design notes:
 - `POST /api/host/game/end-game` (End game) works on the end screen and in a running game (it pauses the speaker). In the lobby it is refused (`not-playing`).
 - `POST /api/host/game/replay-song` plays the song from the Song start at the volume of its step. It is refused while paused.
 - `POST /api/host/game/stop-auto-advance` ("Zatrzymaj") stops the Auto-advance of the reveal and records no undo step. A stale `turnId` or no running game is a no-op success, because the TV may show an old turn. A turn that is not revealed is refused.
+- The part of `TvGame` under the pause cover is `inert`. When a pause from another screen starts while the focus is in that part, the focus moves to "Wznów". While a request runs, the pause button only gets `aria-disabled`, so it keeps the focus.
 - `Modal` calls `onClose` only for its own `close` event, so Esc in a nested window closes only that window.
 - A Verdict (`POST /api/host/game/verdict`), Omit song (`omit-song`) and other host clicks name their turn (`turnId`, a random id that each turn gets when it starts), so a late click cannot hit the next song (`../architecture.md`). `STALE_TURN` in `move.ts` says per Move kind if a stale click is refused (`stale-turn`) or ignored. Only "Następny" and "Zatrzymaj" are ignored. A stale Verdict is refused only on a revealed turn; before the reveal it gets `not-revealed`.
 - The Phone host sends a host action with the Player key, past `HOST_KEY`. The Moves that the Phone host may send are the list `PHONE_HOST_MOVES` (`src/shared/moves.ts`); a new Move is not open. `createHostActionRoutes` (`hostActionRoutes.ts`) mounts each open action twice: at `/api/host<path>` (host key) and at `/api/player/phone-host<path>` (Player key). Only these are open: `game/next`, `game/pause`, `game/resume`, `game/undo`, `game/omit-song`, `game/repeat-turn`, `game/verdict`, `game/settings`, `POST players` and `DELETE players/:id`. Every other path under `/api/player/phone-host` is 404. The phone route calls `requirePhoneHost` before it reads the body and again inside the change, so every request reads the current `settings.phoneHost`, and a change of the choice or a removal takes the right away at once. Any other key gets `not-phone-host`. The work after a change (the switched-off songs of Omit song and its Undo) runs for both routes.

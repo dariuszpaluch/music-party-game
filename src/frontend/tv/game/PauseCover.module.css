@@ -1,0 +1,48 @@
+/* Drawn for 1440x810: --u is 1 px there and grows with the screen */
+.cover {
+  --u: min(100vw / 1440, 100vh / 810);
+
+  position: absolute;
+  inset: 0 0 86px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(36 * var(--u));
+  background: color-mix(in srgb, var(--sunken) 96%, transparent);
+  text-align: center;
+}
+
+.bars {
+  display: flex;
+  gap: calc(34 * var(--u));
+}
+
+.bar {
+  width: calc(52 * var(--u));
+  height: calc(180 * var(--u));
+  border-radius: calc(14 * var(--u));
+  background: var(--blue);
+  box-shadow:
+    0 0 14px var(--blue),
+    0 0 44px color-mix(in srgb, var(--blue) 55%, transparent);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: calc(150 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: calc(-4 * var(--u));
+  color: var(--neon-blue);
+  text-shadow:
+    0 0 6px var(--blue),
+    0 0 30px var(--blue);
+}
+
+.lead {
+  font-size: calc(32 * var(--u));
+  line-height: 1.35;
+  color: var(--text);
+}

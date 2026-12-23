@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, TradeView } from '../../../shared/game';
 import type { HostAction } from '../../hostControls/hostActions';
@@ -18,6 +18,7 @@ import { TvSettingsDialog } from '../TvSettingsDialog';
 import { useMusic } from '../useMusic';
 import { rowActionsOf, type HostPlay } from './HostPlayPanel';
 import { mainScreen, type GameView } from './mainScreen';
+import { PauseCover } from './PauseCover';
 import { podiumOf } from './podium';
 import { RevealAnimation } from './RevealAnimation';
 import { RevealMain } from './RevealMain';
@@ -82,8 +83,16 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const music = useMusic();
   const fullscreen = useFullscreen();
   const { paused } = table;
+  const playArea = useRef<HTMLDivElement>(null);
+  const pauseToggle = useRef<HTMLButtonElement>(null);
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
+
+  useLayoutEffect(() => {
+    if (paused && playArea.current?.contains(document.activeElement)) {
+      pauseToggle.current?.focus();
+    }
+  }, [paused]);
 
   const send = (hostAction: HostAction) => action.run(() => tvHost.send(hostAction, view.turnId));
 
@@ -114,7 +123,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           </main>
         );
       case 'revealAnimation':
-        return (
+        return paused ? null : (
           <RevealAnimation
             kind={screen.animation}
             reveal={screen.reveal}
@@ -220,34 +229,30 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
         </div>
       </header>
 
-      {paused && (
-        <div className={styles.paused} role="status" data-testid="paused-banner">
-          <Icon name="pause" size={28} strokeWidth={2.5} />
-          <span className={styles.pausedTitle}>{t.pausedTitle}</span>
-          <span>{t.pausedTv}</span>
-        </div>
-      )}
+      <div ref={playArea} className={styles.playArea} inert={paused}>
+        <TradeNotice trade={table.trade} players={players} />
 
-      <TradeNotice trade={table.trade} players={players} />
+        {view.problem && (
+          <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
+            <span>{t.musicProblems[view.problem]}</span>
+            {screen.kind !== 'nobody' && (
+              <Button
+                variant="secondary"
+                icon="refresh-cw"
+                data-testid="retry-music"
+                disabled={sending}
+                onClick={() => void send({ name: 'retry' })}
+              >
+                {t.retryMusic}
+              </Button>
+            )}
+          </div>
+        )}
 
-      {view.problem && (
-        <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
-          <span>{t.musicProblems[view.problem]}</span>
-          {screen.kind !== 'nobody' && (
-            <Button
-              variant="secondary"
-              icon="refresh-cw"
-              data-testid="retry-music"
-              disabled={sending}
-              onClick={() => void send({ name: 'retry' })}
-            >
-              {t.retryMusic}
-            </Button>
-          )}
-        </div>
-      )}
+        {main()}
+      </div>
 
-      {main()}
+      {paused && <PauseCover />}
 
       <footer className={styles.footer}>
         <SongControls
@@ -256,6 +261,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           setRevealVolume={music.setRevealVolume}
           setQuietVolume={music.setQuietVolume}
           paused={paused}
+          pauseToggleRef={pauseToggle}
           songId={view.turnId}
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}

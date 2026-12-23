@@ -52,7 +52,7 @@ Design notes:
 - Texts avoid gendered verbs and genitive names ("tura: Kasia"). Do not decline a player name in code.
 - On the phones of the other players, the Reveal starts with the avatar of the Active player and "Tura: Kasia" in the player's colour, over the song card. A guest then does not take it for their own result. A thief sees their own Steal result instead.
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
-- The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.
+- The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. A pause during the show (from the phone of the Phone host) stops it, and it plays from its start after "Wznów". It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.
 
 ## Code
 

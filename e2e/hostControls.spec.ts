@@ -54,7 +54,7 @@ test(
 
     await tv.getByTestId('pause-toggle').click();
 
-    await expect(tv.getByTestId('paused-banner')).toContainText('Pauza');
+    await expect(tv.getByTestId('paused-cover')).toContainText('Pauza');
     await expect(active.getByTestId('phone-paused')).toBeVisible();
     await expect(other.getByTestId('phone-paused')).toBeVisible();
     await expect(active.getByTestId('phone-paused')).toContainText('Host wstrzymał grę.');
@@ -64,14 +64,70 @@ test(
     await expect(tv.getByTestId('pause-toggle')).toHaveText('Wznów');
     await expect(tv.getByTestId('next-turn')).toBeDisabled();
     expect(await forceAnswer(active)).toEqual([400, 'paused']);
-    await expect(tv.getByTestId('answer-step-countdown')).toBeVisible();
 
     await tv.getByTestId('pause-toggle').click();
 
-    await expect(tv.getByTestId('paused-banner')).toBeHidden();
+    await expect(tv.getByTestId('paused-cover')).toBeHidden();
     await expect(active.getByTestId('phone-paused')).toBeHidden();
     await active.getByTestId('give-answer').click();
     await expect(tv.getByTestId('reveal')).toBeVisible();
+  },
+);
+
+test(
+  'the host opens the rules and the settings over the pause, and the keyboard stays on the pause button',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    const toggle = tv.getByTestId('pause-toggle');
+
+    await toggle.press('Enter');
+    await expect(tv.getByTestId('paused-cover')).toBeVisible();
+    await expect(toggle).toBeFocused();
+
+    await tv.getByTestId('rules-open').click();
+    await tv.getByTestId('rules-animation').click();
+    await tv.getByTestId('intro-skip').click();
+    await tv.getByTestId('rules-close').click();
+    await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
+
+    await tv.getByTestId('fullscreen-toggle').click();
+    await expect(tv.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'true');
+    await tv.getByTestId('fullscreen-toggle').click();
+
+    await openPlayers(tv);
+    await tv.getByTestId('players-close').click();
+    await tv.getByTestId('end-game').click();
+    await tv.getByTestId('confirm-no').click();
+    await tv.getByTestId('settings-close').click();
+
+    await toggle.press('Enter');
+    await expect(tv.getByTestId('paused-cover')).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  },
+);
+
+test(
+  'a pause from another screen moves the keyboard from the covered board to "Wznów"',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { active } = await activePhones(tv, phones);
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
+    await knowTitle(active);
+    await active.getByTestId('give-answer').click();
+    await tv.getByTestId('verdict-no').focus();
+
+    expect((await page.request.post('/api/host/game/pause', { data: {} })).status()).toBe(204);
+
+    await expect(tv.getByTestId('paused-cover')).toBeVisible();
+    await expect(tv.getByTestId('pause-toggle')).toBeFocused();
+    await tv.getByTestId('pause-toggle').press('Enter');
+    await tv.getByTestId('verdict-no').click();
+    await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
   },
 );
 

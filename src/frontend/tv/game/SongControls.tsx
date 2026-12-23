@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { SEEK_STEP_MS, VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { formatSongProgress, useSongTime } from '../../shared/songTime';
@@ -16,6 +16,7 @@ export const SongControls = ({
   setRevealVolume,
   setQuietVolume,
   paused,
+  pauseToggleRef,
   songId,
   startMs,
   durationMs,
@@ -34,6 +35,7 @@ export const SongControls = ({
   setRevealVolume: (percent: number) => Promise<void>;
   setQuietVolume: (percent: number) => Promise<void>;
   paused: boolean;
+  pauseToggleRef?: Ref<HTMLButtonElement>;
   /** A new song restarts the shown time at `startMs`. */
   songId: string | null;
   startMs: number;
@@ -44,6 +46,7 @@ export const SongControls = ({
   canRepeat: boolean;
   canOmitSong: boolean;
   disabled: boolean;
+  /** Can run also while `disabled`: the button then only looks locked, so it keeps the keyboard focus. */
   onTogglePause: () => void;
   /** Resolves when the speaker was asked; "+15 s" then moves the shown time. Null: nothing was sent. */
   onSeek: () => Promise<unknown> | null;
@@ -93,10 +96,11 @@ export const SongControls = ({
       />
       <span className={styles.divider} aria-hidden="true" />
       <Button
+        ref={pauseToggleRef}
         variant="ghost"
         icon={paused ? 'play' : 'pause'}
         data-testid="pause-toggle"
-        disabled={disabled}
+        aria-disabled={disabled}
         onClick={onTogglePause}
       >
         {paused ? t.resume : t.pause}

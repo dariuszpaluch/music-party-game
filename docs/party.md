@@ -42,7 +42,7 @@ Host buttons are at the bottom of the TV screen. On the left is the music bar: a
 | "+15 s" | Jumps 15 seconds forward in the song that plays (not while paused). |
 | "Ciszej" / "Głośniej" | Lowers or raises the volume that plays now by 10 points (0-100): the Quiet volume ("Głośność w tle") until the reveal (also in the steal window), the Reveal volume ("Głośność maksymalna") at the reveal. The value shows between the buttons. |
 | "Pełny ekran" | Button in the TV header: the page goes full screen. It shows only where the browser can do it. |
-| "Pauza" / "Wznów" | Stops the music and the phones. "Wznów" starts the turn again. |
+| "Pauza" / "Wznów" | Stops the music and the phones. The TV shows a big "Pauza", so the whole room sees it. "Wznów" at the bottom starts the turn again. During a pause you can still open "Zasady", the full screen and "Ustawienia". "+1 żeton" / "Nie" wait until "Wznów". |
 | "Wyłącz piosenkę" | Before the player gives the Position and the answer: the song is wrong (a wrong year, it does not play). It is switched off for good and the player gets a new card, free. It stays out of every deck, also in later games. "Cofnij ruch" brings it back. The player's own "Pomiń" does not switch the song off. |
 | Info icon in the header | Opens "Zasady gry" on the TV: the rules, with the times of your settings. "Pokaż animację" plays the intro again, "Wróć do gry" closes the rules. The game keeps running under the rules, so use "Pauza" first when you want to explain. Guests have the same info icon on their phones, and a button "Zasady gry" while they wait for the start (back arrow to return). |
 | "Gracze" (in "Ustawienia") | The players window: remove a player ("Usuń") or add a Phoneless player. Open "Ustawienia", then "Gracze". |

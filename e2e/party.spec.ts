@@ -26,7 +26,7 @@ test(
     const position1 = (await positionsFor(p1, card.year)).right[0];
     await prepare(p1, position1, card);
     await tv.getByTestId('pause-toggle').click();
-    await expect(tv.getByTestId('paused-banner')).toContainText('Pauza');
+    await expect(tv.getByTestId('paused-cover')).toContainText('Pauza');
     await expect(sleeper.getByTestId('phone-paused')).toBeVisible();
     await tv.getByTestId('pause-toggle').click();
     await expect(sleeper.getByTestId('phone-paused')).toBeHidden();

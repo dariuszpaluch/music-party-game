@@ -17,8 +17,8 @@ Rules:
 
 - Neutrals: `--sunken --bg --surface --raised --line --line-strong`. Text: `--text --text-2 --text-3 --text-4`.
 - Accents, each with a label and an outline variant: `--yellow`, `--teal`, `--steal`, `--red`, `--orange`, `--blue`, `--purple`. Neon cores: `--neon-*`.
-- Yellow: the own turn, tokens, the main button. Teal: hit, confirmed. Lime (`--steal`): steals only. Red: miss and error. Orange: warning (conflict, no connection). Blue: information, links, the chosen Position, the pause banner. Purple: token actions and rules. `--green` and `--pink`: only a year, a player and a record or logo, never a state.
-- The "Ostatnia runda" chip is teal. The pause banner is blue on both screens.
+- Yellow: the own turn, tokens, the main button. Teal: hit, confirmed. Lime (`--steal`): steals only. Red: miss and error. Orange: warning (conflict, no connection). Blue: information, links, the chosen Position, the pause. Purple: token actions and rules. `--green` and `--pink`: only a year, a player and a record or logo, never a state.
+- The "Ostatnia runda" chip is teal. The pause is blue on both screens. On the TV it is a cover (`PauseCover`) that has no animation and grows with the screen.
 - Allowed colour literals outside `tokens.css`: the brand SVG of `Logo.tsx`, `PLAYER_COLORS` and `OLD_PLAYER_COLORS` (`shared/game.ts`), `YEAR_COLORS` (`frontend/shared/timeline.ts`), the PWA background and QR colours on the server. The `primary` and `gold` buttons are the yellow call-to-action exception.
 - Gold, silver and bronze are medal colours (`medalOf(place)` in `src/frontend/shared/medal.ts`: real place, so 1, 1, 3 gives gold, gold, bronze). Decorative lists (equalizer tubes, reveal rays, floating notes, rules icons) use the palette, including pink and green.
 - Year colours: ten colours by the last digit of the year (`yearColor`).

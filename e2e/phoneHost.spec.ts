@@ -78,14 +78,14 @@ test(
     await sheet.getByTestId('pause-toggle').click();
 
     await expect(sheet).toHaveCount(0);
-    await expect(tv.getByTestId('paused-banner')).toBeVisible();
+    await expect(tv.getByTestId('paused-cover')).toBeVisible();
     await expect(active.getByTestId('phone-paused')).toBeVisible();
 
     await phoneHost.getByTestId('host-sheet-open').click();
     await expect(sheet.getByTestId('next-turn')).toBeDisabled();
     await sheet.getByTestId('pause-toggle').click();
 
-    await expect(tv.getByTestId('paused-banner')).toHaveCount(0);
+    await expect(tv.getByTestId('paused-cover')).toHaveCount(0);
     await sayAnswer(active);
     await phoneHost.getByTestId('host-sheet-open').click();
     await sheet.getByTestId('next-turn').click();
