@@ -10,8 +10,8 @@ import styles from './TurnClock.module.css';
 
 export type ClockKind = 'selection' | 'ask' | 'answerStep' | 'steal' | 'thief';
 
-export /** Test ids are kebab-case. */
-const testIdOf = (kind: ClockKind): string => (kind === 'answerStep' ? 'answer-step' : kind);
+/** Test ids are kebab-case. */
+export const testIdOf = (kind: ClockKind): string => (kind === 'answerStep' ? 'answer-step' : kind);
 
 const RING_TONES: Record<ClockKind, ClockTone> = {
   selection: 'turn',
