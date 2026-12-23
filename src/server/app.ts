@@ -4,7 +4,7 @@ import path from 'path';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { writeConfirmedYear } from './collections/confirmedYear';
-import { createDeckLoader, LOOK_AHEAD } from './collections/deckLoader';
+import { createDeckLoader } from './collections/deckLoader';
 import { buildVersion, createAppServer, HttpError, jsonErrorHandler, pwaManifest, type Kv } from './core';
 import { settleClock } from './game/clock';
 import { createClockTimer, type ClockTimer } from './game/clockTimer';
@@ -149,26 +149,15 @@ export const createApp = ({
   });
   const saveChange = createChangeGame(game, hub, log);
 
-  const changeWith =
-    (waitForCards: boolean): ChangeGame =>
-    async (change) => {
-      if (waitForCards) {
-        await deckLoader.ready();
-      }
+  const changeWithClock: ChangeGame = async (change) => {
+    const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
+    const played = await saveChange((state) =>
+      withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
+    );
+    await clockTimer.sync();
 
-      const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
-      const played = await saveChange((state) =>
-        withClockOverride(lengths, () => settleClock(change(state), now().getTime())),
-      );
-      await clockTimer.sync();
-      const { after } = played;
-
-      if (after.table?.upcoming.length && after.table.deck.length < LOOK_AHEAD) {
-        deckLoader.refill().catch((error: unknown) => console.error(`[${NAME}] deck loading failed`, error));
-      }
-
-      return played;
-    };
+    return played;
+  };
 
   const api = express.Router();
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
@@ -225,12 +214,12 @@ export const createApp = ({
   });
   const effects = createTurnEffects({
     game,
-    changeGame: changeWith(true),
+    changeGame: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
     speaker,
     cover: covers,
   });
-  const changeGame = withMusic(changeWith(true), effects);
-  const endGameChange = withMusic(changeWith(false), effects);
+  const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
+  const endGameChange = withMusic(deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' }), effects);
   const clockTimer = createClockTimer({
     game,
     changeGame,

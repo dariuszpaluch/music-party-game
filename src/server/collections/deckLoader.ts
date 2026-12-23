@@ -3,11 +3,11 @@ import { deckIsEnough } from '../../shared/game';
 import { takeLoaded } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
-import type { Card } from '../game/state';
+import type { Card, GameState } from '../game/state';
 import { MusicError, type MusicBackend } from '../music/musicPlayer';
 import { isComplete } from './buildDeck';
 
-export const LOOK_AHEAD = 2;
+const LOOK_AHEAD = 2;
 const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
 
 const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Card => ({
@@ -16,6 +16,18 @@ const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Ca
   artist,
   year,
 });
+
+const canLoadUpTo = ({ phase, table }: GameState, min: number): boolean =>
+  phase === 'playing' && !!table && table.deck.length < min && table.upcoming.length > 0;
+
+class CardStillLoads extends Error {}
+
+/**
+ * What a change does when the Deck is empty and its next Card still loads. `wait-or-refuse`: waits for the Card, and
+ * refuses the change with `spotify-failed` when Spotify keeps failing. `wait-or-accept`: waits, then runs with the
+ * empty Deck when Spotify keeps failing. `accept`: never waits.
+ */
+type EmptyDeck = 'wait-or-refuse' | 'wait-or-accept' | 'accept';
 
 /**
  * A card whose data cannot be fetched leaves the deck, so the rules only ever see complete cards. A song without a year
@@ -62,13 +74,13 @@ export const createDeckLoader = ({
     const deck = await cards();
 
     for (;;) {
-      const { phase, table } = await game.get();
+      const state = await game.get();
 
-      if (phase !== 'playing' || !table || table.deck.length >= min || !table.upcoming.length) {
+      if (!state.table || !canLoadUpTo(state, min)) {
         return 'done';
       }
 
-      const spotifyId = table.upcoming[0];
+      const spotifyId = state.table.upcoming[0];
       const stillInDeck = deck.find((song) => song.spotifyId === spotifyId);
       let loaded: Card | null = null;
 
@@ -156,25 +168,46 @@ export const createDeckLoader = ({
     },
     /** Null when no start is loading. */
     progress: () => progress,
-    refill: async (): Promise<void> => void (await fill(LOOK_AHEAD)),
-    /** Refuses the change with `spotify-failed` when Spotify keeps failing: the game stays as it is. */
-    ready: async (): Promise<void> => {
-      let stopped = false;
+    /**
+     * Gives a `changeGame` that runs each change with a Card in the Deck, and loads the next Cards after it without a
+     * wait for them.
+     */
+    keepCardsReady:
+      (changeGame: ChangeGame, { emptyDeck = 'wait-or-refuse' }: { emptyDeck?: EmptyDeck } = {}): ChangeGame =>
+      async (change) => {
+        let hasSpotifyFailed = false;
 
-      for (;;) {
-        const { phase, table } = await game.get();
+        const changeWithCard = (state: GameState): GameState => {
+          if (emptyDeck === 'accept' || !canLoadUpTo(state, 1)) {
+            return change(state);
+          }
 
-        if (phase !== 'playing' || !table || table.deck.length || !table.upcoming.length) {
-          return;
+          if (!hasSpotifyFailed) {
+            throw new CardStillLoads();
+          }
+
+          return emptyDeck === 'wait-or-accept' ? change(state) : refuse('spotify-failed');
+        };
+
+        for (;;) {
+          try {
+            const played = await changeGame(changeWithCard);
+
+            if (canLoadUpTo(played.after, LOOK_AHEAD)) {
+              fill(LOOK_AHEAD).catch((error: unknown) => console.error('[music-party] deck loading failed', error));
+            }
+
+            return played;
+          } catch (error) {
+            if (!(error instanceof CardStillLoads)) {
+              throw error;
+            }
+
+            hasSpotifyFailed = (await fill(1)) === 'stopped';
+          }
         }
-
-        if (stopped) {
-          return refuse('spotify-failed');
-        }
-
-        stopped = (await fill(1)) === 'stopped';
-      }
-    },
+      },
+    /** Resolves when no Card loads any more. */
     idle: async (): Promise<void> => {
       while (filling) {
         await filling;
