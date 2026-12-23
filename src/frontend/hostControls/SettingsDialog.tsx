@@ -121,7 +121,6 @@ const AnswerModeSwitch = ({ settings, change }: { settings: GameSettings; change
   );
 };
 
-/** What only the TV has in the window: the Phone host gets no music, no Song list and no choice of the Phone host. */
 type TvParts = {
   variant: 'lobby' | 'game';
   titleExtra: ReactNode;
@@ -129,14 +128,12 @@ type TvParts = {
   fields: (sendChange: SendChange) => ReactNode;
   lobbyColumn: (sendChange: SendChange) => ReactNode;
   musicProblem: ReactNode;
-  /** Comes before the refusal of a change. */
   problem: GameProblem | null;
   buttons: ReactNode;
-  /** The windows that open over this one. */
   windows: ReactNode;
 };
 
-/** `tv`: undefined in the window of the Phone host. */
+/** `tv`: undefined in the window of the Phone host. Its `problem` hides the refusal of a change. */
 export const SettingsDialog = ({
   settings,
   onClose,

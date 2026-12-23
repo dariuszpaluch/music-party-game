@@ -17,7 +17,6 @@ type RangeControlProps = {
   onChange: (value: number) => void;
 };
 
-/** Shows the value at once and tells the server after a short pause or on release. */
 const useSlider = (saved: number, onChange: (value: number) => void) => {
   const [value, setValue] = useState(saved);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -38,21 +37,19 @@ const useSlider = (saved: number, onChange: (value: number) => void) => {
 
   return {
     value,
-    inputProps: {
-      value,
-      onPointerUp: flush,
-      onKeyUp: flush,
-      onChange: (event: ChangeEvent<HTMLInputElement>) => {
-        const next = Number(event.target.value);
-        setValue(next);
-        pending.current = next;
-        clearTimeout(timer.current);
-        timer.current = setTimeout(flush, SLIDER_DEBOUNCE_MS);
-      },
+    onPointerUp: flush,
+    onKeyUp: flush,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      const next = Number(event.target.value);
+      setValue(next);
+      pending.current = next;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(flush, SLIDER_DEBOUNCE_MS);
     },
   };
 };
 
+/** Shows a new value at once, and calls `onChange` 300 ms after the last move or on release. */
 export const RangeControl = ({
   id,
   label,
@@ -65,7 +62,7 @@ export const RangeControl = ({
   ticks = false,
   onChange,
 }: RangeControlProps): ReactNode => {
-  const { inputProps } = useSlider(saved, onChange);
+  const inputProps = useSlider(saved, onChange);
 
   return (
     <Slider

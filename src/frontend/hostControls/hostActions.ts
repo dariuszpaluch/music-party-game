@@ -54,7 +54,6 @@ type SendHostAction<Action extends HostAction> = {
   (action: Action, turnId: string): Promise<GameProblem | null>;
 };
 
-/** Where a host action goes: the TV's `/api/host`, or the Phone host's route with its Player key. */
 type HostRoute = { base: string; headers: Record<string, string> };
 
 /**
