@@ -592,20 +592,39 @@ describe('a whole game with Spotify links only', () => {
 });
 
 describe('a server start with a finished game', () => {
-  it('leaves the end screen like "Zakończ grę" does, and deletes the old years', async () => {
-    const store = new KvStore(':memory:');
+  let store: KvStore;
+  let party: TestParty;
+
+  beforeEach(async () => {
+    store = new KvStore(':memory:');
     await createGameDocument(store).set({ ...playing([], []), phase: 'ended', result: [] });
+  });
+  afterEach(async () => {
+    await party.stop();
+    store.close();
+  });
+
+  it('goes to the Lobby like "Zakończ grę" does, and forgets the covers', async () => {
+    const clear = jest.fn();
+    party = await startLinkOnlyApp({ store, covers: Object.assign(async () => null, { clear }) });
+
+    for (let i = 0; i < 100 && !clear.mock.calls.length; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
+    expect(clear).toHaveBeenCalled();
+    expect(await party.game()).toMatchObject({ phase: 'lobby', table: null });
+  });
+
+  it('deletes the old years', async () => {
     await store.put('years', { dataVersion: 1, data: { L01: { status: 'unsure', year: 1990, reason: 'no-match' } } });
-    const party = await startLinkOnlyApp({ store });
+    party = await startLinkOnlyApp({ store });
 
     for (let i = 0; i < 100 && (await store.get('years')); i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
 
     expect(await store.get('years')).toBeNull();
-    expect(await party.game()).toMatchObject({ phase: 'lobby', table: null });
-    await party.stop();
-    store.close();
   });
 });
 
@@ -655,7 +674,7 @@ describe('the store file after a link-only game', () => {
 });
 
 describe('the cover cache of a link-only game', () => {
-  it('is cleared at the start, with End game (on the end screen or in a game), and at the server start', async () => {
+  it('is cleared at the start and with End game', async () => {
     const clear = jest.fn();
     const party = await startLinkOnlyApp({ covers: Object.assign(async () => null, { clear }) });
     await party.startGame(LINK_ONLY_GUESTS);
