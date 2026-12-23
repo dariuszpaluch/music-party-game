@@ -57,7 +57,7 @@ type GameRouteOptions = {
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
   buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
-  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'prepare' | 'progress'> & { forget: () => Promise<void> };
+  deckLoader: Pick<ReturnType<typeof createDeckLoader>, 'deal' | 'progress'> & { forget: () => Promise<void> };
   switchedOffSongs: SwitchedOffSongs;
   /** Only for the host's music commands: Replay song, retry and seek. */
   effects: TurnEffects;
@@ -115,23 +115,8 @@ export const createGameRoutes = ({
 
       const { cards, names } = await buildGameDeck(random);
       await deckLoader.forget();
-      const { dealt, upcoming } = await deckLoader.prepare(cards, state.players.length);
-      const startCardsMissing = async (): Promise<number> => (await game.get()).players.length + 1 - dealt.length;
-
-      while ((await startCardsMissing()) > 0 && upcoming.length) {
-        const more = await deckLoader.prepare(
-          cards.filter(({ spotifyId }) => upcoming.includes(spotifyId)),
-          await startCardsMissing(),
-        );
-        dealt.push(...more.dealt);
-        upcoming.splice(0, upcoming.length, ...more.upcoming);
-      }
-
-      await changeGame((current) => {
-        const started = start(current, { cards: dealt, collections: names, random });
-
-        return started.table ? { ...started, table: { ...started.table, upcoming } } : started;
-      });
+      const dealt = await deckLoader.deal(cards);
+      await changeGame((current) => start(current, { ...dealt, collections: names, random }));
       effects.backgroundMusic.stop();
       res.status(204).end();
     } finally {

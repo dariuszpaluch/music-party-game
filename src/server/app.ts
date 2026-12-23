@@ -198,6 +198,7 @@ export const createApp = ({
     game,
     saveChange,
     cards: async () => (await collections.buildGameDeck()).cards,
+    switchedOff: switchedOffSongs.list,
     songData: music.track,
   });
 

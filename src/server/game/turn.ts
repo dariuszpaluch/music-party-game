@@ -27,6 +27,8 @@ export const insertSorted = <T extends { year: number }>(timeline: readonly T[],
 
 type StartInput = {
   cards: readonly Card[];
+  /** Spotify ids of the Songs that still load. They join the Deck after `cards`. */
+  upcoming?: string[];
   collections: Table['collections'];
   random: () => number;
 };
@@ -53,7 +55,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   clock: null,
 });
 
-export const start = (state: GameState, { cards, collections, random }: StartInput): GameState => {
+export const start = (state: GameState, { cards, upcoming = [], collections, random }: StartInput): GameState => {
   if (state.phase !== 'lobby') {
     return refuse('already-started');
   }
@@ -83,7 +85,7 @@ export const start = (state: GameState, { cards, collections, random }: StartInp
       turnSkip: [],
       collections,
       deck: cards.slice(order.length + 1),
-      upcoming: [],
+      upcoming,
       droppedCards: [],
       order,
       turnIndex: 0,

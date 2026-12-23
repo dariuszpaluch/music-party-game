@@ -5,8 +5,9 @@ import path from 'path';
 import type { Song } from '../../shared/collections';
 import { KvStore } from '../core';
 import { createChangeGame, createGameDocument, type GameDocument } from '../game/gameStore';
+import { joinLobby } from '../game/lobby';
 import { newGame, type Card, type GameState } from '../game/state';
-import { newTurn } from '../game/turn';
+import { newTurn, start } from '../game/turn';
 import { createFakeMusic, fakeTrack } from '../music/fakeMusic';
 import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
 import { createHub } from '../realtime/hub';
@@ -34,6 +35,16 @@ const spotify = (spotifyId: string): SpotifyTrack => ({
   artist: `Band ${spotifyId}`,
   year: 1990,
 });
+const join = (state: GameState, name: string): GameState => {
+  const joined = joinLobby(state, { name, id: name, playerKey: name, joinedAt: '2026-12-23T18:00:00.000Z' });
+
+  if (!joined.ok) {
+    throw new Error(joined.error);
+  }
+
+  return joined.state;
+};
+const lobby = (...names: string[]): GameState => names.reduce(join, newGame());
 const playing = (deck: Card[], upcoming: string[]): GameState => ({
   ...newGame(),
   phase: 'playing',
@@ -62,6 +73,8 @@ describe('deck loader', () => {
   let outage: Map<string, number>;
   let deck: Song[];
   let deckReads: number;
+  let switchedOff: string[];
+  let whileLoading: Record<string, () => Promise<unknown>>;
 
   const setUp = () => {
     const loader = createDeckLoader({
@@ -72,8 +85,10 @@ describe('deck loader', () => {
 
         return deck;
       },
+      switchedOff: async () => switchedOff,
       songData: async (spotifyId) => {
         asked.push(spotifyId);
+        await whileLoading[spotifyId]?.();
         const left = outage.get(spotifyId) ?? 0;
 
         if (left) {
@@ -97,14 +112,17 @@ describe('deck loader', () => {
     outage = new Map();
     deck = [];
     deckReads = 0;
+    switchedOff = [];
+    whileLoading = {};
   });
   afterEach(() => store.close());
 
   it('deals a deck of complete cards as it is, with no Spotify call', async () => {
     const { loader } = setUp();
-    const cards = [full('A', 1970), full('B', 1980), full('C', 1990)];
-    expect(await loader.prepare(cards, 2)).toEqual({
-      dealt: [
+    await game.set(lobby('Kasia', 'Ola'));
+    deck = [full('A', 1970), full('B', 1980), full('C', 1990)];
+    expect(await loader.deal(deck)).toEqual({
+      cards: [
         { spotifyId: 'A', title: 'Title A', artist: 'Artist A', year: 1970 },
         { spotifyId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
         { spotifyId: 'C', title: 'Title C', artist: 'Artist C', year: 1990 },
@@ -116,20 +134,21 @@ describe('deck loader', () => {
 
   it('gets the data of one start card per player, the first turn card and 2 cards ahead, in the deck order', async () => {
     const { loader } = setUp();
-    const cards = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(linkOnly);
-    const { dealt, upcoming } = await loader.prepare(cards, 2);
-    expect(dealt.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    await game.set(lobby('Kasia', 'Ola'));
+    const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(linkOnly));
+    expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'B', 'C', 'D', 'E']);
     expect(upcoming).toEqual(['F', 'G']);
     expect(asked).toEqual(['A', 'B', 'C', 'D', 'E']);
-    expect(dealt[0]).toEqual({ spotifyId: 'A', title: 'Song A', artist: 'Band A', year: 1990, spotify: true });
+    expect(cards[0]).toEqual({ spotifyId: 'A', title: 'Song A', artist: 'Band A', year: 1990, spotify: true });
     expect(loader.progress()).toBeNull();
   });
 
   it('drops a card whose fetch fails, and the next card takes its place', async () => {
     const { loader } = setUp();
     failing.add('B');
-    const { dealt, upcoming } = await loader.prepare(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly), 2);
-    expect(dealt.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'C', 'D', 'E', 'F']);
+    await game.set(lobby('Kasia', 'Ola'));
+    const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly));
+    expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'C', 'D', 'E', 'F']);
     expect(upcoming).toEqual([]);
   });
 
@@ -138,19 +157,22 @@ describe('deck loader', () => {
       game,
       saveChange: createChangeGame(game, createHub()),
       cards: async () => deck,
+      switchedOff: async () => [],
       songData: async () => {
         throw new Error('boom');
       },
     });
-    await expect(loader.prepare([linkOnly('A')], 1)).rejects.toThrow('boom');
+    await game.set(lobby('Kasia'));
+    await expect(loader.deal([linkOnly('A')])).rejects.toThrow('boom');
     expect(loader.progress()).toBeNull();
   });
 
   it('keeps the text and year of the file and asks Spotify only for what is missing', async () => {
     const { loader } = setUp();
     const partial: Song = { spotifyId: 'A', title: 'My title', artist: '', year: 1975, collections: ['x'] };
-    const { dealt } = await loader.prepare([partial, full('B', 1980)], 1);
-    expect(dealt).toEqual([
+    await game.set(lobby('Kasia'));
+    const { cards } = await loader.deal([partial, full('B', 1980)]);
+    expect(cards).toEqual([
       { spotifyId: 'A', title: 'My title', artist: 'Band A', year: 1975, spotify: true },
       { spotifyId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
     ]);
@@ -158,8 +180,69 @@ describe('deck loader', () => {
 
   it('gives a song without a year in its file the Spotify year', async () => {
     const { loader } = setUp();
-    const { dealt } = await loader.prepare([linkOnly('A'), linkOnly('B')], 1);
-    expect(dealt.map(({ year }) => year)).toEqual([1990, 1990]);
+    await game.set(lobby('Kasia'));
+    const { cards } = await loader.deal([linkOnly('A'), linkOnly('B')]);
+    expect(cards.map(({ year }) => year)).toEqual([1990, 1990]);
+  });
+
+  it('gives a guest who joins while the Cards load a Starting card, and the first Turn a Card', async () => {
+    const { loader } = setUp();
+    await game.set(lobby('Kasia'));
+
+    let progress: unknown;
+
+    whileLoading.D = () =>
+      game
+        .update((state) => ['Ola', 'Jan', 'Ewa', 'Adam'].reduce(join, state))
+        .then(() => (progress = loader.progress()));
+
+    const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map(linkOnly));
+    const { players, table } = start(await game.get(), { cards, upcoming, collections: ['x'], random: () => 0 });
+
+    expect(progress).toEqual({ done: 3, total: 4 });
+    expect(players.map(({ name, timeline }) => [name, timeline.length])).toEqual(
+      ['Kasia', 'Ola', 'Jan', 'Ewa', 'Adam'].map((name) => [name, 1]),
+    );
+    expect(table!.turn.card.spotifyId).toBe('F');
+    expect(table!.deck.map(({ spotifyId }) => spotifyId)).toEqual(['G', 'H']);
+    expect(table!.upcoming).toEqual(['I']);
+  });
+
+  it('has a Card for 2 more guests who join after the Cards are dealt and before the game starts', async () => {
+    const { loader } = setUp();
+    await game.set(lobby('Kasia'));
+    const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E'].map(linkOnly));
+    const { players, table } = start(['Ola', 'Jan'].reduce(join, await game.get()), {
+      cards,
+      upcoming,
+      collections: ['x'],
+      random: () => 0,
+    });
+    expect(players.every(({ timeline }) => timeline.length === 1)).toBe(true);
+    expect(table).toMatchObject({ turn: { card: { spotifyId: 'D' } }, deck: [], upcoming: ['E'] });
+  });
+
+  it('does not load Cards for a player who left while the Cards load', async () => {
+    const { loader } = setUp();
+    await game.set(lobby('Kasia', 'Ola'));
+    whileLoading.A = () => game.set(lobby('Kasia'));
+    const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E'].map(linkOnly));
+    expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'B', 'C', 'D']);
+    expect(upcoming).toEqual(['E']);
+  });
+
+  it('leaves out a Song that the host switches off while the Cards load, loaded or not', async () => {
+    const { loader } = setUp();
+    await game.set(lobby('Kasia'));
+
+    whileLoading.C = async () => {
+      switchedOff = ['A', 'C', 'D', 'G'];
+    };
+
+    const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map(linkOnly));
+    expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['B', 'E', 'F', 'H']);
+    expect(upcoming).toEqual(['I']);
+    expect(asked).toEqual(['A', 'B', 'C', 'E', 'F', 'H']);
   });
 
   it('refills the deck to 2 cards ahead after a draw, from the queue, in order', async () => {
@@ -256,7 +339,8 @@ describe('deck loader', () => {
     it('refuses the start with "spotify-failed" and clears the progress', async () => {
       const { loader } = setUp();
       outage.set('C', forever);
-      await expect(loader.prepare(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly), 2)).rejects.toMatchObject({
+      await game.set(lobby('Kasia', 'Ola'));
+      await expect(loader.deal(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly))).rejects.toMatchObject({
         message: 'spotify-failed',
       });
       expect(asked).toEqual(['A', 'B', 'C', 'C']);
@@ -266,8 +350,9 @@ describe('deck loader', () => {
     it('survives a single failed request at the start', async () => {
       const { loader } = setUp();
       outage.set('B', 1);
-      const { dealt } = await loader.prepare(['A', 'B', 'C', 'D', 'E'].map(linkOnly), 2);
-      expect(dealt.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'B', 'C', 'D', 'E']);
+      await game.set(lobby('Kasia', 'Ola'));
+      const { cards } = await loader.deal(['A', 'B', 'C', 'D', 'E'].map(linkOnly));
+      expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'B', 'C', 'D', 'E']);
     });
   });
 
