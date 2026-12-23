@@ -5,7 +5,7 @@
 import { MAX_TOKENS } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
-import { TypeScreen } from './AnswerStepScreen';
+import { TypeScreen } from './TypeScreen';
 
 const t = DICTIONARY.pl;
 

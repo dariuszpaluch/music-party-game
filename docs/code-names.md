@@ -79,7 +79,7 @@ These keep the old word:
 - The CSS `gap` and `position` properties.
 - The HTML `disabled` attribute (also `aria-disabled`, `toBeDisabled`, CSS `:disabled` and `[disabled]`, the `disabled` prop of a component, and the Playwright option `animations: 'disabled'`). A property of song data (`data.disabled`) is not an exception.
 - "disabled" of a button or a tile in the docs ("Start gry" is disabled, `MeBar` is disabled). It is not a Switched-off song.
-- `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
+- `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`, `SelectionTimeline`) and the browser's `fullscreenEnabled`.
 - "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), the Spotify API path `GET /tracks/{id}`, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
 - "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track` (also its `track:` method in `musicPlayer.ts`, `fakeMusic.ts`, `simulation/harness.ts` and `simulation/testCollections.ts`), `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
 - "track" of a UI control: the `track` class of `Switch` and of the CSS files, the `track` prop of `Segmented`, the `track` ring of `ClockRing`.
@@ -101,7 +101,7 @@ These keep the old word:
 - The TV page address `/admin`.
 - `host` for the HTTP `Host` header (`req.get('host')`, `isAllowedHost`).
 - `pick` of a speaker (`pickSpeaker`, `speakerPick`, "pick a speaker"), of an avatar ("pick an avatar", "picks a free one") and of the picked Collections (`CollectionPickStatus`, `CollectionPickSettings`, `lobbyPickTitle`, `pickSchema` of `collectionRoutes.ts`, the `pick` function of `useCollections`), "the Host picks" in `GLOSSARY.md`, and the TypeScript `Pick<>` type. Other plain-English uses of "pick" now say "choose".
-- `pending` in other senses: a Verdict, a login token of Spotify, an input that waits to be sent (`SettingsDialog.tsx`, `RangeControl.tsx`) and a font that loads (`NeonSign`).
+- `pending` in other senses: a Verdict, a login token of Spotify, an input that waits to be sent (`TimeField.tsx`, `RangeControl.tsx`) and a font that loads (`NeonSign`).
 - `late` for too late: "a late click" (`src/shared/game.ts`).
 - `restart` of the server, the app or a shown time (`app.test.ts`, `musicRoutes.test.ts`, `SongControls.tsx`, `docs/party.md`, `docs/architecture.md`), and the Docker `restart: unless-stopped` of `docker-compose.yml`.
 - `replay` of a simulator run: `SIM_REPLAY`, `replayPath`.

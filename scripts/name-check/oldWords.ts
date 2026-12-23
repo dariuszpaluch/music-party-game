@@ -187,7 +187,11 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['disabled'], files: /\.test\.tsx$/, text: /\.disabled\)/g },
   { words: ['disabled'], files: /\.css$/, text: /(?<![\w.-])disabled(?![\w-])/gi },
   { words: ['enabled'], files: /(Segmented|SpendActions)\.tsx$/, text: /\benabled\b/g },
-  { words: ['enabled'], files: /PhoneGame\.tsx$/, text: /\b(skip|spend)\.enabled\b|\{ enabled: (?=boolean|spend\.)/g },
+  {
+    words: ['enabled'],
+    files: /(PhoneGame|SelectionTimeline)\.tsx$/,
+    text: /\b(skip|spend)\.enabled\b|\{ enabled: (?=boolean|spend\.)/g,
+  },
   { words: ['enabled'], files: /^docs\/features\/ui\.md$/, text: /\benabled (option|one)\b/g },
   { words: ['enabled'], text: /\bfullscreenEnabled\b/g },
   {
@@ -236,7 +240,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
   {
     words: ['pending'],
-    files: /(SettingsDialog|RangeControl|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
+    files: /(TimeField|RangeControl|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
     text: /\bpending(\.current\b| = useRef\b)|\bstyles\.pending\b|'\.pending'|^\.pending\b/g,
   },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },

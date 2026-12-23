@@ -7,8 +7,11 @@ import type { PublicPlayer, StealWindow } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePlayer, makeTimeline } from '../../testing/viewFixtures';
-import { OtherSteals, OwnSteal, StealDone, StealPassed } from './StealInfo';
+import { OtherSteals } from './OtherSteals';
+import { OwnSteal } from './OwnSteal';
+import { StealDone } from './StealDone';
 import { StealOffer } from './StealOffer';
+import { StealPassed } from './StealPassed';
 import { ThiefSelection } from './ThiefSelection';
 
 const t = DICTIONARY.pl;

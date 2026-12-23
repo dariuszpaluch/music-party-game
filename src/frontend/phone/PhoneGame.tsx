@@ -1,14 +1,8 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { ClockView, PublicPlayer } from '../../shared/game';
-import type { Dictionary, GameProblem } from '../shared/i18n';
-import { positionBounds } from '../shared/timeline';
-import { useAction } from '../shared/useAction';
-import { useCountdown } from '../shared/useCountdown';
+import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
-import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
-import { PositionButton } from '../ui/PositionButton';
 import { clearDraft } from './draft';
 import { gameScreen, type GameScreenKind, type GameView } from './gameScreen';
 import { PhoneHostSheet } from './host/PhoneHostSheet';
@@ -16,145 +10,23 @@ import { VerdictScreen } from './host/VerdictScreen';
 import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
-import { sendPlayerAction } from './playerActions';
 import { ResultScreen } from './result/ResultScreen';
-import { StealDone, OtherSteals, OwnSteal, StealPassed } from './steal/StealInfo';
+import { OtherSteals } from './steal/OtherSteals';
+import { OwnSteal } from './steal/OwnSteal';
+import { StealDone } from './steal/StealDone';
 import { StealOffer } from './steal/StealOffer';
+import { StealPassed } from './steal/StealPassed';
 import { ThiefSelection } from './steal/ThiefSelection';
-import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
-import { SayScreen, TypeScreen } from './turn/AnswerStepScreen';
 import { AskScreen } from './turn/AskScreen';
 import { AskStepScreen } from './turn/AskStepScreen';
+import { SayScreen } from './turn/SayScreen';
+import { SelectionTimeline } from './turn/SelectionTimeline';
 import { useSpend } from './turn/SpendActions';
+import { TypeScreen } from './turn/TypeScreen';
 import { WaitScreen } from './turn/WaitScreen';
 
 export type PhoneGameView = GameView;
-
-const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
-  <div className={styles.selectionHead} data-testid="my-turn">
-    <div className={styles.selectionText}>
-      <h1 className={styles.selectionTitle}>{t.whereFitsSong}</h1>
-      <span className={styles.selectionSub}>{t.selectionSub}</span>
-    </div>
-    {clock && <SelectionRing clock={clock} />}
-  </div>
-);
-
-const SelectionRing = ({ clock }: { clock: ClockView }): ReactNode => (
-  <ClockRing
-    size="sm"
-    leftMs={useCountdown(clock)}
-    totalMs={clock.durationMs}
-    data-testid="selection-clock"
-    data-frozen={clock.frozen}
-  />
-);
-
-const SelectionTimeline = ({
-  t,
-  me,
-  playerKey,
-  selection,
-  clock,
-  skip,
-}: {
-  t: Dictionary;
-  me: PublicPlayer;
-  playerKey: string;
-  selection: number | null;
-  clock: ClockView | null;
-  skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
-}): ReactNode => {
-  const { timeline } = me;
-  const [mySelection, setMySelection] = useState(selection);
-  const selecting = useRef(0);
-  const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
-  const confirming = useAction();
-  const problem = confirming.problem ?? selectProblem;
-
-  useEffect(() => {
-    if (!selecting.current) {
-      setMySelection(selection);
-    }
-  }, [selection]);
-
-  const select = (next: number): void => {
-    setMySelection(next);
-    setSelectProblem(null);
-    confirming.clear();
-    selecting.current += 1;
-    void sendPlayerAction(playerKey, { name: 'select', position: next }).then((refused) => {
-      selecting.current -= 1;
-      setSelectProblem(refused);
-    });
-  };
-
-  const confirm = (): void => {
-    if (mySelection === null) {
-      return;
-    }
-
-    setSelectProblem(null);
-    void confirming.run(() => sendPlayerAction(playerKey, { name: 'confirm', position: mySelection }));
-  };
-
-  const positionButton = (index: number): ReactNode => {
-    const bounds = positionBounds(timeline, index);
-    const isSelection = mySelection === index;
-
-    return (
-      <PositionButton
-        dir="h"
-        state={isSelection ? 'selection' : 'idle'}
-        fill
-        aria-label={t.positionLabel(bounds)}
-        data-testid={`position-${index}`}
-        onClick={() => select(index)}
-      >
-        {isSelection ? t.positionSelection(bounds) : t.positionHere}
-      </PositionButton>
-    );
-  };
-
-  return (
-    <>
-      <SelectionHead t={t} clock={clock} />
-      <div role="group" aria-label={t.selectionGroup} className={styles.timeline} data-testid="selection-timeline">
-        {timeline.map((card, i) => (
-          <Fragment key={i}>
-            {positionButton(i)}
-            <CardRow card={card} />
-          </Fragment>
-        ))}
-        {positionButton(timeline.length)}
-      </div>
-      <div className={styles.actions}>
-        {problem && (
-          <p className={styles.problem} role="alert" data-testid="confirm-selection-problem">
-            {t.gameErrors[problem]}
-          </p>
-        )}
-        {skip.problem}
-        <div className={styles.confirmRow}>
-          <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
-            {t.skip}
-          </Button>
-          <Button
-            variant="primary"
-            size="xl"
-            full
-            data-testid="confirm-selection"
-            disabled={mySelection === null || confirming.sending}
-            onClick={confirm}
-          >
-            {t.confirmSelectionShort}
-          </Button>
-        </div>
-      </div>
-    </>
-  );
-};
 
 const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 

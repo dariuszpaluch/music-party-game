@@ -1,21 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { AnswerMode, ClockView, PublicPlayer, TurnView } from '../../../shared/game';
+import type { AnswerMode, PublicPlayer, TurnView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
-import { useCountdown } from '../../shared/useCountdown';
 import { Avatar } from '../../ui/Avatar';
-import { ClockRing } from '../../ui/ClockRing';
 import { InfoScreen } from '../InfoScreen';
+import { WaitRing } from './WaitRing';
 import styles from './WaitScreen.module.css';
-
-const Ring = ({ clock, color }: { clock: ClockView; color: string }): ReactNode => (
-  <ClockRing
-    size="md"
-    leftMs={useCountdown(clock)}
-    totalMs={clock.durationMs}
-    style={{ '--tone': color } as CSSProperties}
-  />
-);
 
 export const WaitScreen = ({
   t,
@@ -59,7 +49,7 @@ export const WaitScreen = ({
     >
       {turn.clock && (
         <div className={styles.clock} data-testid="watch-clock" data-frozen={turn.clock.frozen}>
-          <Ring clock={turn.clock} color={answerStep ? active.color : 'var(--text-2)'} />
+          <WaitRing clock={turn.clock} color={answerStep ? active.color : 'var(--text-2)'} />
           <span className={styles.label}>{t.waitClock(active.name)}</span>
         </div>
       )}

@@ -4,18 +4,13 @@ import type { ClockView, PublicPlayer, StealWindow } from '../../../shared/game'
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { useAction } from '../../shared/useAction';
-import { useCountdown } from '../../shared/useCountdown';
 import { Button } from '../../ui/Button';
-import { ClockRing } from '../../ui/ClockRing';
 import { Icon } from '../../ui/Icon';
 import { PositionButton } from '../../ui/PositionButton';
+import { CardRow } from '../CardRow';
 import { sendPlayerAction } from '../playerActions';
-import { CardRow } from '../Timeline';
+import { ThiefRing } from './ThiefRing';
 import styles from './ThiefSelection.module.css';
-
-const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
-  <ClockRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
-);
 
 export const ThiefSelection = ({
   t,
