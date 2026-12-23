@@ -81,7 +81,7 @@ These keep the old word:
 - "disabled" of a button or a tile in the docs ("Start gry" is disabled, `MeBar` is disabled). It is not a Switched-off song.
 - `enabled` of a button or an option (`Segmented`, `SpendActions`, `PhoneGame`) and the browser's `fullscreenEnabled`.
 - "track" in Spotify URLs and URIs (also the `TRACK_LINK` pattern of `parseCsv.ts` and `TEST_TRACK_URI`), the Spotify API path `GET /tracks/{id}`, Spotify API fields (`trackUri`, `volume_percent`) and the Spotify adapter (`src/server/music/spotifyMusic.ts`).
-- "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track` (also its `track:` method in `musicPlayer.ts`, `fakeMusic.ts` and `simulation/harness.ts`), `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
+- "track" in the music interface that talks to Spotify (`musicPlayer.ts`, `fakeMusic.ts`): `MusicBackend.track` (also its `track:` method in `musicPlayer.ts`, `fakeMusic.ts`, `simulation/harness.ts` and `simulation/testCollections.ts`), `SpotifyTrack`, `fakeTrack`, `trackGate`, `FAKE_UNAVAILABLE_TRACK`. `trackId` and `track-unavailable` are still renamed there.
 - "track" of a UI control: the `track` class of `Switch` and of the CSS files, the `track` prop of `Segmented`, the `track` ring of `ClockRing`.
 - `manual` of a fetch (`redirect: 'manual'`) and of `renovate.json`.
 - `positionMs` and `position_ms`: the playback position in a recording (the Spotify word). It is not a Position.

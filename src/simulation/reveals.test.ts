@@ -1,9 +1,10 @@
 import { rm } from 'fs/promises';
 
 import { allInvariants } from './allInvariants';
-import { startSim, writeTestCollections } from './harness';
+import { startSim } from './harness';
 import { windowRemoval } from './playerMoves';
 import { windowEnds } from './stealMoves';
+import { writeTestCollections } from './testCollections';
 
 describe('the reveal of a window whose thief the host removed', () => {
   let collectionsDir: string;

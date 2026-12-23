@@ -201,7 +201,7 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   {
     words: ['track'],
-    files: /^src\/(server\/music\/(fakeMusic|musicPlayer)|simulation\/harness)\.ts$/,
+    files: /^src\/(server\/music\/(fakeMusic|musicPlayer)|simulation\/(harness|testCollections))\.ts$/,
     text: /(?<![\w.-])track: /g,
   },
   { words: ['track'], files: /\.css$/ },

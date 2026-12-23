@@ -4,7 +4,8 @@ import type { GameState } from '../server/game/state';
 import type { JoinedPlayer } from '../shared/game';
 import { toPlacing, fairStep } from './endMoves';
 import { move, type Sent, type SimCommand } from './harness';
-import { guestName, joinChange, mayJoin, playerCounts, removeChange } from './playerRules';
+import { guestName, joinChange, mayJoin, playerCounts } from './playerRules';
+import { removeChange } from './removalRules';
 import { claim, thiefConfirmsSelection, wrongAnswer } from './stealMoves';
 import { mayTrade, tradeChange } from './tokenMoves';
 import {
