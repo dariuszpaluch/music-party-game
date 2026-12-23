@@ -1,8 +1,8 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
-import { setCover, setDuration, setProblem } from './cardsInPlay';
 import { startDeadline } from './deadline';
 import { finishGame } from './ending';
 import { playMove } from './move';
+import { setCover, setDuration, setProblem } from './musicResults';
 import { skip } from './spend';
 import { start } from './startGame';
 import type { GameState } from './state';

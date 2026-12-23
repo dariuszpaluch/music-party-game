@@ -1,8 +1,8 @@
 import type { MusicProblem } from '../../shared/music';
 import { MusicError } from '../music/musicPlayer';
 import type { Speaker } from '../music/speaker';
-import { setCover, setDuration, setProblem, skipUnavailable } from './cardsInPlay';
 import type { ChangeGame, GameDocument } from './gameStore';
+import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
 import type { GameState } from './state';
 import { keepDrawn } from './undo';
 

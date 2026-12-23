@@ -1,19 +1,9 @@
 import { STEAL_MS } from '../../shared/game';
-import { card as numberedCard, lobby, runningGame } from '../testing/gameFixtures';
-import {
-  editCard,
-  removeFromDeck,
-  setCover,
-  setDuration,
-  setProblem,
-  skipUnavailable,
-  takeLoaded,
-} from './cardsInPlay';
-import { joinLobby } from './lobby';
+import { lobby } from '../testing/gameFixtures';
+import { editCard, removeFromDeck, takeLoaded } from './cardsInPlay';
 import { playMove } from './move';
 import { start } from './startGame';
 import { newGame, type Card, type GameState } from './state';
-import { giveAnswer, reveal } from './turn';
 import { undoLast } from './undo';
 
 const NOW = 1_000_000;
@@ -26,17 +16,7 @@ const NEXT = card('next', 2000);
 const LAST = card('last', 2010);
 
 const playing = (): GameState => {
-  const lobby = ['Kasia', 'Ola'].reduce((state, name) => {
-    const id = name.toLowerCase();
-    const result = joinLobby(state, { name, id, playerKey: `key-${id}`, joinedAt: '2026-12-07T18:00:00.000Z' });
-
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-
-    return result.state;
-  }, newGame());
-  const started = start(lobby, {
+  const started = start(lobby('Kasia', 'Ola'), {
     cards: [START_OLA, START_KASIA, IN_PLAY, NEXT, LAST],
     collections: [],
     random: () => 0,
@@ -94,17 +74,17 @@ describe('editCard', () => {
     expect(revealed.undo.at(-1)!.move).toBe('reveal');
     const edited = editCard(revealed, 'in-play', NEW_DATA);
 
-    expect(timelineOf(edited, 'ola')).toEqual([START_OLA, IN_PLAY]);
+    expect(timelineOf(edited, 'p2')).toEqual([START_OLA, IN_PLAY]);
     const undone = undoLast(edited, NOW);
     expect(undone.table!.turn).toMatchObject({ step: 'stealing', card: { ...IN_PLAY, ...NEW_DATA } });
-    expect(timelineOf(undone, 'ola')).toEqual([START_OLA]);
+    expect(timelineOf(undone, 'p2')).toEqual([START_OLA]);
   });
 
   it('keeps the old data of a Card that is on a Timeline also after the Undo', () => {
     const edited = editCard(skipped(playing()), 'start-ola', NEW_DATA);
 
-    expect(timelineOf(edited, 'ola')).toEqual([START_OLA]);
-    expect(timelineOf(undoLast(edited, NOW), 'ola')).toEqual([START_OLA]);
+    expect(timelineOf(edited, 'p2')).toEqual([START_OLA]);
+    expect(timelineOf(undoLast(edited, NOW), 'p2')).toEqual([START_OLA]);
   });
 
   it('keeps the old data of a Dropped card', () => {
@@ -203,58 +183,5 @@ describe('takeLoaded', () => {
     const switchedOff = removeFromDeck(loading(playing(), ['loaded', 'other']), ['loaded']);
 
     expect(takeLoaded(switchedOff, 'loaded', LOADED)).toBe(switchedOff);
-  });
-});
-
-describe('song problems and the cover', () => {
-  const DECK = [
-    numberedCard(1, 1977),
-    numberedCard(2, 1983),
-    numberedCard(3, 1992),
-    numberedCard(4, 2018),
-    numberedCard(5, 1990),
-    numberedCard(6, 1975),
-  ];
-  const started = runningGame(lobby('Kasia', 'Ola'), DECK);
-
-  it('skips a song Spotify cannot play: the card is dropped and the same player gets the next one, free', () => {
-    const skipped = skipUnavailable(setProblem(started, 'song-3', 'speaker-offline'), 'song-3');
-
-    expect(skipped.table!.turn).toMatchObject({
-      playerId: 'p2',
-      card: numberedCard(4, 2018),
-      step: 'placing',
-      problem: null,
-    });
-    expect(skipped.table!.droppedCards).toEqual([numberedCard(3, 1992)]);
-    expect(skipped.table!.deck).toEqual([numberedCard(5, 1990), numberedCard(6, 1975)]);
-    expect(skipped.table!.turnIndex).toBe(0);
-  });
-
-  it('ignores a music result for a card that is not the current one any more', () => {
-    expect(skipUnavailable(started, 'song-1')).toBe(started);
-    expect(setProblem(started, 'song-1', 'failed')).toBe(started);
-    expect(setDuration(started, 'song-1', 225_000)).toBe(started);
-    expect(setCover(started, 'song-1', 'https://i.scdn.co/x')).toBe(started);
-  });
-
-  it('keeps the card and shows the problem when the deck has no card left to swap in', () => {
-    const lastCard = runningGame(lobby('Kasia', 'Ola'), DECK.slice(0, 3));
-
-    const stuck = skipUnavailable(lastCard, 'song-3');
-
-    expect(stuck.table!.turn).toMatchObject({ card: numberedCard(3, 1992), problem: 'song-unavailable' });
-  });
-
-  it('records why the song does not play and clears it', () => {
-    const failing = setProblem(started, 'song-3', 'speaker-offline');
-    expect(failing.table!.turn.problem).toBe('speaker-offline');
-    expect(setProblem(failing, 'song-3', null).table!.turn.problem).toBeNull();
-  });
-
-  it('adds the cover only after the reveal', () => {
-    expect(setCover(started, 'song-3', 'https://i.scdn.co/x')).toBe(started);
-    const revealed = reveal(giveAnswer(started, 'p2', 0));
-    expect(setCover(revealed, 'song-3', 'https://i.scdn.co/x').table!.turn.cover).toBe('https://i.scdn.co/x');
   });
 });

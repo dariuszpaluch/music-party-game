@@ -1,6 +1,6 @@
 import { STEAL_COST } from '../../shared/game';
 import { startNextTurn } from './nextTurn';
-import { addTokens, findPlayer } from './players';
+import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, Table, Turn } from './state';
 import { endedTurn } from './turn';
@@ -12,10 +12,10 @@ const refundUnplayedSteals = (state: GameState, { step, steals, thief }: Turn): 
 
   const paid = [...steals.map(({ playerId }) => playerId), ...(thief?.selecting ? [thief.playerId] : [])];
 
-  return {
-    ...state,
-    players: state.players.map((player) => (paid.includes(player.id) ? addTokens(player, STEAL_COST) : player)),
-  };
+  return paid.reduce(
+    (refunded, playerId) => changePlayer(refunded, playerId, (player) => addTokens(player, STEAL_COST)),
+    state,
+  );
 };
 
 const takePlayerOut = (state: GameState, { id, playerKey }: Player): GameState => ({
@@ -26,17 +26,17 @@ const takePlayerOut = (state: GameState, { id, playerKey }: Player): GameState =
   undo: [],
 });
 
-const takeOutOfTurnOrder = (table: Table, { id, timeline }: Player): Table => {
+const takeOffTable = (table: Table, { id, timeline }: Player): Table => {
   const index = table.order.indexOf(id);
   const isOther = (otherId: string): boolean => otherId !== id;
-  const tiedLeft = table.tieBreak?.filter(isOther);
+  const stillTied = table.tieBreak?.filter(isOther);
 
   return {
     ...table,
     order: table.order.filter(isOther),
     turnIndex: index !== -1 && index < table.turnIndex ? table.turnIndex - 1 : table.turnIndex,
     turnSkip: table.turnSkip.filter(isOther),
-    tieBreak: tiedLeft?.length ? tiedLeft : null,
+    tieBreak: stillTied?.length ? stillTied : null,
     droppedCards: [...table.droppedCards, ...timeline],
   };
 };
@@ -68,26 +68,26 @@ export const removePlayer = (state: GameState, playerId: string): GameState => {
   const { table } = state;
   const isActive = table?.turn.playerId === playerId;
   const refunded = table && isActive ? refundUnplayedSteals(state, table.turn) : state;
-  const left = takePlayerOut(refunded, player);
+  const stateWithoutPlayer = takePlayerOut(refunded, player);
 
   if (!table) {
-    return left;
+    return stateWithoutPlayer;
   }
 
-  const tableLeft = takeOutOfTurnOrder(table, player);
+  const tableWithoutPlayer = takeOffTable(table, player);
 
   if (!isActive) {
-    return { ...left, table: tableLeft };
+    return { ...stateWithoutPlayer, table: tableWithoutPlayer };
   }
 
-  const ended = endTurn(tableLeft);
+  const ended = endTurn(tableWithoutPlayer);
   const isNobodyLeft = !ended.order.length && !ended.turnSkip.length;
 
   if (isNobodyLeft) {
-    return { ...left, table: ended };
+    return { ...stateWithoutPlayer, table: ended };
   }
 
   const indexAfterRemoved = ended.turnIndex;
 
-  return startNextTurn(left, ended, indexAfterRemoved);
+  return startNextTurn(stateWithoutPlayer, ended, indexAfterRemoved);
 };

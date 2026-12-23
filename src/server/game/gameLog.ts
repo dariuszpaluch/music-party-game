@@ -6,16 +6,17 @@ export type Log = (line: string) => void;
 const cardText = ({ spotifyId, title, artist, year, spotify }: Card): string =>
   spotify ? `song ${spotifyId}` : `"${title}" - ${artist} (${year})`;
 
+type GameChange = { prev: GameState; next: GameState };
 type NameOf = (playerId: string) => string;
 
-const playerLines = (prev: GameState, next: GameState): string[] => [
+const playerLines = ({ prev, next }: GameChange): string[] => [
   ...next.players
     .filter((p) => !prev.players.some(({ id }) => id === p.id))
     .map((p) => `player joined: ${p.name}${p.phone ? '' : ' (phoneless)'}`),
   ...prev.players.filter((p) => !next.players.some(({ id }) => id === p.id)).map((p) => `player removed: ${p.name}`),
 ];
 
-const phaseLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] => {
+const phaseLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
   if (prev.phase === next.phase) {
     return [];
   }
@@ -30,7 +31,7 @@ const phaseLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] 
   }
 };
 
-const turnLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] => {
+const turnLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
   const table = next.table;
 
   if (!table || next.phase !== 'playing') {
@@ -81,8 +82,9 @@ const turnLines = (prev: GameState, next: GameState, nameOf: NameOf): string[] =
   return lines;
 };
 
-export const describeChange = (prev: GameState, next: GameState): string[] => {
+export const describeChange = (change: GameChange): string[] => {
+  const { prev, next } = change;
   const nameOf: NameOf = (playerId) => (findPlayer(next, playerId) ?? findPlayer(prev, playerId))?.name ?? playerId;
 
-  return [...playerLines(prev, next), ...phaseLines(prev, next, nameOf), ...turnLines(prev, next, nameOf)];
+  return [...playerLines(change), ...phaseLines(change, nameOf), ...turnLines(change, nameOf)];
 };

@@ -1,4 +1,5 @@
 import { joinLobby } from '../game/lobby';
+import { changePlayer } from '../game/players';
 import { Refusal } from '../game/refusal';
 import { start } from '../game/startGame';
 import { newGame, type Card, type GameState, type Player } from '../game/state';
@@ -31,10 +32,8 @@ export const lobby = (...names: string[]): GameState => names.reduce((state, nam
 export const runningGame = (state: GameState, cards: Card[]): GameState =>
   start(state, { cards, collections: [], random: () => 0 });
 
-export const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState => ({
-  ...state,
-  players: state.players.map((player) => (player.id === id ? { ...player, ...change } : player)),
-});
+export const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState =>
+  changePlayer(state, id, (player) => ({ ...player, ...change }));
 
 /** The code of the Refusal that `rule` throws. Throws when the rule does not refuse, and passes any other error on. */
 export const refusal = (rule: () => unknown): string => {

@@ -1,9 +1,9 @@
 import { STEAL_MS, UNDO_LIMIT } from '../../shared/game';
 import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
-import { skipUnavailable } from './cardsInPlay';
 import { endGame } from './ending';
 import { omitSong, setPaused } from './hostActions';
 import { playMove } from './move';
+import { skipUnavailable } from './musicResults';
 import { next } from './nextTurn';
 import { removePlayer } from './removal';
 import { skip, trade } from './spend';
