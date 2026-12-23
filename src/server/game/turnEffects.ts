@@ -4,7 +4,7 @@ import type { Speaker } from '../music/speaker';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
 import type { GameState, Turn } from './state';
-import { isPaused, turnOf } from './table';
+import { turnOf } from './table';
 import { keepDrawn } from './undo';
 
 export const MAX_SKIPS = 5;
@@ -34,7 +34,8 @@ const problemOf = (error: unknown): MusicProblem => {
 
 /** The speaker calls of the game. They run in the queue of the `speaker`. */
 export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speaker, cover }: TurnEffectsOptions) => {
-  const playable = (state: GameState): Turn | null => (isPaused(state) ? null : turnOf(state));
+  const playable = (state: GameState): Turn | null =>
+    state.phase === 'playing' && !state.table.paused ? state.table.turn : null;
 
   const playNow = async (findDevice: FindDevice, anyStep = false): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
@@ -51,7 +52,7 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
       try {
         const device = await findDevice();
 
-        if (!playable(await game.get())) {
+        if (playable(await game.get())?.card.spotifyId !== spotifyId) {
           return;
         }
 
@@ -82,6 +83,21 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
     }
   };
 
+  const loadCover = async (): Promise<void> => {
+    const turn = turnOf(await game.get());
+
+    if (turn?.step !== 'revealed' || turn.cover) {
+      return;
+    }
+
+    const { spotifyId } = turn.card;
+    const url = await cover(spotifyId);
+
+    if (url) {
+      await changeGame((state) => setCover(state, spotifyId, url));
+    }
+  };
+
   const revealNow = async (findDevice: FindDevice): Promise<void> => {
     const turn = turnOf(await game.get());
 
@@ -105,11 +121,7 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
       await changeGame((state) => setProblem(state, spotifyId, problem));
     }
 
-    const url = await cover(spotifyId);
-
-    if (url) {
-      await changeGame((state) => setCover(state, spotifyId, url));
-    }
+    await loadCover();
   };
 
   const levelNow = async (findDevice: FindDevice): Promise<void> => {
@@ -173,11 +185,12 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
     playTurn: () => speaker.playTurnMusic((findDevice) => playNow(findDevice)),
     replaySong: () => speaker.playTurnMusic((findDevice) => playNow(findDevice, true)),
     levelTurn: () => speaker.playTurnMusic(levelNow),
-    /** The host's retry after a music problem: the reveal on a revealed Turn, else the song. */
+    /** The host's retry after a Music problem. After the Reveal it also loads a missing cover. */
     retryTurn: () =>
-      speaker.playTurnMusic(async (findDevice) =>
-        turnOf(await game.get())?.step === 'revealed' ? revealNow(findDevice) : playNow(findDevice),
-      ),
+      speaker.playTurnMusic(async (findDevice) => {
+        await playNow(findDevice, true);
+        await loadCover();
+      }),
     revealTurn: () => speaker.playTurnMusic(revealNow),
     pauseTurn: () => speaker.playTurnMusic(setSpeakerPaused(true)),
     resumeTurn: () => speaker.playTurnMusic(setSpeakerPaused(false)),

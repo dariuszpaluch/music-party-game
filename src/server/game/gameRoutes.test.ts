@@ -144,15 +144,18 @@ describe('game routes (start, Answer, next)', () => {
     });
   });
 
-  it('plays the reveal again, not the song, on retry after the reveal', async () => {
+  it('plays the Song at the Reveal volume on retry after the reveal', async () => {
     const { ola } = await started();
     await party.send('/api/player/answer', { position: 0 }, ola);
+    const { spotifyId } = await secretCard();
     const before = music.calls.length;
 
     expect((await party.send('/api/host/game/retry')).status).toBe(204);
 
-    expect(music.calls.slice(before)).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 50 }]);
-    expect((await party.phoneView(ola)).table!.turn.reveal!.cover).toBe(COVER);
+    expect(music.calls.slice(before)).toEqual([
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${spotifyId}`, positionMs: 30_000 },
+    ]);
   });
 
   it('refuses a bad position and a phone without a Player key', async () => {

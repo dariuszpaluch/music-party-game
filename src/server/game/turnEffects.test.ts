@@ -5,14 +5,14 @@ import { createMusicSettings } from '../music/musicSettings';
 import { createSpeaker, type Speaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { lobby, runningGame, startedGame } from '../testing/gameFixtures';
-import { endGame } from './ending';
+import { endGame, finishGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { next } from './nextTurn';
 import { setSettings } from './settings';
 import { skip } from './spend';
 import type { Card, GameState } from './state';
-import { turnStepOf, playingGame } from './table';
+import { turnStepOf, playingGame, withTurn } from './table';
 import { giveAnswer, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
@@ -211,6 +211,152 @@ describe('turn effects (fake speaker)', () => {
       deviceId: 'sonos-salon',
       trackUri: 'spotify:track:song',
       positionMs: 30_000,
+    });
+  });
+
+  describe('the retry after a Music problem', () => {
+    const answered = (state: GameState) => giveAnswer(playingGame(state), 'p1', 1);
+    const stealing = (state: GameState) => withTurn(answered(state), { step: 'stealing' });
+    const revealed = (state: GameState) => reveal(answered(state));
+    const DECK = [card('start', 1980), card('song', 1990), card('next', 1999)];
+    const PLAY = { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 };
+    const volume = (percent: number) => ({ action: 'setVolume', deviceId: 'sonos-salon', percent });
+
+    const failWith = (code: ConstructorParameters<typeof MusicError>[0]) => async (): Promise<never> => {
+      throw new MusicError(code);
+    };
+
+    const withProblem = async (inStep: (state: GameState) => GameState, cards = DECK) => {
+      const effects = await setUp(cards);
+      await game.update((state) => withTurn(playingGame(inStep(state)), { problem: 'speaker-offline' }));
+
+      return effects;
+    };
+
+    const duringSpeakerSearch = (change: (state: GameState) => GameState): void => {
+      speaker = async () => {
+        speaker = async () => SALON;
+        await game.update(change);
+
+        return SALON;
+      };
+    };
+
+    const steps = [
+      { step: 'placing', inStep: (state: GameState) => state, percent: 35, cover: null },
+      { step: 'stealing', inStep: stealing, percent: 35, cover: null },
+      { step: 'revealed', inStep: revealed, percent: 70, cover: 'https://i.scdn.co/image/song' },
+    ];
+
+    it.each(steps)('plays the Song from the Song start in the step $step, and the message goes away', async (row) => {
+      const effects = await withProblem(row.inStep);
+
+      await effects.retryTurn();
+
+      expect(music.calls).toEqual([volume(row.percent), PLAY]);
+      expect(await turn()).toMatchObject({ card: DECK[1], step: row.step, problem: null, cover: row.cover });
+    });
+
+    it.each(steps)('shows the new problem when it fails again in the step $step', async ({ step, inStep, cover }) => {
+      const effects = await withProblem(inStep);
+      music.player.play = failWith('rate-limited');
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'rate-limited', cover });
+    });
+
+    it.each(steps.slice(1))('keeps the Card of a Song that cannot play in the step $step', async ({ step, inStep }) => {
+      const effects = await withProblem(inStep);
+      music.player.play = failWith('song-unavailable');
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'song-unavailable' });
+      expect(startedGame(await game.get()).table.deck).toEqual([DECK[2]]);
+    });
+
+    it('swaps a Song that cannot play for the next Card in the placing step', async () => {
+      const effects = await withProblem((state) => state, [DECK[0], card(UNAVAILABLE_ID, 1976), DECK[2]]);
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ card: DECK[2], step: 'placing', problem: null });
+    });
+
+    it('keeps the Card when the Answer comes before Spotify says that the Song cannot play', async () => {
+      const effects = await withProblem((state) => state);
+
+      music.player.play = async () => {
+        await game.update(stealing);
+
+        throw new MusicError('song-unavailable');
+      };
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ card: DECK[1], step: 'stealing', problem: 'song-unavailable' });
+    });
+
+    it('ends at the Reveal volume when the Reveal comes while the Song starts', async () => {
+      const effects = await withProblem(stealing);
+      const { play } = music.player;
+      let revealing: Promise<void> | undefined;
+
+      music.player.play = async (...args) => {
+        await game.update((state) => reveal(playingGame(state)));
+        revealing = effects.revealTurn();
+
+        return play(...args);
+      };
+
+      await effects.retryTurn();
+      await revealing;
+
+      expect(music.calls).toEqual([volume(35), PLAY, volume(70)]);
+      expect(await turn()).toMatchObject({ step: 'revealed', problem: null, cover: 'https://i.scdn.co/image/song' });
+    });
+
+    it('does not play the old Song when the next Turn comes while the speaker is asked', async () => {
+      const effects = await withProblem(revealed);
+      duringSpeakerSearch((state) => next(playingGame(state)));
+
+      await effects.retryTurn();
+
+      expect(music.calls).toEqual([]);
+    });
+
+    it('keeps the problem of the next Turn when the old Song played', async () => {
+      const effects = await withProblem(revealed);
+
+      music.player.play = async () => {
+        await game.update((state) => withTurn(playingGame(next(playingGame(state))), { problem: 'rate-limited' }));
+
+        return null;
+      };
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ card: DECK[2], problem: 'rate-limited', cover: null });
+    });
+
+    it('plays nothing and keeps the problem when a Pause comes while the speaker is asked', async () => {
+      const effects = await withProblem(stealing);
+      duringSpeakerSearch((state) => setPaused(state, true));
+
+      await effects.retryTurn();
+
+      expect(music.calls).toEqual([]);
+      expect((await turn()).problem).toBe('speaker-offline');
+    });
+
+    it('plays nothing when the game ended before it', async () => {
+      const effects = await withProblem(revealed);
+      await game.update((state) => finishGame(playingGame(state)));
+
+      await effects.retryTurn();
+
+      expect(music.calls).toEqual([]);
     });
   });
 
