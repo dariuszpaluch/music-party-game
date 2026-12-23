@@ -42,7 +42,7 @@ const STEALING = makeTurn({
   steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
 });
 
-type ButtonState = 'enabled' | 'disabled' | 'not there';
+type ButtonState = 'active' | 'locked' | 'not there';
 
 beforeEach(() => {
   Object.assign(globalThis, { fetch: () => new Promise(() => undefined) });
@@ -60,7 +60,7 @@ const buttonsOf = (view: Partial<TvView>, testIds: string[]): Record<string, But
         return [testId, 'not there'];
       }
 
-      return [testId, button.disabled ? 'disabled' : 'enabled'];
+      return [testId, button.matches(':disabled') ? 'locked' : 'active'];
     }),
   );
 };
@@ -85,23 +85,23 @@ describe('the host buttons of the TV', () => {
     },
     { step: 'the Reveal', turn: REVEALED, testIds: ['next-turn', 'undo', 'seek-forward'] },
   ])('are disabled in their place during a Pause: $step', ({ turn, testIds }) => {
-    expect(buttonsOf({ table: makeTable({ turn }) }, testIds)).toEqual(all(testIds, 'enabled'));
+    expect(buttonsOf({ table: makeTable({ turn }) }, testIds)).toEqual(all(testIds, 'active'));
     expect(buttonsOf({ table: makeTable({ turn, paused: true }), canChangeSong: false }, testIds)).toEqual(
-      all(testIds, 'disabled'),
+      all(testIds, 'locked'),
     );
   });
 
   it('still take the resume, the Verdict, the stop of the Auto-advance and the settings during a Pause', () => {
     const testIds = ['pause-toggle', 'verdict-give', 'verdict-no', 'auto-advance-stop', 'game-settings-open'];
 
-    expect(buttonsOf({ table: makeTable({ turn: REVEALED, paused: true }) }, testIds)).toEqual(all(testIds, 'enabled'));
+    expect(buttonsOf({ table: makeTable({ turn: REVEALED, paused: true }) }, testIds)).toEqual(all(testIds, 'active'));
   });
 
   it('do not change the Song with no Card left to draw', () => {
     expect(buttonsOf({ canChangeSong: false }, PLACING_BUTTONS)).toEqual({
-      ...all(PLACING_BUTTONS, 'enabled'),
-      'omit-song': 'disabled',
-      'repeat-turn': 'disabled',
+      ...all(PLACING_BUTTONS, 'active'),
+      'omit-song': 'locked',
+      'repeat-turn': 'locked',
     });
   });
 
@@ -113,8 +113,8 @@ describe('the host buttons of the TV', () => {
     };
 
     expect(buttonsOf(nobodyLeft, ['next-turn', 'pause-toggle'])).toEqual({
-      'next-turn': 'disabled',
-      'pause-toggle': 'enabled',
+      'next-turn': 'locked',
+      'pause-toggle': 'active',
     });
   });
 
