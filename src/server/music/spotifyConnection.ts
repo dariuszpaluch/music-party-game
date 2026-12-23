@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { KvDocument, type Kv } from '../core';
 import { MusicError, type MusicBackend } from './musicPlayer';
-import { requiredAnswerOf } from './spotifyAnswer';
+import { requiredBodyOf } from './spotifyBody';
 
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
@@ -14,7 +14,7 @@ const REQUEST_TIMEOUT_MS = 8_000;
 const authSchema = z.object({ refreshToken: z.string(), accessToken: z.string(), expiresAt: z.number() }).nullable();
 type Auth = z.infer<typeof authSchema>;
 
-const tokenAnswerSchema = z.object({
+const tokenSchema = z.object({
   access_token: z.string(),
   refresh_token: z.string().optional(),
   expires_in: z.number(),
@@ -55,7 +55,7 @@ export const createSpotifyConnection = ({
       throw new MusicError('failed');
     });
 
-  const requestToken = async (params: Record<string, string>): Promise<z.infer<typeof tokenAnswerSchema>> => {
+  const requestToken = async (params: Record<string, string>): Promise<z.infer<typeof tokenSchema>> => {
     const res = await safeFetch(TOKEN_URL, {
       method: 'POST',
       headers: {
@@ -73,19 +73,19 @@ export const createSpotifyConnection = ({
       throw new MusicError('failed');
     }
 
-    return requiredAnswerOf(res, tokenAnswerSchema);
+    return requiredBodyOf(res, tokenSchema);
   };
 
-  const saveToken = async (answer: z.infer<typeof tokenAnswerSchema>, oldRefreshToken?: string): Promise<string> => {
-    const refreshToken = answer.refresh_token ?? oldRefreshToken;
+  const saveToken = async (token: z.infer<typeof tokenSchema>, oldRefreshToken?: string): Promise<string> => {
+    const refreshToken = token.refresh_token ?? oldRefreshToken;
 
     if (!refreshToken) {
       throw new MusicError('failed');
     }
 
-    await auth.set({ refreshToken, accessToken: answer.access_token, expiresAt: now() + answer.expires_in * 1000 });
+    await auth.set({ refreshToken, accessToken: token.access_token, expiresAt: now() + token.expires_in * 1000 });
 
-    return answer.access_token;
+    return token.access_token;
   };
 
   const accessToken = async (force = false): Promise<string> => {
@@ -100,7 +100,7 @@ export const createSpotifyConnection = ({
     }
 
     refreshing ??= requestToken({ grant_type: 'refresh_token', refresh_token: saved.refreshToken })
-      .then((answer) => saveToken(answer, saved.refreshToken))
+      .then((token) => saveToken(token, saved.refreshToken))
       .finally(() => {
         refreshing = undefined;
       });

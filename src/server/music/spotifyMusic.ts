@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicBackend } from './musicPlayer';
-import { answerOf, requiredAnswerOf } from './spotifyAnswer';
+import { bodyOf, requiredBodyOf } from './spotifyBody';
 import { createSpotifyConnection, type SpotifyConnectionOptions } from './spotifyConnection';
 
 const API = 'https://api.spotify.com/v1/me/player';
@@ -11,7 +11,7 @@ const TRACKS_API = 'https://api.spotify.com/v1/tracks';
 const TRACK_RETRY_PAUSE_MS = 500;
 const MAX_RETRY_AFTER_WAIT_MS = 3_000;
 
-const devicesAnswerSchema = z.object({
+const devicesSchema = z.object({
   devices: z.array(
     z.object({ id: z.string(), name: z.string(), is_restricted: z.boolean(), supports_volume: z.boolean() }),
   ),
@@ -31,7 +31,7 @@ const playbackSchema = z.object({
 const SEEK_END_MARGIN_MS = 1000;
 
 const RELEASE_DATE_STARTING_WITH_YEAR = /^[1-9]\d{3}/;
-const trackAnswerSchema = z.object({ is_playable: z.boolean().optional(), duration_ms: z.number().optional() });
+const trackStateSchema = z.object({ is_playable: z.boolean().optional(), duration_ms: z.number().optional() });
 const trackDataSchema = z.object({
   name: z.string().min(1),
   artists: z.array(z.object({ name: z.string() })).min(1),
@@ -43,7 +43,7 @@ const MAYBE_TRACK_PROBLEMS: readonly MusicError['code'][] = ['speaker-offline', 
 const forbiddenSchema = z.object({ error: z.object({ reason: z.string() }) });
 
 const problemOf403 = async (res: Response): Promise<MusicError['code']> => {
-  const forbidden = await answerOf(res, forbiddenSchema);
+  const forbidden = await bodyOf(res, forbiddenSchema);
 
   return forbidden?.error.reason === 'PREMIUM_REQUIRED' ? 'premium-required' : 'speaker-restricted';
 };
@@ -74,8 +74,8 @@ export const createSpotifyMusic = ({
   const requestTrack = (trackUri: string): Promise<Response> =>
     request('GET', `${TRACKS_API}/${encodeURIComponent(trackUri.split(':').at(-1) ?? '')}?market=from_token`);
 
-  const trackOf = async (res: Response): Promise<z.infer<typeof trackAnswerSchema> | null> =>
-    res.ok ? answerOf(res, trackAnswerSchema) : null;
+  const trackOf = async (res: Response): Promise<z.infer<typeof trackStateSchema> | null> =>
+    res.ok ? bodyOf(res, trackStateSchema) : null;
 
   const trackUnavailable = async (trackUri: string): Promise<boolean> => {
     const res = await requestTrack(trackUri);
@@ -83,7 +83,7 @@ export const createSpotifyMusic = ({
     return res.status === constants.HTTP_STATUS_NOT_FOUND || (await trackOf(res))?.is_playable === false;
   };
 
-  const trackAnswer = async (spotifyId: string): Promise<Response> => {
+  const requestTrackWithRetry = async (spotifyId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
       const res = await requestTrack(spotifyId).catch(() => null);
 
@@ -114,7 +114,7 @@ export const createSpotifyMusic = ({
     requiresPublicUrl: true,
     ...login,
     track: async (spotifyId) => {
-      const res = await trackAnswer(spotifyId);
+      const res = await requestTrackWithRetry(spotifyId);
 
       if (res.status === constants.HTTP_STATUS_NOT_FOUND) {
         return null;
@@ -126,7 +126,7 @@ export const createSpotifyMusic = ({
         throw new MusicError('failed');
       }
 
-      const track = await answerOf(res, trackDataSchema);
+      const track = await bodyOf(res, trackDataSchema);
 
       if (!track || track.is_playable === false) {
         return null;
@@ -142,7 +142,7 @@ export const createSpotifyMusic = ({
     },
     player: {
       devices: async (): Promise<SpeakerDevice[]> => {
-        const { devices } = await requiredAnswerOf(await call('GET', '/devices'), devicesAnswerSchema);
+        const { devices } = await requiredBodyOf(await call('GET', '/devices'), devicesSchema);
 
         return devices.map((d) => ({
           id: d.id,
@@ -176,7 +176,7 @@ export const createSpotifyMusic = ({
           throw new MusicError('speaker-offline');
         }
 
-        const { progress_ms, item } = await requiredAnswerOf(res, playbackSchema);
+        const { progress_ms, item } = await requiredBodyOf(res, playbackSchema);
         const end = item ? item.duration_ms - SEEK_END_MARGIN_MS : Infinity;
         await call('PUT', '/seek', { position_ms: String(Math.min(progress_ms + deltaMs, end)), device_id: deviceId });
       },
