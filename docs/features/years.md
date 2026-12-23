@@ -70,8 +70,8 @@ Design notes:
 - `src/server/years/yearRoutes.ts` (`createYearRoutes`) - the host routes of the Year check.
 - `src/server/years/claudeYears.ts` (`createClaudeYears`) - the question to Claude, the reading of its answer and the errors of the API. The fakes of Claude and of MusicBrainz for the tests are in `src/server/testing/`: no test calls a real API.
 - `src/server/collections/songYear.ts` (`withSongYears`, `findUnevenSongs`, `findDisputedSongs`, `isUnsureYear`) - the Year statuses and the rule for the one year of a Song. `loadCollections` applies it to every row, so no caller has to choose between years.
-- `src/frontend/tv/YearProviders.tsx` - the lights of the Year providers in the settings.
-- `src/frontend/tv/YearChoices.tsx` - the year buttons of the Song list and the song editor.
+- `src/frontend/tv/settings/YearProviders.tsx` - the lights of the Year providers in the settings.
+- `src/frontend/tv/songs/YearChoices.tsx` - the year buttons of the Song list and the song editor.
 - `src/server/collections/confirmedYear.ts` - writes the years into the collection files: `writeConfirmedYear` for the host, `writeCheckedYear` and `copySongYears` for the Year check. `src/server/collections/setYearInCsv.ts` changes the text of one file and refuses a write that would lose text. `src/server/collections/yearChangeLog.ts` (`appendYearChanges`) writes the change log. `src/server/years/moveFixedYears.ts` moves the old kv key `years` into the files once.
 
 ## Decisions and limits
