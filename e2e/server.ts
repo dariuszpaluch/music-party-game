@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import express, { type Express } from 'express';
 import { cpSync, mkdtempSync, rmSync } from 'fs';
 import type { ServerResponse } from 'http';
+import { constants } from 'http2';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -17,8 +18,6 @@ import { seededRandom } from './seed';
 
 const HOST = '127.0.0.1';
 const ROOT_DIR = path.resolve(__dirname, '../build');
-const HTTP_NOT_FOUND = 404;
-const HTTP_CONFLICT = 409;
 const COLLECTION_DIRS: Record<string, string> = {
   fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
   'link-only': path.resolve(__dirname, 'collections/link-only'),
@@ -174,13 +173,13 @@ const main = (): void => {
       rmSync(tenant.collectionsDir, { recursive: true, force: true });
     }
 
-    res.status(tenant ? 204 : HTTP_NOT_FOUND).end();
+    res.status(tenant ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_NOT_FOUND).end();
   });
   server.post('/__e2e/streams/drop', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     tenant.streams.forEach((stream) => stream.socket?.destroy());
@@ -191,7 +190,7 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     tenant.releaseSongs();
@@ -201,7 +200,7 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     tenant.window.ms = Number(req.query.ms) || 0;
@@ -211,7 +210,7 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     const turn = (await createGameDocument(tenant.store).get()).table?.turn;
@@ -219,7 +218,7 @@ const main = (): void => {
     const endsAt = turn?.step === 'stealing' ? turn.stealWindow?.endsAt : null;
 
     if (endsAt == null) {
-      return void res.status(HTTP_CONFLICT).end();
+      return void res.status(constants.HTTP_STATUS_CONFLICT).end();
     }
 
     tenant.clock.offset += Math.max(0, endsAt - (Date.now() + tenant.clock.offset));
@@ -230,13 +229,13 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     const endsAt = (await createGameDocument(tenant.store).get()).table?.turn.clock?.endsAt;
 
     if (endsAt == null) {
-      return void res.status(HTTP_CONFLICT).end();
+      return void res.status(constants.HTTP_STATUS_CONFLICT).end();
     }
 
     tenant.clock.offset += Math.max(0, endsAt - (Date.now() + tenant.clock.offset));
@@ -247,7 +246,7 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     const state = await createGameDocument(tenant.store).get();
@@ -268,7 +267,7 @@ const main = (): void => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
     if (!tenant) {
-      return void res.sendStatus(HTTP_NOT_FOUND);
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
     }
 
     res.json(tenant.music.calls);
@@ -280,7 +279,7 @@ const main = (): void => {
     const tenant = id ? tenants.get(id) : sharedTenant;
 
     if (!tenant) {
-      return void res.status(HTTP_NOT_FOUND).json({ error: 'Unknown tenant' });
+      return void res.status(constants.HTTP_STATUS_NOT_FOUND).json({ error: 'Unknown tenant' });
     }
 
     if (req.path.endsWith('/events')) {

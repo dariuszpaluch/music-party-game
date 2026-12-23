@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import path from 'path';
 
 import type { CollectionCode } from '../../shared/collections';
-import type { JoinedPlayer, PlayerView, TvView } from '../../shared/game';
+import { PLAYER_KEY_HEADER, type JoinedPlayer, type PlayerView, type TvView } from '../../shared/game';
 import { createApp, stopApp, whenDeckIdle, type AppOptions } from '../app';
 import { KvStore } from '../core';
 import { createGameDocument } from '../game/gameStore';
@@ -54,7 +54,8 @@ export type TestParty = {
   stop: () => Promise<void>;
 };
 
-const keyHeader = (sender?: Sender): Record<string, string> => (sender ? { 'X-Player-Key': sender.playerKey } : {});
+const keyHeader = (sender?: Sender): Record<string, string> =>
+  sender ? { [PLAYER_KEY_HEADER]: sender.playerKey } : {};
 
 const accepted = async (request: Promise<Response>): Promise<Response> => {
   const res = await request;

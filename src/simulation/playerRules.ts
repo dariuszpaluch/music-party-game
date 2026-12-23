@@ -10,6 +10,10 @@ export const resetPlayerCounts = (): void => {
   Object.assign(playerCounts, { refundInWindow: 0, everybodyThenAdd: 0, turnSkipPlayerInOrder: 0 });
 };
 
+export const countPlayerCase = (name: keyof typeof playerCounts): void => {
+  playerCounts[name] += 1;
+};
+
 const guestNumbers = new WeakMap<Sim, number>();
 
 /** Removed players take their names away, so a name is new for the whole game. */
@@ -144,7 +148,7 @@ export const playerRules: Invariant = ({ phase, table, players, removed }, sim, 
   }
 
   if (was.turnSkip.some((id) => ids.includes(id))) {
-    playerCounts.turnSkipPlayerInOrder += 1;
+    countPlayerCase('turnSkipPlayerInOrder');
   }
 };
 

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState, Player, Table } from '../server/game/state';
 import { MAX_TOKENS, STEAL_COST } from '../shared/game';
 import { queueIds, type Sent } from './harness';
-import { playerCounts } from './playerRules';
+import { countPlayerCase } from './playerRules';
 import { tokensOf } from './tokenRules';
 
 type Removal = { gone: Player; before: GameState; after: GameState };
@@ -24,7 +24,7 @@ const paidForUnplayedSteal = ({ gone, before: { table } }: Removal): string[] =>
   return [...steals.map(({ playerId }) => playerId), ...(thief?.selecting ? [thief.playerId] : [])];
 };
 
-const playerLeftTheGame = ({ gone, after }: Removal): void => {
+const playerIsOut = ({ gone, after }: Removal): void => {
   if (after.players.some(({ id }) => id === gone.id)) {
     throw new Error('the player is still in the game');
   }
@@ -80,10 +80,10 @@ const cardsOfThePlayerAreDropped = ({ gone, was, now }: RunningRemoval): void =>
 };
 
 const tieBreakLosesOnlyThePlayer = ({ gone, was, now }: RunningRemoval): void => {
-  const tiedLeft = without(was.tieBreak ?? [], gone);
+  const stillTied = without(was.tieBreak ?? [], gone);
 
-  if (now.round === was.round && !isDeepStrictEqual(now.tieBreak, tiedLeft.length ? tiedLeft : null)) {
-    throw new Error(`the tie-break is ${JSON.stringify(now.tieBreak)} after the removal, not of ${tiedLeft}`);
+  if (now.round === was.round && !isDeepStrictEqual(now.tieBreak, stillTied.length ? stillTied : null)) {
+    throw new Error(`the tie-break is ${JSON.stringify(now.tieBreak)} after the removal, not of ${stillTied}`);
   }
 };
 
@@ -153,14 +153,14 @@ export const removeChange =
     }
 
     const removal: Removal = { gone, before, after };
-    playerLeftTheGame(removal);
+    playerIsOut(removal);
     playerIsRemembered(removal);
     undoStepsAreCleared(removal);
     onlyUnplayedStealsAreRefunded(removal);
     othersKeepTheirCards(removal);
 
     if (paidForUnplayedSteal(removal).length) {
-      playerCounts.refundInWindow += 1;
+      countPlayerCase('refundInWindow');
     }
 
     if (!before.table || !after.table) {

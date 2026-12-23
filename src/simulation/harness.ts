@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { constants } from 'http2';
 import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
@@ -7,7 +8,7 @@ import type { GameState, Table } from '../server/game/state';
 import { createFakeMusic } from '../server/music/fakeMusic';
 import { startTestParty } from '../server/testing/testParty';
 import type { CollectionCode } from '../shared/collections';
-import { MAX_TARGET, MIN_TARGET, type JoinedPlayer } from '../shared/game';
+import { MAX_TARGET, MIN_TARGET, PLAYER_KEY_HEADER, type JoinedPlayer } from '../shared/game';
 import { BIG_COLLECTIONS, createFakeSongData, SMALL_COLLECTIONS, spotifyFails } from './testCollections';
 
 const CLOCK_MS = 60 * 60 * 1000;
@@ -15,8 +16,6 @@ const STEAL_WINDOW_MS = 30 * 60 * 1000;
 const SMALL_TARGET = MIN_TARGET + 1;
 const START_MS = Date.UTC(2026, 0, 1, 20);
 const SPEAKER = 'sonos-salon';
-const HTTP_BAD_REQUEST = 400;
-const HTTP_SERVER_ERROR = 500;
 
 const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
@@ -157,15 +156,15 @@ export const startSim = async (
     fetch(`${url}/api${apiPath}`, {
       method,
       redirect: 'manual',
-      headers: { 'Content-Type': 'application/json', ...(playerKey ? { 'X-Player-Key': playerKey } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(playerKey ? { [PLAYER_KEY_HEADER]: playerKey } : {}) },
       body: JSON.stringify(body),
     });
 
   const read = async (apiPath: string, playerKey?: string): Promise<string> => {
-    const res = await fetch(`${url}/api${apiPath}`, { headers: playerKey ? { 'X-Player-Key': playerKey } : {} });
+    const res = await fetch(`${url}/api${apiPath}`, { headers: playerKey ? { [PLAYER_KEY_HEADER]: playerKey } : {} });
     const body = await res.text();
 
-    if (res.status >= HTTP_BAD_REQUEST) {
+    if (res.status >= constants.HTTP_STATUS_BAD_REQUEST) {
       throw new Error(`GET ${apiPath} answered ${res.status} ${body}`);
     }
 
@@ -176,7 +175,7 @@ export const startSim = async (
     const done = await res;
     const body = await done.text();
 
-    if (done.status >= HTTP_BAD_REQUEST) {
+    if (done.status >= constants.HTTP_STATUS_BAD_REQUEST) {
       throw new Error(`set-up failed: ${done.url} ${done.status} ${body}`);
     }
   };
@@ -324,14 +323,14 @@ export const move = (
 
     if (sent) {
       const { res, expect, changes } = sent;
-      const status = res?.status ?? 200;
+      const status = res?.status ?? constants.HTTP_STATUS_OK;
       const answer = `${label} answered ${status} ${(await res?.text()) ?? ''}`;
 
-      if (status >= HTTP_SERVER_ERROR) {
+      if (status >= constants.HTTP_STATUS_INTERNAL_SERVER_ERROR) {
         throw new Error(answer);
       }
 
-      const refused = status >= HTTP_BAD_REQUEST;
+      const refused = status >= constants.HTTP_STATUS_BAD_REQUEST;
 
       if (refused !== (expect === 'refused')) {
         throw new Error(`${answer}, expected: ${expect}`);
