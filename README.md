@@ -16,15 +16,61 @@ The idea comes from the card game Hitster. This app is not affiliated with it or
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
 </p>
 
-<!-- The widths keep the images of one row at the same height: phone 412x839, TV 1440x810. -->
-<p>
-  <img src="docs/images/tv-lobby.png" width="49%" alt="The TV lobby: the QR code to join, the players and the Collections">
-  <img src="docs/images/tv-turn.png" width="49%" alt="The TV during a Turn: the active player selects a Position, and the Clock runs">
-</p>
-<p>
-  <img src="docs/images/phone-position.png" width="13.5%" alt="The phone of the active player: the Position of the Card on the Timeline">
-  <img src="docs/images/tv-reveal.png" width="49%" alt="The TV at the Reveal: the year, the title and the artist of the Song">
-</p>
+<!-- `pnpm docs:screenshots` makes the images, with the frame of the TV or the phone. -->
+
+### On the TV
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/images/tv-lobby.png" width="420" alt="The TV lobby: the QR code to join, 6 players and the Collections"><br>
+      <sub><b>Lobby</b>: guests scan the QR code to join</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/tv-turn.png" width="420" alt="The TV during a Turn: 8 Cards on the Timeline and the Card with a question mark"><br>
+      <sub><b>Turn</b>: 8 Cards on the Timeline, the 9th is a mystery</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/tv-right-position.png" width="420" alt="The TV at the Reveal of a right Position: the year, the title and the artist of the Song"><br>
+      <sub><b>Right Position</b>: the player keeps the Card</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/tv-steal.png" width="420" alt="The TV after a Steal: the Card goes to the Thief"><br>
+      <sub><b>Steal</b>: the Card goes to the Thief</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/images/tv-end.png" width="420" alt="The TV at the end of the game: the winner and the final ranking"><br>
+      <sub><b>End of the game</b>: the winner and the final ranking</sub>
+    </td>
+  </tr>
+</table>
+
+### On the phone
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/images/phone-join.png" width="200" alt="The phone of a guest who joins: the name and the avatar"><br>
+      <sub><b>Join</b>: a name and an avatar</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/phone-position.png" width="200" alt="The phone of the active player: the Position of the 9th Card on the Timeline"><br>
+      <sub><b>Your Turn</b>: select the Position</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/phone-steal.png" width="200" alt="The phone of the Thief: the Position for the Steal"><br>
+      <sub><b>Steal</b>: another Position</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/phone-end.png" width="200" alt="The phone of the winner"><br>
+      <sub><b>End of the game</b>: you win</sub>
+    </td>
+  </tr>
+</table>
 
 ## Features
 
