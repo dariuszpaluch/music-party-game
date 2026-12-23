@@ -41,7 +41,7 @@ The speaker picker and the test icon are on the TV, and the picker stays in the 
 - A Background music song that ends while no TV is open starts no next song, also inside the 10 s. The TV that opens again starts a new song.
 - A server start does not start the Background music: a server that starts again at night must not play music to an empty home. It starts when the TV opens. A finished Spotify login needs no start of its own: the login sends the host back to the TV page, so the TV opens again.
 - The volume that plays now is the Reveal volume during a preview, during the speaker test and on a revealed Turn. It is the Quiet volume at all other times: before the reveal, in the Lobby and on the end screen. A slider always saves its volume, but changes the speaker only when its volume plays now. This change waits in the queue too.
-- The speaker test is allowed during a game (only the API offers it). It plays at the Reveal volume until its song ends or the song of a Turn plays.
+- The speaker test is allowed during a game (only the API offers it). It plays at the Reveal volume until its song ends or the game asks for the song of a Turn, also when the speaker is offline at that moment.
 - The pause is silent: no effect calls `play` or `setVolume` while the game is paused. The retry route refuses `paused`.
 - The size swap of covers is not a documented Spotify API. If it stops working, drop it and keep 300 px.
 - After a music effect asks for the speaker, it reads the game again and stops when the game is paused or the turn moved on (the host may have paused, or pressed "Następny", while the speaker was asked).

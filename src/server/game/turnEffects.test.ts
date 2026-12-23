@@ -309,6 +309,24 @@ describe('turn effects (fake speaker)', () => {
     ]);
   });
 
+  it('gives the Quiet volume before the reveal, also when the song after a preview found the speaker offline', async () => {
+    const effects = await setUp([card('start', 1980), card('song', 1990)]);
+    const placing = await game.get();
+    const revealed = reveal(giveAnswer(placing, 'p1', 1));
+    await game.update(endGame);
+    await chosenSpeaker.playOverBackground('spotify:track:preview');
+    await game.set(revealed);
+    speaker = async () => Promise.reject(new MusicError('speaker-offline'));
+    await effects.replaySong();
+    speaker = async () => SALON;
+    await game.set(placing);
+    music.calls.length = 0;
+
+    await effects.levelTurn();
+
+    expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 35 }]);
+  });
+
   it('a Start while the speaker is asked for the Background music plays only the song of the turn', async () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     const started = await game.get();

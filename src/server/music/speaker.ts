@@ -124,12 +124,8 @@ export const createSpeaker = ({
     const device = await findDevice();
 
     return {
-      /** Ends a speaker test. Resolves to the song length in ms, or null when the speaker does not say. */
-      play: (trackUri: string, positionMs: number): Promise<number | null> => {
-        backgroundMusic.stop();
-
-        return playOn(device, trackUri, positionMs);
-      },
+      /** Resolves to the song length in ms, or null when the speaker does not say. */
+      play: (trackUri: string, positionMs: number): Promise<number | null> => playOn(device, trackUri, positionMs),
       /** Sets the volume that plays now. Does nothing on a device with no volume. */
       applyVolume: () => applyVolume(device),
       pause: () => music.player.pause(device.id),
@@ -195,7 +191,10 @@ export const createSpeaker = ({
       await enqueue(async () => music.player.pause((await findDevice()).id));
       await backgroundMusic.release();
     },
-    /** `stop` sends no pause to the speaker. No method throws. */
+    /**
+     * `stop` sends no pause to the speaker. It also ends a preview and the speaker test: call it before the song of a
+     * Turn, or that song plays at the Reveal volume. No method throws.
+     */
     backgroundMusic: {
       start: backgroundMusic.start,
       startIfIdle: backgroundMusic.startIfIdle,

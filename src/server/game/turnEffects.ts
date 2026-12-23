@@ -42,6 +42,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover }: TurnEffe
       }
 
       const { spotifyId } = turn.card;
+      speaker.backgroundMusic.stop();
 
       try {
         const device = await findDevice();
