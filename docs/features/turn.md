@@ -55,7 +55,7 @@ Design notes:
 ## Code
 
 - The turn steps are `placing` (the Selection, the Ask step and the Answer step), `stealing` and `revealed`.
-- The Turn is one type per step (`turnSchema` in `src/server/game/state.ts`), so a rule can read only what its step has. `placing` has the Selection and the Confirmed selection. `stealing` has the Steal window, the Thief and the players who passed. `revealed` has the outcome, the cover and the Auto-advance. The Position, the Answer and the Steals go on from `stealing` to `revealed`. Every step has the Turn id, the player, the Card and the Music problem.
+- The Turn is one type per step (`turnSchema` in `src/server/game/state.ts`), so a rule can read only what its step has.
 - A Turn that ends with no Answer is `revealed` with the outcome `timeout` (the Selection clock ran out) or `ended` (the active player left). It has no Position, no Answer and no Steals.
 - The view of a Turn (`TurnView` in `src/shared/game.ts`) has the same steps. It names every field in every step: what a step does not have is `null`.
 - `src/server/game/turn.ts` - the rules of one Turn. `timeline.ts` - the Timeline: `placementIsRight`, `isPosition` and the two ways to put a Card in. `insertAt` keeps the Position of a right Answer, also between Cards of the same year. `insertSorted` finds the place by the year, for a Steal and a Trade (ported from Needledrop, MIT). `nextTurn.ts` - `startNextTurn` moves the game to the next Turn, for "Następny" and for the removal of the Active player. The TV view sends who plays next from `whoComesNext`, the same rule without the Card (`next`). `answer.ts` - `checkAnswer`. `clock.ts` - `settleClock`: it runs after every change, so a rule that makes a new step needs no clock code (`../architecture.md`).
