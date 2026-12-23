@@ -1,4 +1,5 @@
 import type { JoinedPlayer } from '../../shared/game';
+import { KvDocument } from '../core';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import type { GameState } from './state';
 
@@ -93,5 +94,151 @@ describe('the Moves of a Phone', () => {
 
   it('takes a Move that carries no data with any JSON body', async () => {
     expect((await party.send('/api/player/skip', [], active)).status).toBe(204);
+  });
+});
+
+describe('the Moves of the Host', () => {
+  const NO_TURN_ID = 'turnId: Invalid input: expected string, received undefined';
+  const PHONE_HOST = '/api/player/phone-host/game';
+  const phoneHostMoves: [string, object][] = [
+    ['next', {}],
+    ['verdict', { accepted: true }],
+    ['omit-song', {}],
+    ['repeat-turn', {}],
+  ];
+  const tvOnlyMoves: [string, object][] = [
+    ['stop-auto-advance', {}],
+    ['host-play/confirm', { position: 0 }],
+    ['host-play/answer', { position: 0 }],
+    ['host-play/steal/claim', { playerId: 'any' }],
+    ['host-play/steal', { playerId: 'any', position: 0 }],
+    ['host-play/end-steal', {}],
+    ['host-play/trade', { playerId: 'any' }],
+  ];
+  let party: TestParty;
+
+  beforeEach(async () => {
+    party = await startTestParty({ stealMs: STEAL_WINDOW_MS });
+  });
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await party.stop();
+  });
+
+  const turnId = async (): Promise<string> => (await party.game()).table!.turn.id;
+  const switchedOffSongs = async () => (await party.store.get<string[]>('switchedOffSongs'))?.value ?? [];
+  const reveal = async (): Promise<void> => {
+    await party.send('/api/host/game/host-play/answer', { turnId: await turnId(), position: 0 });
+    await party.send('/api/host/game/host-play/end-steal', { turnId: await turnId() });
+  };
+  const startWithPhoneHost = async (): Promise<JoinedPlayer> => {
+    const [kasia] = await party.startGame({ players: ['Kasia', 'Ola'] });
+    await party.send('/api/host/game/settings', { phoneHost: kasia.playerId });
+
+    return kasia;
+  };
+
+  it.each([
+    ['omit-song', {}, 'stale-turn'],
+    ['repeat-turn', {}, 'stale-turn'],
+    ['host-play/confirm', { position: 0 }, 'stale-turn'],
+    ['host-play/answer', { position: 0 }, 'stale-turn'],
+    ['host-play/steal/claim', { playerId: 'any' }, 'stale-turn'],
+    ['host-play/steal', { playerId: 'any', position: 0 }, 'stale-turn'],
+    ['host-play/end-steal', {}, 'stale-turn'],
+    ['verdict', { accepted: true }, 'not-revealed'],
+  ])('refuses %s with an old turnId', async (address, data, refusal) => {
+    await party.startGame({ players: [], phoneless: ['Babcia', 'Dziadek'] });
+    const before = await party.game();
+
+    expect(await errorOf(await party.send(`/api/host/game/${address}`, { ...data, turnId: 'old' }))).toEqual([
+      400,
+      refusal,
+    ]);
+    expect(await party.game()).toEqual(before);
+    expect(await switchedOffSongs()).toEqual([]);
+  });
+
+  it('after the reveal, refuses a Verdict with an old turnId and ignores Next and the stop of the Auto-advance', async () => {
+    await party.startGame({ players: [], phoneless: ['Babcia', 'Dziadek'] });
+    await reveal();
+    const before = await party.game();
+
+    expect(await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: 'old' }))).toEqual([
+      400,
+      'stale-turn',
+    ]);
+    expect((await party.send('/api/host/game/next', { turnId: 'old' })).status).toBe(204);
+    expect((await party.send('/api/host/game/stop-auto-advance', { turnId: 'old' })).status).toBe(204);
+    expect(await party.game()).toEqual(before);
+  });
+
+  it('plays Next with no body on the current Turn', async () => {
+    await party.startGame({ players: [], phoneless: ['Babcia', 'Dziadek'] });
+    await reveal();
+    const revealed = await turnId();
+    const res = await fetch(`${party.url}/api/host/game/next`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    expect(res.status).toBe(204);
+    expect(await turnId()).not.toBe(revealed);
+  });
+
+  it.each([
+    ['next', { turnId: 5 }, 'turnId: Invalid input: expected string, received number'],
+    ['stop-auto-advance', {}, NO_TURN_ID],
+    ['verdict', { turnId: 'any' }, 'accepted: Invalid input: expected boolean, received undefined'],
+    ['omit-song', {}, NO_TURN_ID],
+    ['repeat-turn', {}, NO_TURN_ID],
+    ['host-play/confirm', { turnId: 'any', position: -1 }, 'position: Too small: expected number to be >=0'],
+    ['host-play/answer', { position: 0 }, NO_TURN_ID],
+    ['host-play/steal/claim', { turnId: 'any' }, 'playerId: Invalid input: expected string, received undefined'],
+    [
+      'host-play/steal',
+      { turnId: 'any', playerId: 'any' },
+      'position: Invalid input: expected number, received undefined',
+    ],
+    ['host-play/end-steal', {}, NO_TURN_ID],
+    ['host-play/trade', {}, 'playerId: Invalid input: expected string, received undefined'],
+  ])('refuses %s with a bad body', async (address, body, error) => {
+    expect(await errorOf(await party.send(`/api/host/game/${address}`, body))).toEqual([400, error]);
+  });
+
+  it.each([...phoneHostMoves, ...tvOnlyMoves])('wants the host key for %s from the TV', async (address, data) => {
+    await party.stop();
+    party = await startTestParty({ hostKey: 'party-key' });
+
+    expect(await errorOf(await party.send(`/api/host/game/${address}`, { ...data, turnId: 'any' }))).toEqual([
+      401,
+      'host-key',
+    ]);
+  });
+
+  it.each(tvOnlyMoves)('refuses %s of the Phone host', async (address, data) => {
+    const kasia = await startWithPhoneHost();
+    const before = await party.game();
+    const body = { ...data, turnId: await turnId() };
+
+    expect(await errorOf(await party.send(`${PHONE_HOST}/${address}`, body, kasia))).toEqual([404, 'not-found']);
+    expect(await party.game()).toEqual(before);
+  });
+
+  it.each(phoneHostMoves)('refuses %s when the choice of the Phone host changes in flight', async (address, data) => {
+    const kasia = await startWithPhoneHost();
+    const before = await party.game();
+    const body = { ...data, turnId: await turnId() };
+    const readGame = KvDocument.prototype.get;
+    jest.spyOn(KvDocument.prototype, 'get').mockImplementationOnce(async function (this: KvDocument<unknown>) {
+      const stateBeforeTheChange = await readGame.call(this);
+      await party.send('/api/host/game/settings', { phoneHost: null });
+
+      return stateBeforeTheChange;
+    });
+
+    expect(await errorOf(await party.send(`${PHONE_HOST}/${address}`, body, kasia))).toEqual([400, 'not-phone-host']);
+    expect(await party.game()).toEqual({ ...before, settings: { ...before.settings, phoneHost: null } });
+    expect(await switchedOffSongs()).toEqual([]);
   });
 });
