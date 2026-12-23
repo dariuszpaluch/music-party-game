@@ -92,6 +92,12 @@ export const PhoneScreen = (): ReactNode => {
     setJoinedPlayer(next);
   };
 
+  const openRulesFromLobby = (): void => {
+    // A long player list scrolls the page with the button still in view: the rules must start at their title.
+    window.scrollTo(0, 0);
+    setRules(true);
+  };
+
   const screen = (): ReactNode => {
     if (rules && playerView && !inGame) {
       return (
@@ -122,7 +128,11 @@ export const PhoneScreen = (): ReactNode => {
       return <PhoneGame t={t} view={{ ...view, table: view.table }} playerKey={joinedPlayer.playerKey} />;
     }
 
-    return view ? <PhoneLobby t={t} view={view} /> : <p className={styles.connecting}>{t.connecting}</p>;
+    return view ? (
+      <PhoneLobby t={t} view={view} onRules={openRulesFromLobby} />
+    ) : (
+      <p className={styles.connecting}>{t.connecting}</p>
+    );
   };
 
   return (
