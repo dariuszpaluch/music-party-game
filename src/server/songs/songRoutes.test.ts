@@ -304,6 +304,20 @@ describe('song list routes (host)', () => {
       expect(await storedEdits()).toEqual({});
     });
 
+    it.each([
+      { name: 'all', code: 'all' },
+      { name: 'picked', code: 'picked' },
+      { name: '120 characters', code: 'x'.repeat(120) },
+    ])('stores no Song edit without a change, from a Collection with the file name: $name', async ({ code }) => {
+      const spelling = { title: 'Moon, whole', artist: 'Waterboys, The', year: 1985 };
+      writeFileSync(
+        path.join(dir, `${code}.csv`),
+        `title,artist,year,spotify\n"Moon, whole","Waterboys, The",1985,https://open.spotify.com/track/${MOON}\n`,
+      );
+      expect((await party.put(`/api/host/songs/${MOON}`, { ...spelling, collection: code })).status).toBe(204);
+      expect(await storedEdits()).toEqual({});
+    });
+
     it('stores the title that the host typed, also when another Collection spells it so', async () => {
       const typed = { title: 'The Whole of the Moon - 2004 Remaster' };
       const save = { ...(await shownIn('fx-mixed')), ...typed };
@@ -508,6 +522,27 @@ describe('the song editor with a deck of Spotify links only', () => {
     expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa' } });
     await put(card, { title: 'Moja nazwa', artist: 'Mój zespół' });
     expect(await kept('songEdits')).toEqual({ [card.spotifyId]: { title: 'Moja nazwa', artist: 'Mój zespół' } });
+  });
+
+  it.each([
+    { name: 'the Collection of the list', fullFile: 'full.csv', collection: 'links' },
+    { name: 'no Collection, and the one with only links is the first', fullFile: 'songs.csv', collection: undefined },
+  ])('writes nothing when the game with the Spotify text is gone: $name', async ({ fullFile, collection }) => {
+    const { spotifyId } = await shownCard();
+    const full = path.join(party.dir, fullFile);
+    const csv = `title,artist,year,spotify\nCSV title,CSV artist,1984,https://open.spotify.com/track/${spotifyId}\n`;
+    writeFileSync(full, csv);
+    const before = links();
+    const res = await fetch(`${party.url}/api/host/songs?collection=links`);
+    const shown = ((await res.json()) as SongsPage).items.find((song) => song.spotifyId === spotifyId)!;
+    expect(shown.title).not.toBe('CSV title');
+    expect((await party.send('/api/host/game/end-game')).status).toBe(204);
+
+    const { title, artist, year } = shown;
+    const refused = await party.put(`/api/host/songs/${spotifyId}`, { title, artist, year, collection });
+    expect(await errorOf(refused)).toEqual({ status: 404, error: 'song-unknown' });
+    expect(await kept('songEdits')).toEqual({});
+    expect({ full: readFileSync(full, 'utf8'), links: links() }).toEqual({ full: csv, links: before });
   });
 
   it('does not write the Spotify year when the host saves it unchanged', async () => {

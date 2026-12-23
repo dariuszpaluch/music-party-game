@@ -2,13 +2,10 @@ import express from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE, type SongCollectionFilter } from '../../shared/songs';
+import type { CollectionCode } from '../../shared/collections';
+import { MAX_SONG_TEXT, SONG_TABS, SONGS_PAGE_SIZE } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
-import {
-  collectionFilterSchema,
-  findFilteredCollections,
-  type PickedCollections,
-} from '../collections/collectionFilter';
+import { collectionFilterSchema, type PickedCollections } from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
@@ -39,7 +36,7 @@ const yearSchema = z.object({
 const editSchema = yearSchema.extend({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
   artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
-  collection: collectionFilterSchema.default('all'),
+  collection: z.string().optional(),
 });
 
 type SongRouteOptions = {
@@ -109,15 +106,18 @@ export const createSongRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
-  const findSong = async (spotifyId: string, collection: SongCollectionFilter = 'all') => {
-    const csv = findFilteredCollections(await catalog(), collection)
+  const songUnknown = (): HttpError => new HttpError(constants.HTTP_STATUS_NOT_FOUND, 'song-unknown');
+
+  const findSong = async (spotifyId: string, collection?: CollectionCode) => {
+    const csv = (await catalog()).collections
+      .filter(({ code }) => collection === undefined || code === collection)
       .flatMap(({ rows }) => rows)
       .find((row) => row.spotifyId === spotifyId);
     const listed = csv && listedRow(csv, await game.get());
     const year = csv?.year ?? listed?.year;
 
     if (!csv || year === undefined) {
-      throw new HttpError(constants.HTTP_STATUS_NOT_FOUND, 'song-unknown');
+      throw songUnknown();
     }
 
     return { text: listed ?? csv, year, isYearInFile: csv.year !== undefined };
@@ -137,6 +137,11 @@ export const createSongRoutes = ({
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
     const { title, artist, year, collection } = parseWith(editSchema, req.body);
     const song = await findSong(spotifyId, collection);
+    const hasTextToCompare = song.text.title !== '' && song.text.artist !== '';
+
+    if (!hasTextToCompare) {
+      throw songUnknown();
+    }
 
     if (song.isYearInFile || year !== song.year) {
       await saveConfirmedYear(spotifyId, year);
