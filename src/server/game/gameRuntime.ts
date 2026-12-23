@@ -41,7 +41,7 @@ export type GameRuntimeOptions = {
 
 /**
  * Runs a game around the rules. The streams, the speaker, the change of the game and the clock timer need each other,
- * so they are created here together. The saved game goes on only after `resume`.
+ * so they are created here together. The saved game goes on only after `startSavedGame`.
  */
 export const createGameRuntime = ({
   store,
@@ -130,7 +130,7 @@ export const createGameRuntime = ({
     /** Drops the cached covers of the last game. */
     forgetSpotifyData,
     /** Call once at start-up: the clocks of a saved game run again, and a game that has ended goes back to the Lobby. */
-    resume: async (): Promise<void> => {
+    startSavedGame: async (): Promise<void> => {
       const { after } = await changeWithoutCard((state) => state);
 
       if (after.phase === 'ended') {

@@ -119,7 +119,7 @@ export const createApp = ({
   });
 
   const nowMs = (): number => now().getTime();
-  const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, resume, stop } =
+  const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, startSavedGame, stop } =
     createGameRuntime({
       store,
       log,
@@ -220,7 +220,7 @@ export const createApp = ({
     dir: collectionsDir,
     log: (message) => console.error(`[${NAME}] ${message}`),
   }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
-  resume().catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
+  startSavedGame().catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
 
   return app;
 };
