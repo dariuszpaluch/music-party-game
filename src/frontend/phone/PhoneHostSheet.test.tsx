@@ -76,10 +76,10 @@ afterEach(() => {
   container.remove();
 });
 
-const openSheet = (): void =>
+const openSheet = (sheetView = SHEET_VIEW): void =>
   act(() =>
     root.render(
-      <PhoneHostSheet t={t} table={TABLE} players={[OLA]} sheetView={SHEET_VIEW} playerKey="key-1" onClose={onClose} />,
+      <PhoneHostSheet t={t} table={TABLE} players={[OLA]} sheetView={sheetView} playerKey="key-1" onClose={onClose} />,
     ),
   );
 
@@ -120,6 +120,31 @@ describe('PhoneHostSheet', () => {
     expect(sent()).toEqual([['DELETE', '/api/player/phone-host/players/ola', 'key-1']]);
     expect(byTestId('players-dialog')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('sends a typed time 400 ms after the last key, also when a new view comes', async () => {
+    jest.useFakeTimers();
+
+    try {
+      openSheet();
+      await click('host-sheet-settings');
+      const field = byTestId('time-steal') as HTMLInputElement;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '25');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      openSheet({ ...SHEET_VIEW, settings: { ...SHEET_VIEW.settings } });
+      await act(async () => jest.advanceTimersByTime(399));
+
+      expect(sent()).toEqual([]);
+
+      await act(async () => jest.advanceTimersByTime(1));
+
+      expect(sent()).toEqual([['POST', '/api/player/phone-host/game/settings', 'key-1']]);
+      expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ times: { steal: 25 } }));
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('has Settings with no music, no Song list, no language and no choice of the Phone host', async () => {
