@@ -137,7 +137,10 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
     },
     [t, reload],
   );
-  const save = useCallback(({ spotifyId }: SongRow, edit: SongEdit) => send(spotifyId, edit), [send]);
+  const save = useCallback(
+    ({ spotifyId, collections: [collection] }: SongRow, edit: SongEdit) => send(spotifyId, { ...edit, collection }),
+    [send],
+  );
   const confirmYear = useCallback(
     async ({ spotifyId }: SongRow, year: number): Promise<void> => {
       setIsSavingYear(true);

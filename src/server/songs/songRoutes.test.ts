@@ -310,6 +310,37 @@ describe('song list routes (host)', () => {
     expect(checkAnswer({ title: 'zupelnie nowy tytul', artist: 'Nowy Zespol' }, after).correct).toBe(true);
     expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
   });
+
+  describe('a save of a song whose Collections spell the title and the artist in different ways', () => {
+    const MOON = 'AAAAAAAAAAAAAAAAAAAAA2';
+
+    const shownIn = async (collection: string) => {
+      const { items } = await list(`?collection=${collection}`);
+      const { title, artist, year, collections } = items.find(({ spotifyId }) => spotifyId === MOON)!;
+
+      return { title, artist, year, collection: collections[0] };
+    };
+
+    const storedEdits = async () => (await party.store.get('songEdits'))?.value ?? {};
+
+    it.each([
+      { collection: 'fx-oldies', title: 'The Whole of the Moon - 2004 Remaster', artist: 'The Waterboys' },
+      { collection: 'fx-mixed', title: 'Whole of the Moon (other title)', artist: 'Waterboys' },
+    ])('stores no Song edit without a change, from the list of $collection', async ({ collection, title, artist }) => {
+      const shown = await shownIn(collection);
+      expect(shown).toMatchObject({ title, artist });
+      expect((await party.put(`/api/host/songs/${MOON}`, shown)).status).toBe(204);
+      expect(await storedEdits()).toEqual({});
+    });
+
+    it('stores the title that the host typed, also when another Collection spells it so', async () => {
+      const typed = { title: 'The Whole of the Moon - 2004 Remaster' };
+      const save = { ...(await shownIn('fx-mixed')), ...typed };
+      expect((await party.put(`/api/host/songs/${MOON}`, save)).status).toBe(204);
+      expect(await storedEdits()).toEqual({ [MOON]: typed });
+    });
+  });
+
   describe('a saved year', () => {
     const KOMBI = 'BBBBBBBBBBBBBBBBBBBBB1';
     const KOMBI_SONG = { title: 'Słodkiego miłego życia', artist: 'Kombi' };

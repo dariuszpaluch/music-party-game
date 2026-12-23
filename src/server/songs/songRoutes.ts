@@ -6,6 +6,7 @@ import {
   MAX_SONG_TEXT,
   SONG_TABS,
   SONGS_PAGE_SIZE,
+  type SongCollectionFilter,
   type SongRow,
   type SongSource,
   type SongsPage,
@@ -48,6 +49,7 @@ const yearSchema = z.object({
 const editSchema = yearSchema.extend({
   title: z.string().trim().min(1).max(MAX_SONG_TEXT),
   artist: z.string().trim().min(1).max(MAX_SONG_TEXT),
+  collection: collectionFilterSchema.default('all'),
 });
 
 type SongRouteOptions = {
@@ -212,9 +214,10 @@ export const createSongRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
-  const findSong = async (spotifyId: string) => {
-    const { collections } = await catalog();
-    const csv = collections.flatMap(({ rows }) => rows).find((row) => row.spotifyId === spotifyId);
+  const findSong = async (spotifyId: string, collection: SongCollectionFilter = 'all') => {
+    const csv = findFilteredCollections(await catalog(), collection)
+      .flatMap(({ rows }) => rows)
+      .find((row) => row.spotifyId === spotifyId);
     const listed = csv && listedRow(csv, await game.get());
     const year = csv?.year ?? listed?.year;
 
@@ -237,8 +240,8 @@ export const createSongRoutes = ({
 
   host.put('/songs/:spotifyId', async (req, res) => {
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
-    const { title, artist, year } = parseWith(editSchema, req.body);
-    const song = await findSong(spotifyId);
+    const { title, artist, year, collection } = parseWith(editSchema, req.body);
+    const song = await findSong(spotifyId, collection);
 
     if (song.isYearInFile || year !== song.year) {
       await saveConfirmedYear(spotifyId, year);

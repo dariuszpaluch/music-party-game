@@ -236,6 +236,26 @@ describe('SongListScreen', () => {
       PAGE.items[0] = song('T1', 'Baśka');
     }
   });
+
+  it('saves an edit with the Collection that gave the row its title and artist', async () => {
+    PAGE.items[0] = { ...PAGE.items[0], collections: ['fx-mixed', 'fx-oldies'] };
+
+    try {
+      await open();
+      await click(allByTestId('song-edit')[0]);
+      await click(allByTestId('song-edit-save')[0]);
+      expect(calls.filter(({ method }) => method === 'PUT')).toEqual([
+        {
+          url: '/api/host/songs/T1',
+          method: 'PUT',
+          body: { title: 'Baśka', artist: 'Wilki', year: 2006, collection: 'fx-mixed' },
+        },
+      ]);
+    } finally {
+      PAGE.items[0] = song('T1', 'Baśka');
+    }
+  });
+
   it('sends one year write at a time: a second click while the first write runs sends nothing', async () => {
     PAGE.items[0] = { ...PAGE.items[0], unsure: true, isChecked: true, proposedMusicBrainz: 1999 };
     let finish = (): void => undefined;
