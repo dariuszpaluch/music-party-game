@@ -4,6 +4,7 @@ import { START_TOKENS, type PlayerView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import { Record } from '../ui/Record';
 import { Tokens } from '../ui/Tokens';
 import styles from './PhoneLobby.module.css';
@@ -37,7 +38,7 @@ export const PhoneLobby = ({
     <div className={styles.startBox}>
       <span className={styles.startLabel}>{t.startShort}</span>
       <span className={styles.startItem}>
-        <span className={styles.card} />
+        <Icon name="card" size={24} />
         {t.oneCardShort}
       </span>
       <span className={styles.startItem}>

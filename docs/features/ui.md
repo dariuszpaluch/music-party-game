@@ -10,6 +10,7 @@ Rules:
 - Screens keep no button, chip, input, tile or slider style of their own. Raw `<button>` stays only in the intro step dots and the join avatar picker.
 - The LED glow of a `Button` shows only inside a `data-led` area (the game and end screens, "Start gry"). `data-led="off"` turns it off again in a part of it (dialogs, rules). Elsewhere a button is plain.
 - A button without children is an icon button and needs `aria-label`. `Switch` needs `aria-label` or `aria-labelledby`.
+- A Card has one icon on every screen: `Icon` with the name `card`. No screen draws its own card frame as an icon. Song cards and the pictures of the intro are not icons.
 - Loading has one look: the spinning record of `Button`, or `Spinner` for a row.
 - Reduced motion: any component that animates uses `useReducedMotion`. Then the glow fades, the press bounce and the loader spin are off; a `NeonSign` shows lit and still; a `Record` stands still; a hidden `SongCard` has no floating notes; a `PlayerRow` shows the new count without the "+1"; `FloatingNotes` are hidden.
 

@@ -155,7 +155,7 @@ export const RevealAnimation = ({
           </h1>
           <SongCard card={card} size="lg" glow className={styles.flyingCard} />
           <span className={styles.plusCard}>
-            <span className={styles.plusCardIcon} />
+            <Icon name="card" size={24} />
             {t.revealPlusCard}
           </span>
         </div>
