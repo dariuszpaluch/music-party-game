@@ -193,6 +193,47 @@ test(
 );
 
 test(
+  'a Spotify login that is lost during a game: the host logs in from the banner and the song plays in the same game',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    const banner = tv.getByTestId('game-music-problem');
+    const lastActions = async () => (await party.speakerCalls()).slice(-2).map(({ action }) => action);
+
+    const loginFromBanner = async (): Promise<void> => {
+      await expect(tv.getByTestId('retry-music')).toHaveCount(0);
+      const calls = (await party.speakerCalls()).length;
+      await banner.getByRole('button', { name: 'Połącz Spotify' }).click();
+      await expect(banner).toHaveCount(0);
+      expect((await party.speakerCalls()).length).toBe(calls + 2);
+      expect(await lastActions()).toEqual(['setVolume', 'play']);
+    };
+
+    await startGame(tv);
+    const { name, active } = await activePhones(tv, phones);
+
+    await party.loseSpotifyLogin();
+    await tv.getByTestId('seek-forward').click();
+    await expect(banner).toContainText('Spotify nie jest połączone');
+    await tv.goto('/admin?spotify=failed');
+    await expect(banner).toContainText('Nie udało się zalogować do Spotify');
+    expect(tv.url()).not.toContain('spotify=');
+    await loginFromBanner();
+    await expect(tv.getByTestId('active-player')).toHaveText(name);
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'placing');
+
+    await party.loseSpotifyLogin();
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
+    await knowTitle(active);
+    await active.getByTestId('give-answer').click();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await loginFromBanner();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+  },
+);
+
+test(
   'the retry in the Reveal plays the song on a working speaker, and the banner goes away',
   { tag: '@phone-only' },
   async ({ page, party }) => {

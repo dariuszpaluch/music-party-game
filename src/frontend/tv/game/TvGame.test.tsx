@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import { DEFAULT_SETTINGS } from '../../../shared/game';
+import { MUSIC_PROBLEMS } from '../../../shared/music';
 import { HostControlsContext } from '../../hostControls/hostControls';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { mount } from '../../testing/mount';
@@ -62,5 +63,56 @@ describe('the reason of a refused Verdict', () => {
 
     expect(sentNames()).toEqual(['seek', 'verdict', 'pause']);
     expect(byTestId('next-problem')).toBeNull();
+  });
+});
+
+describe('the banner of a Music problem', () => {
+  const t = DICTIONARY.pl;
+  const LOGIN_PROBLEMS_IN_GAME = ['not-connected', 'token-invalid'] as const;
+  const mountWith = (problem: GameView['problem']) =>
+    mount(
+      <HostControlsContext.Provider value={{ t, sender: tvHost }}>
+        <TvGame view={{ ...view, problem }} />
+      </HostControlsContext.Provider>,
+    );
+
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it.each(LOGIN_PROBLEMS_IN_GAME)('%s: offers the Spotify login and no retry', (problem) => {
+    const { byTestId } = mountWith(problem);
+
+    expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems[problem]}Połącz Spotify`);
+    expect(byTestId('connect-spotify')?.querySelector('svg')).not.toBeNull();
+    expect(byTestId('retry-music')).toBeNull();
+  });
+
+  it.each(MUSIC_PROBLEMS.filter((problem) => !LOGIN_PROBLEMS_IN_GAME.some((lost) => lost === problem)))(
+    '%s: offers the retry and no login',
+    (problem) => {
+      const { byTestId } = mountWith(problem);
+
+      expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems[problem]}Spróbuj ponownie`);
+      expect(byTestId('connect-spotify')).toBeNull();
+    },
+  );
+
+  it.each(['failed', 'no-public-url'] as const)(
+    'says why the login did not finish (%s), and removes the mark from the address',
+    (reason) => {
+      window.history.replaceState(null, '', `/admin?spotify=${reason}`);
+
+      const { byTestId } = mountWith('not-connected');
+
+      expect(byTestId('game-music-problem')?.textContent).toBe(`${t.loginProblems[reason]}Połącz Spotify`);
+      expect(window.location.search).toBe('');
+    },
+  );
+
+  it('keeps the text of another problem after a login that did not finish', () => {
+    window.history.replaceState(null, '', '/admin?spotify=failed');
+
+    const { byTestId } = mountWith('speaker-offline');
+
+    expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems['speaker-offline']}Spróbuj ponownie`);
   });
 });

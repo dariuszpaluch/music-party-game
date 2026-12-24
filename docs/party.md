@@ -82,14 +82,14 @@ On the phone the end screen shows the player's own record in a neon card with a 
 - **The speaker is not in the list.** Open the Spotify app on a phone or on the speaker, play a song, then switch back to the TV page. The list refreshes when the page gets focus.
 - **"Nie widzę tego głośnika".** The speaker is off or Spotify lost it. Switch it on, open Spotify on it, press "Spróbuj ponownie".
 - **"Spróbuj ponownie" on the TV during a turn.** Spotify did not start the song or change its volume. Fix the speaker (see above) and press the button. It works in every step, also on the reveal: the song plays again from the "Piosenka gra od" second and the message goes away. During a pause press "Wznów" first. The game is not lost.
-- **"Logowanie do Spotify wygasło".** Press "Zaloguj się ponownie".
+- **"Spotify nie jest połączone" or "Logowanie do Spotify wygasło".** In the lobby press "Połącz" or "Zaloguj" in the red alert. During a game press "Połącz Spotify" in the message at the top of the TV. Log in, and the TV comes back to the same game and plays the song again. The login leaves full screen, so turn it on again. When the login fails, the message says why: press the button again. During a pause press "Wznów" first to reach the button. If the game was paused while you logged in, the song comes back with "Wznów".
 - **"Sterowanie odtwarzaniem wymaga konta Spotify Premium".** Log in with a Premium account.
 - **A phone lost Wi-Fi.** Nothing to do. The phone keeps its player, cards and tokens and catches up when the network is back. If the page is closed, open the join link again in the same browser: the player comes back by itself.
 - **"nie odpowiada" next to a player.** The phone of that player has not shown the game for a minute: the screen is locked, the page is closed or the network is gone. Ask the player to wake the phone. The mark goes away at once, and the phone shows the game of now.
 - **A phone lost its Player key** (other browser, cleared data). It cannot take the old name ("To imię jest już zajęte"). Remove the old player in "Gracze", then let the guest join again. It gets a Turn skip until the next round.
 - **A year looks wrong.** Many Collections carry the year of a remaster. Run the Year check before the party and decide each "Niepewne" year. During a game, use "Cofnij ruch" if a turn went the wrong way because of a bad year.
 - **A song cannot be played.** The game swaps it for the next card by itself. If the deck has no cards left, the TV shows the problem.
-- **The server restarted.** The game stays as it was. Every screen reconnects by itself.
+- **The server restarted.** The game stays as it was. Every screen reconnects by itself. If the message about Spotify shows, press "Połącz Spotify".
 
 ## A turn of a Phoneless player
 

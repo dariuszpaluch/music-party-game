@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, TradeView } from '../../../shared/game';
+import { isLoginLost } from '../../../shared/music';
 import type { HostAction } from '../../hostControls/hostActions';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { UndoButton } from '../../hostControls/UndoButton';
@@ -12,6 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
+import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { tvHost } from '../tvHost';
 import { useTvText } from '../tvLang';
 import { TvSettingsDialog } from '../TvSettingsDialog';
@@ -95,6 +97,8 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
+  const [loginProblem] = useState(takeLoginProblem);
+  const loginLost = view.problem !== null && isLoginLost(view.problem);
   const fullscreen = useFullscreen();
   const { paused } = table;
   const playArea = useRef<HTMLDivElement>(null);
@@ -247,18 +251,23 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       <div ref={playArea} className={styles.playArea} inert={paused}>
         {view.problem && (
           <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
-            <span>{t.musicProblems[view.problem]}</span>
-            {screen.kind !== 'nobody' && (
-              <Button
-                variant="secondary"
-                icon="refresh-cw"
-                data-testid="retry-music"
-                disabled={sending}
-                onClick={() => void send({ name: 'retry' })}
-              >
-                {t.retryMusic}
-              </Button>
-            )}
+            <span>{loginLost && loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
+            {screen.kind !== 'nobody' &&
+              (loginLost ? (
+                <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
+                  {t.connectSpotify}
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  icon="refresh-cw"
+                  data-testid="retry-music"
+                  disabled={sending}
+                  onClick={() => void send({ name: 'retry' })}
+                >
+                  {t.retryMusic}
+                </Button>
+              ))}
           </div>
         )}
 

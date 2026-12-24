@@ -3,7 +3,7 @@ import express, { type Request, type RequestHandler } from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import { LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
+import { isLoginLost, LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { HttpError, parseWith } from '../core';
 import { joinUrlOf } from '../host/hostRoutes';
 import { MusicError, type MusicBackend } from './musicPlayer';
@@ -25,6 +25,8 @@ type MusicRouteOptions = {
   publicUrl?: string;
   /** Default: `publicUrl`. */
   loginOrigin?: string;
+  /** Runs after each finished login. The host goes back to the TV without waiting for it. */
+  afterLogin: () => Promise<void>;
   now?: () => number;
 };
 
@@ -34,6 +36,7 @@ export const createMusicRoutes = ({
   speaker,
   publicUrl,
   loginOrigin = publicUrl,
+  afterLogin,
   now = Date.now,
 }: MusicRouteOptions) => {
   const pendingStates = new Map<string, number>();
@@ -53,10 +56,8 @@ export const createMusicRoutes = ({
         throw error;
       }
 
-      const connected = error.code !== 'not-connected' && error.code !== 'token-invalid';
-
       return {
-        connected,
+        connected: !isLoginLost(error.code),
         fake: music.fake,
         speaker: chosen,
         revealVolume,
@@ -127,6 +128,8 @@ export const createMusicRoutes = ({
 
       return void res.redirect(`/admin?${LOGIN_PARAM}=failed`);
     }
+
+    afterLogin().catch((error: unknown) => console.error('[music-party] music after the login failed:', error));
 
     res.redirect('/admin');
   };

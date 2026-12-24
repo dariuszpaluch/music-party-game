@@ -163,6 +163,7 @@ export const createApp = ({
     speaker,
     publicUrl,
     loginOrigin,
+    afterLogin: effects.retryTurn,
     now: nowMs,
   });
   const hostActions = createHostActionRoutes(game);

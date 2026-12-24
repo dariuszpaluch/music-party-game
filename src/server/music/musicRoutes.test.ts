@@ -165,6 +165,104 @@ describe('music routes (host settings, fake speaker)', () => {
     expect((await status()).connected).toBe(false);
   });
 
+  describe('a login during a game', () => {
+    const PLAYERS = { players: ['Kasia', 'Ola'] };
+    const played = () => music.calls.filter(({ action }) => action === 'play');
+
+    const songOfTheTurn = async (percent: number) => [
+      { action: 'setVolume', deviceId: 'sonos-salon', percent },
+      {
+        action: 'play',
+        deviceId: 'sonos-salon',
+        trackUri: `spotify:track:${(await party.game()).table!.turn.card.spotifyId}`,
+        positionMs: 30_000,
+      },
+    ];
+
+    const loseLoginInGame = async () => {
+      await party.startGame(PLAYERS);
+      music.loseLogin();
+      await party.send('/api/host/game/replay-song');
+      expect((await party.tvView()).problem).toBe('not-connected');
+      music.calls.length = 0;
+    };
+
+    const callsWhenCount = async (count: number) => {
+      for (let tries = 0; music.calls.length < count && tries < 100; tries++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+
+      return music.calls;
+    };
+
+    it('plays the song of the step again and clears the problem', async () => {
+      await loseLoginInGame();
+
+      await party.loginToSpotify();
+
+      expect(await callsWhenCount(2)).toEqual(await songOfTheTurn(25));
+      await party.send('/api/host/music/quiet-volume', { percent: 25 });
+      expect((await party.tvView()).problem).toBeNull();
+    });
+
+    it('sends the host back to the TV before the song plays', async () => {
+      await loseLoginInGame();
+      let release = (): void => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const { devices } = music.player;
+
+      music.player.devices = async () => {
+        await gate;
+
+        return devices();
+      };
+
+      await party.loginToSpotify();
+
+      expect(music.calls).toEqual([]);
+      release();
+      expect(await callsWhenCount(2)).toEqual(await songOfTheTurn(25));
+    });
+
+    it('stays silent and paused in a paused game, and the song comes back with Resume', async () => {
+      await loseLoginInGame();
+      await party.send('/api/host/game/pause');
+
+      await party.loginToSpotify();
+      await party.send('/api/host/music/quiet-volume', { percent: 30 });
+
+      expect(played()).toEqual([]);
+      expect((await party.game()).table!.paused).toBe(true);
+      music.calls.length = 0;
+
+      await party.send('/api/host/game/resume');
+
+      expect(music.calls).toEqual(await songOfTheTurn(30));
+      expect((await party.tvView()).problem).toBeNull();
+    });
+
+    it('plays nothing after a callback that is not a finished login', async () => {
+      await party.startGame(PLAYERS);
+      const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const newState = async () =>
+        new URL((await host('/api/host/spotify/login')).headers.get('location')!).searchParams.get('state')!;
+      music.calls.length = 0;
+
+      await host('/api/spotify/callback?code=x&state=nope');
+      await host(`/api/spotify/callback?error=access_denied&state=${await newState()}`);
+
+      music.completeLogin = async () => {
+        throw new MusicError('failed');
+      };
+
+      await host(`/api/spotify/callback?code=x&state=${await newState()}`);
+      await party.send('/api/host/music/quiet-volume', { percent: 30 });
+
+      error.mockRestore();
+      expect(played()).toEqual([]);
+    });
+  });
+
   it('remembers the picked speaker and the volume across a restart', async () => {
     await party.loginToSpotify();
     expect((await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-kuchnia' })).status).toBe(200);

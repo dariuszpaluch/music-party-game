@@ -107,6 +107,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
     tv = await fetch(`${party.url}/api/host/events`);
     await tvStartRefused;
     await party.loginToSpotify();
+    queuedMethods.forEach((method) => method.mockClear());
   });
   afterEach(async () => {
     await party.stop();

@@ -7,7 +7,11 @@ export type FakeCall =
   | { action: 'seek'; deviceId: string; deltaMs: number }
   | { action: 'pause' | 'resume'; deviceId: string };
 
-export type FakeMusic = MusicBackend & { calls: FakeCall[] };
+export type FakeMusic = MusicBackend & {
+  calls: FakeCall[];
+  /** Spotify is not connected again, as after a restart of the server. */
+  loseLogin: () => void;
+};
 
 const DEVICES: SpeakerDevice[] = [
   { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true },
@@ -54,6 +58,9 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
 
   return {
     calls,
+    loseLogin: () => {
+      connected = false;
+    },
     connected: async () => connected,
     loginUrl: (state, redirectUri) => `${redirectUri}?${new URLSearchParams({ code: 'fake-code', state })}`,
     completeLogin: async () => {

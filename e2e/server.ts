@@ -263,6 +263,16 @@ const main = (): void => {
       clock: state.table?.turn.clock ?? null,
     });
   });
+  server.post('/__e2e/spotify/lose-login', (req, res) => {
+    const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
+
+    if (!tenant) {
+      return void res.sendStatus(constants.HTTP_STATUS_NOT_FOUND);
+    }
+
+    tenant.music.loseLogin();
+    res.sendStatus(204);
+  });
   server.get('/__e2e/speaker-calls', (req, res) => {
     const tenant = tenants.get(tenantOf(req.headers.cookie) ?? '');
 
