@@ -1,4 +1,4 @@
-import { timelineRowsOf } from './timelineRows';
+import { isThiefHidden, timelineRowsOf } from './timelineRows';
 
 const FULL_HD = { width: 1920, height: 1080 };
 const LAPTOP = { width: 1440, height: 810 };
@@ -82,11 +82,35 @@ describe('timelineRowsOf', () => {
       expect(rowsAt(19, 0).topRow).toBe(0);
     });
 
-    it('keeps the row of the new card on screen in the Reveal, also when the row of the thief is off screen', () => {
-      const topRowAt = (thiefPlace: number) =>
-        timelineRowsOf({ places: 20, screen: LAPTOP, focusPlace: 7, thiefPlace, keepsFocusRow: true }).topRow;
+    describe('in the Reveal, where the row of the new card always shows', () => {
+      const revealAt = (focusPlace: number, thiefPlace: number, missedPlace: number | null = null) => {
+        const rows = timelineRowsOf({
+          places: 20,
+          screen: LAPTOP,
+          focusPlace,
+          thiefPlace,
+          missedPlace,
+          keepsFocusRow: true,
+        });
 
-      expect([0, 7, 19].map(topRowAt)).toEqual([1, 1, 1]);
+        return { topRow: rows.topRow, isHidden: isThiefHidden(rows) };
+      };
+
+      it('shows the row above it only when the failed Steal is there', () => {
+        expect(revealAt(7, 0)).toEqual({ topRow: 0, isHidden: false });
+        expect(revealAt(7, 7)).toEqual({ topRow: 1, isHidden: false });
+        expect(revealAt(7, 12)).toEqual({ topRow: 1, isHidden: false });
+      });
+
+      it('hides a failed Steal that is farther away', () => {
+        expect(revealAt(7, 19)).toEqual({ topRow: 1, isHidden: true });
+        expect(revealAt(12, 0)).toEqual({ topRow: 2, isHidden: true });
+      });
+
+      it('shows the wrong Position of the Active player above a won Steal', () => {
+        expect(revealAt(12, 12, 6)).toEqual({ topRow: 1, isHidden: false });
+        expect(revealAt(12, 12, 19)).toEqual({ topRow: 2, isHidden: false });
+      });
     });
   });
 

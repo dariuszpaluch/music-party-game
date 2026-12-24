@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, RevealResult, TableView, TvPlayer } from '../../../../shared/game';
+import { useTvText } from '../../tvLang';
 import { PlayerBoard } from '../PlayerBoard';
-import { PlayerList, type RowActionProps } from '../PlayerList';
+import { PlayerList, type FailedSteal, type RowActionProps } from '../PlayerList';
 import { PlayerTab } from '../PlayerTab';
+import { isThiefHidden, timelineRowsOf } from '../timelineRows';
 import turnStyles from '../turn/TurnMain.module.css';
+import { useScreenSize } from '../useScreenSize';
 import { AnswerRow } from './AnswerRow';
+import { revealLayoutOf } from './revealLayout';
 import styles from './RevealMain.module.css';
 import { RevealSong } from './RevealSong';
 import { RevealTimeline } from './RevealTimeline';
@@ -46,7 +50,26 @@ export const RevealMain = ({
   onKnownAnswerShown?: () => void;
 }): ReactNode => {
   const { reveal } = result;
-  const { card, cover, outcome } = reveal;
+  const { card, cover, outcome, timedOutThief } = reveal;
+  const t = useTvText();
+  const layout = revealLayoutOf(active, players, result);
+  const { places, focusPlace, missedPlace, thief } = layout;
+  const rows = timelineRowsOf({
+    places: places.length,
+    screen: useScreenSize(),
+    focusPlace,
+    thiefPlace: thief?.before,
+    keepsFocusRow: true,
+    missedPlace,
+  });
+
+  const failedStealOf = (): FailedSteal | undefined => {
+    if (timedOutThief) {
+      return { id: timedOutThief, label: t.outcome.timeout };
+    }
+
+    return thief && isThiefHidden(rows) ? { id: thief.player.id, label: t.missedMark } : undefined;
+  };
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
@@ -55,7 +78,7 @@ export const RevealMain = ({
           tab={<PlayerTab player={active} line={{ kind: 'outcome', outcome }} />}
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
         >
-          <RevealTimeline active={active} players={players} result={result} />
+          <RevealTimeline active={active} layout={layout} rows={rows} />
           <div className={styles.results}>
             <AnswerRow
               answer={reveal.answer}
@@ -76,7 +99,7 @@ export const RevealMain = ({
         nextId={nextId}
         rowActions={rowActions}
         gained={gainedOf(reveal.stolenBy, outcome === 'right', active.id)}
-        timedOutThief={reveal.timedOutThief}
+        failedSteal={failedStealOf()}
         onPodiumEntered={onPodiumEntered}
       />
     </main>

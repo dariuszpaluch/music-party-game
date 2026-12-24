@@ -133,11 +133,26 @@ describe('RevealMain', () => {
     it('marks a thief whose time ran out in the player list only', () => {
       const container = show(active, { ...wrong, timedOutThief: 'p2' });
 
-      expect(container.querySelector('[data-player-id="p2"] [data-testid="tv-timed-out-tag"]')?.textContent).toBe(
+      expect(container.querySelector('[data-player-id="p2"] [data-testid="tv-failed-steal-tag"]')?.textContent).toBe(
         'czas minął',
       );
-      expect(container.querySelector('[data-player-id="p1"] [data-testid="tv-timed-out-tag"]')).toBeNull();
+      expect(container.querySelector('[data-player-id="p1"] [data-testid="tv-failed-steal-tag"]')).toBeNull();
       expect(container.querySelector('[data-testid="steal-position"]')).toBeNull();
+    });
+
+    it.each([
+      { name: 'off screen', position: 12, tag: 'pudło' },
+      { name: 'on screen', position: 7, tag: undefined },
+    ])('marks a failed Steal $name in the player list: $tag', ({ position, tag }) => {
+      const long = makeTvPlayer({
+        ...active,
+        timeline: makeTimeline(Array.from({ length: 15 }, (_, i) => 1980 + i)),
+      });
+      const container = show(long, { ...RIGHT, steals: [{ playerId: 'p2', position }] });
+
+      expect(container.querySelector('[data-player-id="p2"] [data-testid="tv-failed-steal-tag"]')?.textContent).toBe(
+        tag,
+      );
     });
   });
 

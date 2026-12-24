@@ -33,10 +33,10 @@ Design notes:
 - For a Phoneless thief the Thief's place shows only after the host's click, because that click confirms at once.
 - The thief's Selection screen (`ThiefSelection`) has no "Wróć" button: a thief cannot back out, the clock runs.
 - The TV Reveal shows the result of a Steal only on the Timeline of the Active player, never the thief's Timeline and nothing under the cards. The Thief's place stays where the thief put it and says how the Steal ended:
-  - Won: a lime check, "kradnie!" and "+1 karta". One lime frame holds it and the new card. The "?" card of the Active player stays in the wrong Position, grey, with a red cross and "pudło".
+  - Won: a lime check, "kradnie!" and "+1 karta". One lime frame holds it and the new card. The "?" card of the Active player stays in the wrong Position, grey, with a red cross and "pudło". It goes off like an old neon tube.
   - Failed: a red cross, "pudło" and "−1 żeton". When the Active player was right, the new card has the lime chip with the player's name, as in a Reveal without a Steal. The board has a second narrow mark for the Active player there, but two marks do not fit beside a full row. When nobody was right, the card drops as in a Reveal without a Steal.
 - A thief whose time ran out has no Position, so there is nothing on the Timeline. The player list shows a red tag "czas minął". The board says "nie zdążył", but the app does not know the gender of a player.
-- On a Timeline of three rows or more the row of the new card stays on screen in the Reveal, so a failed Steal far from it can be off screen.
+- On a Timeline of three rows or more the row of the new card always shows in the Reveal. The other row on screen is the one below it, or the one above it when the failed choice is there. When a failed Steal is still off screen, the player list shows a red tag "pudło" for the thief.
 
 ## Code
 

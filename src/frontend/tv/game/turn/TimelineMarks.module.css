@@ -52,6 +52,29 @@
   .steal[data-state='selection'] {
     animation: pulse 1s ease-in-out infinite alternate;
   }
+
+  .choice[data-state='missed'] .mystery {
+    animation: go-dark 0.9s steps(1, end) 0.3s backwards;
+  }
+}
+
+/* The "?" card goes off like an old neon tube */
+@keyframes go-dark {
+  0%,
+  22%,
+  48% {
+    border-color: var(--lit);
+    color: color-mix(in srgb, var(--lit) 15%, white);
+    box-shadow: 0 0 12px var(--lit);
+  }
+
+  14%,
+  40%,
+  60% {
+    border-color: var(--line);
+    color: var(--text-3);
+    box-shadow: none;
+  }
 }
 
 @keyframes pulse {
@@ -93,6 +116,10 @@
   width: max(24px, 24 * var(--u));
   height: max(24px, 24 * var(--u));
   border-radius: 50%;
+}
+
+.choice[data-state='missed'] .playerAvatar {
+  filter: grayscale(1);
 }
 
 .playerName {

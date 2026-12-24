@@ -17,7 +17,9 @@ import { useTvText } from '../../tvLang';
 import { PlayerBoard } from '../PlayerBoard';
 import { PlayerList, type RowActionProps } from '../PlayerList';
 import { PlayerTab } from '../PlayerTab';
+import { timelineRowsOf } from '../timelineRows';
 import { TvTimeline, type ThiefPlace, type TimelinePlace } from '../TvTimeline';
+import { useScreenSize } from '../useScreenSize';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { HostTimeline } from './HostTimeline';
 import { MysteryCard } from './MysteryCard';
@@ -52,6 +54,26 @@ const askStateOf = (
   }
 
   return ask === 'yes' && !isStealing ? answering : null;
+};
+
+/** Its own component: a new screen size renders only the Timeline, so `useFlip` of `TurnMain` moves no card. */
+const TurnTimeline = ({
+  places,
+  focusPlace,
+  thief,
+}: {
+  places: TimelinePlace[];
+  focusPlace: number | null;
+  thief?: ThiefPlace;
+}): ReactNode => {
+  const rows = timelineRowsOf({
+    places: places.length,
+    screen: useScreenSize(),
+    focusPlace,
+    thiefPlace: thief?.before,
+  });
+
+  return <TvTimeline places={places} rows={rows} focusPlace={focusPlace} thief={thief} data-testid="tv-timeline" />;
 };
 
 export const TurnMain = ({
@@ -161,7 +183,7 @@ export const TurnMain = ({
               onSelect={clickPosition}
             />
           ) : (
-            <TvTimeline places={turnPlaces} focusPlace={mysteryPosition} thief={thiefPlace} data-testid="tv-timeline" />
+            <TurnTimeline places={turnPlaces} focusPlace={mysteryPosition} thief={thiefPlace} />
           )}
         </PlayerBoard>
         {hasHostPanel && (

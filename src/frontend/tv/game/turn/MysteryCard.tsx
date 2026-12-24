@@ -27,7 +27,7 @@ export const MysteryCard = ({
   return (
     <div
       className={[styles.choice, className].filter(Boolean).join(' ')}
-      style={{ '--player': missed ? 'var(--text-3)' : player.color } as CSSProperties}
+      style={{ '--player': missed ? 'var(--text-3)' : player.color, '--lit': player.color } as CSSProperties}
       data-testid="mystery-card"
       data-flip="mystery"
       data-state={state}

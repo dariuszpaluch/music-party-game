@@ -109,7 +109,7 @@ test(
     await expectTokens(table.thief, 1);
     await expect(table.tv.getByTestId('thief-countdown')).toBeHidden();
     await expect(table.tv.getByTestId('steal-position')).toHaveCount(0);
-    await expect(table.tv.getByTestId('tv-timed-out-tag')).toHaveText('czas minął');
+    await expect(table.tv.getByTestId('tv-failed-steal-tag')).toHaveText('czas minął');
   },
 );
 

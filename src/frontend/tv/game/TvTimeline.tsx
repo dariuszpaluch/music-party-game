@@ -1,9 +1,8 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 
 import { useTvText } from '../tvLang';
-import { timelineRowsOf, VISIBLE_ROWS } from './timelineRows';
+import { VISIBLE_ROWS, type TimelineRows } from './timelineRows';
 import styles from './TvTimeline.module.css';
-import { useScreenSize } from './useScreenSize';
 
 export type TimelinePlace = (cardClassName: string) => ReactNode;
 
@@ -17,30 +16,27 @@ export type ThiefPlace = { before: number; content: ReactNode; joinsNext?: boole
  * The TV Timeline of the Active player: rows of cards of one size, of which two show.
  * When the rows do not fit, it scrolls by whole rows to the row of `focusPlace` (with reduced motion it jumps), and a bar
  * on the right shows which rows are on screen. The rows sit at the top of the box. With `canCutRow` they may get less room
- * than two rows: then the window cuts the row without `focusPlace`, and the rows do not scroll to the Thief's place. The Thief's place (`thief`) stands between two places and
- * moves no card to another row.
+ * than two rows: then the window cuts the row without `focusPlace`. The Thief's place (`thief`) stands between two places
+ * and moves no card to another row.
  */
 export const TvTimeline = ({
   places,
+  rows,
   focusPlace,
   canCutRow = false,
   thief,
   'data-testid': testId,
 }: {
   places: readonly TimelinePlace[];
+  /** `timelineRowsOf` for the same places. */
+  rows: TimelineRows;
   focusPlace: number | null;
   canCutRow?: boolean;
   thief?: ThiefPlace;
   'data-testid'?: string;
 }): ReactNode => {
   const t = useTvText();
-  const { perRow, rowCount, topRow, thiefRow } = timelineRowsOf({
-    places: places.length,
-    screen: useScreenSize(),
-    focusPlace,
-    thiefPlace: thief?.before,
-    keepsFocusRow: canCutRow,
-  });
+  const { perRow, rowCount, topRow, thiefRow } = rows;
   const hasHiddenRows = rowCount > VISIBLE_ROWS;
   const isFocusBelowTopRow = focusPlace !== null && Math.floor(focusPlace / perRow) > topRow;
   const style = { '--per-row': perRow, '--top-row': topRow, '--row-count': rowCount } as CSSProperties;

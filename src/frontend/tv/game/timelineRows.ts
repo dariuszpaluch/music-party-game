@@ -31,7 +31,8 @@ const perRowOf = ({ width, height }: ScreenSize): number => {
  * `places` counts the Cards and the "?" card. `focusPlace` is the index of the "?" card among them (null while there is
  * none): its row becomes the upper visible row, and the last row never leaves a row empty. `thiefPlace` is the index of
  * the place after the Thief's place (`places` after the last one, null while there is none). It takes no place in a row,
- * and the visible rows move just enough to show it, unless `keepsFocusRow`.
+ * and the visible rows move just enough to show it. With `keepsFocusRow` the row of `focusPlace` always shows, and the
+ * other visible row is the one above it only when `missedPlace` (or else the Thief's place) is there.
  */
 export const timelineRowsOf = ({
   places,
@@ -39,12 +40,14 @@ export const timelineRowsOf = ({
   focusPlace,
   thiefPlace = null,
   keepsFocusRow = false,
+  missedPlace = null,
 }: {
   places: number;
   screen: ScreenSize;
   focusPlace: number | null;
   thiefPlace?: number | null;
   keepsFocusRow?: boolean;
+  missedPlace?: number | null;
 }): TimelineRows => {
   const perRow = perRowOf(screen);
   const rowCount = Math.ceil(places / perRow);
@@ -55,8 +58,20 @@ export const timelineRowsOf = ({
     return { perRow, rowCount, topRow, thiefRow: null };
   }
 
-  const thiefRow = Math.floor(Math.min(thiefPlace, places - 1) / perRow);
+  const rowOf = (place: number): number => Math.floor(Math.min(place, places - 1) / perRow);
+  const thiefRow = rowOf(thiefPlace);
+
+  if (keepsFocusRow) {
+    const isMarkAbove = focusPlace !== null && rowOf(missedPlace ?? thiefPlace) === rowOf(focusPlace) - 1;
+
+    return { perRow, rowCount, topRow: isMarkAbove ? rowOf(focusPlace) - 1 : topRow, thiefRow };
+  }
+
   const topRowWithThief = Math.min(thiefRow, Math.max(topRow, thiefRow - VISIBLE_ROWS + 1));
 
-  return { perRow, rowCount, topRow: keepsFocusRow ? topRow : topRowWithThief, thiefRow };
+  return { perRow, rowCount, topRow: topRowWithThief, thiefRow };
 };
+
+/** False while there is no Thief's place. */
+export const isThiefHidden = ({ topRow, thiefRow }: TimelineRows): boolean =>
+  thiefRow !== null && (thiefRow < topRow || thiefRow >= topRow + VISIBLE_ROWS);
