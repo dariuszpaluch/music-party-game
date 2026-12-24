@@ -29,4 +29,4 @@ Design notes:
 - The Confirmed selection is not an undo step (as on a phone). "Zatwierdź miejsce" is the Confirmed selection itself: before it the Selection is only local on the TV.
 - The old "Zagraj za gracza" (the host plays a whole turn in one dialog) was removed. It revealed at once and skipped the steal window.
 - A Phoneless player has no ask step and cannot skip. It can trade through the host.
-- In steps 1 and 2 the chosen Position of the Active player shows as a button with the player's name, not as the "?" card, because the host can still choose another one. In the Steal window it is the "?" card. The narrow place of the thief (`steal.md`) shows in its Position, also while a thief with a phone still selects.
+- In steps 1 and 2 the chosen Position of the Active player shows as a button with the player's name, not as the "?" card, because the host can still choose another one. In the Steal window it is the "?" card. The Thief's place (`steal.md`) shows in its Position, also while a thief with a phone still selects.

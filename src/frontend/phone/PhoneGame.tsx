@@ -76,7 +76,7 @@ const SelectionTimeline = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`position-${index}`}
-        disabled={selection.confirming}
+        disabled={selection.isConfirming}
         onClick={() => selection.select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
@@ -124,7 +124,7 @@ const SelectionTimeline = ({
             size="xl"
             full
             data-testid="confirm-selection"
-            disabled={selection.position === null || selection.confirming}
+            disabled={selection.position === null || selection.isConfirming}
             onClick={selection.confirm}
           >
             {t.confirmSelectionShort}
@@ -157,9 +157,9 @@ export const PhoneGame = ({
   });
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
-  const judging = useAction();
-  const { clear: clearVerdictProblem } = judging;
-  const isVerdictProblemLeft = judging.problem !== null && kind !== 'verdict';
+  const verdictAction = useAction();
+  const { clear: clearVerdictProblem } = verdictAction;
+  const isVerdictProblemLeft = verdictAction.problem !== null && kind !== 'verdict';
   const [sheet, setSheet] = useState(false);
   const [isPhoneHostSheetOpen, setIsPhoneHostSheetOpen] = useState(false);
 
@@ -291,7 +291,7 @@ export const PhoneGame = ({
             reveal={screen.reveal}
             active={screen.active}
             isOwnTurn={screen.active.id === me.id}
-            judging={judging}
+            verdictAction={verdictAction}
           />
         );
       case 'steal':
@@ -356,9 +356,9 @@ export const PhoneGame = ({
         )}
       </div>
       {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
-      {judging.problem && isVerdictProblemLeft && (
+      {verdictAction.problem && isVerdictProblemLeft && (
         <p className={styles.problem} role="alert" data-testid="verdict-problem">
-          {t.gameErrors[judging.problem]}
+          {t.gameErrors[verdictAction.problem]}
         </p>
       )}
       {task()}
@@ -385,7 +385,7 @@ export const PhoneGame = ({
           players={players}
           sheetView={view.phoneHost}
           playerKey={playerKey}
-          isJudging={judging.sending}
+          isJudging={verdictAction.sending}
           onClose={() => setIsPhoneHostSheetOpen(false)}
         />
       )}

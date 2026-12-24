@@ -16,4 +16,4 @@ export const sendPlayerAction = (
   { name, ...body }: PlayerAction,
   signal?: AbortSignal,
 ): Promise<GameProblem | null> =>
-  postAction(`/api${ADDRESSES[name]}`, body, { [PLAYER_KEY_HEADER]: playerKey }, signal);
+  postAction(`/api${ADDRESSES[name]}`, body, { headers: { [PLAYER_KEY_HEADER]: playerKey }, signal });

@@ -198,7 +198,7 @@ describe('PhoneGame frame', () => {
   });
 
   describe('the Host sheet of the Phone host', () => {
-    const KEY = { 'X-Player-Key': 'x' };
+    const KEY = { headers: { 'X-Player-Key': 'x' } };
     const REVEAL = makeReveal({
       outcome: 'right',
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },

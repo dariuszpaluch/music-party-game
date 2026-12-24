@@ -9,7 +9,7 @@ import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { HostTimeline } from './HostTimeline';
 import { PlayerBoard, PlayerTab } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
-import { MysteryCard, StealPlace } from './TimelineMarks';
+import { MysteryCard, ThiefPlaceContent } from './TimelineMarks';
 import { TurnSong } from './TurnClock';
 import styles from './TurnMain.module.css';
 import { TvTimeline, type ThiefPlace, type TimelinePlace } from './TvTimeline';
@@ -50,7 +50,6 @@ export const TurnMain = ({
   nextId,
   answerMode = 'type',
   hostPlay,
-  hostTurn = false,
   rowActions,
   onPodiumEntered,
 }: {
@@ -60,7 +59,6 @@ export const TurnMain = ({
   nextId: string | undefined;
   answerMode?: AnswerMode;
   hostPlay?: HostPlay;
-  hostTurn?: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   onPodiumEntered?: () => void;
 }): ReactNode => {
@@ -70,7 +68,8 @@ export const TurnMain = ({
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const low = useMediaQuery(LOW_SCREEN);
   const step = hostPlay && hostStepOf(confirmedSelection, steal);
-  const turnStep = hostTurn ? step : undefined;
+  const isPhoneless = !active.phone;
+  const turnStep = isPhoneless ? step : undefined;
   const answering = answerMode === 'voice' ? t.sayingTv(active.name) : t.typingTitleTv(active.name);
   const askState = askStateOf(t, { ask, name: active.name, answering, isStealing: steal !== null });
   const hostSelects = turnStep === 'place' || turnStep === 'answerStep';
@@ -120,13 +119,13 @@ export const TurnMain = ({
     thiefPlayer && stealPosition !== null
       ? {
           before: stealPosition + (isMysteryBeforeThief ? 1 : 0),
-          content: <StealPlace thief={thiefPlayer} state={confirmedSteal ? 'confirmed' : 'selection'} />,
+          content: <ThiefPlaceContent thief={thiefPlayer} state={confirmedSteal ? 'confirmed' : 'selection'} />,
         }
       : undefined;
 
   return (
     <main className={styles.main}>
-      <section className={styles.left} ref={left} data-host-turn={!active.phone} data-host-panel={hasHostPanel}>
+      <section className={styles.left} ref={left} data-host-turn={isPhoneless} data-host-panel={hasHostPanel}>
         <PlayerBoard
           tab={<PlayerTab player={active} line={askState === null ? null : { kind: 'status', text: askState }} />}
           song={
@@ -145,7 +144,7 @@ export const TurnMain = ({
               active={active}
               step={step}
               position={shownPosition}
-              busy={hostPlay.busy}
+              isSending={hostPlay.busy}
               onSelect={clickPosition}
             />
           ) : (

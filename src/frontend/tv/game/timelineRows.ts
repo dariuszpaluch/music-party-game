@@ -2,7 +2,7 @@ export type ScreenSize = { width: number; height: number };
 
 /**
  * The places of the TV Timeline in rows, of which `VISIBLE_ROWS` show from `topRow` (0 = the first row). `thiefRow` is
- * the row of the thief's place, null while there is none.
+ * the row of the Thief's place, null while there is none.
  */
 export type TimelineRows = { perRow: number; rowCount: number; topRow: number; thiefRow: number | null };
 
@@ -30,7 +30,7 @@ const perRowOf = ({ width, height }: ScreenSize): number => {
 /**
  * `places` counts the Cards and the "?" card. `focusPlace` is the index of the "?" card among them (null while there is
  * none): its row becomes the upper visible row, and the last row never leaves a row empty. `thiefPlace` is the index of
- * the place after the thief's place (`places` after the last one, null while there is none). It takes no place in a row,
+ * the place after the Thief's place (`places` after the last one, null while there is none). It takes no place in a row,
  * and the visible rows move just enough to show it.
  */
 export const timelineRowsOf = ({

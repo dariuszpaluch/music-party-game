@@ -46,8 +46,14 @@ export const MysteryCard = ({
   );
 };
 
-/** The narrow place of the thief, in the thief's colour: a Selection (dashed) or the Confirmed selection. */
-export const StealPlace = ({ thief, state }: { thief: PublicPlayer; state: 'selection' | 'confirmed' }): ReactNode => {
+/** The content of the Thief's place, in the thief's colour: a Selection (dashed) or the Confirmed selection. */
+export const ThiefPlaceContent = ({
+  thief,
+  state,
+}: {
+  thief: PublicPlayer;
+  state: 'selection' | 'confirmed';
+}): ReactNode => {
   const t = useTvText();
 
   return (

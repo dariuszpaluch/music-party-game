@@ -79,7 +79,7 @@ export const createHostSender = <Action extends HostAction>({ base, headers }: H
     const sent: HostMove | NoTurnAction = isTurnAction(action) ? withTurn(action, turnId) : action;
     const { name, ...body } = sent;
 
-    return postAction(`${base}${ADDRESSES[name]}`, body, headers);
+    return postAction(`${base}${ADDRESSES[name]}`, body, { headers });
   },
   addPlayer: (name) => sendRequest(`${base}/players`, jsonPost({ name }, headers), JOIN_ERRORS),
   removePlayer: (playerId) =>

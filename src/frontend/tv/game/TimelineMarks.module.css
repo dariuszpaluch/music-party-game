@@ -1,4 +1,4 @@
-/* The places of the Timeline that are not a song yet: the black "?" card and the narrow place of the thief. Their lengths
+/* The places of the Timeline that are not a song yet: the black "?" card and the Thief's place. Their lengths
    are in the design pixels of the Timeline around them (--u), so they are as high as its song cards. */
 .mark {
   position: relative;

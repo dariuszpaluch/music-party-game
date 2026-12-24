@@ -75,7 +75,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const { turn } = table;
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
-  const judging = useAction();
+  const verdictAction = useAction();
   const otherAction = useAction();
   const action: typeof otherAction = {
     ...otherAction,
@@ -83,14 +83,14 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       const sent = otherAction.run(request);
 
       if (sent) {
-        judging.clear();
+        verdictAction.clear();
       }
 
       return sent;
     },
   };
   const { sending } = action;
-  const problem = judging.problem ?? action.problem;
+  const problem = verdictAction.problem ?? action.problem;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const screen = mainScreen(view, shownTurnId);
@@ -125,7 +125,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
     }
 
     action.clear();
-    void judging.run(() => tvHost.send({ name: 'verdict', accepted }, view.turnId));
+    void verdictAction.run(() => tvHost.send({ name: 'verdict', accepted }, view.turnId));
   };
 
   const placing = turn.step === 'placing';
@@ -169,7 +169,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             reveal={screen.reveal}
             spotifyId={view.revealedSpotifyId}
             onJudge={judge}
-            judging={judging.sending}
+            isJudging={verdictAction.sending}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
           />
@@ -183,7 +183,6 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             nextId={nextId}
             answerMode={view.settings.answerMode}
             hostPlay={hostPlay}
-            hostTurn={!screen.active.phone}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
           />
@@ -332,7 +331,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           )}
           <HostNextButton
             view={view}
-            disabled={sending || judging.sending}
+            disabled={sending || verdictAction.sending}
             onClick={() => void send({ name: 'next' })}
           />
         </div>

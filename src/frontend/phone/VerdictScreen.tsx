@@ -24,18 +24,18 @@ export const VerdictScreen = ({
   reveal,
   active,
   isOwnTurn,
-  judging,
+  verdictAction,
 }: {
   t: Dictionary;
   playerKey: string;
   reveal: RevealView;
   active: PublicPlayer;
   isOwnTurn: boolean;
-  judging: ReturnType<typeof useAction>;
+  verdictAction: ReturnType<typeof useAction>;
 }): ReactNode => {
   const { card, answer, turnId } = reveal;
   const judge = (accepted: boolean): void =>
-    void judging.run(() => sendPlayerAction(playerKey, { name: 'verdict', accepted, turnId }));
+    void verdictAction.run(() => sendPlayerAction(playerKey, { name: 'verdict', accepted, turnId }));
 
   return (
     <InfoScreen
@@ -62,7 +62,7 @@ export const VerdictScreen = ({
         <Button
           size="xl"
           icon="x"
-          disabled={judging.sending}
+          disabled={verdictAction.sending}
           data-testid="phone-verdict-no"
           onClick={() => judge(false)}
         >
@@ -72,16 +72,16 @@ export const VerdictScreen = ({
           variant="primary"
           size="xl"
           icon="check"
-          disabled={judging.sending}
+          disabled={verdictAction.sending}
           data-testid="phone-verdict-give"
           onClick={() => judge(true)}
         >
           {t.hostRight}
         </Button>
       </div>
-      {judging.problem && (
+      {verdictAction.problem && (
         <p className={styles.problem} role="alert">
-          {t.gameErrors[judging.problem]}
+          {t.gameErrors[verdictAction.problem]}
         </p>
       )}
     </InfoScreen>

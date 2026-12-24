@@ -51,7 +51,7 @@ describe('the "?" card of a player with a phone', () => {
   });
 });
 
-describe('the place of the Thief', () => {
+describe("the Thief's place", () => {
   const kasia = makeTvPlayer({ id: 'Kasia', timeline: makeTimeline([1987, 1988, 2008]) });
   const babcia = makeTvPlayer({ ...kasia, phone: false });
   const ola = makeTvPlayer({ id: 'Ola', color: '#ffa43a' });
@@ -83,7 +83,6 @@ describe('the place of the Thief', () => {
         players={isThiefHere ? [player, ola] : [player]}
         table={makeTable({ turn })}
         nextId={ola.id}
-        hostTurn={!player.phone}
         hostPlay={{ act: () => undefined, busy: false }}
       />,
     );
@@ -148,7 +147,6 @@ describe('the Timeline of a Phoneless player', () => {
         players={[active, thief]}
         table={makeTable({ turn: makeTurn({ playerId: active.id, ...turn }) })}
         nextId={thief.id}
-        hostTurn
         hostPlay={{ act: () => undefined, busy: false }}
       />,
     );

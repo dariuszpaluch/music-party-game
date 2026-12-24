@@ -293,7 +293,7 @@ _PL_: cofnij ruch
 The game's answer that a **Move** is not allowed now, with the reason (for example no **Token**, or not your **Turn**). A refused move changes nothing.
 
 **Follow-on rule**:
-A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**, and the last **Pass** can end it.
+A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**, and the last **Pass**, or a **Trade** that leaves nobody who can steal, can end it.
 
 ### Tokens
 
@@ -329,6 +329,10 @@ _PL_: złodziej
 A **Thief**'s try to take the **Card** of another player's **Turn**: the claim, paid with one **Token**, and a **Confirmed selection** on the **Active player**'s **Timeline**. A steal can win or fail.
 _Avoid_: steal attempt
 _PL_: kradzież
+
+**Thief's place**:
+The narrow mark on the TV that shows where the **Thief** wants to put the **Card**: the **Selection** of the Thief, then the **Confirmed selection**.
+_PL_: miejsce złodzieja
 
 **Stolen card**:
 A **Card** that a winning **Steal** puts on the **Thief**'s **Timeline**.

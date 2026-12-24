@@ -32,7 +32,7 @@ const useScreenSize = (): ScreenSize => ({
  * The TV Timeline of the Active player: rows of cards of one size, of which two show.
  * When the rows do not fit, it scrolls by whole rows to the row of `focusPlace` (with reduced motion it jumps), and a bar
  * on the right shows which rows are on screen. The rows sit at the top of the box. With `canCutRow` they may get less room
- * than two rows: then the window cuts the row without `focusPlace`. The place of the `thief` stands between two places and
+ * than two rows: then the window cuts the row without `focusPlace`. The Thief's place (`thief`) stands between two places and
  * moves no card to another row.
  */
 export const TvTimeline = ({

@@ -42,6 +42,5 @@ export const jsonPost = (body: unknown, headers: Record<string, string> = {}): R
 export const postAction = (
   url: string,
   body: unknown = {},
-  headers: Record<string, string> = {},
-  signal?: AbortSignal,
+  { headers, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<GameProblem | null> => sendRequest(url, { ...jsonPost(body, headers), signal }, GAME_ERRORS);

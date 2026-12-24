@@ -44,13 +44,13 @@ export const useSelection = (
 ): {
   position: number | null;
   problem: GameProblem | null;
-  confirming: boolean;
+  isConfirming: boolean;
   select: (position: number) => void;
   confirm: () => void;
 } => {
   const [tap, setTap] = useState<number | null>(null);
   const [tapProblem, setTapProblem] = useState<GameProblem | null>(null);
-  const confirming = useAction();
+  const confirmAction = useAction();
   const waitingTap = useRef<number | null>(null);
   const request = useRef<AbortController | null>(null);
   const lastView = useRef(view);
@@ -93,8 +93,9 @@ export const useSelection = (
       return send(moves.select(next));
     }
 
-    // With no new view yet, the view of this request still comes: the old one would hide the tap for a moment
-    if (problem !== null || lastView.current !== viewBefore) {
+    const hasViewAfterTap = lastView.current !== viewBefore;
+
+    if (problem !== null || hasViewAfterTap) {
       setTap(null);
     }
 
@@ -104,7 +105,7 @@ export const useSelection = (
   const select = (next: number): void => {
     setTap(next);
     setTapProblem(null);
-    confirming.clear();
+    confirmAction.clear();
 
     if (request.current) {
       waitingTap.current = next;
@@ -122,7 +123,7 @@ export const useSelection = (
       return;
     }
 
-    void confirming.run(() => {
+    void confirmAction.run(() => {
       waitingTap.current = null;
       request.current?.abort();
       setTap(position);
@@ -132,5 +133,11 @@ export const useSelection = (
     });
   };
 
-  return { position, problem: confirming.problem ?? tapProblem, confirming: confirming.sending, select, confirm };
+  return {
+    position,
+    problem: confirmAction.problem ?? tapProblem,
+    isConfirming: confirmAction.sending,
+    select,
+    confirm,
+  };
 };

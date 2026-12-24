@@ -145,12 +145,12 @@ const shownAnswerOf = (t: Dictionary, answer: AnswerView): { className: string; 
 const AnswerRow = ({
   answer,
   onJudge,
-  judging,
+  isJudging,
   hostPlays,
 }: {
   answer: AnswerView | null;
   onJudge: (accepted: boolean) => void;
-  judging: boolean;
+  isJudging: boolean;
   hostPlays: boolean;
 }): ReactNode => {
   const t = useTvText();
@@ -183,12 +183,12 @@ const AnswerRow = ({
             variant="primary"
             icon="disc"
             data-testid="verdict-give"
-            disabled={judging}
+            disabled={isJudging}
             onClick={() => onJudge(true)}
           >
             {hostPlays ? t.hostRight : t.answerGive}
           </Button>
-          <Button variant="gold" data-testid="verdict-no" disabled={judging} onClick={() => onJudge(false)}>
+          <Button variant="gold" data-testid="verdict-no" disabled={isJudging} onClick={() => onJudge(false)}>
             {hostPlays ? t.hostWrong : t.answerNo}
           </Button>
         </>
@@ -314,7 +314,7 @@ export const RevealMain = ({
   reveal,
   spotifyId,
   onJudge,
-  judging,
+  isJudging,
   rowActions,
   onPodiumEntered,
 }: {
@@ -326,7 +326,7 @@ export const RevealMain = ({
   reveal: RevealView;
   spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
-  judging: boolean;
+  isJudging: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   onPodiumEntered?: () => void;
 }): ReactNode => {
@@ -343,7 +343,7 @@ export const RevealMain = ({
         >
           <RevealTimeline cards={shownCards(active, thief, reveal, position)} playerName={active.name} />
           <div className={styles.results}>
-            <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
+            <AnswerRow answer={reveal.answer} onJudge={onJudge} isJudging={isJudging} hostPlays={!active.phone} />
             <StealResult reveal={reveal} players={players} />
           </div>
         </PlayerBoard>

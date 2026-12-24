@@ -77,9 +77,7 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
 
     const observer = new ResizeObserver(savePlaces);
     observer.observe(element);
-    // A scroll event does not bubble. Without it, the next render would animate the way the host scrolled
     element.addEventListener('scroll', savePlaces, { capture: true, passive: true });
-    // After the scroll of a frame, for a render that puts its elements in another frame
     element.addEventListener('transitionend', savePlaces);
 
     return () => {

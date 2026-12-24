@@ -20,13 +20,13 @@ export const HostTimeline = ({
   active,
   step,
   position,
-  busy,
+  isSending,
   onSelect,
 }: {
   active: PublicPlayer;
   step: HostStep;
   position: number | null;
-  busy: boolean;
+  isSending: boolean;
   onSelect: (position: number) => void;
 }): ReactNode => {
   const t = useTvText();
@@ -60,7 +60,7 @@ export const HostTimeline = ({
         tag={isChosen ? active.name : undefined}
         data-testid={`host-position-${index}`}
         aria-label={t.positionLabel(positionBounds(timeline, index))}
-        disabled={busy}
+        disabled={isSending}
         onClick={() => onSelect(index)}
       >
         {isChosen ? null : t.positionHere}

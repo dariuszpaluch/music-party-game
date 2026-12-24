@@ -6,8 +6,8 @@
 - The first player who presses is the thief of this window. There is one thief per window, no queue (a second press is `steal-taken`). The token is paid at once and stays paid.
 - The steal clock stops for everyone while the thief selects a Position (the clock `thiefSelection`, setting "Złodziej na wybór miejsca", 10 s). The TV says "Czas stoi...". When the thief confirms, the steal clock runs on with the time it had left.
 - The thief selects a free Position of the active player's timeline and confirms it ("Zatwierdź"). The active player's Position counts as taken. Two Cards of the same year have no Position between them (`turn.md`), so at least one Position is always free. A tap alone is only a Selection, not a Confirmed selection.
-- Each tap of the thief shows on the TV at once: a narrow place in the thief's colour stands in the tapped Position, with the avatar, the name and "kradnie". Before the first tap there is none. Its border is dashed and pulses until the thief confirms. Then it is solid and steady, and the TV says "Tomek kradnie" next to the steal clock.
-- A thief who runs out of time has no Confirmed selection. The token is lost, the narrow place goes away and the window runs on.
+- Each tap of the thief shows on the TV at once: the Thief's place, narrow and in the thief's colour, stands in the tapped Position, with the avatar, the name and "kradnie". Before the first tap there is none. Its border is dashed and pulses until the thief confirms. Then it is solid and steady, and the TV says "Tomek kradnie" next to the steal clock.
+- A thief who runs out of time has no Confirmed selection. The token is lost, the Thief's place goes away and the window runs on.
 - "Nie kradnę" is a final pass in this window. A player with 0 tokens counts as passed.
 - The window ends early (reveal at once) when nobody can steal any more:
   - With no thief: every other player has passed or has no token. A Phoneless player with a token keeps the window open for its full time, because the host has no pass button. A Phoneless player with no token does not.
@@ -26,11 +26,11 @@
 
 Design notes:
 - The steal button is lime (`steal` variant), not gold: lime is only for steals. One exception: the TV Reveal shows the new card of a right Position with a lime frame and a lime chip, as the board does (`turn.md`).
-- The narrow place has the colour of the thief, not lime: it says who steals. The call and the clock stay lime. With reduced motion it does not pulse, and only the border tells the two states apart.
-- The narrow place counts as no Card in a row, so no Card changes its row because of it. It stands beside a full row, and the row grows to both sides. On a narrow screen the space between the places shrinks instead. Between two rows it stands at the start of the lower row.
+- The Thief's place has the colour of the thief, not lime: it says who steals. The call and the clock stay lime. With reduced motion it does not pulse, and only the border tells the two states apart.
+- The Thief's place counts as no Card in a row, so no Card changes its row because of it. It stands beside a full row, and the row grows to both sides. On a narrow screen the space between the places shrinks instead. Between two rows it stands at the start of the lower row.
 - When the thief taps a Position in a row off screen, the TV Timeline scrolls only as far as it must to show that row (`turn.md`).
-- A name that is too wide for the narrow place or for the call is cut with "...". The player list has it in full.
-- For a Phoneless thief the narrow place shows only after the host's click, because that click confirms at once.
+- A name that is too wide for the Thief's place or for the call is cut with "...". The player list has it in full.
+- For a Phoneless thief the Thief's place shows only after the host's click, because that click confirms at once.
 - The thief's Selection screen (`ThiefSelection`) has no "Wróć" button: a thief cannot back out, the clock runs.
 - The TV reveal of a Stolen card keeps the Active player in the Player tab ("złe miejsce"). The Timeline box shows the thief's Timeline with a lime frame, and the steal result under the cards names the thief.
 
@@ -41,7 +41,7 @@ Design notes:
 - `src/server/game/stealWindow.ts` - `checkStealWindow`: whether the window is open for this player. A Steal and a pass both start with it. After it they differ on purpose: a player may pass while another one is the thief.
 - `src/server/game/spendRules.ts` - `spendRefusal`: who may claim a Steal now. The view's `canSteal` comes from it, so the phone's "Kradnę!" and the host's "Kradnij za" never differ from the rule.
 - `src/frontend/phone/useSelection.ts` - sends the taps of the thief as it sends those of the active player (`turn.md`): `STEAL_MOVES` and `TURN_MOVES` name the Moves.
-- `src/frontend/tv/game/TimelineMarks.tsx` - `StealPlace`, the narrow place. `TvTimeline` puts it between the Cards (`thief`).
+- `src/frontend/tv/game/TimelineMarks.tsx` - `ThiefPlaceContent`, the content of the Thief's place. `TvTimeline` puts it between the Cards (`thief`).
 
 ## Decisions and limits
 

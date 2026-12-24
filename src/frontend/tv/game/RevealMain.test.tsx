@@ -36,7 +36,7 @@ describe('RevealMain', () => {
         reveal={{ ...RIGHT, ...reveal }}
         spotifyId={null}
         onJudge={() => undefined}
-        judging={false}
+        isJudging={false}
         rowActions={(player) => rowActionsOf(player, { busy: false, act: sent })}
       />,
     ).container;

@@ -11,11 +11,12 @@ const subscribe = (onChange: () => void): (() => void) => {
   };
 };
 
-/** `scale` takes a pinch zoom out: a zoom also makes the visual viewport smaller. */
+const heightWithoutPinchZoom = ({ height, scale }: VisualViewport): number => height * scale;
+
 const readHeight = (): number => {
   const viewport = window.visualViewport;
 
-  return Math.round(viewport ? viewport.height * viewport.scale : window.innerHeight);
+  return Math.round(viewport ? heightWithoutPinchZoom(viewport) : window.innerHeight);
 };
 
 const readCoveredBottom = (): number =>

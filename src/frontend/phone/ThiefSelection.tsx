@@ -30,7 +30,7 @@ export const ThiefSelection = ({
   steal: StealWindow;
   clock: ClockView | null;
 }): ReactNode => {
-  const { position, problem, confirming, select, confirm } = useSelection(view, playerKey, STEAL_MOVES);
+  const { position, problem, isConfirming, select, confirm } = useSelection(view, playerKey, STEAL_MOVES);
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
   const positions = positionsOf(timeline);
@@ -66,7 +66,7 @@ export const ThiefSelection = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`steal-position-${index}`}
-        disabled={confirming}
+        disabled={isConfirming}
         onClick={() => select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
@@ -109,7 +109,7 @@ export const ThiefSelection = ({
           icon="check"
           full
           data-testid="steal-confirm"
-          disabled={position === null || confirming}
+          disabled={position === null || isConfirming}
           onClick={confirm}
         >
           {t.confirmSelectionShort}
