@@ -97,8 +97,13 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
-  const [loginProblem] = useState(takeLoginProblem);
-  const loginLost = view.problem !== null && isLoginLost(view.problem);
+  const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
+  const hasLostLogin = view.problem !== null && isLoginLost(view.problem);
+
+  if (loginProblem && !hasLostLogin) {
+    setLoginProblem(undefined);
+  }
+
   const fullscreen = useFullscreen();
   const { paused } = table;
   const playArea = useRef<HTMLDivElement>(null);
@@ -251,9 +256,9 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       <div ref={playArea} className={styles.playArea} inert={paused}>
         {view.problem && (
           <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
-            <span>{loginLost && loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
+            <span>{loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
             {screen.kind !== 'nobody' &&
-              (loginLost ? (
+              (hasLostLogin ? (
                 <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
                   {t.connectSpotify}
                 </Button>

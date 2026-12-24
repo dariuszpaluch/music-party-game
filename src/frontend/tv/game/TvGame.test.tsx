@@ -108,6 +108,21 @@ describe('the banner of a Music problem', () => {
     },
   );
 
+  it('forgets why the login did not finish when the login is back, so the next lost login does not say it', () => {
+    window.history.replaceState(null, '', '/admin?spotify=failed');
+    const tvWith = (problem: GameView['problem']) => (
+      <HostControlsContext.Provider value={{ t, sender: tvHost }}>
+        <TvGame view={{ ...view, problem }} />
+      </HostControlsContext.Provider>
+    );
+    const { byTestId, rerender } = mount(tvWith('not-connected'));
+
+    rerender(tvWith(null));
+    rerender(tvWith('not-connected'));
+
+    expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems['not-connected']}Połącz Spotify`);
+  });
+
   it('keeps the text of another problem after a login that did not finish', () => {
     window.history.replaceState(null, '', '/admin?spotify=failed');
 
