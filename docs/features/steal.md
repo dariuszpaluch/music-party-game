@@ -27,7 +27,7 @@
 Design notes:
 - The steal button is lime (`steal` variant), not gold: lime is only for steals. One exception: the TV Reveal shows the new card of a right Position with a lime frame and a lime chip, as the board does (`turn.md`).
 - The Thief's place has the colour of the thief, not lime: it says who steals. The call and the clock stay lime. With reduced motion it does not pulse, and only the border tells the two states apart.
-- The Thief's place counts as no Card in a row, so no Card changes its row because of it. It stands beside a full row, and the row grows to both sides. On a narrow screen the space between the places shrinks instead. Between two rows it stands at the start of the lower row.
+- The Thief's place counts as no Card in a row, so no Card changes its row because of it. It stands beside a full row, and the row grows to both sides. On a narrow screen the space between the places shrinks instead. A very wide name of the thief next to the steal clock is cut, so it never covers the name of the active player. Between two rows it stands at the start of the lower row.
 - When the thief taps a Position in a row off screen, the TV Timeline scrolls only as far as it must to show that row (`turn.md`).
 - A name that is too wide for the Thief's place or for the call is cut with "...". The player list has it in full.
 - For a Phoneless thief the Thief's place shows only after the host's click, because that click confirms at once.

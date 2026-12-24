@@ -1,7 +1,3 @@
-/* The board is drawn for a screen 810 px high (`timelineRows.ts`): every length is in those pixels (--u), so the cards
-   grow with the screen height: 140x162 at 1440x810 and 187x216 at 1920x1080. On a screen narrower than 16:9 the width
-   of the box (cqi) stops them, so 5 cards (748) and the bar (24 + 6 px) always fit.
-   The rows sit at the top of the box, so a Reveal with the answer under them keeps them where the Turn showed them */
 .sizes {
   --u: min(100vh / 810, (100cqi - 6px) / 772);
   --space: calc(12 * var(--u));
@@ -41,11 +37,9 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  /* Into the padding of the box: room for a full row with the place of a thief */
   margin-inline: calc(-1 * var(--row-overhang));
   padding-inline: var(--row-overhang);
   overflow: hidden;
-  /* A rounded pixel of the row above never shows */
   clip-path: inset(1px 0 0);
 }
 
@@ -77,7 +71,6 @@
   width: var(--row-width);
 }
 
-/* The place of a thief stands beside a full row: the row grows to both sides, and on a narrow screen the space between the places shrinks */
 .fullWithThief {
   gap: calc(4 * var(--u));
   justify-content: space-between;

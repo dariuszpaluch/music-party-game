@@ -20,7 +20,7 @@
 
 Tokens are drawn as LED records. Design note: at 5 tokens the "+1 żeton" hint is not shown on the phone.
 
-On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "Zatwierdź" 70%. The Skip button shows "Pomiń" and one Token, and a screen reader reads "Pomiń piosenkę za 1 żeton". Skip still asks "Pominąć piosenkę?" first. Design note: canvas F5 keeps Skip under "Zatwierdź"; the Feedback 2 decision moved it next to it, so a player does not hit it by mistake.
+On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "Zatwierdź" 70%. The Skip button shows "Pomiń" and one Token, and a screen reader reads "Pomiń piosenkę za 1 żeton". It has no side space, so the text and the Token stay on one line on a narrow phone. Skip still asks "Pominąć piosenkę?" first. Design note: canvas F5 keeps Skip under "Zatwierdź"; the Feedback 2 decision moved it next to it, so a player does not hit it by mistake.
 
 ## Code
 

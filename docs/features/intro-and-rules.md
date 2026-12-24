@@ -22,5 +22,5 @@ Design notes:
 
 - Intro and animations use CSS keyframes only, no library. Every animation is off with `prefers-reduced-motion`.
 - The e2e TV context asks for reduced motion by default, so specs reach the summary at once. The `motion` option in `support.ts` turns it off. Most e2e specs start the game with `startGame(tv)` (`support.ts`), which skips the intro.
-- The scenes of `Intro` set the animation delays from the CSS variable `--i`, and a new `loopStart` plays the animations again from that scene. With motion the step bars fill by themselves; only the still intro (reduced motion) marks the shown step with `aria-current`.
+- The scenes of `Intro` set the animation delays from the CSS variable `--i`, and a new `loopStart` plays the animations again from that scene: a negative delay puts the scenes before it in the middle of the loop. With motion the step bars fill by themselves; only the still intro (reduced motion) marks the shown step with `aria-current`.
 - The phone has no rules during a turn and on the join form. The lobby rules do not come back over the end, the removed or the join screen (`PhoneScreen` closes them).

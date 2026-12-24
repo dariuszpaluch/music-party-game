@@ -13,7 +13,6 @@
 }
 
 .title {
-  /* The English title is 344 px wide: on a 360 px phone it needs the side space of the page to stay in one line */
   margin: 0 calc(-1 * var(--page-side));
   font-family: var(--font-display);
   font-weight: 800;
@@ -54,7 +53,7 @@
 
 .joinBar {
   position: sticky;
-  z-index: 2; /* above the chosen avatar */
+  z-index: 2;
   bottom: var(--covered-bottom);
   margin: 0 calc(-1 * var(--page-side)) calc(-1 * var(--page-bottom));
   padding: 14px var(--page-side) max(20px, calc(env(safe-area-inset-bottom) - var(--covered-bottom)));
@@ -62,7 +61,6 @@
   box-shadow: 0 -18px 24px color-mix(in srgb, var(--bg) 85%, transparent);
 }
 
-/* A keyboard user who tabs to an avatar sees it above the bar */
 .avatars button {
   scroll-margin-bottom: 114px;
 }

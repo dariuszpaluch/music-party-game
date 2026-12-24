@@ -32,7 +32,6 @@
   gap: 10px;
 }
 
-/* No side padding: "Pomiń" and its Token stay on one line on a 320 px phone (two classes: wins over the button size) */
 .confirmRow .skip {
   --btn-fg: var(--text);
   --btn-fs: 16px;

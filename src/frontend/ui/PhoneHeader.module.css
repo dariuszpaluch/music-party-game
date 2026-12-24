@@ -12,7 +12,6 @@
   gap: 8px;
 }
 
-/* The join screen has room for the full logo at 320 px: with no container the logo keeps its sign */
 .compact {
   container-type: normal;
 }

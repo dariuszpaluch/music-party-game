@@ -187,7 +187,6 @@
   opacity: 0.45;
 }
 
-/* On the top edge of the card, where the Turn shows the name chip of the "?" card */
 .cardTag {
   position: absolute;
   z-index: 1;
@@ -235,7 +234,6 @@
   }
 }
 
-/* After the fall the empty place leaves the Timeline, so the next cards move up one place */
 @keyframes close-space {
   to {
     display: none;

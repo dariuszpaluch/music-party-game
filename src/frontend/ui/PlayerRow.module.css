@@ -133,7 +133,6 @@
   color: var(--text-3);
 }
 
-/* A long label wraps, so it never lies on the card count */
 .nameLine .stealTag {
   max-width: 100%;
   border-radius: var(--radius-md);

@@ -48,7 +48,6 @@
   min-height: 0;
 }
 
-/* Under the pause cover, together with the notices and overlays inside it */
 .playArea[inert] {
   isolation: isolate;
 }
@@ -120,7 +119,6 @@
   color: var(--text);
 }
 
-/* Above the pause cover, so the host can open the rules in a pause */
 .headerEnd {
   position: relative;
   z-index: 2;

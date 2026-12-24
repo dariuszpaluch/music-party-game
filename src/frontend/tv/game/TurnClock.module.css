@@ -22,7 +22,6 @@
   line-height: 1;
 }
 
-/* A very wide name is cut, so it never covers the name of the active player */
 .withName {
   max-width: 240px;
   overflow-x: clip;

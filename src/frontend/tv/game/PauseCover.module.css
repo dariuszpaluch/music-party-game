@@ -1,4 +1,3 @@
-/* Drawn for 1440x810: --u is 1 px there and grows with the screen */
 .cover {
   --u: min(100vw / 1440, 100vh / 810);
 

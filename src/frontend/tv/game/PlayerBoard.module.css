@@ -12,8 +12,6 @@
   min-height: 0;
 }
 
-/* The tab goes 1 px into the timeline box, so no line shows between them at a browser zoom such as 110%. The bottom
-   padding is 1 px larger, so the content of the tab does not move */
 .tab {
   display: flex;
   grid-area: tab;

@@ -3,7 +3,6 @@
   white-space: nowrap;
 }
 
-/* The fill covers the button, so the text between them must not hold it */
 .next > span {
   position: static;
 }

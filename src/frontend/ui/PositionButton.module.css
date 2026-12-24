@@ -89,7 +89,6 @@
   cursor: default;
 }
 
-/* From the left edge of the button to the right, so the edge of the Timeline never cuts a long name */
 .tag {
   position: absolute;
   z-index: 1;

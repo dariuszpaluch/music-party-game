@@ -55,7 +55,6 @@
   gap: 1px;
 }
 
-/* Monoton is wide: below this header width the Lobby has no room for the sign next to the switch and two buttons, so only the mark stays (the header is the container; the join screen has one button and keeps the sign) */
 @container (width < 340px) {
   .sm .sign {
     display: none;
