@@ -19,7 +19,7 @@
 - The active player can change nothing in the window. A trade by them is refused until the reveal (`not-revealed`). Other players may trade.
 - Players with a Turn skip may steal. Phoneless players steal through the host (`phoneless-players.md`).
 - "Cofnij ruch" takes back "Kradnę!", the Confirmed selection, the timeout and a pass.
-- Removing the active player in the window drops the card and gives the tokens of the steals back. Removing a thief who is still selecting refunds that token.
+- Removing the active player in the window drops the card and gives the tokens of the steals back.
 
 ## Design
 
