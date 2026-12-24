@@ -243,7 +243,6 @@ export const Intro = ({
         ))}
       </div>
       <footer className={styles.footer}>
-        <span className={styles.note}>{t.introNote}</span>
         <div className={styles.buttons}>
           <Button variant="secondary" data-testid="intro-skip" onClick={onClose}>
             {t.introSkip}

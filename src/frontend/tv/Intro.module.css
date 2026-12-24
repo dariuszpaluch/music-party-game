@@ -182,15 +182,9 @@
 .footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-end;
   padding-top: 8px;
   border-top: 1px solid var(--raised);
-}
-
-.note {
-  font-size: 16px;
-  color: var(--text-3);
 }
 
 .buttons {
