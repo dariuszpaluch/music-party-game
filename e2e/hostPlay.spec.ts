@@ -4,6 +4,9 @@ import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test, type Party } from './support';
 import { activePhones, setUpTable } from './table';
 
+/** The first Turn goes to a phone, not to the Phoneless player who joined last. */
+const PHONE_FIRST_SEED = 1;
+
 test.use({ stealMs: OPEN_STEAL_MS });
 
 const startWithoutPhones = async (party: Party, names: string[]) => {
@@ -148,25 +151,28 @@ test('the host steals and trades for a player from the player list', { tag: '@de
   await expect(row(tv, active).getByTestId('row-trade')).toHaveCount(0);
 });
 
-test(
-  'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',
-  { tag: '@desktop-only' },
-  async ({ page, party }) => {
-    const { tv, phones } = await setUpTable(party, page);
-    await tv.getByTestId('quick-add-name').fill('Babcia');
-    await tv.getByTestId('quick-add').click();
-    await expect(tv.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
-    await startGame(tv);
-    const { name, active } = await activePhones(tv, phones);
-    test.skip(!active, `${name} is a Phoneless player`);
+test.describe('with a phone in the first Turn', () => {
+  test.use({ seed: PHONE_FIRST_SEED });
 
-    await prepare(active, 0);
-    await giveAnswer(active);
-    await row(tv, 'Babcia').getByTestId('row-steal').click();
-    await expect(tv.getByTestId('host-position-1')).toBeVisible();
-    await tv.getByTestId('host-position-1').click();
-    await expect(tv.getByTestId('steal-position')).toContainText('Babcia');
-    await party.endStealWindow();
-    await expect(tv.getByTestId('reveal')).toBeVisible();
-  },
-);
+  test(
+    'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',
+    { tag: '@desktop-only' },
+    async ({ page, party }) => {
+      const { tv, phones } = await setUpTable(party, page);
+      await tv.getByTestId('quick-add-name').fill('Babcia');
+      await tv.getByTestId('quick-add').click();
+      await expect(tv.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
+      await startGame(tv);
+      const { active } = await activePhones(tv, phones);
+
+      await prepare(active, 0);
+      await giveAnswer(active);
+      await row(tv, 'Babcia').getByTestId('row-steal').click();
+      await expect(tv.getByTestId('host-position-1')).toBeVisible();
+      await tv.getByTestId('host-position-1').click();
+      await expect(tv.getByTestId('steal-position')).toContainText('Babcia');
+      await party.endStealWindow();
+      await expect(tv.getByTestId('reveal')).toBeVisible();
+    },
+  );
+});
