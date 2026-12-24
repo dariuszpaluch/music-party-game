@@ -42,6 +42,7 @@ export const Tokens = ({
     <span
       className={[styles.tokens, styles[size], className].filter(Boolean).join(' ')}
       role="img"
+      data-tokens
       aria-label={DICTIONARY[lang].tokensOf(held, max)}
     >
       {Array.from({ length: max }, (_, i) => (

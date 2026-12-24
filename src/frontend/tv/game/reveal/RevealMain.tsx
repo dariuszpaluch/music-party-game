@@ -71,6 +71,7 @@ export const RevealMain = ({
   isJudging,
   rowActions,
   onPodiumEntered,
+  onKnownAnswerShown,
 }: {
   active: PublicPlayer;
   players: TvPlayer[];
@@ -82,6 +83,7 @@ export const RevealMain = ({
   isJudging: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   onPodiumEntered?: () => void;
+  onKnownAnswerShown?: () => void;
 }): ReactNode => {
   const { reveal } = result;
   const { card, cover, outcome } = reveal;
@@ -97,7 +99,14 @@ export const RevealMain = ({
         >
           <RevealTimeline cards={shownCards(active, thief, result)} playerName={active.name} />
           <div className={styles.results}>
-            <AnswerRow answer={reveal.answer} onJudge={onJudge} isJudging={isJudging} hostPlays={!active.phone} />
+            <AnswerRow
+              answer={reveal.answer}
+              onJudge={onJudge}
+              isJudging={isJudging}
+              hostPlays={!active.phone}
+              playerId={active.id}
+              onKnownAnswerShown={onKnownAnswerShown}
+            />
             <StealResult reveal={reveal} players={players} />
           </div>
         </PlayerBoard>
