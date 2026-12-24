@@ -11,9 +11,7 @@ import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
 import styles from './JoinForm.module.css';
 import { useVisibleArea } from './useVisibleArea';
 
-/** A lower screen by at least this much is a keyboard. The address bar of a browser is about 60 px. */
 const KEYBOARD_MIN_PX = 120;
-/** Keeps the name field out of the shadow of the bar. */
 const NAME_MARGIN_PX = 40;
 
 type JoinFormProps = { t: Dictionary; onJoined: (joinedPlayer: JoinedPlayer) => void };
@@ -30,7 +28,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const { height, coveredBottom } = useVisibleArea();
   const lastHeight = useRef(height);
 
-  /** Not `scrollIntoView`: it does not know about the bar or the iOS keyboard. */
   const scrollToName = (): void => {
     if (!nameRef.current || !barRef.current) {
       return;
@@ -164,7 +161,6 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
           </div>
         </section>
       </form>
-      {/* Outside the form: a sticky bar cannot go above the top of its parent, and with a keyboard it has to */}
       <div
         ref={barRef}
         className={styles.joinBar}

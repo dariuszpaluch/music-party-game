@@ -95,7 +95,6 @@ export const PhoneScreen = (): ReactNode => {
   };
 
   const openRulesFromLobby = (): void => {
-    // A long player list scrolls the page with the button still in view: the rules must start at their title.
     window.scrollTo(0, 0);
     setRules(true);
   };
