@@ -684,8 +684,8 @@ const pl = {
   resultTaken: (name: string) => `Kartę zabiera ${name}.`,
   revealPlusCard: '+1 karta',
   stealRevealSentence: (position: string, name: string) => `Dobre miejsce ${position}. Karta leci na oś: ${name}.`,
-  stealNobodyTitle: 'Nikt nie trafił',
-  stealFailedTitle: 'Kradzież nie wyszła',
+  stealWonMark: 'kradnie!',
+  missedMark: 'pudło',
   neonSigns: {
     hit: 'TRAFIONE!',
     miss: 'PUDŁO',
@@ -1317,8 +1317,8 @@ const en: Dictionary = {
   revealPlusCard: '+1 card',
   stealRevealSentence: (position: string, name: string) =>
     `Right position ${position}. The card flies to ${name}'s timeline.`,
-  stealNobodyTitle: 'Nobody got it',
-  stealFailedTitle: 'The steal failed',
+  stealWonMark: 'steals!',
+  missedMark: 'miss',
   neonSigns: {
     hit: 'HIT!',
     miss: 'MISS',

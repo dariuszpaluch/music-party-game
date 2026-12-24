@@ -7,14 +7,17 @@ import { useScreenSize } from './useScreenSize';
 
 export type TimelinePlace = (cardClassName: string) => ReactNode;
 
-/** `before`: the index of the place after it, or the number of places after the last one. */
-export type ThiefPlace = { before: number; content: ReactNode };
+/**
+ * `before`: the index of the place after it, or the number of places after the last one. `joinsNext`: one lime frame holds
+ * it and the place after it.
+ */
+export type ThiefPlace = { before: number; content: ReactNode; joinsNext?: boolean };
 
 /**
  * The TV Timeline of the Active player: rows of cards of one size, of which two show.
  * When the rows do not fit, it scrolls by whole rows to the row of `focusPlace` (with reduced motion it jumps), and a bar
  * on the right shows which rows are on screen. The rows sit at the top of the box. With `canCutRow` they may get less room
- * than two rows: then the window cuts the row without `focusPlace`. The Thief's place (`thief`) stands between two places and
+ * than two rows: then the window cuts the row without `focusPlace`, and the rows do not scroll to the Thief's place. The Thief's place (`thief`) stands between two places and
  * moves no card to another row.
  */
 export const TvTimeline = ({
@@ -36,6 +39,7 @@ export const TvTimeline = ({
     screen: useScreenSize(),
     focusPlace,
     thiefPlace: thief?.before,
+    keepsFocusRow: canCutRow,
   });
   const hasHiddenRows = rowCount > VISIBLE_ROWS;
   const isFocusBelowTopRow = focusPlace !== null && Math.floor(focusPlace / perRow) > topRow;
@@ -50,12 +54,20 @@ export const TvTimeline = ({
 
     return (
       <div key={row} className={isFull ? `${styles.row} ${styles.fullWithThief}` : styles.row}>
-        {rowPlaces.map((place, i) => (
-          <Fragment key={i}>
-            {thiefHere?.before === start + i && thiefBox}
-            <div className={styles.place}>{place(styles.card)}</div>
-          </Fragment>
-        ))}
+        {rowPlaces.map((place, i) => {
+          const placeBox = <div className={styles.place}>{place(styles.card)}</div>;
+
+          if (thiefHere?.before !== start + i) {
+            return <Fragment key={i}>{placeBox}</Fragment>;
+          }
+
+          return (
+            <div key={i} className={thiefHere.joinsNext ? styles.joined : styles.apart}>
+              {thiefBox}
+              {placeBox}
+            </div>
+          );
+        })}
         {thiefHere?.before === start + rowPlaces.length && thiefBox}
       </div>
     );

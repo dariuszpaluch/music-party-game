@@ -82,6 +82,22 @@
   min-width: 0;
 }
 
+/* The Thief's place and the card that the Thief won, in one frame */
+.joined {
+  display: flex;
+  flex: 0 1 auto;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 3px var(--steal),
+    0 0 16px color-mix(in srgb, var(--steal) 35%, transparent);
+}
+
+.apart {
+  display: contents;
+}
+
 .bar {
   flex: none;
   align-self: center;

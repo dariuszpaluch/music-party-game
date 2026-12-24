@@ -18,6 +18,7 @@ export const PlayerList = ({
   nextId,
   rowActions,
   gained,
+  timedOutThief,
   onPodiumEntered,
 }: {
   active: PublicPlayer;
@@ -27,6 +28,7 @@ export const PlayerList = ({
   nextId: string | undefined;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   gained?: { id: string; tone: 'hit' | 'steal' };
+  timedOutThief?: string | null;
   /** Set while the podium was not shown yet: it then opens with a slide and calls this when the slide ends. */
   onPodiumEntered?: () => void;
 }): ReactNode => {
@@ -84,6 +86,7 @@ export const PlayerList = ({
               next={player.id === nextId}
               steal={stealTagOf(player.id)}
               gained={player.id === gained?.id ? gained.tone : undefined}
+              timedOut={player.id === timedOutThief}
               turnSkip={turnSkip.includes(player.id)}
               away={player.away}
               {...rowActions?.(player)}

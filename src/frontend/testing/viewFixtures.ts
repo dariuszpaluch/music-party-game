@@ -127,6 +127,7 @@ export const makeReveal = (changes: Partial<AnsweredRevealView> = {}): AnsweredR
   answer: { title: '', artist: '', mode: 'voice', verdict: 'none', tokenGranted: false },
   steals: [],
   stolenBy: null,
+  timedOutThief: null,
   ...changes,
 });
 
@@ -138,6 +139,7 @@ export const makeUnansweredReveal = (changes: Partial<UnansweredRevealView> = {}
   answer: null,
   steals: [],
   stolenBy: null,
+  timedOutThief: null,
   ...changes,
 });
 

@@ -78,9 +78,11 @@ test(
 
     await expectTokens(table.thief, 1);
     await expect(table.tv.getByTestId('reveal')).toBeVisible();
-    await expect(table.tv.getByTestId('reveal-steal-title')).toHaveText(table.thiefName);
-    await expect(table.tv.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(table.tv.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
+    const steal = table.tv.getByTestId('steal-position');
+    await expect(steal).toHaveAttribute('data-state', 'won');
+    await expect(steal).toContainText(table.thiefName);
+    await expect(steal).toContainText('+1 karta');
+    await expect(table.tv.getByTestId('mystery-card')).toHaveAttribute('data-state', 'missed');
     await expect(table.thief.getByTestId('phone-steal-result')).toHaveAttribute('data-won', 'true');
     await expect(table.thief.getByRole('img', { name: 'UKRADZIONE!' })).toBeVisible();
     expect(await myTimelineYears(table.thief)).toHaveLength(2);
@@ -107,6 +109,7 @@ test(
     await expectTokens(table.thief, 1);
     await expect(table.tv.getByTestId('thief-countdown')).toBeHidden();
     await expect(table.tv.getByTestId('steal-position')).toHaveCount(0);
+    await expect(table.tv.getByTestId('tv-timed-out-tag')).toHaveText('czas minął');
   },
 );
 

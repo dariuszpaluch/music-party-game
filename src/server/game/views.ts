@@ -90,13 +90,13 @@ const revealedTurnView = (turn: RevealedTurn, nowMs: number): RevealedTurnView =
     return {
       ...everyOutcome,
       position,
-      reveal: { ...everyReveal, outcome, answer, steals: [], stolenBy: null },
+      reveal: { ...everyReveal, outcome, answer, steals: [], stolenBy: null, timedOutThief: null },
     };
   }
 
-  const { outcome, position, answer, steals, stolenBy } = turn;
+  const { outcome, position, answer, steals, stolenBy, timedOutThief } = turn;
 
-  return { ...everyOutcome, position, reveal: { ...everyReveal, outcome, answer, steals, stolenBy } };
+  return { ...everyOutcome, position, reveal: { ...everyReveal, outcome, answer, steals, stolenBy, timedOutThief } };
 };
 
 const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {

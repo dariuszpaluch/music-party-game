@@ -118,7 +118,14 @@ const everyReveal = {
 };
 
 const revealedTurnSchema = z.discriminatedUnion('outcome', [
-  z.object({ ...everyReveal, ...afterAnswer, outcome: z.enum(ANSWERED_OUTCOMES), stolenBy: z.string().nullable() }),
+  z.object({
+    ...everyReveal,
+    ...afterAnswer,
+    outcome: z.enum(ANSWERED_OUTCOMES),
+    stolenBy: z.string().nullable(),
+    /** The Thief whose time ran out without a Confirmed selection. */
+    timedOutThief: z.string().nullable().default(null),
+  }),
   z.object({
     ...everyReveal,
     outcome: z.enum(UNANSWERED_OUTCOMES),

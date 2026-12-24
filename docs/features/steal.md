@@ -32,7 +32,11 @@ Design notes:
 - A name that is too wide for the Thief's place or for the call is cut with "...". The player list has it in full.
 - For a Phoneless thief the Thief's place shows only after the host's click, because that click confirms at once.
 - The thief's Selection screen (`ThiefSelection`) has no "Wróć" button: a thief cannot back out, the clock runs.
-- The TV reveal of a Stolen card keeps the Active player in the Player tab ("złe miejsce"). The Timeline box shows the thief's Timeline with a lime frame, and the steal result under the cards names the thief.
+- The TV Reveal shows the result of a Steal only on the Timeline of the Active player, never the thief's Timeline and nothing under the cards. The Thief's place stays where the thief put it and says how the Steal ended:
+  - Won: a lime check, "kradnie!" and "+1 karta". One lime frame holds it and the new card. The "?" card of the Active player stays in the wrong Position, grey, with a red cross and "pudło".
+  - Failed: a red cross, "pudło" and "−1 żeton". When the Active player was right, the new card has the lime chip with the player's name, as in a Reveal without a Steal. The board has a second narrow mark for the Active player there, but two marks do not fit beside a full row. When nobody was right, the card drops as in a Reveal without a Steal.
+- A thief whose time ran out has no Position, so there is nothing on the Timeline. The player list shows a red tag "czas minął". The board says "nie zdążył", but the app does not know the gender of a player.
+- On a Timeline of three rows or more the row of the new card stays on screen in the Reveal, so a failed Steal far from it can be off screen.
 
 ## Code
 
@@ -41,7 +45,7 @@ Design notes:
 - `src/server/game/stealWindow.ts` - `checkStealWindow`: whether the window is open for this player. A Steal and a pass both start with it. After it they differ on purpose: a player may pass while another one is the thief.
 - `src/server/game/spendRules.ts` - `spendRefusal`: who may claim a Steal now. The view's `canSteal` comes from it, so the phone's "Kradnę!" and the host's "Kradnij za" never differ from the rule.
 - `src/frontend/phone/useSelection.ts` - sends the taps of the thief as it sends those of the active player (`turn.md`): `STEAL_MOVES` and `TURN_MOVES` name the Moves.
-- `src/frontend/tv/game/turn/ThiefPlaceContent.tsx` - `ThiefPlaceContent`, the content of the Thief's place. `TvTimeline` puts it between the Cards (`thief`).
+- `src/frontend/tv/game/turn/ThiefPlaceContent.tsx` - `ThiefPlaceContent`, the content of the Thief's place. `TvTimeline` puts it between the Cards (`thief`). In the Reveal `RevealTimeline` gives it, with the result of the Steal.
 
 ## Decisions and limits
 

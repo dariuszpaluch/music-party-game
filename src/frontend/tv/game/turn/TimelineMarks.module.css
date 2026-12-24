@@ -31,6 +31,22 @@
     inset 0 0 16px color-mix(in srgb, var(--player) 30%, transparent);
 }
 
+.choice[data-state='missed'] .mystery {
+  border: calc(2 * var(--u)) dashed color-mix(in srgb, var(--red) 45%, var(--surface));
+  color: var(--text-3);
+  box-shadow: none;
+}
+
+.choice[data-state='missed'] .q {
+  text-shadow: none;
+}
+
+.choice[data-state='missed'] .sub {
+  color: var(--red);
+  font-size: calc(15 * var(--u));
+  font-weight: 800;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .choice[data-state='selection'] .mystery,
   .steal[data-state='selection'] {
@@ -157,6 +173,49 @@
   border-style: dashed;
 }
 
+.steal[data-state='won'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--steal) 12%, transparent);
+  box-shadow: none;
+}
+
+.steal[data-state='missed'] {
+  border: calc(2 * var(--u)) dashed color-mix(in srgb, var(--red) 45%, var(--surface));
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  box-shadow: none;
+}
+
+.stealPicture {
+  position: relative;
+  display: flex;
+}
+
+/* A check or a cross: how the choice ended */
+.badge {
+  position: absolute;
+  right: calc(-6 * var(--u));
+  bottom: calc(-6 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  border-radius: 50%;
+  background: var(--steal);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.badge[data-state='missed'] {
+  background: var(--red);
+}
+
+.badge svg {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  stroke-width: 3;
+}
+
 .stealAvatar {
   width: calc(48 * var(--u));
   height: calc(48 * var(--u));
@@ -177,4 +236,21 @@
   color: var(--text-2);
   font-size: calc(12 * var(--u));
   font-weight: 600;
+}
+
+.steal[data-state='won'] .stealVerb {
+  color: var(--steal);
+  font-weight: 800;
+}
+
+.steal[data-state='missed'] .stealVerb {
+  color: var(--red);
+  font-weight: 800;
+}
+
+.stealEffect {
+  color: var(--text-2);
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+  white-space: nowrap;
 }

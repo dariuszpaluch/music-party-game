@@ -9,12 +9,10 @@ import styles from './PlayerBoard.module.css';
 export const PlayerBoard = ({
   tab,
   song,
-  timelineClassName,
   children,
 }: {
   tab: ReactNode;
   song: ReactNode;
-  timelineClassName?: string;
   children: ReactNode;
 }): ReactNode => (
   <div className={styles.board}>
@@ -24,7 +22,7 @@ export const PlayerBoard = ({
     <div className={styles.song} data-testid="turn-song">
       {song}
     </div>
-    <div className={`${styles.timelineBox} ${timelineClassName ?? ''}`} data-testid="timeline-box">
+    <div className={styles.timelineBox} data-testid="timeline-box">
       {children}
     </div>
   </div>

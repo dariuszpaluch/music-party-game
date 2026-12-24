@@ -405,6 +405,7 @@ describe('views', () => {
       answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
+      timedOutThief: null,
     };
 
     expect(tvView(revealed).table?.turn.reveal).toEqual(shown);

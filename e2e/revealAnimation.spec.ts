@@ -66,7 +66,7 @@ test.describe('with motion', () => {
       await expect(table.tv.getByTestId('reveal-animation-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
       await expect(table.tv.getByTestId('reveal-animation-steal')).toContainText('+1 karta');
       await table.tv.getByTestId('reveal-skip').click();
-      await expect(table.tv.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', /.+/);
+      await expect(table.tv.getByTestId('steal-position')).toHaveAttribute('data-state', 'won');
     },
   );
 

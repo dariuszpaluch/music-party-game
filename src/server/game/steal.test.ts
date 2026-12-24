@@ -242,6 +242,13 @@ describe('the window and other changes', () => {
     expect(playerOf(after, 'p3').tokens).toBe(2);
   });
 
+  it('names the thief whose time ran out in the reveal, and no thief who confirmed', () => {
+    const timedOut = end(thiefTimeout(claim(window(0, offline()), 'p3'), NOW));
+
+    expect(tvView(timedOut).table!.turn.reveal).toMatchObject({ steals: [], stolenBy: null, timedOutThief: 'p3' });
+    expect(tvView(end(steal(window(0), 'p3', 1))).table!.turn.reveal).toMatchObject({ timedOutThief: null });
+  });
+
   it('lists the Confirmed selections in the reveal', () => {
     const revealed = end(steal(window(0), 'p3', 1));
 

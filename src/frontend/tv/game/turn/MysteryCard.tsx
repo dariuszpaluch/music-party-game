@@ -8,22 +8,26 @@ import styles from './TimelineMarks.module.css';
 
 const NOTE_CORNERS = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as const;
 
-/** The choice of the Active player, in the player's colour: a Selection or the Confirmed selection. */
+/**
+ * The choice of the Active player, in the player's colour: a Selection or the Confirmed selection. `missed`: the wrong
+ * Position at the Reveal, in grey.
+ */
 export const MysteryCard = ({
   player,
   state = 'confirmed',
   className,
 }: {
   player: PublicPlayer;
-  state?: 'selection' | 'confirmed';
+  state?: 'selection' | 'confirmed' | 'missed';
   className?: string;
 }): ReactNode => {
   const t = useTvText();
+  const missed = state === 'missed';
 
   return (
     <div
       className={[styles.choice, className].filter(Boolean).join(' ')}
-      style={{ '--player': player.color } as CSSProperties}
+      style={{ '--player': missed ? 'var(--text-3)' : player.color } as CSSProperties}
       data-testid="mystery-card"
       data-flip="mystery"
       data-state={state}
@@ -40,7 +44,12 @@ export const MysteryCard = ({
           </span>
         ))}
         <span className={styles.q}>?</span>
-        <span className={styles.sub}>{t.playingNowCard}</span>
+        <span className={styles.sub}>{missed ? t.missedMark : t.playingNowCard}</span>
+        {missed && (
+          <span className={styles.badge} data-state="missed">
+            <Icon name="x" />
+          </span>
+        )}
       </div>
     </div>
   );

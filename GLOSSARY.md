@@ -334,7 +334,7 @@ _Avoid_: steal attempt
 _PL_: kradzież
 
 **Thief's place**:
-The narrow mark on the TV that shows where the **Thief** wants to put the **Card**: the **Selection** of the Thief, then the **Confirmed selection**.
+The narrow mark on the TV that shows where the **Thief** wants to put the **Card**: the **Selection** of the Thief, then the **Confirmed selection**. At the **Reveal** it says if the **Steal** won.
 _PL_: miejsce złodzieja
 
 **Stolen card**:

@@ -81,6 +81,13 @@ describe('timelineRowsOf', () => {
       expect(rowsAt(0, 19).topRow).toBe(2);
       expect(rowsAt(19, 0).topRow).toBe(0);
     });
+
+    it('keeps the row of the new card on screen in the Reveal, also when the row of the thief is off screen', () => {
+      const topRowAt = (thiefPlace: number) =>
+        timelineRowsOf({ places: 20, screen: LAPTOP, focusPlace: 7, thiefPlace, keepsFocusRow: true }).topRow;
+
+      expect([0, 7, 19].map(topRowAt)).toEqual([1, 1, 1]);
+    });
   });
 
   it('shows the last two rows when the "?" card is in the last row', () => {

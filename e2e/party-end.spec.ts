@@ -31,8 +31,9 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
   await winner.getByTestId('steal-button').click();
   await winner.getByTestId(`steal-position-${positions2.right[0]}`).click();
   await winner.getByTestId('steal-confirm').click();
-  await expect(tv.getByTestId('reveal-steal-title')).toHaveText(first);
-  await expect(tv.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
+  const steal = tv.getByTestId('steal-position');
+  await expect(steal).toHaveAttribute('data-state', 'won');
+  await expect(steal).toContainText(first);
   await expect(meBar(winner)).toHaveAccessibleName(/Masz 3 karty /);
   await party.setStealMs(0);
   await next(card2);

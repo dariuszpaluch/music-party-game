@@ -174,6 +174,8 @@ export type AnsweredRevealView = EveryReveal & {
   /** First claim first. */
   steals: ConfirmedSelection[];
   stolenBy: string | null;
+  /** The Thief whose time ran out without a Confirmed selection. */
+  timedOutThief: string | null;
 };
 
 export type UnansweredRevealView = EveryReveal & {
@@ -181,6 +183,7 @@ export type UnansweredRevealView = EveryReveal & {
   answer: null;
   steals: [];
   stolenBy: null;
+  timedOutThief: null;
 };
 
 /** Before the reveal no view has any of it. */

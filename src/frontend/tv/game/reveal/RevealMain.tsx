@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type {
-  PlayerWithSpends,
-  PublicCard,
-  PublicPlayer,
-  RevealResult,
-  TableView,
-  TvPlayer,
-} from '../../../../shared/game';
+import type { PlayerWithSpends, PublicPlayer, RevealResult, TableView, TvPlayer } from '../../../../shared/game';
 import { PlayerBoard } from '../PlayerBoard';
 import { PlayerList, type RowActionProps } from '../PlayerList';
 import { PlayerTab } from '../PlayerTab';
@@ -15,40 +8,7 @@ import turnStyles from '../turn/TurnMain.module.css';
 import { AnswerRow } from './AnswerRow';
 import styles from './RevealMain.module.css';
 import { RevealSong } from './RevealSong';
-import { RevealTimeline, type CardRole } from './RevealTimeline';
-import { StealResult } from './StealResult';
-
-const shownCards = (
-  active: PublicPlayer,
-  thief: PublicPlayer | undefined,
-  { position, reveal }: RevealResult,
-): { card: PublicCard; role?: CardRole }[] => {
-  const { card } = reveal;
-  const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
-
-  if (thief) {
-    const isNew = (other: PublicCard) => other.title === card.title && other.year === card.year;
-
-    return thief.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined }));
-  }
-
-  if (position === null) {
-    return plain(active.timeline);
-  }
-
-  if (reveal.outcome === 'right') {
-    return active.timeline.map((other, i) => ({
-      card: other,
-      role: i === position ? ('landed' as const) : undefined,
-    }));
-  }
-
-  return [
-    ...plain(active.timeline.slice(0, position)),
-    { card, role: 'falling' },
-    ...plain(active.timeline.slice(position)),
-  ];
-};
+import { RevealTimeline } from './RevealTimeline';
 
 type Gained = { id: string; tone: 'hit' | 'steal' };
 
@@ -87,7 +47,6 @@ export const RevealMain = ({
 }): ReactNode => {
   const { reveal } = result;
   const { card, cover, outcome } = reveal;
-  const thief = players.find(({ id }) => id === reveal.stolenBy);
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
@@ -95,9 +54,8 @@ export const RevealMain = ({
         <PlayerBoard
           tab={<PlayerTab player={active} line={{ kind: 'outcome', outcome }} />}
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
-          timelineClassName={thief && styles.stolenBox}
         >
-          <RevealTimeline cards={shownCards(active, thief, result)} playerName={active.name} />
+          <RevealTimeline active={active} players={players} result={result} />
           <div className={styles.results}>
             <AnswerRow
               answer={reveal.answer}
@@ -107,7 +65,6 @@ export const RevealMain = ({
               playerId={active.id}
               onKnownAnswerShown={onKnownAnswerShown}
             />
-            <StealResult reveal={reveal} players={players} />
           </div>
         </PlayerBoard>
       </section>
@@ -119,6 +76,7 @@ export const RevealMain = ({
         nextId={nextId}
         rowActions={rowActions}
         gained={gainedOf(reveal.stolenBy, outcome === 'right', active.id)}
+        timedOutThief={reveal.timedOutThief}
         onPodiumEntered={onPodiumEntered}
       />
     </main>

@@ -23,6 +23,8 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   next?: boolean;
   steal?: ReactNode;
   stealClassName?: string;
+  /** A Thief whose time ran out. */
+  timedOut?: boolean;
   gained?: 'hit' | 'steal';
   turnSkip?: boolean;
   /** An Away player (GLOSSARY.md). */
@@ -61,7 +63,7 @@ const ringOf = (
   return gained && RING_BY_GAIN[gained];
 };
 
-/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-turn-skip`, `tv-away`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
+/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-timed-out-tag`, `tv-turn-skip`, `tv-away`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
 export const PlayerRow = ({
   player,
   place,
@@ -71,6 +73,7 @@ export const PlayerRow = ({
   next = false,
   steal,
   stealClassName,
+  timedOut = false,
   gained,
   turnSkip = false,
   away = false,
@@ -139,6 +142,11 @@ export const PlayerRow = ({
               data-testid="tv-steal-tag"
             >
               {steal}
+            </Chip>
+          )}
+          {timedOut && (
+            <Chip tone="red" solid size="sm" icon="x" className={styles.stealTag} data-testid="tv-timed-out-tag">
+              {t.outcome.timeout}
             </Chip>
           )}
         </span>

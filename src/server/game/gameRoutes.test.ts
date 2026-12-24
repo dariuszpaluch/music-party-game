@@ -125,6 +125,7 @@ describe('game routes (start, Answer, next)', () => {
       answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
+      timedOutThief: null,
     });
     expect(revealed.players.find(({ id }) => id === ola.playerId)!.timeline).toHaveLength(2);
 

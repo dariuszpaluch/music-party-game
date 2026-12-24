@@ -160,7 +160,8 @@ export const reveal = (state: PlayingGame): PlayingGame => {
   }
 
   const { position, card, ask, answer } = turn;
-  const steals = turn.step === 'stealing' ? turn.steals : [];
+  const { steals, thief: windowThief } = turn.step === 'stealing' ? turn : { steals: [], thief: null };
+  const isTimedOut = !!windowThief && !steals.some(({ playerId }) => playerId === windowThief.playerId);
   const timeline = activePlayer(state).timeline;
   const right = placementIsRight(timeline, position, card.year);
   const thief = right
@@ -191,6 +192,7 @@ export const reveal = (state: PlayingGame): PlayingGame => {
     answer,
     steals,
     stolenBy: thief?.playerId ?? null,
+    timedOutThief: isTimedOut ? windowThief.playerId : null,
     cover: null,
     autoAdvanceStopped: false,
   };

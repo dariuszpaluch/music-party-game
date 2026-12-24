@@ -31,18 +31,20 @@ const perRowOf = ({ width, height }: ScreenSize): number => {
  * `places` counts the Cards and the "?" card. `focusPlace` is the index of the "?" card among them (null while there is
  * none): its row becomes the upper visible row, and the last row never leaves a row empty. `thiefPlace` is the index of
  * the place after the Thief's place (`places` after the last one, null while there is none). It takes no place in a row,
- * and the visible rows move just enough to show it.
+ * and the visible rows move just enough to show it, unless `keepsFocusRow`.
  */
 export const timelineRowsOf = ({
   places,
   screen,
   focusPlace,
   thiefPlace = null,
+  keepsFocusRow = false,
 }: {
   places: number;
   screen: ScreenSize;
   focusPlace: number | null;
   thiefPlace?: number | null;
+  keepsFocusRow?: boolean;
 }): TimelineRows => {
   const perRow = perRowOf(screen);
   const rowCount = Math.ceil(places / perRow);
@@ -54,8 +56,7 @@ export const timelineRowsOf = ({
   }
 
   const thiefRow = Math.floor(Math.min(thiefPlace, places - 1) / perRow);
+  const topRowWithThief = Math.min(thiefRow, Math.max(topRow, thiefRow - VISIBLE_ROWS + 1));
 
-  const shownTopRow = Math.min(thiefRow, Math.max(topRow, thiefRow - VISIBLE_ROWS + 1));
-
-  return { perRow, rowCount, topRow: shownTopRow, thiefRow };
+  return { perRow, rowCount, topRow: keepsFocusRow ? topRow : topRowWithThief, thiefRow };
 };
