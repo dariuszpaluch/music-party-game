@@ -1662,7 +1662,7 @@ test(
     const thief = (playerId: string) => ({ playerId, selecting: true, selection: null });
     const steals = {
       selecting: { ...STEAL_WINDOW, frozen: true, thief: thief('tomek') },
-      'selecting, no phone': { ...STEAL_WINDOW, frozen: true, thief: thief('marta') },
+      'selecting, Phoneless': { ...STEAL_WINDOW, frozen: true, thief: thief('marta') },
       confirmed: { ...STEAL_WINDOW, thief: null, confirmedSelections: [{ playerId: 'marta', position: 1 }] },
     };
     const phoneless = { phone: false, away: false, tokens: 5, canTrade: true };

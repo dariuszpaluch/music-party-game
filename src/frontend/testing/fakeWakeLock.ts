@@ -2,7 +2,7 @@ import { act } from 'react';
 
 type Request = { type: string; answer: () => Promise<void>; refuse: () => Promise<void> };
 
-export type FakeWakeLock = {
+type FakeWakeLock = {
   /** Every request so far, oldest first. With `on-demand`, a request waits for its `answer` or `refuse`. */
   requests: Request[];
   /** How many locks keep the screen on now. */
