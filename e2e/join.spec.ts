@@ -262,6 +262,7 @@ for (const { width, height } of [
 
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expectAtBottom();
+      await page.getByTestId('avatar-grid').evaluate((grid) => grid.scrollTo(0, grid.scrollHeight));
       const lastAvatar = await boxOf(page.getByTestId('avatar-option').last());
       expect(lastAvatar.y + lastAvatar.height).toBeLessThanOrEqual((await boxOf(bar)).y);
 
@@ -273,6 +274,96 @@ for (const { width, height } of [
     },
   );
 }
+
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+]) {
+  test(
+    `at ${width}x${height} the avatars stand four in a row in their own scroll, and the chosen one is in view`,
+    { tag: ['@phone-only', '@ios'] },
+    async ({ page, party }) => {
+      await page.addInitScript(() => {
+        const alwaysLast = () => 0.99;
+        Math.random = alwaysLast;
+      });
+      await party.joinByApi('Kasia');
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const options = page.getByTestId('avatar-option');
+      const grid = page.getByTestId('avatar-grid');
+      const bar = page.getByTestId('join-bar');
+      const chosen = page.locator('[data-testid="avatar-option"][aria-pressed="true"]');
+      const order = () => options.evaluateAll((all) => all.map((option) => option.getAttribute('data-avatar')));
+
+      const expectInView = async (option: Locator): Promise<void> =>
+        expect(async () => {
+          const box = await boxOf(option);
+          const gridBox = await boxOf(grid);
+          expect(box.y).toBeGreaterThanOrEqual(Math.max(0, gridBox.y));
+          expect(box.y + box.height).toBeLessThanOrEqual(Math.min(gridBox.y + gridBox.height, (await boxOf(bar)).y));
+        }).toPass({ timeout: 5_000 });
+
+      await expect(chosen).toHaveAttribute('data-avatar', 'avatar-31');
+      await expect(chosen).toHaveAccessibleName('Awatar 24');
+      await expectInView(chosen);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const firstOrder = await order();
+      expect(firstOrder.slice(0, 4)).toContain('avatar-31');
+
+      const tops = await options.evaluateAll((all) => all.map((option) => (option as HTMLElement).offsetTop));
+      const rows = [...new Set(tops)];
+      expect(rows.map((top) => tops.filter((other) => other === top).length)).toEqual([4, 4, 4, 4, 4, 4]);
+
+      const thumb = page.getByTestId('avatar-scroll-thumb');
+      await expect(thumb).toBeVisible();
+      const thumbTop = (await boxOf(thumb)).y;
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const gridBox = await boxOf(grid);
+      const gridBottom = gridBox.y + gridBox.height;
+      expect(gridBottom).toBeCloseTo((await boxOf(bar)).y, 0);
+      const thirdRow = await boxOf(options.nth(11));
+      expect(thirdRow.y + thirdRow.height).toBeLessThan(gridBottom);
+      expect((await boxOf(options.nth(12))).y).toBeLessThan(gridBottom);
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      await page.getByTestId('avatar-roll').click();
+      await expect(chosen).toHaveAttribute('data-avatar', 'avatar-30');
+      await expectInView(chosen);
+      expect(await order()).toEqual(firstOrder);
+      const pageScroll = await page.evaluate(() => window.scrollY);
+      await expect.poll(async () => (await boxOf(thumb)).y + pageScroll).toBeGreaterThan(thumbTop);
+
+      await grid.evaluate((box) => box.scrollTo(0, 0));
+      await options.last().focus();
+      await expectInView(options.last());
+    },
+  );
+}
+
+test(
+  'the avatars keep their place when the keyboard makes the page lower',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const grid = page.getByTestId('avatar-grid');
+    const lastOption = page.getByTestId('avatar-option').last();
+    await expect(page.locator('[data-testid="avatar-option"][aria-pressed="true"]')).toBeVisible();
+    await grid.evaluate((box) => box.scrollTo(0, 60));
+    const before = await boxOf(lastOption);
+    await page.getByTestId('name-input').focus();
+
+    for (const height of [500, 844]) {
+      await page.setViewportSize({ width: 390, height });
+      await expect(page.getByTestId('join-button')).toBeInViewport({ ratio: 1 });
+      expect(await boxOf(lastOption)).toEqual(before);
+      expect((await boxOf(grid)).height).toBeGreaterThan(3 * before.height);
+    }
+  },
+);
 
 test(
   'the name field stays in view when the keyboard makes the page lower',

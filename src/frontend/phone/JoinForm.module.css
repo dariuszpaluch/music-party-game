@@ -3,6 +3,7 @@
   flex: 1;
   flex-direction: column;
   gap: 20px;
+  margin-bottom: calc(-1 * var(--page-spacing));
 }
 
 .intro {
@@ -30,6 +31,7 @@
 
 .avatars {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
 }
@@ -48,78 +50,6 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text-3);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-}
-
-/* Four columns on a narrow phone: six would make the avatars smaller than a 44 px touch target */
-@media (max-width: 369px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.avatar {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  border-radius: 30%;
-  background: none;
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-
-.avatar:active {
-  transform: scale(0.92);
-}
-
-.avatar[aria-pressed='true'] {
-  z-index: 1;
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 5px var(--yellow),
-    0 0 10px 4px color-mix(in srgb, var(--yellow) 60%, transparent),
-    0 0 26px 8px color-mix(in srgb, var(--yellow) 30%, transparent);
-  transform: scale(1.04);
-  animation: pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.18);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .avatar[aria-pressed='true'] {
-    animation: none;
-  }
-}
-
-.avatar:disabled {
-  cursor: not-allowed;
-}
-
-.avatarImage {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 30%;
-}
-
-.avatar:disabled .avatarImage {
-  opacity: 0.28;
-  filter: grayscale(1);
 }
 
 .joinBar {

@@ -1,11 +1,12 @@
 /* Works from 320 px and with the keyboard open. */
 .phone {
   --page-side: 20px;
+  --page-spacing: 28px;
   --page-bottom: max(32px, env(safe-area-inset-bottom));
 
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--page-spacing);
   min-height: 100dvh;
   max-width: 480px;
   margin: 0 auto;

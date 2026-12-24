@@ -1,50 +1,49 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 
-import { AVATARS, rollAvatar, type AvatarId } from '../../shared/avatars';
+import { rollAvatar, type AvatarId } from '../../shared/avatars';
 import { NAME_MAX_LENGTH, type JoinedPlayer } from '../../shared/game';
 import type { Dictionary, JoinProblem } from '../shared/i18n';
 import { shapeName } from '../shared/name';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { JoinFailure, fetchTakenAvatars, joinGame } from './api';
+import { AvatarGrid } from './AvatarGrid';
 import styles from './JoinForm.module.css';
+import { scrollDistance } from './scrollDistance';
 import { useVisibleArea } from './useVisibleArea';
 
 const KEYBOARD_MIN_PX = 120;
-const NAME_MARGIN_PX = 40;
+const VIEW_MARGIN_PX = 40;
 
 type JoinFormProps = { t: Dictionary; onJoined: (joinedPlayer: JoinedPlayer) => void };
 
 export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<AvatarId>();
+  const [firstAvatar, setFirstAvatar] = useState<AvatarId>();
   const [isAvatarChosen, setIsAvatarChosen] = useState(false);
   const [taken, setTaken] = useState<AvatarId[]>([]);
   const [problem, setProblem] = useState<JoinProblem>();
   const [busy, setBusy] = useState(false);
   const nameRef = useRef<HTMLDivElement>(null);
+  const avatarsRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const { height, coveredBottom } = useVisibleArea();
   const lastHeight = useRef(height);
 
-  const scrollToName = (): void => {
-    if (!nameRef.current || !barRef.current) {
+  const scrollAboveBar = (element: Element | null | undefined): void => {
+    if (!element || !barRef.current) {
       return;
     }
 
-    const field = nameRef.current.getBoundingClientRect();
-    const above = field.top - NAME_MARGIN_PX - (window.visualViewport?.offsetTop ?? 0);
-    const below = field.bottom + NAME_MARGIN_PX - barRef.current.getBoundingClientRect().top;
-
-    if (above < 0 || below > 0) {
-      window.scrollBy(0, below > 0 ? below : above);
-    }
+    const top = (window.visualViewport?.offsetTop ?? 0) + VIEW_MARGIN_PX;
+    const bottom = barRef.current.getBoundingClientRect().top - VIEW_MARGIN_PX;
+    window.scrollBy(0, scrollDistance(element, { top, bottom }));
   };
 
   useEffect(() => {
     if (problem && !busy) {
-      scrollToName();
+      scrollAboveBar(nameRef.current);
     }
   }, [problem, busy]);
 
@@ -53,15 +52,22 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
     lastHeight.current = height;
 
     if (isKeyboardOpened && nameRef.current?.contains(document.activeElement)) {
-      scrollToName();
+      scrollAboveBar(nameRef.current);
     }
   }, [height]);
+
+  useEffect(() => {
+    if (isAvatarChosen) {
+      scrollAboveBar(avatarsRef.current?.querySelector('[aria-pressed="true"]'));
+    }
+  }, [avatar, isAvatarChosen]);
 
   const refreshTaken = (): Promise<{ now: AvatarId[]; free?: AvatarId }> =>
     fetchTakenAvatars().then((now) => {
       const free = avatar && !now.includes(avatar) ? avatar : rollAvatar(now, undefined);
       setTaken(now);
       setAvatar(free);
+      setFirstAvatar((first) => first ?? free);
 
       return { now, free };
     });
@@ -122,7 +128,7 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
             />
           </div>
         </div>
-        <section className={styles.avatars} aria-labelledby="avatar-title">
+        <section ref={avatarsRef} className={styles.avatars} aria-labelledby="avatar-title">
           <div className={styles.avatarsHead}>
             <h2 id="avatar-title" className={styles.avatarsTitle}>
               {t.avatarTitle}
@@ -137,28 +143,14 @@ export const JoinForm = ({ t, onJoined }: JoinFormProps): ReactNode => {
               {t.avatarRoll}
             </Button>
           </div>
-          <div className={styles.grid} role="group" aria-labelledby="avatar-title">
-            {AVATARS.map((id, i) => {
-              const isTaken = taken.includes(id);
-              const picked = id === avatar;
-
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={styles.avatar}
-                  aria-pressed={picked}
-                  aria-label={`${t.avatarName} ${i + 1}${isTaken ? `, ${t.avatarTakenLabel}` : ''}`}
-                  disabled={isTaken}
-                  data-testid="avatar-option"
-                  data-avatar={id}
-                  onClick={() => chooseAvatar(id)}
-                >
-                  <PlayerAvatar avatar={id} className={styles.avatarImage} />
-                </button>
-              );
-            })}
-          </div>
+          <AvatarGrid
+            t={t}
+            labelledBy="avatar-title"
+            first={firstAvatar}
+            chosen={avatar}
+            taken={taken}
+            onChoose={chooseAvatar}
+          />
         </section>
       </form>
       <div
