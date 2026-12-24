@@ -5,6 +5,7 @@ import type { Dictionary } from '../../../shared/i18n';
 import { Button } from '../../../ui/Button';
 import { Tokens } from '../../../ui/Tokens';
 import { useTvText } from '../../tvLang';
+import { KnownAnswerSign } from './KnownAnswerSign';
 import styles from './RevealMain.module.css';
 
 const spokenTextOf = (t: Dictionary, verdict: AnswerView['verdict']): string => {
@@ -34,11 +35,16 @@ export const AnswerRow = ({
   onJudge,
   isJudging,
   hostPlays,
+  playerId,
+  onKnownAnswerShown,
 }: {
   answer: AnswerView | null;
   onJudge: (accepted: boolean) => void;
   isJudging: boolean;
   hostPlays: boolean;
+  playerId: string;
+  /** Set while the sign of a right Answer was not shown yet. Called when the sign ends. */
+  onKnownAnswerShown?: () => void;
 }): ReactNode => {
   const t = useTvText();
 
@@ -49,10 +55,18 @@ export const AnswerRow = ({
   const { verdict, mode } = answer;
   const voice = mode === 'voice';
   const shown = shownAnswerOf(t, answer);
+  const showsSign = answer.tokenGranted && onKnownAnswerShown !== undefined;
 
   return (
     <div
-      className={verdict === 'pending' ? `${styles.answer} ${styles.answerOpen}` : styles.answer}
+      className={[
+        styles.answer,
+        verdict === 'pending' && styles.answerOpen,
+        answer.tokenGranted && styles.answerRight,
+        showsSign && styles.answerBehindSign,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-testid="reveal-answer"
       data-verdict={verdict}
       data-mode={mode}
@@ -88,6 +102,7 @@ export const AnswerRow = ({
       )}
       {verdict === 'given' && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
       {verdict === 'none' && !voice && <span className={styles.answerNone}>{t.verdictNone}</span>}
+      {showsSign && <KnownAnswerSign playerId={playerId} onShown={onKnownAnswerShown} />}
     </div>
   );
 };

@@ -38,6 +38,13 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const { actions, can, sending, isJudging, problem } = hostActions;
   const autoAdvance = revealed ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
+  const tokenTurnId = turn.reveal?.answer?.tokenGranted ? turn.reveal.turnId : null;
+  const [knownAnswerTurnId, setKnownAnswerTurnId] = useState(tokenTurnId);
+
+  if (turn.reveal && turn.reveal.turnId === knownAnswerTurnId && !tokenTurnId) {
+    setKnownAnswerTurnId(null);
+  }
+
   const screen = mainScreen(view, shownTurnId);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
@@ -99,6 +106,9 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
             isJudging={isJudging}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
+            onKnownAnswerShown={
+              knownAnswerTurnId === screen.reveal.turnId ? undefined : () => setKnownAnswerTurnId(screen.reveal.turnId)
+            }
           />
         );
       case 'turn':

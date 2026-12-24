@@ -378,6 +378,7 @@ const pl = {
   answerSpokenLabel: 'Podane na głos',
   answerSpokenAsk: 'Tytuł i wykonawca zgadzają się?',
   verdictGiven: 'Żeton przyznany: +1',
+  knownAnswerCaption: 'Tytuł i wykonawca: dobrze · +1 żeton',
   verdictNone: 'Bez żetonu',
   answerFull: 'bez żetonu (maks.)',
   answerJudging: 'Host ocenia odpowiedź.',
@@ -693,6 +694,7 @@ const pl = {
     steal: 'KRADNIESZ!',
     steals: 'KRADNIE!',
     yourTurn: 'TWOJA TURA',
+    knownAnswer: 'ZNA TYTUŁ!',
   },
 };
 export type Dictionary = typeof pl;
@@ -1010,6 +1012,7 @@ const en: Dictionary = {
   answerSpokenLabel: 'Said out loud',
   answerSpokenAsk: 'Do the title and artist match?',
   verdictGiven: 'Token given: +1',
+  knownAnswerCaption: 'Title and artist: right · +1 token',
   verdictNone: 'No token',
   answerFull: 'no token (max)',
   answerJudging: 'The host is judging your answer.',
@@ -1324,6 +1327,7 @@ const en: Dictionary = {
     steal: 'STEAL!',
     steals: 'STEALS!',
     yourTurn: 'YOUR TURN',
+    knownAnswer: 'KNOWS IT!',
   },
 };
 

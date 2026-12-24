@@ -10,6 +10,7 @@ import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
 import { mount } from '../../testing/mount';
 import { makeReveal, makeRevealedTurn, makeTable, makeTvPlayer } from '../../testing/viewFixtures';
+import { KNOWN_ANSWER_SHOW_MS, TOKEN_FLIES_AT_MS } from './reveal/KnownAnswerSign';
 import { TvGame } from './TvGame';
 
 jest.mock('../../shared/postAction', () => ({ postAction: jest.fn() }));
@@ -123,5 +124,71 @@ describe('the banner of a Music problem', () => {
     const { byTestId } = mountWith('speaker-offline');
 
     expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems['speaker-offline']}Spróbuj ponownie`);
+  });
+});
+
+describe('the sign of a right Answer', () => {
+  const answered = (verdict: 'pending' | 'given' | 'none', tokenGranted: boolean, turnId = 'turn-1') =>
+    gameWith({
+      ...view,
+      table: makeTable({
+        turn: makeRevealedTurn({
+          position: 0,
+          reveal: makeReveal({ turnId, answer: { title: '', artist: '', mode: 'voice', verdict, tokenGranted } }),
+        }),
+      }),
+    });
+  const wait = (ms: number): void => act(() => jest.advanceTimersByTime(ms));
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('comes when the host gives the Token, sends a Token to the player, and goes away', () => {
+    const { byTestId, rerender } = mount(answered('pending', false));
+    expect(byTestId('known-answer-sign')).toBeNull();
+
+    rerender(answered('given', true));
+    expect(byTestId('known-answer-sign')?.textContent).toContain('+1 żeton');
+    wait(TOKEN_FLIES_AT_MS - 1);
+    expect(document.querySelector('[data-testid="known-answer-token"]')).toBeNull();
+    wait(1);
+    expect(document.querySelector('[data-testid="known-answer-token"]')).not.toBeNull();
+    wait(KNOWN_ANSWER_SHOW_MS - TOKEN_FLIES_AT_MS);
+
+    expect(byTestId('known-answer-sign')).toBeNull();
+    expect(document.querySelector('[data-testid="known-answer-token"]')).toBeNull();
+    expect(byTestId('reveal-token-won')).not.toBeNull();
+  });
+
+  it.each([
+    { name: 'the host says no', verdict: 'none' as const },
+    { name: 'the player is at the Token cap', verdict: 'given' as const },
+  ])('does not come when $name', ({ verdict }) => {
+    const { byTestId, rerender } = mount(answered('pending', false));
+
+    rerender(answered(verdict, false));
+
+    expect(byTestId('known-answer-sign')).toBeNull();
+  });
+
+  it('waits for the end of the Reveal animation when the app accepted the Answer', () => {
+    const { byTestId, rerender } = mount(answered('none', false, 'turn-0'));
+
+    rerender(answered('given', true));
+    expect(byTestId('reveal-animation')).not.toBeNull();
+    expect(byTestId('known-answer-sign')).toBeNull();
+    act(() => byTestId('reveal-skip')?.click());
+
+    expect(byTestId('known-answer-sign')).not.toBeNull();
+  });
+
+  it('comes again after an Undo of the Verdict, but not after a reload of the TV', () => {
+    const { byTestId, rerender } = mount(answered('given', true));
+    expect(byTestId('known-answer-sign')).toBeNull();
+
+    rerender(answered('pending', false));
+    rerender(answered('given', true));
+
+    expect(byTestId('known-answer-sign')).not.toBeNull();
   });
 });

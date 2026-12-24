@@ -64,6 +64,11 @@ Design notes:
 - After the reveal show, a card that landed on my timeline is marked there and not shown as a separate row on my phone. Other phones see the song as a row.
 - The reveal show does not replay on a repeated turn (same turn id). It and the intro do not pause the game. A pause during the show (from the phone of the Phone host) stops it, and it plays from its start after "Wznów". It ends within 7 s (`MAX_SHOW_S`), because the room waits for the summary.
 
+- A right Answer that gave a Token lights the gold neon sign "ZNA TYTUŁ!" in the answer row, under the Timeline. It stays 3 s (`KNOWN_ANSWER_SHOW_MS`), then a Token flies to the row of the player and the answer comes back. The row keeps its height, so the cards do not move. With reduced motion the sign is lit at once and no Token flies.
+- The sign looks the same after a right Position, a wrong one and a Steal. For an Answer that waits for the Host it comes with "+1 żeton", from the TV or from the Phone host. For an Answer that the app accepted it comes after the reveal show. It does not come with "Nie" or at the Token cap. It is only on the TV and not in the reveal show, on purpose: the owner chose one place for it.
+- The sign does not hold the game. "Następny" cuts it, and so does an Auto-advance that is shorter than the reveal show and the sign together (about 10 s; the default is 20 s). For an Answer that waits for the Host the Auto-advance starts only after the Verdict.
+- `TvGame` remembers the Turn whose sign was shown, so a reload does not show it again. An Undo of the Verdict clears it, so the next "+1 żeton" shows the sign again.
+
 ## Code
 
 - The turn steps are `placing` (the Selection, the Ask step and the Answer step), `stealing` and `revealed`.
