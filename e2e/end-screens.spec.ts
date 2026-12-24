@@ -302,7 +302,7 @@ test('the phone of place 1 shows its record at 320 px', { tag: '@phone-only' }, 
   await expect(card).toHaveAttribute('data-medal', 'gold');
   await expect(page.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
   await expect(page.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
-  await expect(card).toContainText('Koniec gry · 1. miejsce');
+  await expect(card).not.toContainText('miejsce');
   await expect(page.getByTestId('phone-end-notes')).toHaveAttribute('data-count', '18');
 
   const items = page.getByTestId('phone-end-list').locator('li');
