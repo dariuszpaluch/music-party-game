@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
+import { installWakeLock, removeWakeLock } from '../testing/fakeWakeLock';
 import { mount, type Mounted } from '../testing/mount';
 import { PhoneScreen } from './PhoneScreen';
 
@@ -119,5 +120,59 @@ describe('PhoneScreen rules', () => {
     act(() => byId('rules-open')?.click());
 
     expect(byId('phone-rules')).not.toBeNull();
+  });
+});
+
+describe('PhoneScreen keeps the screen of the phone on', () => {
+  const PAUSED: Fake = { ...PLAYING, table: { target: 10, paused: true } };
+  let heldLocks: () => number;
+  let screen: Mounted;
+
+  const show = async (view: Fake | undefined): Promise<void> => {
+    current = view;
+    await act(async () => screen.rerender(<PhoneScreen />));
+  };
+
+  beforeEach(() => {
+    mockSession = 'ok';
+    heldLocks = installWakeLock().held;
+    screen = mount(null);
+  });
+
+  afterEach(removeWakeLock);
+
+  it.each([
+    ['in the Lobby', LOBBY],
+    ['in a game', PLAYING],
+    ['in a pause', PAUSED],
+  ])('%s', async (_name, view) => {
+    await show(view);
+
+    expect(heldLocks()).toBe(1);
+  });
+
+  it.each([
+    ['on the end screen', ENDED],
+    ['after the player was removed', { removed: true } as Fake],
+  ])('not %s', async (_name, view) => {
+    await show(PLAYING);
+    await show(view);
+
+    expect(heldLocks()).toBe(0);
+  });
+
+  it('not on the join form', async () => {
+    mockSession = 'gone';
+    await show(undefined);
+
+    expect(screen.byTestId('join-form-stub')).not.toBeNull();
+    expect(heldLocks()).toBe(0);
+  });
+
+  it('again in the Lobby after the end of a game', async () => {
+    await show(ENDED);
+    await show(LOBBY);
+
+    expect(heldLocks()).toBe(1);
   });
 });

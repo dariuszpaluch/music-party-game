@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import type { JoinedPlayer, PlayerView, RemovedView } from '../../shared/game';
 import { DICTIONARY, useLang } from '../shared/i18n';
+import { useScreenAwake } from '../shared/useScreenAwake';
 import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
 import { openSession, playerExists } from './api';
@@ -73,6 +74,7 @@ export const PhoneScreen = (): ReactNode => {
   );
   const playerView = view && !('removed' in view) ? view : undefined;
   const phase = playerView?.phase;
+  useScreenAwake(!!phase && phase !== 'ended');
   useEffect(() => {
     if (phase && phase !== 'playing') {
       clearDraft();

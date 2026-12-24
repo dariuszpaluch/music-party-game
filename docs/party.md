@@ -27,6 +27,8 @@ A short guide for the host. The laptop shows the game on the TV. Guests play on 
 
 Guests can also play full screen: the header has a full screen button on the join screen, in the Lobby and at the end. Where the browser cannot do it (iPhone Safari) there is no button.
 
+The screen of a guest's phone stays on from the join to the end of the game, but only when the join link is an `https` address ([setup.md](setup.md#the-two-addresses)).
+
 You can play from your own phone like any guest. Typed answers are on phones only, never on the TV.
 
 ## During the game
