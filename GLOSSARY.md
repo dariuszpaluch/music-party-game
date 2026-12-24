@@ -210,7 +210,7 @@ _Avoid_: gap, slot, spot
 _PL_: miejsce
 
 **Selection**:
-The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection as the player's choice.
+The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection of the **Active player** as their choice. A selection of a **Thief** then is no **Steal**.
 _PL_: wybór
 
 **Confirmed selection**:
