@@ -219,7 +219,11 @@ describe('music effect of a change (fake speaker)', () => {
       speaker,
       cover: async () => null,
     });
-    await game.set(before());
+    const saved = before();
+    await game.set({ ...saved, table: saved.table && { ...saved.table, paused: false } });
+    await effects.replaySong();
+    music.calls.length = 0;
+    await game.set(saved);
 
     const { after } = await withMusic(changeGame, effects)(change, request);
 

@@ -33,6 +33,8 @@ const problemOf = (error: unknown): MusicProblem => {
 
 /** The speaker calls of the game. They run in the queue of the `speaker`. */
 export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speaker, cover }: TurnEffectsOptions) => {
+  let startedSpotifyId: string | undefined;
+
   const playableTurn = async (): Promise<Turn | undefined> => {
     const { phase, table } = await game.get();
 
@@ -67,6 +69,7 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
 
         const { settings } = await game.get();
         const durationMs = await device.play(`spotify:track:${spotifyId}`, settings.songStart * MS_PER_S);
+        startedSpotifyId = spotifyId;
 
         if (turn.problem || turn.durationMs !== durationMs) {
           await changeGame((state) => setDuration(setProblem(state, spotifyId, null), spotifyId, durationMs));
@@ -74,6 +77,7 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
 
         return;
       } catch (error) {
+        startedSpotifyId = undefined;
         const problem = problemOf(error);
 
         if (problem !== 'song-unavailable' || attempt === MAX_SKIPS) {
@@ -156,6 +160,7 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
           await changeGame((state) => setProblem(state, turn.card.spotifyId, null));
         }
       } catch (error) {
+        startedSpotifyId = undefined;
         const problem = problemOf(error);
 
         if (turn) {
@@ -163,6 +168,12 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
         }
       }
     };
+
+  const resumeNow = async (findDevice: FindDevice): Promise<void> => {
+    const hasStarted = (await game.get()).table?.turn.card.spotifyId === startedSpotifyId;
+
+    await (hasStarted ? setSpeakerPaused(false)(findDevice) : retryNow(findDevice));
+  };
 
   const seekNow = async (findDevice: FindDevice, deltaMs: number): Promise<void> => {
     const turn = await playableTurn();
@@ -194,7 +205,11 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
     retryTurn: () => speaker.playTurnMusic(retryNow),
     revealTurn: () => speaker.playTurnMusic(revealNow),
     pauseTurn: () => speaker.playTurnMusic(setSpeakerPaused(true)),
-    resumeTurn: () => speaker.playTurnMusic(setSpeakerPaused(false)),
+    /**
+     * Resumes the speaker. Plays the song of the Turn from its start when it is not known to have started: a login or a
+     * new Turn in the pause, a refused pause, a new start of the server.
+     */
+    resumeTurn: () => speaker.playTurnMusic(resumeNow),
   };
 };
 

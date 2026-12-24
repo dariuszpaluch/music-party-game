@@ -507,6 +507,73 @@ describe('turn effects (fake speaker)', () => {
     });
   });
 
+  describe('Resume', () => {
+    const songFromStart = [
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
+    ];
+    const pause = (paused: boolean) => game.update((state) => setPaused(state, paused));
+
+    const failOnce = () => {
+      speaker = async () => {
+        speaker = async () => SALON;
+
+        throw new MusicError('token-invalid');
+      };
+    };
+
+    it('resumes a song that started, from where it stopped', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+      music.calls.length = 0;
+
+      await effects.pauseTurn();
+      await effects.resumeTurn();
+
+      expect(music.calls.map(({ action }) => action)).toEqual(['pause', 'resume']);
+    });
+
+    it('plays a song that never started, also when the pause worked and cleared the problem', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      failOnce();
+      await effects.playTurn();
+      await pause(true);
+      await effects.pauseTurn();
+      await effects.retryTurn();
+      music.calls.length = 0;
+      await pause(false);
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+      expect((await turn()).problem).toBeNull();
+    });
+
+    it('plays the song of a Turn that started in the pause', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await pause(true);
+      await effects.playTurn();
+      await pause(false);
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+    });
+
+    it('plays the song again when the speaker refused the pause: the song may be over', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+      music.calls.length = 0;
+      failOnce();
+      await effects.pauseTurn();
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+      expect((await turn()).problem).toBeNull();
+    });
+  });
+
   describe('stop of the Background music with no TV', () => {
     let release: () => void;
 
