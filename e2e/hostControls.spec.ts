@@ -234,11 +234,11 @@ test(
     await expect(retry).toBeEnabled();
 
     await tv.getByTestId('pause-toggle').click();
-    await expect(tv.getByTestId('paused-banner')).toBeVisible();
+    await expect(tv.getByTestId('paused-cover')).toBeVisible();
     await expect(retry).toBeDisabled();
 
     await tv.getByTestId('pause-toggle').click();
-    await expect(tv.getByTestId('paused-banner')).toBeHidden();
+    await expect(tv.getByTestId('paused-cover')).toBeHidden();
     await pickSpeaker(tv, 'Sonos Salon');
     await expect(problem).toBeVisible();
     await retry.click();
