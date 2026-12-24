@@ -93,21 +93,29 @@ describe('music routes (host settings, fake speaker)', () => {
     ]);
   });
 
-  it('refuses a callback with a wrong or a used state', async () => {
+  it('goes back to the TV with spotify=failed on a callback with a wrong or a used state, and does not log in', async () => {
     const toSpotify = await host('/api/host/spotify/login');
     const state = new URL(toSpotify.headers.get('location')!).searchParams.get('state')!;
 
-    expect((await host('/api/spotify/callback?code=x&state=nope')).status).toBe(400);
-    expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(302);
-    expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(400);
+    const locationAfter = async (query: string) =>
+      (await host(`/api/spotify/callback?${query}`)).headers.get('location');
+
+    expect(await locationAfter('code=x&state=nope')).toBe('/admin?spotify=failed');
+    expect(await locationAfter('code=x')).toBe('/admin?spotify=failed');
+    expect((await status()).connected).toBe(false);
+    expect(await locationAfter(`code=x&state=${state}`)).toBe('/admin');
+    const completeLogin = jest.spyOn(music, 'completeLogin');
+    expect(await locationAfter(`code=x&state=${state}`)).toBe('/admin?spotify=failed');
+    expect(completeLogin).not.toHaveBeenCalled();
   });
 
-  it('refuses a callback whose state is older than 10 minutes', async () => {
+  it('does not log in with a state older than 10 minutes', async () => {
     const state = new URL((await host('/api/host/spotify/login')).headers.get('location')!).searchParams.get('state')!;
 
     clock += 10 * 60 * 1000 + 1;
 
-    expect((await host(`/api/spotify/callback?code=x&state=${state}`)).status).toBe(400);
+    const back = await host(`/api/spotify/callback?code=x&state=${state}`);
+    expect(back.headers.get('location')).toBe('/admin?spotify=failed');
     expect((await status()).connected).toBe(false);
   });
 

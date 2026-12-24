@@ -4,7 +4,7 @@ import { constants } from 'http2';
 import { z } from 'zod';
 
 import { isLoginLost, LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
-import { HttpError, parseWith } from '../core';
+import { parseWith } from '../core';
 import { joinUrlOf } from '../host/hostRoutes';
 import { MusicError, type MusicBackend } from './musicPlayer';
 import type { MusicSettingsDocument } from './musicSettings';
@@ -14,6 +14,7 @@ export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
 const LOGIN_STATE_BYTES = 16;
 const LOGIN_STATE_TTL_MS = 10 * 60 * 1000;
 const CALLBACK_PATH = 'api/spotify/callback';
+const LOGIN_FAILED_URL = `/admin?${LOGIN_PARAM}=failed`;
 
 const volumeSchema = z.object({ percent: z.number().int().min(0).max(VOLUME_MAX) });
 const speakerSchema = z.object({ deviceId: z.string().min(1).max(200) });
@@ -110,7 +111,7 @@ export const createMusicRoutes = ({
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
 
     if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
-      throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'bad-state');
+      return void res.redirect(LOGIN_FAILED_URL);
     }
 
     pendingStates.delete(state);
@@ -126,7 +127,7 @@ export const createMusicRoutes = ({
     } catch (error) {
       console.error('[music-party] Spotify login failed:', error instanceof Error ? error.message : error);
 
-      return void res.redirect(`/admin?${LOGIN_PARAM}=failed`);
+      return void res.redirect(LOGIN_FAILED_URL);
     }
 
     afterLogin().catch((error: unknown) => console.error('[music-party] music after the login failed:', error));
