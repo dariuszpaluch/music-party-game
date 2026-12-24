@@ -11,7 +11,6 @@ const SPEAKER_TEST = '/api/host/music/test';
 const CHOOSE_SPEAKER = '/api/host/music/speaker';
 const QUIET_VOLUME = '/api/host/music/quiet-volume';
 const REVEAL_VOLUME = '/api/host/music/reveal-volume';
-const REPLAY_SONG = '/api/host/game/replay-song';
 const START_GAME = '/api/host/game/start';
 const deviceId = 'sonos-salon';
 
@@ -180,6 +179,17 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
     ]);
   });
 
+  it('refuses the speaker test while a game runs, also in a Pause, so "Wznów" resumes the song of the Turn', async () => {
+    await party.startGame({ players: ['Kasia'] });
+    await party.send('/api/host/game/pause');
+    music.calls.length = 0;
+
+    expect(await errorOf(await party.send(SPEAKER_TEST))).toEqual({ status: 400, error: 'already-started' });
+    await party.send('/api/host/game/resume');
+
+    expect(music.calls).toEqual([{ action: 'resume', deviceId: 'sonos-salon' }]);
+  });
+
   describe('the volume that plays now', () => {
     beforeEach(() => party.send(CHOOSE_SPEAKER, { deviceId }));
 
@@ -196,18 +206,9 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
       expect(await callsOf(moveBothSliders)).toEqual([volume(60)]);
     });
 
-    it('is the Reveal volume during a speaker test in a game, until the song of the Turn plays again', async () => {
+    it('is the Quiet volume during the song of a Turn', async () => {
       await party.startGame({ players: ['Kasia'] });
-      expect(await callsOf(moveBothSliders)).toEqual([volume(15)]);
 
-      await party.send(SPEAKER_TEST);
-      expect(await callsOf(moveBothSliders)).toEqual([volume(60)]);
-
-      const { spotifyId } = (await party.game()).table!.turn.card;
-      expect(await callsOf(() => party.send(REPLAY_SONG))).toEqual([
-        volume(15),
-        { ...play(`spotify:track:${spotifyId}`), positionMs: 30_000 },
-      ]);
       expect(await callsOf(moveBothSliders)).toEqual([volume(15)]);
     });
 

@@ -10,7 +10,7 @@ import { isReadOnlyError } from '../collections/confirmedYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
-import { refuse } from '../game/refusal';
+import { refuseWhileGameRuns } from '../game/refusal';
 import type { Speaker } from '../music/speaker';
 import type { SongEditsStore } from './songEdits';
 import { buildSongsPage, listedRow, MAX_SONGS_LIMIT, songListQuerySchema, spotifyIdText } from './songsPage';
@@ -57,12 +57,6 @@ export const createSongRoutes = ({
   songEdits,
 }: SongRouteOptions) => {
   const host = express.Router();
-
-  const refuseWhileGameRuns = async (): Promise<void> => {
-    if ((await game.get()).phase === 'playing') {
-      refuse('already-started');
-    }
-  };
 
   host.get('/songs', async (req, res) => {
     const query = parseWith(songListQuerySchema, req.query);
@@ -163,13 +157,13 @@ export const createSongRoutes = ({
   host.post('/songs/:spotifyId/preview', async (req, res) => {
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
 
-    await refuseWhileGameRuns();
-    await speaker.playOverBackground(`spotify:track:${spotifyId}`, refuseWhileGameRuns);
+    await refuseWhileGameRuns(game);
+    await speaker.playOverBackground(`spotify:track:${spotifyId}`, () => refuseWhileGameRuns(game));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   host.post('/songs/preview/stop', async (_req, res) => {
-    await refuseWhileGameRuns();
+    await refuseWhileGameRuns(game);
     await speaker.returnToBackground();
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });

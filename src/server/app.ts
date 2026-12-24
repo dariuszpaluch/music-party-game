@@ -161,6 +161,7 @@ export const createApp = ({
     music,
     settings: musicSettings,
     speaker,
+    game,
     publicUrl,
     loginOrigin,
     afterLogin: effects.retryTurn,

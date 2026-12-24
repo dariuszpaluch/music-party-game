@@ -5,6 +5,8 @@ import { z } from 'zod';
 
 import { isLoginLost, LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { parseWith } from '../core';
+import type { GameDocument } from '../game/gameStore';
+import { refuseWhileGameRuns } from '../game/refusal';
 import { joinUrlOf } from '../host/hostRoutes';
 import { MusicError, type MusicBackend } from './musicPlayer';
 import type { MusicSettingsDocument } from './musicSettings';
@@ -23,6 +25,7 @@ type MusicRouteOptions = {
   music: MusicBackend;
   settings: MusicSettingsDocument;
   speaker: Speaker;
+  game: Pick<GameDocument, 'get'>;
   publicUrl?: string;
   /** Default: `publicUrl`. */
   loginOrigin?: string;
@@ -35,6 +38,7 @@ export const createMusicRoutes = ({
   music,
   settings,
   speaker,
+  game,
   publicUrl,
   loginOrigin = publicUrl,
   afterLogin,
@@ -90,7 +94,8 @@ export const createMusicRoutes = ({
   host.post('/music/quiet-volume', volumeRoute('quietVolume'));
 
   host.post('/music/test', async (_req, res) => {
-    await speaker.playOverBackground(TEST_TRACK_URI);
+    await refuseWhileGameRuns(game);
+    await speaker.playOverBackground(TEST_TRACK_URI, () => refuseWhileGameRuns(game));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
