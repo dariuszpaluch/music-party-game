@@ -3,7 +3,7 @@ import { UNDO_LIMIT, type Move, type UndoView } from '../../shared/game';
 import { startDeadline } from './deadline';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
-import type { GameState, UndoEntry } from './state';
+import type { GameState, Turn, UndoEntry } from './state';
 
 /** Returns `before` itself when the move changed nothing. */
 export const recordUndo = (before: GameState, move: Move, playerId: string | null, after: GameState): GameState => {
@@ -49,6 +49,9 @@ export const keepDrawn = (before: GameState, after: GameState): GameState => {
   };
 };
 
+const musicResultNow = (restored: Turn, now: Turn | undefined): Partial<Pick<Turn, 'problem' | 'durationMs'>> =>
+  now?.card.spotifyId === restored.card.spotifyId ? { problem: now.problem, durationMs: now.durationMs } : {};
+
 /** Refused (`stale-undo`) unless `expected` names the move and the depth of the last step. */
 export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoView, 'move' | 'depth'>): GameState => {
   const entry = state.undo.at(-1);
@@ -74,6 +77,7 @@ export const undoLast = (state: GameState, nowMs: number, expected?: Pick<UndoVi
     turn: {
       ...snapshot.table.turn,
       clock: null,
+      ...musicResultNow(snapshot.table.turn, state.table?.turn),
       ...(snapshot.table.turn.step === 'stealing' &&
       snapshot.table.turn.stealWindow &&
       !snapshot.table.turn.thief?.selecting
