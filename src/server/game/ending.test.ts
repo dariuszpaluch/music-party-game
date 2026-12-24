@@ -6,7 +6,6 @@ import { activePlayer } from './players';
 import { removePlayer } from './removal';
 import { trade } from './spend';
 import { newGame, type GameState, type Player, type PlayingGame, type StartedGame } from './state';
-import { claimSteal } from './steal';
 import { playingGame } from './table';
 import { giveAnswer, reveal } from './turn';
 import { recordUndo, undoLast } from './undo';
@@ -211,13 +210,6 @@ describe('the tie-break', () => {
     const remove = (state: GameState, ...ids: string[]): PlayingGame =>
       playingGame(ids.reduce<GameState>(removePlayer, state));
 
-    const stealByTomek = (state: PlayingGame): PlayingGame => {
-      const answer = { title: '', artist: '' };
-      const open = playMove(state, { kind: 'answer', playerId: 'p2', position: 0, answer, by: 'player' }, 0);
-
-      return claimSteal(playingGame(open), 'p3', 0);
-    };
-
     it('goes on with the tied leader who stays', () => {
       const after = remove(finishRound(tied()), 'p2');
 
@@ -244,7 +236,6 @@ describe('the tie-break', () => {
 
     it.each([
       ['the placing step', (state: PlayingGame) => state],
-      ['the Steal window', stealByTomek],
       ['the Reveal', play],
     ])('plays on to the target with the others when the last tied leader is removed in %s', (_step, toStep) => {
       const oneLeader = remove(finishRound(tied()), 'p1');

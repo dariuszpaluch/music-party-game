@@ -16,9 +16,10 @@
 - These changes can end the window: a pass, the end of the thief's Selection, a trade that spends the last token for a steal, and a removal. When the host removes a thief who is still selecting, nobody else can steal in that window. When a Phoneless player stays at the table, the window goes on after the clock of the thief's Selection ends.
 - A removal in a paused game does not reveal the card. The window ends at "Wznów", if nobody can steal then.
 - With nobody who can steal, the window does not open: the reveal comes at once.
+- In a tie-break only the tied leaders can steal. The others count as passed from the start of the window, so their tokens do not open it. A player who joins in the window counts as passed too.
 - Reveal: when the active Position is wrong, the card goes to the thief if the thief's Position is right (same-year rule). The card is inserted into the thief's timeline and counts as a steal. Otherwise it is a Dropped card.
 - The active player can change nothing in the window. A trade by them is refused until the reveal (`not-revealed`). Other players may trade.
-- Players with a Turn skip may steal. Phoneless players steal through the host (`phoneless-players.md`).
+- Players with a Turn skip may steal, but not in a tie-break. Phoneless players steal through the host (`phoneless-players.md`).
 - "Cofnij ruch" takes back "Kradnę!", the Confirmed selection, the timeout and a pass.
 - Removing the active player in the window drops the card and gives the tokens of the steals back.
 

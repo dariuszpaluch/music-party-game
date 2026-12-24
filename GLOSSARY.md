@@ -200,7 +200,7 @@ The order in which **Players** take their **Turns** in a **Round**.
 _PL_: kolejność tur
 
 **Turn skip**:
-A **Round** in which a **Player** gets no **Turn**: the player joined during the round, or lost the **Tie-break**. The player still plays, for example with a **Steal**.
+A **Round** in which a **Player** gets no **Turn**: the player joined during the round, or lost the **Tie-break**. The player still plays, for example with a **Steal** (not in a **Tie-break**).
 _Avoid_: out of game, sitting out, skipped turn
 _PL_: runda bez tury
 
@@ -342,7 +342,7 @@ A **Card** that a winning **Steal** puts on the **Thief**'s **Timeline**.
 _PL_: ukradziona karta
 
 **Pass**:
-A player's final choice to make no **Steal** in this **Steal window**. A player with no **Token** counts as passed.
+A player's final choice to make no **Steal** in this **Steal window**. A player with no **Token** counts as passed. In a **Tie-break** a player who is not a tied leader does too.
 _PL_: nie kradnę
 
 ### Game end

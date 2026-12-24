@@ -1,5 +1,5 @@
 import { MAX_TOKENS, STEAL_MS, type PlayerView } from '../../shared/game';
-import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
+import { card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { finishClocks, settleClock } from './clock';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
@@ -58,6 +58,32 @@ describe('the steal window', () => {
     expect(turnOf(window(1, phoneless)).step).toBe('stealing');
     const alone = withPlayer(withPlayer(playing(), 'p1', { tokens: 0 }), 'p3', { tokens: 0 });
     expect(turnOf(window(0, alone))).toMatchObject({ step: 'revealed', outcome: 'wrong' });
+  });
+
+  describe('in a Tie-break of p1 and p2, where p3 has a Token', () => {
+    const tieBreak = (tokens: number): PlayingGame => {
+      const state = withPlayer(playing(), 'p1', { tokens });
+
+      return { ...state, table: { ...state.table, tieBreak: ['p1', 'p2'] } };
+    };
+
+    it('reveals at once when the other tied player has no Token', () => {
+      expect(turnOf(window(1, tieBreak(0))).step).toBe('revealed');
+    });
+
+    it('lets only the other tied player steal, and ends at the pass of that player', () => {
+      const open = window(1, tieBreak(1));
+
+      expect(refusal(() => claimSteal(open, 'p3', NOW))).toBe('already-passed');
+      expect(turnOf(claimSteal(open, 'p1', NOW))).toMatchObject({ thief: { playerId: 'p1' } });
+      expect(turnOf(playingGame(playMove(open, { kind: 'pass', playerId: 'p1' }, NOW))).step).toBe('revealed');
+    });
+
+    it('does not let a player who joins in the window steal', () => {
+      const joined = playingGame(join(window(1, tieBreak(1)), 'Ala', 4));
+
+      expect(refusal(() => claimSteal(joined, 'p4', NOW))).toBe('already-passed');
+    });
   });
 
   it('does not reveal before the deadline, and reveals after it', () => {
