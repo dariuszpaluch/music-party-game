@@ -1,5 +1,5 @@
 .frame {
-  --row-gap: 10px;
+  --avatars-space: 10px;
   --fade: 44px;
   --space-above: 12px;
 
@@ -12,17 +12,17 @@
 }
 
 .grid {
-  --avatar: calc((100cqi - 2 * var(--page-side) - 3 * var(--row-gap)) / 4);
+  --avatar: calc((100cqi - 2 * var(--page-side) - 3 * var(--avatars-space)) / 4);
 
   position: relative;
   display: grid;
   flex: 1 0 auto;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
-  gap: var(--row-gap);
+  gap: var(--avatars-space);
   box-sizing: border-box;
   height: 0;
-  min-height: calc(var(--space-above) + 3.45 * var(--avatar) + 3 * var(--row-gap));
+  min-height: calc(var(--space-above) + 3.45 * var(--avatar) + 3 * var(--avatars-space));
   padding: var(--space-above) var(--page-side) var(--fade);
   overflow: hidden auto;
   scrollbar-width: none;
@@ -42,7 +42,7 @@
   pointer-events: none;
 }
 
-.track {
+.scrollbar {
   position: absolute;
   z-index: 2;
   top: var(--space-above);

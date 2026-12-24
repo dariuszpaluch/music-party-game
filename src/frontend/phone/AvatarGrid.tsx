@@ -22,17 +22,17 @@ type AvatarGridProps = {
 /** Scrolls its own box to the chosen avatar when it changes. It does not scroll the page. */
 export const AvatarGrid = ({ t, labelledBy, first, chosen, taken, onChoose }: AvatarGridProps): ReactNode => {
   const gridRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLSpanElement>(null);
+  const scrollbarRef = useRef<HTMLSpanElement>(null);
   const thumbRef = useRef<HTMLSpanElement>(null);
   const order = first ? [first, ...AVATARS.filter((id) => id !== first)] : AVATARS;
 
   const moveThumb = (): void => {
-    if (!gridRef.current || !trackRef.current || !thumbRef.current) {
+    if (!gridRef.current || !scrollbarRef.current || !thumbRef.current) {
       return;
     }
 
     const { scrollTop, clientHeight, scrollHeight } = gridRef.current;
-    trackRef.current.hidden = scrollHeight <= clientHeight;
+    scrollbarRef.current.hidden = scrollHeight <= clientHeight;
     thumbRef.current.style.top = `${(100 * scrollTop) / scrollHeight}%`;
     thumbRef.current.style.height = `${(100 * clientHeight) / scrollHeight}%`;
   };
@@ -90,7 +90,7 @@ export const AvatarGrid = ({ t, labelledBy, first, chosen, taken, onChoose }: Av
           );
         })}
       </div>
-      <span ref={trackRef} className={styles.track} aria-hidden="true">
+      <span ref={scrollbarRef} className={styles.scrollbar} aria-hidden="true">
         <span ref={thumbRef} className={styles.thumb} data-testid="avatar-scroll-thumb" />
       </span>
     </div>
