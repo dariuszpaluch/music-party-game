@@ -249,8 +249,8 @@ describe('views', () => {
     const confirmed = confirmSelection(withSelection, 'p2', 1);
     expect(tvView(confirmed).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
 
-    const moved = select(confirmed, 'p2', 0);
-    expect(tvView(moved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: 0 });
+    const saved = withTurn(confirmed, { selection: 0 });
+    expect(tvView(saved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
 
     const revealed = withTurn(giveAnswer(withSelection, 'p2', 1), { step: 'stealing' });
     expect(tvView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });

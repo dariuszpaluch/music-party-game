@@ -230,12 +230,11 @@ describe('the Answer step clock', () => {
     });
   });
 
-  it('gives the Answer at the Selection made after "Wróć" when it runs out, not at the Confirmed selection', () => {
-    const reselected = select(typing(), 'p2', 0, TAP + 5_000);
-    expect(turnOf(reselected)).toMatchObject({ position: 1, selection: 0 });
+  it('gives the Answer at the Confirmed selection when it runs out, also in a saved game with a newer Selection', () => {
+    const saved = withTurn(typing(), { selection: 0 });
 
-    const done = tick(noWindow(reselected), TAP + ANSWER_MS);
-    expect(turnOf(done)).toMatchObject({ step: 'revealed', position: 0 });
+    const done = tick(noWindow(saved), TAP + ANSWER_MS);
+    expect(turnOf(done)).toMatchObject({ step: 'revealed', position: 1 });
   });
 
   it('freezes while paused and runs the rest after the resume', () => {

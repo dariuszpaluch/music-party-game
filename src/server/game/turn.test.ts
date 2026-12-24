@@ -3,6 +3,7 @@ import { next } from './nextTurn';
 import { newGame, type GameState } from './state';
 import { withTurn } from './table';
 import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal, select } from './turn';
+import { recordUndo, undoLast } from './undo';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
 
@@ -56,6 +57,13 @@ describe('a full turn: Answer, reveal, next', () => {
       position: 1,
       answer: { title: 'Abc' },
     });
+  });
+
+  it('refuses a Selection after the Confirmed selection, and takes one again after an undo of it', () => {
+    const recorded = recordUndo(started, 'trade', 'p2', confirmSelection(started, 'p2', 0));
+
+    expect(refusal(() => select(recorded, 'p2', 1))).toBe('not-your-turn');
+    expect(select(undoLast(recorded, 0), 'p2', 1).table!.turn).toMatchObject({ position: null, selection: 1 });
   });
 
   it('refuses a Confirmed selection out of turn, off the timeline or after the turn left the placing step', () => {

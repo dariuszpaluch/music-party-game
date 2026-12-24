@@ -73,7 +73,7 @@ const tableView = (
     step: turn.step,
     position: turn.step === 'placing' ? null : turn.position,
     confirmedSelection: turn.step === 'placing' ? turn.position : null,
-    selection: turn.step === 'placing' && turn.selection !== turn.position ? turn.selection : null,
+    selection: turn.step === 'placing' && turn.position === null ? turn.selection : null,
     steal: stealWindow(turn, paused, nowMs),
     clock: clockView(turn, nowMs),
     ask: turn.ask,

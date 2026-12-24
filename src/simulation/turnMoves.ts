@@ -158,6 +158,16 @@ export const positionChange =
     }
   };
 
+/** A tap that comes after the Confirmed selection is late. */
+export const maySelect = (state: GameState, position: number): boolean =>
+  mayChoosePosition(state, position) && state.table?.turn.position === null;
+
+const MAY_SEND: Record<PositionAction, (state: GameState, position: number) => boolean> = {
+  select: maySelect,
+  confirm: mayChoosePosition,
+  answer: mayAnswerAt,
+};
+
 const positionMove = fc
   .record({ action: actionArb, position: positionArb, answer: answerArb })
   .map(({ action, position: choice, answer }) =>
@@ -173,7 +183,7 @@ const positionMove = fc
 
       return {
         res,
-        expect: (action === 'answer' ? mayAnswerAt : mayChoosePosition)(state, position) ? 'ok' : 'refused',
+        expect: MAY_SEND[action](state, position) ? 'ok' : 'refused',
         changes: positionChange(action, position),
       } satisfies Sent;
     }),
@@ -186,7 +196,7 @@ export const mayAsk = (state: GameState, playerId: string): boolean => {
   return !!turn && !table.paused && turn.playerId === playerId && turn.step === 'placing' && turn.ask === 'open';
 };
 
-/** NIE gives the Answer at the Selection (after "Wróć" it may differ from the Confirmed selection) with no answer and no token. */
+/** NIE gives the Answer at the Confirmed selection with no answer and no token. */
 export const askChange =
   (knows: boolean): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -200,7 +210,7 @@ export const askChange =
       return;
     }
 
-    const answered = was?.selection ?? was?.position;
+    const answered = was?.position;
     const answer = now?.answer;
 
     if (now?.ask !== 'no' || now.step === 'placing' || now.position !== answered) {
@@ -314,10 +324,10 @@ const nextMove = fc.constant(pressNext);
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
-export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, titleOtherPosition: 0 };
+export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 };
 
 export const resetClockCounts = (): void => {
-  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, titleOtherPosition: 0 });
+  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 });
 };
 
 const clockRuleHolds = (before: GameState, after: GameState): void => {
@@ -351,15 +361,9 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     clockCounts.askTimeout += 1;
     askChange(false)(before, after);
   } else if (was.clock?.name === 'answerStep') {
-    const answered = was.selection ?? was.position;
-
-    if (answered !== was.position) {
-      clockCounts.titleOtherPosition += 1;
-    }
-
-    if (now.position !== answered || now.answer?.title !== '' || now.answer.artist !== '') {
+    if (now.position !== was.position || now.answer?.title !== '' || now.answer.artist !== '') {
       throw new Error(
-        `the Answer step ran out with the position ${answered}: answered at ${now.position}, answer ${JSON.stringify(now.answer)}`,
+        `the Answer step ran out with the position ${was.position}: answered at ${now.position}, answer ${JSON.stringify(now.answer)}`,
       );
     }
   }

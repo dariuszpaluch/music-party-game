@@ -41,7 +41,7 @@ const dropCard = (state: GameState): GameState => {
 const giveEmptyAnswer = (state: GameState): GameState => {
   const { turn } = tableOf(state);
 
-  return giveAnswer(state, turn.playerId, turn.selection ?? turn.position ?? 0);
+  return giveAnswer(state, turn.playerId, turn.position ?? 0);
 };
 
 const CLOCK_ENDS: Readonly<Record<ClockName, (state: GameState, nowMs: number) => GameState>> = {

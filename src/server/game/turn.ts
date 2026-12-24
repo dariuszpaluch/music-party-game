@@ -55,6 +55,10 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
 export const select = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {
   checkPositionChoice(state, playerId, position, nowMs);
 
+  if (tableOf(state).turn.position !== null) {
+    refuse('not-your-turn');
+  }
+
   return withTurn(state, { selection: position });
 };
 
