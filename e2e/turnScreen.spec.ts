@@ -266,6 +266,47 @@ test(
 );
 
 test(
+  'the years of the Cards stand level for an artist and a title of one, two and more lines',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const long = 'Bardzo długa nazwa, która nie mieści się w dwóch liniach karty';
+    const timeline = [
+      { artist: 'Maryla Rodowicz', year: 1974, title: 'Małgośka, szkoda łez' },
+      { artist: 'Beyoncé', year: 2008, title: 'Single Ladies (Put a Ring on It)' },
+      { artist: 'Artur Rojek', year: 2014, title: 'Beksa' },
+      { artist: long, year: 2020, title: long },
+    ];
+    const turn = view({});
+    const longAndShort = {
+      ...turn,
+      players: turn.players.map((player) => (player.name === 'Kasia' ? { ...player, timeline } : player)),
+    };
+
+    for (const { size } of CARD_SIZES) {
+      await test.step(sizeName(size), async () => {
+        await showTurn(tv, longAndShort, size);
+        await expect(tv.getByTestId('tv-timeline').getByTestId('tv-card')).toHaveCount(4);
+        const texts = await tv.getByTestId('tv-card').evaluateAll((all) =>
+          all.map((card) => {
+            const [artist, year, title] = Array.from(card.children, (text) => text.getBoundingClientRect());
+            const { top, bottom } = card.getBoundingClientRect();
+
+            return {
+              yearTop: Math.round(year.top),
+              isInCard: artist.top >= top && title.bottom <= bottom,
+              overlaps: artist.bottom > year.top || year.bottom > title.top,
+            };
+          }),
+        );
+
+        expect(texts).toEqual(texts.map(() => ({ yearTop: texts[0].yearTop, isInCard: true, overlaps: false })));
+      });
+    }
+  },
+);
+
+test(
   'the "?" card has the avatar and the name of the active player on its top edge',
   { tag: '@desktop-only' },
   async ({ party }) => {
