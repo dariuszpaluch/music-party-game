@@ -1,24 +1,22 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 import type { AnswerMode, AskStep, PlayerWithSpends, PublicPlayer, TableView, TvPlayer } from '../../../shared/game';
-import { positionsOf } from '../../../shared/positions';
 import type { Dictionary } from '../../shared/i18n';
-import { positionBounds } from '../../shared/timeline';
-import { PositionButton } from '../../ui/PositionButton';
 import { SongCard } from '../../ui/SongCard';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTvText } from '../tvLang';
 import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
+import { HostTimeline } from './HostTimeline';
 import { PlayerBoard, PlayerTab } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
 import { MysteryCard, StealCard } from './TimelineMarks';
 import { TurnSong } from './TurnClock';
-import { cardSizeOf, LOW_SCREEN, screenTierOf, TALL_SCREEN } from './turnLayout';
 import styles from './TurnMain.module.css';
 import { TvTimeline, type TimelinePlace } from './TvTimeline';
 import { useFlip } from './useFlip';
 
 const MS_PER_S = 1_000;
+const LOW_SCREEN = '(max-height: 780px)';
 
 const askStateOf = (
   t: Dictionary,
@@ -45,14 +43,6 @@ const askStateOf = (
   return ask === 'yes' && !isStealing ? answering : null;
 };
 
-const positionStateOf = (isSelection: boolean, hostSelects: boolean): 'selection' | 'idle' | 'steal' => {
-  if (isSelection) {
-    return 'selection';
-  }
-
-  return hostSelects ? 'idle' : 'steal';
-};
-
 export const TurnMain = ({
   active,
   players,
@@ -77,9 +67,7 @@ export const TurnMain = ({
   const t = useTvText();
   const { position, confirmedSelection, steal, clock, ask } = table.turn;
   const { timeline } = active;
-  const positions = positionsOf(timeline);
   const [hostSelection, setHostSelection] = useState<number | null>(null);
-  const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
   const step = hostPlay && hostStepOf(confirmedSelection, steal);
   const turnStep = hostTurn ? step : undefined;
@@ -106,13 +94,9 @@ export const TurnMain = ({
     }
   };
 
-  const positionClickable = hostSelects || !!hostSelectsForThief;
+  const positionClickable = hostSelects || hostSelectsForThief;
   const hasHostPanel = !!(hostPlay && turnStep);
   const confirmedSelections = steal?.confirmedSelections ?? [];
-  const size = cardSizeOf(
-    timeline.length + (hostSelects ? 0 : 1) + confirmedSelections.length,
-    screenTierOf({ tall, low }),
-  );
 
   const thiefAt = (index: number) => {
     const confirmed = confirmedSelections.find((selection) => selection.position === index);
@@ -123,38 +107,6 @@ export const TurnMain = ({
   const left = useRef<HTMLElement>(null);
   useFlip(left);
 
-  const positionAt = (index: number): ReactNode => {
-    const thiefHere = thiefAt(index);
-
-    if (thiefHere) {
-      return <StealCard thief={thiefHere} className={styles.inPosition} />;
-    }
-
-    if (!positions.includes(index)) {
-      return null;
-    }
-
-    const isSelection = hostSelects && index === shownPosition;
-    const positionState = positionStateOf(isSelection, hostSelects);
-    const buttonLabel = { selection: active.name, idle: t.positionHere, steal: t.rowSteal }[positionState];
-
-    return (
-      <PositionButton
-        className={styles.positionButton}
-        state={positionState}
-        color={active.color}
-        tag={isSelection ? active.name : undefined}
-        data-testid={`host-position-${index}`}
-        aria-label={t.positionLabel(positionBounds(timeline, index))}
-        disabled={hostPlay?.busy}
-        onClick={() => clickPosition(index)}
-      >
-        {buttonLabel}
-      </PositionButton>
-    );
-  };
-
-  const mystery = <MysteryCard player={active} className={styles.inPosition} />;
   const mysteryPlace: TimelinePlace = (className) => <MysteryCard player={active} className={className} />;
 
   const markAt = (index: number): TimelinePlace[] => {
@@ -177,7 +129,7 @@ export const TurnMain = ({
 
   return (
     <main className={styles.main}>
-      <section className={styles.left} ref={left} data-host-panel={hasHostPanel}>
+      <section className={styles.left} ref={left} data-host-turn={!active.phone} data-host-panel={hasHostPanel}>
         <PlayerBoard
           tab={<PlayerTab player={active} line={askState === null ? null : { kind: 'status', text: askState }} />}
           song={
@@ -190,16 +142,14 @@ export const TurnMain = ({
             />
           }
         >
-          {positionClickable ? (
-            <div className={styles.timeline} data-testid="tv-timeline" data-size={size}>
-              {timeline.map((card, i) => (
-                <div key={i} className={styles.pair}>
-                  {i === mysteryPosition ? mystery : positionAt(i)}
-                  <SongCard card={card} size={size} data-testid="tv-card" data-flip={`card-${i}`} />
-                </div>
-              ))}
-              {mysteryPosition === timeline.length ? mystery : positionAt(timeline.length)}
-            </div>
+          {hostPlay && step && positionClickable ? (
+            <HostTimeline
+              active={active}
+              step={step}
+              position={shownPosition}
+              busy={hostPlay.busy}
+              onSelect={clickPosition}
+            />
           ) : (
             <TvTimeline
               places={turnPlaces}

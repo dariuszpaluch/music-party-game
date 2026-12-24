@@ -57,7 +57,7 @@ export const TvTimeline = ({
 
   return (
     <div
-      className={canCutRow ? `${styles.timeline} ${styles.cutsRow}` : styles.timeline}
+      className={[styles.sizes, styles.timeline, canCutRow && styles.cutsRow].filter(Boolean).join(' ')}
       style={style}
       data-testid={testId}
       data-top-row={topRow}

@@ -61,7 +61,7 @@ test(
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('host-position-0')).toHaveText('Tutaj');
-    expect((await tv.getByTestId('host-position-0').boundingBox())?.width).toBe(68);
+    expect((await tv.getByTestId('host-position-0').boundingBox())?.width).toBe(44);
     await expect(tv.getByTestId('host-place-confirm')).toBeDisabled();
     await tv.getByTestId(`host-position-${1 - right}`).click();
     await expect(tv.getByTestId(`host-position-${1 - right}`)).toHaveAttribute('aria-pressed', 'true');

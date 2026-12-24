@@ -2,11 +2,13 @@
    grow with the screen height: 140x162 at 1440x810 and 187x216 at 1920x1080. On a screen narrower than 16:9 the width
    of the box (cqi) stops them, so 5 cards (748) and the bar (24 + 6 px) always fit.
    The rows sit at the top of the box, so a Reveal with the answer under them keeps them where the Turn showed them */
-.timeline {
+.sizes {
   --u: min(100vh / 810, (100cqi - 6px) / 772);
   --space: calc(12 * var(--u));
   --card-height: calc(162 * var(--u));
+}
 
+.timeline {
   display: flex;
   flex: none;
   gap: calc(24 * var(--u));
@@ -19,7 +21,7 @@
 }
 
 /* Two classes, so these sizes win over the card's own size class */
-.timeline .card {
+.sizes .card {
   --card-w: calc(140 * var(--u));
   --card-h: var(--card-height);
   --big: calc(48 * var(--u));

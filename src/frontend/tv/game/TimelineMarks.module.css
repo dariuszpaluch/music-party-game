@@ -32,7 +32,7 @@
 .player {
   position: absolute;
   z-index: 1;
-  top: var(--chip-top, calc(-12 * var(--u) + 1px));
+  top: calc(-12 * var(--u) + 1px);
   left: 50%;
   display: flex;
   align-items: center;

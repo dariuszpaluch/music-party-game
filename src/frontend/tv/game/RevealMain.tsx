@@ -335,7 +335,7 @@ export const RevealMain = ({
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
-      <section className={turnStyles.left}>
+      <section className={turnStyles.left} data-host-turn={!active.phone}>
         <PlayerBoard
           tab={<PlayerTab player={active} line={{ kind: 'outcome', outcome }} />}
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}

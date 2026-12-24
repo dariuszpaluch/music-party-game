@@ -15,124 +15,16 @@
   min-height: 0;
 }
 
-/* The timeline with the Position buttons the host clicks: it wraps to the next row (the space between rows leaves room
-   for the chips above the cards); a very long one scrolls down inside its box, the board itself never scrolls */
-.timeline {
-  /* The size of a "?" card between the song cards: 1 px makes it 140x162 */
-  --u: 1px;
-
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: stretch;
-  row-gap: 40px;
-  min-height: 0;
-  padding-top: 30px;
-  padding-bottom: 8px;
-  overflow-y: auto;
-}
-
-/* A Position and the card after it wrap together. A card of the same year as the card before it has no Position */
-.pair {
-  display: flex;
-  align-items: stretch;
-}
-
-.pair:has(> :only-child) {
-  margin-left: 8px;
-}
-
-/* A Position is as tall as the cards next to it */
-.positionButton {
-  flex: none;
-  height: auto;
-}
-
-.inPosition {
-  margin: 0 14px;
-}
-
-/* Smaller cards sit as single items that wrap one by one with 8 px between them, so two rows
-   hold 16 places; a Position button of a Phoneless player's turn is narrow, and the name stays on the chip above it */
-.timeline[data-size='sm'],
-.timeline[data-size='xs'],
-.timeline[data-size='xxs'] {
-  column-gap: 8px;
-}
-
-/* The smallest cards: Positions of 16 px, less space and a flatter row, so 15 places fit two rows of a laptop */
-.timeline[data-size='xxs'] {
-  column-gap: 4px;
-  row-gap: 30px;
-}
-
-.timeline[data-size='sm'] .pair,
-.timeline[data-size='xs'] .pair,
-.timeline[data-size='xxs'] .pair {
-  display: contents;
-}
-
-.timeline[data-size='sm'] .inPosition,
-.timeline[data-size='xs'] .inPosition,
-.timeline[data-size='xxs'] .inPosition {
-  margin: 0;
-}
-
-.timeline[data-size='sm'] .positionButton,
-.timeline[data-size='xs'] .positionButton,
-.timeline[data-size='xxs'] .positionButton {
-  width: 20px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  font-size: 0;
-}
-
-.timeline[data-size='sm'] .positionButton > svg,
-.timeline[data-size='xs'] .positionButton > svg,
-.timeline[data-size='xxs'] .positionButton > svg {
-  display: none;
-}
-
-.timeline[data-size='xxs'] .positionButton {
-  width: 16px;
-}
-
-/* A Position is as tall as its card; PositionButton's own 150 px would make every row that tall */
-.timeline[data-size='sm'] .positionButton {
-  height: 124px;
-}
-
-.timeline[data-size='xs'] .positionButton {
-  height: 102px;
-}
-
-.timeline[data-size='xxs'] .positionButton {
-  height: 64px;
-}
-
-.timeline[data-size='sm'] {
-  --u: calc(124px / 162);
-}
-
-.timeline[data-size='xs'] {
-  --u: calc(102px / 162);
-}
-
-.timeline[data-size='xxs'] {
-  --u: calc(64px / 162);
-  /* Higher, so the chip does not cover the "?" */
-  --chip-top: -24px;
-}
-
-/* A small laptop (1280x720): flatter rows, so two rows of cards still fit; less space above the host panel */
-@media (max-height: 780px) {
-  .timeline {
-    row-gap: 36px;
+/* The turn of a Phoneless player on a laptop: the host panel takes the room of the space around the cards, so two rows
+   fit above it. The Reveal keeps the same space on top, so the cards stay where the Turn showed them */
+@media (max-height: 900px) {
+  .left[data-host-turn='true'] {
+    --box-top: 0px;
   }
 
   .left[data-host-panel='true'] {
-    gap: 14px;
+    --box-bottom: 0px;
+
+    gap: 12px;
   }
 }

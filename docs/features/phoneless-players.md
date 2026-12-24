@@ -4,7 +4,7 @@
 
 - The host adds a player by typing a name ("Dodaj gracza bez telefonu"). This is a **Phoneless player** (`phone: false`): nobody holds its Player key.
 - When that player is active, the TV shows a host panel and a chip "host gra za <name>" in the header, also in the Reveal. The song tile says what to do now: "Wskaż miejsce", then "Zapytaj o tytuł". The host acts for the player in 4 steps:
-  1. **Miejsce.** Click a Position on the TV, then "Zatwierdź miejsce". Two Cards of the same year have no Position between them (`turn.md`). The Selection clock runs as for everyone. The host may click another Position later.
+  1. **Miejsce.** Click a Position on the TV, then "Zatwierdź miejsce". Two Cards of the same year have no Position between them (`turn.md`). The Selection clock runs as for everyone. The host may click another Position later. Each Position is a "Tutaj" button as high as the cards, and the chosen one shows the player's name. Two rows show, and the host scrolls to the rest (`turn.md`).
   2. **Czas na odpowiedź.** Type the title and artist the player said and press "Dalej", or press "Na głos" (the host judges after the reveal). The Answer step clock runs as for everyone.
   3. **Kradzież.** The steal window opens. "Kradnij za <name>" (or "Kradnij" on the player's row) for a Phoneless player, then click the Position that player chose. Phone players press "Kradnę!" on their phones. "Nikt nie kradnie" or "Odsłoń kartę" ends the window now.
   4. **Sprawdzenie.** The card is revealed. When the app did not accept the answer, the host presses "Dobrze · +1 żeton" or "Źle". "Następny" goes on.
@@ -20,6 +20,7 @@ Design notes:
 ## Code
 
 - `src/server/game/moveIntake.ts` - the `host-play/*` Moves (`HOST_MOVES`). Each plays the Move a phone plays with `by: 'host'` (`move.ts`), with the same undo steps. A stale `turnId` is `stale-turn` (`../architecture.md`).
+- `src/frontend/tv/game/HostTimeline.tsx` - the Timeline the host clicks, for the Active player and for a Phoneless Thief. `HostPlayPanel.tsx` - the controls of the step under it.
 - `src/server/game/hostActions.ts` - `requirePhoneless` refuses a player with a phone (`has-phone`). `playMove` calls it for every Move `by: 'host'`.
 
 ## Decisions and limits
@@ -28,4 +29,4 @@ Design notes:
 - The Confirmed selection is not an undo step (as on a phone). "Zatwierdź miejsce" is the Confirmed selection itself: before it the Selection is only local on the TV.
 - The old "Zagraj za gracza" (the host plays a whole turn in one dialog) was removed. It revealed at once and skipped the steal window.
 - A Phoneless player has no ask step and cannot skip. It can trade through the host.
-- On the host panel the Thief's Confirmed selection shows as a Position button with the player's name, not as the "?" card. Once the steal is confirmed the thief has paid the token and the card goes into that Position.
+- In steps 1 and 2 the chosen Position of the Active player shows as a button with the player's name, not as the "?" card, because the host can still choose another one. In the Steal window it is the "?" card. After a confirmed steal, the steal card of the thief shows in its Position.

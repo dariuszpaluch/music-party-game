@@ -1,0 +1,42 @@
+/* Columns of a Position (44 px) and a card. `sizes` of the TvTimeline gives the lengths, so the cards are as big as in
+   every other Timeline. The space on the right is for the Position after the last card, so it never starts a row.
+   Whole rows only: two, or one when the host panel leaves no room for two. The rest scrolls by whole rows. */
+.timeline {
+  --position: 44px;
+  --beside: calc(4 * var(--u));
+  --row: calc(var(--card-height) + var(--space));
+  --under: calc(4 * var(--u));
+
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, calc(var(--position) + var(--beside) + 140 * var(--u)));
+  gap: var(--space) var(--beside);
+  justify-content: center;
+  max-height: calc(clamp(var(--row), round(down, 100% - var(--under), var(--row)), 2 * var(--row)) + var(--under));
+  /* Over the side padding of the box, so a scroll bar takes no room from the cards */
+  margin-inline: -24px;
+  padding: var(--space) calc(var(--position) + var(--beside)) var(--under) 0;
+  overflow: hidden auto;
+  scroll-padding-top: var(--space);
+  scroll-snap-type: y mandatory;
+  scrollbar-color: var(--text-3) var(--line);
+  scrollbar-width: thin;
+}
+
+.place {
+  position: relative;
+  display: flex;
+  gap: var(--beside);
+  justify-content: flex-end;
+  height: var(--card-height);
+  scroll-snap-align: start;
+}
+
+.lastPosition {
+  --tag-left: auto;
+  --tag-right: -2px;
+
+  position: absolute;
+  left: calc(100% + var(--beside));
+}

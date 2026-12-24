@@ -106,7 +106,7 @@
 
 @media (max-height: 900px) {
   .timelineBox {
-    padding: 20px 24px;
+    padding: var(--box-top, 20px) 24px var(--box-bottom, 20px);
   }
 }
 
@@ -120,7 +120,7 @@
   }
 
   .timelineBox {
-    padding-block: 14px;
+    padding-block: var(--box-top, 14px) var(--box-bottom, 14px);
   }
 
   .whoText {
