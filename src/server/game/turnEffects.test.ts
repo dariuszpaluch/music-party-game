@@ -1,3 +1,4 @@
+import type { MusicProblem } from '../../shared/music';
 import { KvStore } from '../core';
 import { FAKE_UNAVAILABLE_TRACK, createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { MusicError } from '../music/musicPlayer';
@@ -5,17 +6,19 @@ import { createMusicSettings } from '../music/musicSettings';
 import { createSpeaker, type Speaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { lobby, runningGame, startedGame } from '../testing/gameFixtures';
+import { answerAsk } from './ask';
 import { endGame, finishGame } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { setProblem } from './musicResults';
 import { next } from './nextTurn';
+import { removePlayer } from './removal';
 import { setSettings } from './settings';
 import { skip } from './spend';
-import type { Card, GameState } from './state';
+import type { Card, GameState, PlayingGame } from './state';
 import { startSteal } from './steal';
 import { turnStepOf, playingGame } from './table';
-import { giveAnswer, reveal } from './turn';
+import { confirmSelection, giveAnswer, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
@@ -63,6 +66,7 @@ describe('turn effects (fake speaker)', () => {
 
         return `https://i.scdn.co/image/${spotifyId}`;
       },
+      onSongPlay: () => undefined,
     });
   };
 
@@ -539,6 +543,209 @@ describe('turn effects (fake speaker)', () => {
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
     ]);
+  });
+
+  describe('the retry of the music', () => {
+    const NOW = 0;
+    const COVER = 'https://i.scdn.co/image/song';
+    const STEPS: Record<string, (state: PlayingGame) => PlayingGame> = {
+      'placing step': (state) => state,
+      'Ask step': (state) => confirmSelection(state, 'p2', 1),
+      'Answer step': (state) => answerAsk(confirmSelection(state, 'p2', 1), 'p2', true, NOW),
+      'Steal window': (state) => startSteal(giveAnswer(state, 'p2', 1), NOW),
+      Reveal: (state) => reveal(giveAnswer(state, 'p2', 1)),
+    };
+    const BEFORE_REVEAL = Object.keys(STEPS).filter((step) => step !== 'Reveal');
+
+    const songFrom45 = (percent: number) => [
+      { action: 'setVolume', deviceId: 'sonos-salon', percent },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 45_000 },
+    ];
+
+    const failWith = (code: MusicProblem) => {
+      speaker = async () => Promise.reject(new MusicError(code));
+    };
+
+    const whenAsked = (change: (state: GameState) => GameState) => {
+      speaker = async () => {
+        speaker = async () => SALON;
+        await game.update(change);
+
+        return SALON;
+      };
+    };
+
+    const withProblemIn = async (step: string) => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      const cards = [card('start-1', 1980), card('start-2', 1985), card('song', 1990), card('next', 1999)];
+      const started = setSettings(runningGame(lobby('Kasia', 'Ola'), cards), { songStart: 45 });
+      await game.set(setProblem(STEPS[step](started), 'song', 'speaker-offline'));
+
+      return effects;
+    };
+
+    it.each([...BEFORE_REVEAL.map((step) => [step, 35] as const), ['Reveal', 70] as const])(
+      '%s: plays the song from the song start at %i%% and clears the problem',
+      async (step, percent) => {
+        const effects = await withProblemIn(step);
+        const before = await turn();
+
+        await effects.retryTurn();
+
+        expect(music.calls).toEqual(songFrom45(percent));
+        expect(await turn()).toEqual({ ...before, problem: null, cover: step === 'Reveal' ? COVER : undefined });
+      },
+    );
+
+    it.each(Object.keys(STEPS))('%s: a new problem replaces the old one', async (step) => {
+      const effects = await withProblemIn(step);
+      failWith('token-invalid');
+
+      await effects.retryTurn();
+
+      expect((await turn()).problem).toBe('token-invalid');
+      expect(music.calls).toEqual([]);
+    });
+
+    it.each(['Steal window', 'Reveal'])('%s: keeps a Card that Spotify cannot play and says so', async (step) => {
+      const effects = await withProblemIn(step);
+      music.player.play = async () => Promise.reject(new MusicError('song-unavailable'));
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ card: { spotifyId: 'song' }, problem: 'song-unavailable' });
+    });
+
+    it('loads the cover in the Reveal also when the speaker still fails', async () => {
+      const effects = await withProblemIn('Reveal');
+      failWith('speaker-offline');
+
+      await effects.retryTurn();
+
+      expect(await turn()).toMatchObject({ problem: 'speaker-offline', cover: COVER });
+    });
+
+    it.each(Object.keys(STEPS))('%s: stays silent and keeps the problem in a paused game', async (step) => {
+      const effects = await withProblemIn(step);
+      const paused = await game.update((state) => setPaused(state, true));
+
+      await effects.retryTurn();
+
+      expect({ calls: music.calls, covers, state: await game.get() }).toEqual({ calls: [], covers: [], state: paused });
+    });
+
+    it.each(Object.keys(STEPS))('%s: stays silent when the host pauses while it waits', async (step) => {
+      const effects = await withProblemIn(step);
+      whenAsked((state) => setPaused(state, true));
+
+      await effects.retryTurn();
+
+      expect({ calls: music.calls, covers, problem: (await turn()).problem }).toEqual({
+        calls: [],
+        covers: [],
+        problem: 'speaker-offline',
+      });
+    });
+
+    it('plays at the Reveal volume when the Reveal comes while it waits', async () => {
+      const effects = await withProblemIn('Steal window');
+      whenAsked((state) => reveal(playingGame(state)));
+
+      await effects.retryTurn();
+
+      expect(music.calls).toEqual(songFrom45(70));
+      expect(await turn()).toMatchObject({ problem: null, cover: COVER });
+    });
+
+    it('drops the old song when "Next" comes while it waits', async () => {
+      const effects = await withProblemIn('Reveal');
+      whenAsked((state) => next(playingGame(state)));
+
+      await effects.retryTurn();
+
+      expect({ calls: music.calls, covers }).toEqual({ calls: [], covers: [] });
+    });
+
+    it.each<[string, (state: GameState) => GameState]>([
+      ['on the end screen', (state) => finishGame(playingGame(state))],
+      ['in the Lobby', endGame],
+      ['with no player left', (state) => removePlayer(removePlayer(state, 'p1'), 'p2')],
+    ])('plays nothing %s, also when the game gets there while it waits', async (_place, change) => {
+      const effects = await withProblemIn('Reveal');
+      whenAsked(change);
+
+      await effects.retryTurn();
+      await effects.retryTurn();
+
+      expect(music.calls).toEqual([]);
+    });
+  });
+
+  describe('Resume', () => {
+    const songFromStart = [
+      { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: 'spotify:track:song', positionMs: 30_000 },
+    ];
+    const pause = (paused: boolean) => game.update((state) => setPaused(state, paused));
+
+    const failOnce = () => {
+      speaker = async () => {
+        speaker = async () => SALON;
+
+        throw new MusicError('token-invalid');
+      };
+    };
+
+    it('resumes a song that started, from where it stopped', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+      music.calls.length = 0;
+
+      await effects.pauseTurn();
+      await effects.resumeTurn();
+
+      expect(music.calls.map(({ action }) => action)).toEqual(['pause', 'resume']);
+    });
+
+    it('plays a song that never started, also when the pause worked and cleared the problem', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      failOnce();
+      await effects.playTurn();
+      await pause(true);
+      await effects.pauseTurn();
+      await effects.retryTurn();
+      music.calls.length = 0;
+      await pause(false);
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+      expect((await turn()).problem).toBeNull();
+    });
+
+    it('plays the song of a Turn that started in the pause', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await pause(true);
+      await effects.playTurn();
+      await pause(false);
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+    });
+
+    it('plays the song again when the speaker refused the pause: the song may be over', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+      music.calls.length = 0;
+      failOnce();
+      await effects.pauseTurn();
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+      expect((await turn()).problem).toBeNull();
+    });
   });
 
   describe('stop of the Background music with no TV', () => {

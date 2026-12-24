@@ -131,7 +131,16 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--text-3);
-  white-space: nowrap;
+}
+
+.nameLine .stealTag {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  white-space: normal;
+}
+
+.stealTag svg {
+  flex: none;
 }
 
 .actions {
@@ -141,17 +150,21 @@
   gap: 6px;
 }
 
-.row:has(.actions > :nth-child(2)) {
+.row:has(.actions) {
   gap: 8px;
   padding-inline: 8px;
 }
 
-.row:has(.actions > :nth-child(2)) .tokens {
+.row:has(.actions) .tokens {
   --size: 14px;
   gap: 3px;
 }
 
-.actions:has(> :nth-child(2)) button {
+.row:has(.actions) .stealTag svg {
+  display: none;
+}
+
+.actions button {
   --btn-px: 8px;
 }
 

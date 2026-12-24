@@ -23,6 +23,6 @@ export const insertAt = (timeline: readonly Card[], position: number, card: Card
   ...timeline.slice(position),
 ];
 
-/** 0 is before the first card, `timeline.length` is after the last one. */
-export const isPosition = (timeline: readonly unknown[], position: number): boolean =>
+/** Also true between two Cards of the same year, where `positionsOf` has no Position. */
+export const isOnTimeline = (timeline: readonly unknown[], position: number): boolean =>
   Number.isInteger(position) && position >= 0 && position <= timeline.length;

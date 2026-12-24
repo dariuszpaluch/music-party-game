@@ -1,5 +1,6 @@
 /* Built for the 1440x810 laptop screen; it fills a wider TV too. */
 .board {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -22,9 +23,8 @@
   color: var(--text-3);
 }
 
-.headerText {
-  font-size: 15px;
-  color: var(--text-3);
+.pills:empty {
+  display: none;
 }
 
 .musicProblem {
@@ -38,6 +38,18 @@
   font-size: 17px;
   line-height: 1.4;
   color: var(--red);
+}
+
+.playArea {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+}
+
+.playArea[inert] {
+  isolation: isolate;
 }
 
 .footer {
@@ -63,18 +75,6 @@
   margin-left: 0;
 }
 
-.paused {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 20px;
-  border: 2px solid var(--blue-outline);
-  border-radius: var(--radius-lg);
-  background: var(--blue-label);
-  font-size: 18px;
-  color: var(--text-2);
-}
-
 .tradeNotice {
   position: fixed;
   top: 24px;
@@ -83,6 +83,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  width: max-content;
   max-width: min(1100px, calc(100vw - 72px));
   padding: 14px 24px;
   border: 2px solid var(--yellow);
@@ -97,13 +98,6 @@
 .tradeNotice > svg {
   flex: none;
   color: var(--yellow);
-}
-
-.pausedTitle {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--blue);
 }
 
 .nobody {
@@ -126,6 +120,8 @@
 }
 
 .headerEnd {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 16px;

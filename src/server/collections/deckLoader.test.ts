@@ -797,6 +797,53 @@ describe('"Start gry" while Spotify is down', () => {
     }
   });
 
+  it('takes a Verdict at once while "Następny" waits for the next Card, and the Token stays after it', async () => {
+    let release = (): void => undefined;
+    down = false;
+    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    await party.whenDeckIdle();
+
+    const activeOnTurn = async () => {
+      const { players, table } = await party.game();
+
+      return { active: players.find(({ id }) => id === table!.turn.playerId)!, turnId: table!.turn.id };
+    };
+
+    const first = await activeOnTurn();
+    await party.send('/api/player/answer', { position: 0 }, first.active);
+    await party.send('/api/host/game/verdict', { accepted: true, turnId: first.turnId });
+    await party.send('/api/host/game/next', { turnId: first.turnId });
+    await party.whenDeckIdle();
+
+    const { active } = await activeOnTurn();
+    const tokens = async () => (await party.game()).players.find(({ id }) => id === active.id)!.tokens;
+    gate = new Promise<void>((resolve) => (release = resolve));
+
+    try {
+      await party.send('/api/player/skip', {}, active);
+      const { turnId } = await activeOnTurn();
+      await party.send('/api/player/answer', { position: 0 }, active);
+      await party.send('/api/player/trade', {}, first.active);
+      expect((await party.game()).table).toMatchObject({ deck: [], turn: { id: turnId, step: 'revealed' } });
+      expect(await tokens()).toBe(1);
+
+      const next = party.send('/api/host/game/next', { turnId });
+      const verdict = await party.send('/api/host/game/verdict', { accepted: true, turnId });
+
+      expect(verdict.status).toBe(204);
+      expect((await party.game()).table!.turn.id).toBe(turnId);
+      expect(await tokens()).toBe(2);
+
+      release();
+      expect((await next).status).toBe(204);
+      expect((await party.game()).table!.turn.id).not.toBe(turnId);
+      expect(await tokens()).toBe(2);
+    } finally {
+      release();
+      await party.whenDeckIdle();
+    }
+  });
+
   it('answers a Skip to a Song that Spotify cannot play as done, and shows the problem when no Card is left', async () => {
     down = false;
     expect((await party.send('/api/host/game/start')).status).toBe(204);

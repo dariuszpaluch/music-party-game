@@ -56,6 +56,23 @@
   filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 7px currentColor) drop-shadow(0 0 16px currentColor);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .arc {
+    animation: drain var(--window) steps(200) calc(var(--spent) * -1) both;
+    animation-play-state: var(--play);
+  }
+}
+
+@keyframes drain {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: var(--length);
+  }
+}
+
 .sm .arc {
   filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
 }

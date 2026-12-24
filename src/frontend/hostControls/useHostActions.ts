@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+
 import { GAME_ERRORS, JOIN_ERRORS, PLAYER_KEY_HEADER } from '../../shared/game';
 import {
   HOST_ACTIONS,
@@ -23,12 +25,15 @@ export type HostActions<Sender extends HostSender> = {
  * blocks the action, and for a Move of the Host when no game runs. Then its button is locked and stays in its place.
  * `can` does not check the step of the Turn: the screen has no button in a wrong step. The buttons share `sending`: a
  * second click before the answer gives `busy` and sends nothing. Only `changeSettings` and `changeTarget` never give
- * `busy`. `problem`: the last refusal. `joinProblem`: the last refusal of `addPlayer`.
+ * `busy`. The Verdict does not wait for the other actions: `isJudging` is its own `sending`, and `next` must wait for it.
+ * `problem`: the last refusal; the refusal of the Verdict comes first, because the player got no Token.
+ * `joinProblem`: the last refusal of `addPlayer`.
  */
 export type HostActionGroup<Sender extends HostSender> = {
   actions: HostActions<Sender>;
   can: Record<HostActionNameOf<Sender>, boolean>;
   sending: boolean;
+  isJudging: boolean;
   problem: GameProblem | null;
   joinProblem: JoinProblem | null;
   clearProblem: () => void;
@@ -80,7 +85,14 @@ type UseHostActionsFor = {
 /** For `useHostActions` and `useTvHostActions`: only the controls of the TV give the actions of the TV. */
 export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): HostActionGroup<'tv'> => {
   const gameAction = useAction();
+  const verdictAction = useAction();
   const joinAction = useAction<JoinProblem>();
+  const { clear: clearGameProblem } = gameAction;
+  const { clear: clearVerdictProblem } = verdictAction;
+  const clearProblem = useCallback((): void => {
+    clearGameProblem();
+    clearVerdictProblem();
+  }, [clearGameProblem, clearVerdictProblem]);
   const headers: Record<string, string> =
     controls.sender === 'phoneHost' ? { [PLAYER_KEY_HEADER]: controls.playerKey } : {};
   const urlOf = (address: string): string => `/api${HOST_SENDER_PATHS[controls.sender]}${address}`;
@@ -91,13 +103,26 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
 
     return method === 'delete'
       ? sendRequest(url, { method: 'DELETE', headers }, GAME_ERRORS)
-      : postAction(url, { ...data, ...turnIdFieldOf(name, controls.game) }, headers);
+      : postAction(url, { ...data, ...turnIdFieldOf(name, controls.game) }, { headers });
   };
 
   const actions = {
     ...Object.fromEntries(
-      ACTION_NAMES.map((name) => [name, (data?: Record<string, unknown>) => gameAction.run(() => send(name, data))]),
+      ACTION_NAMES.map((name) => [
+        name,
+        (data?: Record<string, unknown>) =>
+          gameAction.run(() => {
+            clearVerdictProblem();
+
+            return send(name, data);
+          }),
+      ]),
     ),
+    verdict: (data) => {
+      clearGameProblem();
+
+      return verdictAction.run(() => send('verdict', data));
+    },
     changeSettings: (data) => gameAction.runAlways(() => send('changeSettings', data)),
     changeTarget: (data) => gameAction.runAlways(() => send('changeTarget', data)),
     addPlayer: (data) =>
@@ -113,9 +138,10 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
     actions,
     can,
     sending: gameAction.sending || joinAction.sending,
-    problem: gameAction.problem,
+    isJudging: verdictAction.sending,
+    problem: verdictAction.problem ?? gameAction.problem,
     joinProblem: joinAction.problem,
-    clearProblem: gameAction.clear,
+    clearProblem,
   };
 };
 

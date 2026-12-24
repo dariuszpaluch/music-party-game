@@ -2,28 +2,18 @@ import type { ReactNode } from 'react';
 
 import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
-import { Spinner } from '../../ui/Spinner';
 import { useTvText } from '../tvLang';
+import { CheckStatus } from './CheckStatus';
 import type { SongListRowProps } from './SongListRow';
 import styles from './SongListRow.module.css';
 
 export const SourceCell = ({ song, check }: Pick<SongListRowProps, 'song' | 'check'>): ReactNode => {
   const t = useTvText();
 
-  if (check === 'checking') {
+  if (check !== 'idle') {
     return (
-      <span className={styles.working} data-testid="song-source">
-        <Spinner />
-        {t.songsChecking}
-      </span>
-    );
-  }
-
-  if (check === 'queued') {
-    return (
-      <span className={styles.waiting} data-testid="song-source">
-        <Icon name="clock" size={16} />
-        {t.songsQueued}
+      <span data-testid="song-source">
+        <CheckStatus check={check} />
       </span>
     );
   }

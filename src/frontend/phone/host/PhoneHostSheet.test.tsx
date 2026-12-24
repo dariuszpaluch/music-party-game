@@ -38,7 +38,7 @@ const openSheet = (sheetView = SHEET_VIEW): void =>
     <HostControlsContext.Provider
       value={{ t, sender: 'phoneHost', playerKey: 'key-1', game: { ...sheetView, paused: false, isNobodyLeft: false } }}
     >
-      <PhoneHostSheet table={TABLE} players={[OLA]} sheetView={sheetView} onClose={onClose} />
+      <PhoneHostSheet table={TABLE} players={[OLA]} sheetView={sheetView} isJudging={false} onClose={onClose} />
     </HostControlsContext.Provider>,
   );
 

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { AnswerView, PublicCard, PublicPlayer, RevealView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { rightPositionBounds } from '../../shared/reveal';
+import { Avatar } from '../../ui/Avatar';
 import { Chip } from '../../ui/Chip';
 import { NeonSign } from '../../ui/NeonSign';
 import { YearFill } from '../../ui/SongCard';
@@ -99,7 +100,23 @@ export const ResultScreen = ({
       <InfoScreen
         data-testid="phone-result"
         data-outcome={outcome}
-        art={<ResultCard card={card} />}
+        art={
+          <>
+            <Avatar
+              avatar={active.avatar}
+              name={active.name}
+              color={active.color}
+              size={104}
+              ring="player"
+              ringWidth={4}
+              gapWidth={4}
+            />
+            <span className={styles.turn} style={{ color: active.color }} data-testid="reveal-turn">
+              {t.revealTurn(active.name)}
+            </span>
+            <ResultCard card={card} />
+          </>
+        }
         title={<span {...(thief && { 'data-testid': 'phone-steal-result', 'data-won': 'false' })}>{line}</span>}
       />
     );

@@ -1,0 +1,71 @@
+.sign {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  border-radius: inherit;
+  background: var(--yellow-label);
+  box-shadow:
+    inset 0 0 0 2px var(--yellow),
+    0 0 24px color-mix(in srgb, var(--yellow) 35%, transparent);
+}
+
+.token {
+  flex: none;
+}
+
+.caption {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--yellow);
+  font-size: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flying {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign {
+    animation: open 0.3s ease-out both;
+  }
+
+  .token {
+    animation: spin-in 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  .flying {
+    animation: fly-to-player var(--fly-for) cubic-bezier(0.5, 0, 0.3, 1) both;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scaleY(0.5);
+  }
+}
+
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) rotateY(-540deg) scale(0.3);
+  }
+}
+
+@keyframes fly-to-player {
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--fly-x), var(--fly-y)) scale(0.3);
+  }
+}

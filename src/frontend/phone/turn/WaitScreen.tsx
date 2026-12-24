@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { AnswerMode, PublicPlayer, TurnView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { Avatar } from '../../ui/Avatar';
+import { ClockRing } from '../../ui/ClockRing';
 import { InfoScreen } from '../InfoScreen';
-import { WaitRing } from './WaitRing';
 import styles from './WaitScreen.module.css';
 
 export const WaitScreen = ({
@@ -49,7 +49,11 @@ export const WaitScreen = ({
     >
       {turn.clock && (
         <div className={styles.clock} data-testid="watch-clock" data-frozen={turn.clock.frozen}>
-          <WaitRing clock={turn.clock} color={answerStep ? active.color : 'var(--text-2)'} />
+          <ClockRing
+            size="md"
+            clock={turn.clock}
+            style={{ '--tone': answerStep ? active.color : 'var(--text-2)' } as CSSProperties}
+          />
           <span className={styles.label}>{t.waitClock(active.name)}</span>
         </div>
       )}

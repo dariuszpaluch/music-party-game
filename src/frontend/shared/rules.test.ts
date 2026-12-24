@@ -55,6 +55,22 @@ describe('buildRules', () => {
     expect(buildRules('en', times, 10)[5].text).toContain('"I do not steal"');
   });
 
+  it.each([
+    [
+      'pl' as const,
+      'Gdy nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu. Przy graczu bez telefonu okno może trwać do końca czasu.',
+    ],
+    [
+      'en' as const,
+      'When nobody can steal any more (everyone tapped "I do not steal" or has no token, or someone already stole), the reveal comes at once. With a player without a phone at the table, the window can run its full time.',
+    ],
+  ])('ends the steal rule and the steal scene with the end of the window (%s)', (lang, ending) => {
+    const scene = buildIntroScenes(lang, times, 10).find(({ id }) => id === 'steal')!;
+
+    expect(buildRules(lang, times, 10)[5].text.endsWith(` ${ending}`)).toBe(true);
+    expect(scene.text.endsWith(` ${ending}`)).toBe(true);
+  });
+
   it('says that the active player trades only after the reveal', () => {
     expect(buildRules('pl', times, 10)[7].text).toBe(
       '3 żetony możesz wymienić na kartę. W swojej turze dopiero po odsłonie.',
@@ -92,20 +108,43 @@ describe('buildRules', () => {
 });
 
 describe('buildIntroScenes', () => {
-  it('has 6 scenes: listen, timeline, title and artist, steal, trade, win', () => {
-    const scenes = buildIntroScenes('pl', times, 10);
-    expect(scenes.map(({ id }) => id)).toEqual(['listen', 'timeline', 'title', 'steal', 'trade', 'win']);
-    expect(scenes[0].text).toContain('60 s');
-    expect(scenes[2].text).toContain('20 s');
-    expect(scenes[3].text).toContain('10 s');
-    expect(scenes[5].text).toContain('10 kart');
+  it('has 7 scenes: start, listen, timeline, title and artist, steal, trade, win', () => {
+    const scenes = buildIntroScenes('pl', times, 15);
+    expect(scenes.map(({ id }) => id)).toEqual(['start', 'listen', 'timeline', 'title', 'steal', 'trade', 'win']);
+    expect(scenes[1].text).toContain('60 s');
+    expect(scenes[3].text).toContain('20 s');
+    expect(scenes[4].text).toContain('10 s');
+    expect(scenes[6].text).toContain('15 kart');
+  });
+
+  it.each([
+    [
+      'pl' as const,
+      {
+        id: 'start',
+        step: 'Na start',
+        title: 'Na start: 2 żetony i 1 karta',
+        text: 'Każdy gracz zaczyna tak samo. Pierwsza karta leży już na Twojej osi.',
+      },
+    ],
+    [
+      'en' as const,
+      {
+        id: 'start',
+        step: 'The start',
+        title: 'You start with 2 tokens and 1 card',
+        text: 'Every player starts the same. The first card is already on your timeline.',
+      },
+    ],
+  ])('says first what every player starts with (%s)', (lang, scene) => {
+    expect(buildIntroScenes(lang, times, 10)[0]).toEqual(scene);
   });
 
   it('names the gold record in the last scene, and the rules screen keeps its own goal text', () => {
-    expect(buildIntroScenes('pl', times, 10)[5].text).toContain(
+    expect(buildIntroScenes('pl', times, 10)[6].text).toContain(
       'Kto pierwszy zbierze 10 kart na osi, zdobywa złotą płytę!',
     );
-    expect(buildIntroScenes('en', times, 10)[5].text).toContain(
+    expect(buildIntroScenes('en', times, 10)[6].text).toContain(
       'The first to collect 10 cards on the timeline wins the gold record!',
     );
     expect(buildRules('pl', times, 10)[0].text).toContain('Zbierz 10 kart na osi.');

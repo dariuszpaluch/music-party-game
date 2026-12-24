@@ -193,10 +193,17 @@
 }
 
 .ticks {
-  display: flex;
-  justify-content: space-between;
+  --thumb: 16px;
+  position: relative;
+  height: 16px;
   color: var(--text-3);
   font-size: 12px;
+}
+
+.ticks > span {
+  position: absolute;
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--share));
+  transform: translateX(-50%);
 }
 
 @media (prefers-reduced-motion: reduce) {

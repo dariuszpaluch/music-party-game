@@ -7,7 +7,7 @@ const ASK_S = ASK_MS / 1_000;
 
 export type Rule = { icon: IconName; color: string; title: string; text: string };
 
-export const SCENE_IDS = ['listen', 'timeline', 'title', 'steal', 'trade', 'win'] as const;
+export const SCENE_IDS = ['start', 'listen', 'timeline', 'title', 'steal', 'trade', 'win'] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 export type IntroScene = { id: SceneId; step: string; title: string; text: string };
 
@@ -48,7 +48,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Kradzież · ${STEAL_COST} żeton`,
-          text: `Inni mają ${times.steal} s. Pierwszy, kto kliknie „Kradnę!”, zatrzymuje zegar i ma ${times.thiefSelection} s na wybór miejsca. Nie zdąży? Traci żeton, zegar rusza dalej. „Nie kradnę” kończy szansę w tej turze. Gdy każdy ma telefon i nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu.`,
+          text: `Inni mają ${times.steal} s. Pierwszy, kto kliknie „Kradnę!”, zatrzymuje zegar i ma ${times.thiefSelection} s na wybór miejsca. Nie zdąży? Traci żeton, zegar rusza dalej. „Nie kradnę” kończy szansę w tej turze. Gdy nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu. Przy graczu bez telefonu okno może trwać do końca czasu.`,
         },
         {
           icon: 'rotate-ccw',
@@ -98,7 +98,7 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
           icon: 'arrow-down',
           color: 'var(--steal)',
           title: `Steal · ${STEAL_COST} token`,
-          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefSelection} s to select a position. Too slow? They lose the token and the clock runs on. "I do not steal" ends your chance this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
+          text: `The others have ${times.steal} s. The first one to press "Steal!" stops the clock and has ${times.thiefSelection} s to select a position. Too slow? They lose the token and the clock runs on. "I do not steal" ends your chance this turn. When nobody can steal any more (everyone tapped "I do not steal" or has no token, or someone already stole), the reveal comes at once. With a player without a phone at the table, the window can run its full time.`,
         },
         {
           icon: 'rotate-ccw',
@@ -117,6 +117,12 @@ export const buildRules = (lang: Lang, times: Times, target: number): Rule[] =>
 export const buildIntroScenes = (lang: Lang, times: Times, target: number): IntroScene[] =>
   lang === 'pl'
     ? [
+        {
+          id: 'start',
+          step: 'Na start',
+          title: `Na start: ${START_TOKENS} żetony i 1 karta`,
+          text: 'Każdy gracz zaczyna tak samo. Pierwsza karta leży już na Twojej osi.',
+        },
         {
           id: 'listen',
           step: 'Słuchaj piosenki',
@@ -139,7 +145,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Kradzież',
           title: 'Kradzież',
-          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefSelection} s wskaż miejsce i zapłać ${STEAL_COST} żeton. Nie zdążysz? Żeton przepada. Masz rację? Karta jest Twoja. „Nie kradnę” kończy Twoją szansę w tej turze. Gdy każdy ma telefon i nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu.`,
+          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefSelection} s wskaż miejsce i zapłać ${STEAL_COST} żeton. Nie zdążysz? Żeton przepada. Masz rację? Karta jest Twoja. „Nie kradnę” kończy Twoją szansę w tej turze. Gdy nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu. Przy graczu bez telefonu okno może trwać do końca czasu.`,
         },
         {
           id: 'trade',
@@ -155,6 +161,12 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
         },
       ]
     : [
+        {
+          id: 'start',
+          step: 'The start',
+          title: `You start with ${START_TOKENS} tokens and 1 card`,
+          text: 'Every player starts the same. The first card is already on your timeline.',
+        },
         {
           id: 'listen',
           step: 'Listen',
@@ -177,7 +189,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Steal',
           title: 'Steal',
-          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then select a position in ${times.thiefSelection} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours. "I do not steal" ends your chance in this turn. When everybody has a phone and nobody can steal any more (everyone pressed "I do not steal" or has no token, or somebody already stole), the reveal comes at once.`,
+          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then select a position in ${times.thiefSelection} s and pay ${STEAL_COST} token. Too slow? The token is gone. Right? The card is yours. "I do not steal" ends your chance in this turn. When nobody can steal any more (everyone tapped "I do not steal" or has no token, or someone already stole), the reveal comes at once. With a player without a phone at the table, the window can run its full time.`,
         },
         {
           id: 'trade',

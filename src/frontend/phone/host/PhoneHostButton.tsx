@@ -9,6 +9,7 @@ export const PhoneHostButton = (props: {
   table: TableView;
   players: PublicPlayer[];
   sheetView: HostSheetView;
+  isJudging: boolean;
 }): ReactNode => {
   const { t } = useHostControls();
   const [isSheetOpen, setIsSheetOpen] = useState(false);

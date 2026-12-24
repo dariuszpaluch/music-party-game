@@ -42,8 +42,10 @@ type ImageName = `${Device}-${string}`;
 const save = async (image: Buffer, name: ImageName): Promise<void> =>
   writeFile(`${OUT_DIR}/${name}.png`, await frameScreenshot(image, name.startsWith('tv-') ? 'tv' : 'phone'));
 
+const STYLE_KEEPING_THE_TIME_LEFT_IN_CLOCK_RINGS = 'circle[stroke-dashoffset] { animation: none !important; }';
+
 const shoot = async (page: Page, name: ImageName): Promise<void> =>
-  save(await page.screenshot({ animations: 'disabled' }), name);
+  save(await page.screenshot({ animations: 'disabled', style: STYLE_KEEPING_THE_TIME_LEFT_IN_CLOCK_RINGS }), name);
 
 /** Stops every animation of the page at the same moment, so a show looks the same in each run. */
 const shootShowAt = async (page: Page, name: ImageName, showMs: number): Promise<void> => {

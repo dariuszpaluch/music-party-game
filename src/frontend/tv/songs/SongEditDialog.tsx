@@ -10,6 +10,7 @@ import { Record } from '../../ui/Record';
 import { YearFill } from '../../ui/SongCard';
 import { useTvText } from '../tvLang';
 import { CheckCell, type CheckState } from './CheckCell';
+import { CheckStatus } from './CheckStatus';
 import { FoundYears } from './FoundYears';
 import styles from './SongEditDialog.module.css';
 import type { SaveProblem, SongEdit } from './useSongs';
@@ -168,9 +169,8 @@ export const SongEditDialog = ({
                 data-testid="song-edit-year"
                 onChange={(event) => setTypedYear(event.target.value)}
               />
-              <span className={styles.check}>
-                <CheckCell song={song} check={check} onCheck={startCheck} />
-              </span>
+              <CheckCell song={song} check={check} onCheck={startCheck} />
+              <CheckStatus check={check} />
             </div>
             {song.unsure ? (
               <YearChoices song={song} chosenYear={chosenYear} onChoose={chooseYear} />

@@ -66,6 +66,7 @@ export const CLEARING_MOVES: ReadonlySet<string> = new Set(['endGame', 'startNex
 const NO_STEP = new Set([
   'select',
   'confirm',
+  'thiefSelection',
   'toAnswerStep',
   'outOfTurn',
   'pause',

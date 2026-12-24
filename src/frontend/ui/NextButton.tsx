@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { DICTIONARY, type Lang } from '../shared/i18n';
+import { shareOf, useClockMotion, useCountdown, type TimedClock } from '../shared/useCountdown';
 import { Button, type ButtonProps } from './Button';
 import { Icon } from './Icon';
 import styles from './NextButton.module.css';
@@ -12,11 +13,15 @@ export type NextButtonProps = Omit<ButtonProps, 'variant' | 'sub' | 'icon' | 'ic
   state: NextState;
   children: ReactNode;
   note?: ReactNode;
-  /** Left while `counting`; only a screen reader gets them. */
-  seconds?: number;
-  /** How much of the countdown has passed while `counting`, 0 to 1. */
-  fill?: number;
+  /** The clock of `counting`. Only a screen reader gets its seconds. */
+  clock?: TimedClock | null;
   lang?: Lang;
+};
+
+const Fill = ({ clock }: { clock: TimedClock }): ReactNode => {
+  const { key, style } = useClockMotion(clock);
+
+  return <span key={key} className={styles.fill} style={style} aria-hidden="true" />;
 };
 
 /** `locked` and `waiting` are disabled (pass `disabled` to override `waiting`). */
@@ -24,8 +29,7 @@ export const NextButton = ({
   state,
   children,
   note,
-  seconds = 0,
-  fill = 0,
+  clock = null,
   lang = 'pl',
   className,
   style,
@@ -33,6 +37,8 @@ export const NextButton = ({
   ...rest
 }: NextButtonProps): ReactNode => {
   const t = DICTIONARY[lang];
+  const counted = state === 'counting' ? clock : null;
+  const seconds = useCountdown(counted);
 
   if (state === 'locked') {
     return (
@@ -55,10 +61,11 @@ export const NextButton = ({
       {...rest}
       variant="primary"
       className={[styles.next, state === 'counting' && styles.counting, className].filter(Boolean).join(' ')}
-      style={{ ...style, '--fill': state === 'counting' ? Math.max(0, Math.min(1, fill)) : 0 } as CSSProperties}
+      style={{ ...style, '--fill': counted ? 1 - shareOf(seconds, counted) : 0 } as CSSProperties}
       iconRight="chevron-right"
       disabled={disabled}
     >
+      {counted && <Fill clock={counted} />}
       <span className={styles.label}>
         {children}
         {state === 'waiting' && (

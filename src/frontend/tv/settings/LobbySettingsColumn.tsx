@@ -11,6 +11,8 @@ import { useTvText } from '../tvLang';
 import styles from './TvSettingsDialog.module.css';
 import { YearsPanel } from './YearsPanel';
 
+const TARGET_TICK_STEP = 5;
+
 /** The settings that make the Deck: the target and the years. `songsTab`: the open tab of the Song list, null when closed. */
 export const LobbySettingsColumn = ({
   target,
@@ -33,7 +35,7 @@ export const LobbySettingsColumn = ({
         min={MIN_TARGET}
         max={MAX_TARGET}
         unit={` ${t.cardsUnit(target)}`}
-        ticks
+        tickStep={TARGET_TICK_STEP}
         saved={target}
         onChange={(value) => void changeTarget({ target: value })}
       />

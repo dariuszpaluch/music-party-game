@@ -15,7 +15,17 @@ const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
 const actionArb = fc.constantFrom<PositionAction>('select', 'confirm', 'answer', 'answer');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
-export type PlayerRoute = 'select' | 'confirm' | 'answer' | 'ask' | 'claim' | 'pass' | 'steal' | 'skip' | 'trade';
+export type PlayerRoute =
+  | 'select'
+  | 'confirm'
+  | 'answer'
+  | 'ask'
+  | 'claim'
+  | 'pass'
+  | 'selectSteal'
+  | 'steal'
+  | 'skip'
+  | 'trade';
 
 const PHONE_ROUTES: Record<PlayerRoute, string> = {
   select: '/player/select',
@@ -24,6 +34,7 @@ const PHONE_ROUTES: Record<PlayerRoute, string> = {
   ask: '/player/ask',
   claim: '/player/steal/claim',
   pass: '/player/steal/pass',
+  selectSteal: '/player/steal/select',
   steal: '/player/steal',
   skip: '/player/skip',
   trade: '/player/trade',
@@ -112,11 +123,17 @@ export const positionOf = (state: GameState, choice: PositionChoice): number => 
 export const selectionOf = ({ table }: GameState): number | null =>
   table?.turn.step === 'placing' ? table.turn.selection : null;
 
-export const mayChoosePosition = (state: GameState, position: number): boolean => {
+const mayAnswerAt = (state: GameState, position: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
 
   return !!table && !table.paused && table.turn.step === 'placing' && position <= activeTimeline(state).length;
 };
+
+export const isBetweenEqualYears = (timeline: readonly { year: number }[], position: number): boolean =>
+  position > 0 && position < timeline.length && timeline[position - 1].year === timeline[position].year;
+
+export const mayChoosePosition = (state: GameState, position: number): boolean =>
+  mayAnswerAt(state, position) && !isBetweenEqualYears(activeTimeline(state), position);
 
 export const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; artist?: string } => {
   const card = state.table?.turn.card;
@@ -150,6 +167,16 @@ export const positionChange =
     }
   };
 
+/** The turn takes a tap only before the Confirmed selection. */
+export const maySelect = (state: GameState, position: number): boolean =>
+  mayChoosePosition(state, position) && state.table?.turn.position === null;
+
+const MAY_SEND: Record<PositionAction, (state: GameState, position: number) => boolean> = {
+  select: maySelect,
+  confirm: mayChoosePosition,
+  answer: mayAnswerAt,
+};
+
 const positionMove = fc
   .record({ action: actionArb, position: positionArb, answer: answerArb })
   .map(({ action, position: choice, answer }) =>
@@ -165,7 +192,7 @@ const positionMove = fc
 
       return {
         res,
-        expect: mayChoosePosition(state, position) ? 'ok' : 'refused',
+        expect: MAY_SEND[action](state, position) ? 'ok' : 'refused',
         changes: positionChange(action, position),
       } satisfies Sent;
     }),
@@ -178,7 +205,7 @@ export const mayAsk = (state: GameState, playerId: string): boolean => {
   return !!turn && !table.paused && turn.playerId === playerId && turn.step === 'placing' && turn.ask === 'open';
 };
 
-/** NIE gives the Answer at the Selection (after "Wróć" it may differ from the Confirmed selection) with no answer and no token. */
+/** NIE gives the Answer at the Confirmed selection with no answer and no token. */
 export const askChange =
   (knows: boolean): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -192,7 +219,7 @@ export const askChange =
       return;
     }
 
-    const answered = selectionOf(before) ?? was?.position;
+    const answered = was?.position;
     const answer = now?.answer;
 
     if (now?.ask !== 'no' || now.step === 'placing' || now.position !== answered) {
@@ -306,10 +333,10 @@ const nextMove = fc.constant(pressNext);
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
-export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, titleOtherPosition: 0 };
+export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 };
 
 export const resetClockCounts = (): void => {
-  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, titleOtherPosition: 0 });
+  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 });
 };
 
 const clockRuleHolds = (before: GameState, after: GameState): void => {
@@ -341,15 +368,9 @@ const clockRuleHolds = (before: GameState, after: GameState): void => {
     clockCounts.askTimeout += 1;
     askChange(false)(before, after);
   } else if (was.clock?.name === 'answerStep') {
-    const answered = selection ?? was.position;
-
-    if (answered !== was.position) {
-      clockCounts.titleOtherPosition += 1;
-    }
-
-    if (now.position !== answered || now.answer?.title !== '' || now.answer.artist !== '') {
+    if (now.position !== was.position || now.answer?.title !== '' || now.answer.artist !== '') {
       throw new Error(
-        `the Answer step ran out with the position ${answered}: answered at ${now.position}, answer ${JSON.stringify(now.answer)}`,
+        `the Answer step ran out with the position ${was.position}: answered at ${now.position}, answer ${JSON.stringify(now.answer)}`,
       );
     }
   }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { SEEK_STEP_MS, VOLUME_MAX, type MusicStatus } from '../../../shared/music';
 import { formatSongProgress, useSongTime } from '../../shared/songTime';
@@ -17,8 +17,9 @@ export const SongControls = ({
   setRevealVolume,
   setQuietVolume,
   paused,
-  hasProblem,
+  pauseToggleRef,
   songId,
+  songPlayId,
   startMs,
   durationMs,
   revealed,
@@ -37,9 +38,11 @@ export const SongControls = ({
   setRevealVolume: (percent: number) => Promise<void>;
   setQuietVolume: (percent: number) => Promise<void>;
   paused: boolean;
-  hasProblem: boolean;
-  /** A new song restarts the shown time at `startMs`. */
+  pauseToggleRef?: Ref<HTMLButtonElement>;
+  /** A new song or a new `songPlayId` restarts the shown time at `startMs`. */
   songId: string;
+  /** Null when the server does not know the play: the shown time then goes on. */
+  songPlayId: string | null;
   startMs: number;
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
@@ -50,6 +53,7 @@ export const SongControls = ({
   canRepeat: boolean;
   canOmitSong: boolean;
   disabled: boolean;
+  /** Can run also while `disabled`: the button then only looks locked, so it keeps the keyboard focus. */
   onTogglePause: () => void;
   /** The shown time moves only when it gives `accepted`. */
   onSeek: () => Promise<ActionResult>;
@@ -57,7 +61,7 @@ export const SongControls = ({
   onOmitSong: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const song = useSongTime({ songId, paused, startMs, hasProblem });
+  const song = useSongTime({ songId, songPlayId, startMs, paused });
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;
@@ -108,10 +112,11 @@ export const SongControls = ({
       />
       <span className={styles.divider} aria-hidden="true" />
       <Button
+        ref={pauseToggleRef}
         variant="ghost"
         icon={paused ? 'play' : 'pause'}
         data-testid="pause-toggle"
-        disabled={disabled}
+        aria-disabled={disabled}
         onClick={onTogglePause}
       >
         {paused ? t.resume : t.pause}

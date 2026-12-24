@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import type { TurnView } from '../../shared/game';
-import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { NextButton, type NextState } from '../ui/NextButton';
 import { useHostControls } from './hostControls';
 import { nextLabelOf, type NextInput } from './nextLabel';
@@ -30,15 +29,12 @@ export const HostNextButton = ({
 }): ReactNode => {
   const { t } = useHostControls();
   const { turn } = view.table;
-  const autoAdvance = turn.step === 'revealed' ? turn.clock : null;
-  const autoAdvanceLeft = useCountdown(autoAdvance);
 
   return (
     <NextButton
       lang={t.lang}
       state={nextStateOf(turn)}
-      seconds={secondsLeft(autoAdvanceLeft)}
-      fill={autoAdvance ? 1 - Math.min(1, autoAdvanceLeft / autoAdvance.durationMs) : 0}
+      clock={turn.clock}
       data-testid="next-turn"
       disabled={turn.step !== 'revealed' || disabled}
       onClick={onClick}

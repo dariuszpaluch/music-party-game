@@ -1,4 +1,4 @@
-import { card, lobby, runningGame, startedGame } from '../testing/gameFixtures';
+import { card, lobby, runningGame, startedGame, withPlayer } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock, stopAutoAdvance } from './clock';
 import { setPaused } from './hostActions';
@@ -6,7 +6,7 @@ import { playMove } from './move';
 import { next } from './nextTurn';
 import { setSettings } from './settings';
 import { newGame, type PlayingGame, type StartedGame } from './state';
-import { playingGame } from './table';
+import { placingTurnOf, playingGame, withTurn } from './table';
 import { judgeAnswer, giveAnswer, confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 import { tvView, playerView } from './views';
@@ -83,6 +83,17 @@ describe('the Selection clock', () => {
       ms: 10_000,
     });
     expect(title.table.droppedCards).toEqual([]);
+  });
+
+  it('takes an old saved Selection between two Cards of the same year through every clock to the Reveal', () => {
+    const sameYear = withPlayer(noWindow(placing()), 'p2', { timeline: [card(11, 1990), card(12, 1990)] });
+    const saved = withTurn(sameYear, { ...placingTurnOf(sameYear.table), selection: 1 });
+    const asked = settleClock(playingGame(tick(saved, NOW + SELECTION_MS)), NOW + SELECTION_MS);
+    expect(turnOf(asked)).toMatchObject({ position: 1, ask: 'open' });
+
+    expect(turnOf(tick(asked, NOW + SELECTION_MS + 10_000))).toMatchObject({ step: 'revealed', outcome: 'right' });
+    const answering = settleClock(answerAsk(asked, 'p2', true, NOW + SELECTION_MS), NOW + SELECTION_MS);
+    expect(turnOf(tick(answering, NOW + 2 * SELECTION_MS))).toMatchObject({ step: 'revealed', outcome: 'right' });
   });
 
   it('refuses a selection after the deadline, from another player and while paused', () => {
@@ -219,12 +230,11 @@ describe('the Answer step clock', () => {
     });
   });
 
-  it('gives the Answer at the Selection made after "Wróć" when it runs out, not at the Confirmed selection', () => {
-    const reselected = select(typing(), 'p2', 0, TAP + 5_000);
-    expect(turnOf(reselected)).toMatchObject({ position: 1, selection: 0 });
+  it('gives the Answer at the Confirmed selection when it runs out, also in a saved game with a newer Selection', () => {
+    const saved = withTurn(typing(), { ...placingTurnOf(typing().table), selection: 0 });
 
-    const done = tick(noWindow(reselected), TAP + ANSWER_MS);
-    expect(turnOf(done)).toMatchObject({ step: 'revealed', position: 0 });
+    const done = tick(noWindow(saved), TAP + ANSWER_MS);
+    expect(turnOf(done)).toMatchObject({ step: 'revealed', position: 1 });
   });
 
   it('freezes while paused and runs the rest after the resume', () => {

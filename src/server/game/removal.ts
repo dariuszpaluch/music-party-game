@@ -3,6 +3,7 @@ import { startNextTurn } from './nextTurn';
 import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, PlayingGame, StartedGame, Table, Turn } from './state';
+import { endIfAllPassed } from './steal';
 import { endedTurn } from './turn';
 
 const refundUnplayedSteals = (state: PlayingGame, turn: Turn): PlayingGame => {
@@ -61,7 +62,7 @@ const removeFromTable = (state: PlayingGame, player: Player): StartedGame => {
   const tableWithoutPlayer = takeOffTable(table, player);
 
   if (!isActive) {
-    return { ...stateWithoutPlayer, table: tableWithoutPlayer };
+    return endIfAllPassed({ ...stateWithoutPlayer, table: tableWithoutPlayer });
   }
 
   const ended = endTurn(tableWithoutPlayer);
@@ -79,7 +80,8 @@ const removeFromTable = (state: PlayingGame, player: Player): StartedGame => {
 /**
  * Their cards are dropped and the player goes to `removed`. Undo steps are cleared. When nobody is left to play, the turn
  * stays revealed with outcome `ended` until the host adds a player. The tie-break ends with its last tied leader. A
- * removed Phone host clears the choice of the Phone host.
+ * removed Phone host clears the choice of the Phone host. The Steal window ends when nobody left can steal; in a paused
+ * game it ends at the resume.
  */
 export const removePlayer = (state: GameState, playerId: string): GameState => {
   const player = findPlayer(state, playerId) ?? refuse('no-player');

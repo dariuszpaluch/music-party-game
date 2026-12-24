@@ -42,7 +42,7 @@ describe('RevealMain', () => {
         result={makeRevealedTurn({ position: 0, reveal })}
         spotifyId={null}
         onJudge={() => undefined}
-        judging={false}
+        isJudging={false}
         rowActions={(player) =>
           rowActionsOf(player, { sending: false, actions: { hostClaimSteal: jest.fn(), hostTrade } })
         }
@@ -68,6 +68,92 @@ describe('RevealMain', () => {
     act(() => container.querySelector<HTMLElement>('[data-player-id="p1"] [data-testid="row-trade"]')?.click());
 
     expect(hostTrade.mock.calls).toEqual([[{ playerId: 'p1' }]]);
+  });
+
+  describe('the Steal on the Timeline of the Active player', () => {
+    const active = makeTvPlayer({ ...guest, timeline: makeTimeline([1970, 1980, 1990]) });
+    const wrong: RevealView = { ...RIGHT, card: { ...RIGHT.card, year: 1985 }, outcome: 'wrong' };
+
+    const placesOf = (reveal: RevealView): (string | undefined)[] => {
+      const places = show(active, reveal).querySelectorAll<HTMLElement>(
+        '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-position"], [data-testid^="reveal-card"]',
+      );
+
+      return [...places].map(({ dataset: { testid, state } }) => (state ? `${testid}:${state}` : testid));
+    };
+
+    it.each<{ name: string; reveal: RevealView; places: string[] }>([
+      {
+        name: 'a won Steal stands with the card, and the wrong Position keeps the "?" card',
+        reveal: { ...wrong, stolenBy: 'p2', steals: [{ playerId: 'p2', position: 2 }] },
+        places: ['mystery-card:missed', 'tv-card', 'tv-card', 'steal-position:won', 'reveal-card-flying', 'tv-card'],
+      },
+      {
+        name: 'a Steal that failed because the Active player was right',
+        reveal: { ...RIGHT, steals: [{ playerId: 'p2', position: 2 }] },
+        places: ['reveal-card-landed', 'tv-card', 'tv-card', 'steal-position:missed'],
+      },
+      {
+        name: 'a Steal that failed while the card drops',
+        reveal: { ...wrong, steals: [{ playerId: 'p2', position: 1 }] },
+        places: ['reveal-card-falling', 'tv-card', 'steal-position:missed', 'tv-card', 'tv-card'],
+      },
+      {
+        name: 'a Steal of a player who left the game',
+        reveal: { ...wrong, stolenBy: 'gone', steals: [{ playerId: 'gone', position: 2 }] },
+        places: ['reveal-card-falling', 'tv-card', 'tv-card', 'tv-card'],
+      },
+    ])('$name', ({ reveal, places }) => {
+      expect(placesOf(reveal)).toEqual(places);
+    });
+
+    it('puts a won Steal before the wrong Position when the thief chose an earlier one', () => {
+      const container = mount(
+        <RevealMain
+          active={active}
+          players={[active, thief]}
+          table={table}
+          nextId="p2"
+          result={makeRevealedTurn({
+            position: 3,
+            reveal: { ...wrong, stolenBy: 'p2', steals: [{ playerId: 'p2', position: 2 }] },
+          })}
+          spotifyId={null}
+          onJudge={() => undefined}
+          isJudging={false}
+        />,
+      ).container;
+      const order = [
+        ...container.querySelectorAll<HTMLElement>('[data-testid="mystery-card"], [data-testid="reveal-card-flying"]'),
+      ].map(({ dataset }) => dataset.testid);
+
+      expect(order).toEqual(['reveal-card-flying', 'mystery-card']);
+    });
+
+    it('marks a thief whose time ran out in the player list only', () => {
+      const container = show(active, { ...wrong, timedOutThief: 'p2' });
+
+      expect(container.querySelector('[data-player-id="p2"] [data-testid="tv-failed-steal-tag"]')?.textContent).toBe(
+        'czas minął',
+      );
+      expect(container.querySelector('[data-player-id="p1"] [data-testid="tv-failed-steal-tag"]')).toBeNull();
+      expect(container.querySelector('[data-testid="steal-position"]')).toBeNull();
+    });
+
+    it.each([
+      { name: 'off screen', position: 12, tag: 'pudło' },
+      { name: 'on screen', position: 7, tag: undefined },
+    ])('marks a failed Steal $name in the player list: $tag', ({ position, tag }) => {
+      const long = makeTvPlayer({
+        ...active,
+        timeline: makeTimeline(Array.from({ length: 15 }, (_, i) => 1980 + i)),
+      });
+      const container = show(long, { ...RIGHT, steals: [{ playerId: 'p2', position }] });
+
+      expect(container.querySelector('[data-player-id="p2"] [data-testid="tv-failed-steal-tag"]')?.textContent).toBe(
+        tag,
+      );
+    });
   });
 
   it('shows no Trade button on the row of a Phoneless player who cannot trade', () => {

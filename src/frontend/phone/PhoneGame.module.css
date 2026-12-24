@@ -32,6 +32,20 @@
   gap: 10px;
 }
 
+.confirmRow .skip {
+  --btn-fg: var(--text);
+  --btn-fs: 16px;
+  --btn-weight: 600;
+
+  padding: 0;
+}
+
+.skipText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .problem {
   font-size: 15px;
   line-height: 1.4;

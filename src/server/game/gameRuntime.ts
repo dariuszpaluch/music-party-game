@@ -102,6 +102,7 @@ export const createGameRuntime = ({
     changeWithNextCard: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
     speaker,
     cover: covers,
+    onSongPlay: hub.showNewSongPlay,
   });
   const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
   const changeWithoutCard = withMusic(changeAtOnce, effects);
@@ -125,6 +126,8 @@ export const createGameRuntime = ({
     deckLoader,
     /** The one way to change the game. Waits for a Card that still loads, and resolves after the music of the change. */
     changeGame,
+    /** `changeGame` for a change that draws no Card: it never waits for one, and a failing Spotify never refuses it. */
+    changeWithoutCard,
     /** Goes back to the Lobby and forgets the Spotify data. Never waits for a Card. Refuses in the Lobby. */
     endGame: endGameAndForget,
     /** Drops the cached covers of the last game. */

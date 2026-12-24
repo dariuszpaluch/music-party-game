@@ -3,7 +3,8 @@ import { next } from './nextTurn';
 import { newGame, type PlayingGame } from './state';
 import { startSteal } from './steal';
 import { withTurn, playingGame, placingTurnOf } from './table';
-import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal } from './turn';
+import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal, select } from './turn';
+import { recordUndo, undoLast } from './undo';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
 
@@ -59,10 +60,52 @@ describe('a full turn: Answer, reveal, next', () => {
     });
   });
 
+  it('refuses a Selection after the Confirmed selection, and takes one again after an undo of it', () => {
+    const recorded = recordUndo(started, 'trade', 'p2', confirmSelection(started, 'p2', 0));
+
+    expect(refusal(() => select(recorded, 'p2', 1))).toBe('already-confirmed');
+    expect(refusal(() => select(recorded, 'p1', 1))).toBe('not-your-turn');
+    expect(select(undoLast(recorded, 0), 'p2', 1).table!.turn).toMatchObject({ position: null, selection: 1 });
+  });
+
   it('refuses a Confirmed selection out of turn, off the timeline or after the turn left the placing step', () => {
     expect(refusal(() => confirmSelection(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => confirmSelection(started, 'p2', 2))).toBe('bad-position');
     expect(refusal(() => confirmSelection(reveal(giveAnswer(started, 'p2', 1)), 'p2', 0))).toBe('not-your-turn');
+  });
+});
+
+describe('a Timeline with two Cards of the same year', () => {
+  const placing = withPlayer(runningGame(lobby('Kasia', 'Ola'), [card(1, 1977), card(2, 1983), card(3, 1988)]), 'p2', {
+    timeline: [card(11, 1987), card(12, 1988), card(13, 1988), card(14, 2008)],
+  });
+
+  it('refuses a Selection and a Confirmed selection between them', () => {
+    expect(refusal(() => select(placing, 'p2', 2))).toBe('bad-position');
+    expect(refusal(() => confirmSelection(placing, 'p2', 2))).toBe('bad-position');
+  });
+
+  it.each([0, 1, 3, 4])('takes the Position %i', (position) => {
+    expect(placingTurnOf(select(placing, 'p2', position).table).selection).toBe(position);
+    expect(confirmSelection(placing, 'p2', position).table.turn.position).toBe(position);
+  });
+
+  it.each([1, 3])('keeps the Position %i right for that year', (position) => {
+    expect(reveal(giveAnswer(placing, 'p2', position)).table.turn).toMatchObject({ outcome: 'right' });
+  });
+
+  it('takes the Answer of an old saved game with a Confirmed selection between them on to its Reveal', () => {
+    const saved = withTurn(placing, { ...placingTurnOf(placing.table), position: 2, selection: 2, ask: 'yes' });
+    const revealed = reveal(giveAnswer(saved, 'p2', 2));
+
+    expect(revealed.table.turn).toMatchObject({ step: 'revealed', outcome: 'right' });
+    expect(revealed.players.find(({ id }) => id === 'p2')!.timeline.map(({ spotifyId }) => spotifyId)).toEqual([
+      'song-11',
+      'song-12',
+      'song-3',
+      'song-13',
+      'song-14',
+    ]);
   });
 });
 

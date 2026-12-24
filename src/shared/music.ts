@@ -13,6 +13,10 @@ export const MUSIC_PROBLEMS = [
 ] as const;
 export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];
 
+/** Only a new Spotify login solves the problem: a retry cannot help. */
+export const isLoginLost = (problem: MusicProblem): boolean =>
+  problem === 'not-connected' || problem === 'token-invalid';
+
 /** `restricted`: Spotify refuses Web API commands for the device. */
 export type SpeakerDevice = { id: string; name: string; restricted: boolean; supportsVolume: boolean };
 

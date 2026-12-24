@@ -120,21 +120,32 @@ export const createApp = ({
   });
 
   const nowMs = (): number => now().getTime();
-  const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, startSavedGame, stop } =
-    createGameRuntime({
-      store,
-      log,
-      music,
-      musicSettings,
-      pickedSongs: async () => (await collections.buildGameDeck()).cards,
-      switchedOff: switchedOffSongs.list,
-      covers,
-      stealMs,
-      clockMs,
-      awayAfterMs,
-      now: nowMs,
-      onClockTimer,
-    });
+  const {
+    game,
+    hub,
+    speaker,
+    effects,
+    deckLoader,
+    changeGame,
+    changeWithoutCard,
+    endGame,
+    forgetSpotifyData,
+    startSavedGame,
+    stop,
+  } = createGameRuntime({
+    store,
+    log,
+    music,
+    musicSettings,
+    pickedSongs: async () => (await collections.buildGameDeck()).cards,
+    switchedOff: switchedOffSongs.list,
+    covers,
+    stealMs,
+    clockMs,
+    awayAfterMs,
+    now: nowMs,
+    onClockTimer,
+  });
   app.locals.stopTimers = stop;
   app.locals.deckIdle = deckLoader.idle;
 
@@ -151,8 +162,10 @@ export const createApp = ({
     music,
     settings: musicSettings,
     speaker,
+    game,
     publicUrl,
     loginOrigin,
+    afterLogin: effects.retryTurn,
     now: nowMs,
   });
   const hostActions = createHostActionRoutes(game);
@@ -160,6 +173,7 @@ export const createApp = ({
     hostActions,
     game,
     changeGame,
+    changeWithoutCard,
     endGame,
     forgetSpotifyData,
     music,

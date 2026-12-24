@@ -6,10 +6,8 @@ import { NOTE_PATH } from './FloatingNotes';
 import styles from './SongCard.module.css';
 import { useReducedMotion } from './useReducedMotion';
 
-export type SongCardSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg';
-
 export type SongCardProps = Omit<ComponentProps<'div'>, 'title'> & {
-  size?: SongCardSize;
+  size?: 'md' | 'lg';
   glow?: boolean;
 } & ({ card: PublicCard; hidden?: false } | { card?: undefined; hidden: true });
 

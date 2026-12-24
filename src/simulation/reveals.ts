@@ -1,4 +1,5 @@
 import type { GameState, Turn } from '../server/game/state';
+import { STEAL_COST } from '../shared/game';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
 
@@ -84,9 +85,49 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   }
 };
 
-/**
- * Whether the thief of `turn` was the last one who could steal (one thief per window). A Phoneless player keeps the
- * window open for its full time.
- */
+/** Whether everybody but the active player has a phone: the window ends with its thief (one thief per window). */
 export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>
   state.players.every(({ id, phone }) => id === turn.playerId || phone);
+
+/**
+ * Whether the steal window must end now. With no thief: every other player passed or has no token, with or without a
+ * phone. With a thief who is done or removed: every other player has a phone. A paused game keeps its window.
+ */
+export const windowMustEnd = ({ phase, table, players }: GameState): boolean => {
+  if (phase !== 'playing' || !table || table.paused || table.turn.step !== 'stealing') {
+    return false;
+  }
+
+  const { playerId: activeId, thief, passed } = table.turn;
+  const others = players.filter(({ id }) => id !== activeId);
+
+  if (!thief) {
+    return others.every(({ id, tokens }) => passed.includes(id) || tokens < STEAL_COST);
+  }
+
+  const isSelecting = thief.selecting && others.some(({ id }) => id === thief.playerId);
+
+  return !isSelecting && others.every(({ phone }) => phone);
+};
+
+/** Early ends of a window by a move that is not a pass or a steal. */
+export const earlyEndCounts = { trade: 0, removal: 0, resume: 0 };
+
+/**
+ * `then` is the game after the move and before the reveal it may cause, worked out from the rules. Returns whether the
+ * window had to end, and throws when `after` does not show that reveal.
+ */
+export const endsWindowEarly = (then: GameState, after: GameState, by: keyof typeof earlyEndCounts): boolean => {
+  if (!windowMustEnd(then)) {
+    return false;
+  }
+
+  if (after.table?.turn.step !== 'revealed') {
+    throw new Error(`nobody can steal after the ${by}, but the turn is ${after.table?.turn.step}`);
+  }
+
+  revealGivesCardOnce(then, after);
+  earlyEndCounts[by] += 1;
+
+  return true;
+};

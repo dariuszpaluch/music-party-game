@@ -1,19 +1,10 @@
 import type { ReactNode } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
-import type { Dictionary } from '../../shared/i18n';
 import { Button } from '../../ui/Button';
 import { useTvText } from '../tvLang';
 
 export type CheckState = 'idle' | 'checking' | 'queued';
-
-const checkLabel = (t: Dictionary, check: CheckState, song: SongRow): string => {
-  if (check === 'queued') {
-    return t.songsQueued;
-  }
-
-  return song.isChecked ? t.songsRecheck : t.songsCheck;
-};
 
 /** The button that checks the year. Nothing when the year is confirmed. */
 export const CheckCell = ({
@@ -31,17 +22,18 @@ export const CheckCell = ({
     return null;
   }
 
+  const label = song.isChecked ? t.songsRecheckAria(song.title) : t.songsCheckAria(song.title);
+
   return (
     <Button
       variant="tonal"
-      full
+      icon={song.isChecked ? 'rotate-ccw' : 'calendar-search'}
       loading={check === 'checking'}
       disabled={check !== 'idle'}
-      aria-label={song.isChecked ? t.songsRecheckAria(song.title) : t.songsCheckAria(song.title)}
+      aria-label={label}
+      title={label}
       data-testid="song-check"
       onClick={() => onCheck(song)}
-    >
-      {checkLabel(t, check, song)}
-    </Button>
+    />
   );
 };

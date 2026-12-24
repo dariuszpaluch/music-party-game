@@ -1,12 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-import { act, useState, type ReactNode } from 'react';
+import { act, type ReactNode } from 'react';
 
 import type { PublicPlayer, StealWindow } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted } from '../../testing/mount';
-import { makePlayer, makeTimeline } from '../../testing/viewFixtures';
+import { makePhoneView, makePlayer, makeTimeline } from '../../testing/viewFixtures';
 import type { ClaimedSteal } from '../gameScreen';
 import { PlayerKeyContext } from '../usePlayerActions';
 import { OtherSteals } from './OtherSteals';
@@ -119,25 +119,21 @@ describe('StealPassed', () => {
   });
 });
 
-const ThiefSelectionHolder = () => {
-  const [position, setPosition] = useState<number | null>(null);
-
-  return (
-    <ThiefSelection
-      t={t}
-      active={ACTIVE}
-      activeConfirmedSelection={2}
-      steal={WINDOW}
-      clock={null}
-      position={position}
-      onPosition={setPosition}
-    />
+const thiefSelection = (active: PublicPlayer = ACTIVE) =>
+  mount(
+    asPlayer(
+      <ThiefSelection
+        t={t}
+        view={makePhoneView({ others: [active] })}
+        active={active}
+        activeConfirmedSelection={2}
+        steal={WINDOW}
+        clock={null}
+      />,
+    ),
   );
-};
 
 describe('ThiefSelection', () => {
-  const thiefSelection = () => mount(asPlayer(<ThiefSelectionHolder />));
-
   it('names the task, shows the thief ring, the Confirmed selection of the active player with its text and no Selection on it', () => {
     const { byTestId } = thiefSelection();
     expect(byTestId('steal-ring')?.textContent).toContain(t.thiefSelectionTitle);
@@ -146,12 +142,16 @@ describe('ThiefSelection', () => {
     expect(byTestId('steal-position-2')).toBeNull();
   });
 
-  it('keeps "Zatwierdź" off until a free position is the Selection', () => {
-    const { byTestId } = thiefSelection();
-    expect((byTestId('steal-confirm') as HTMLButtonElement).disabled).toBe(true);
-    act(() => (byTestId('steal-position-3') as HTMLButtonElement).click());
-    expect(byTestId('steal-position-3')?.getAttribute('aria-pressed')).toBe('true');
-    expect((byTestId('steal-confirm') as HTMLButtonElement).disabled).toBe(false);
+  it('has no Position between Cards of the same year', () => {
+    const active = { ...ACTIVE, timeline: makeTimeline([1977, 1983, 1988, 1988, 1988]) };
+    const { container } = thiefSelection(active);
+    const labels = [...container.querySelectorAll('[data-testid^="steal-position-"][aria-label]')];
+
+    expect(labels.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Przed 1977',
+      'Między 1977 a 1983',
+      'Po 1988',
+    ]);
   });
 });
 
@@ -176,14 +176,14 @@ describe('OtherSteals', () => {
     mount(<OtherSteals t={t} steal={{ ...WINDOW, ...steal }} thief={who ?? undefined} />);
 
   it('says who steals and that the time stands still while they select', () => {
-    const { container, byTestId } = screen({ thief: { playerId: 'Tomek', selecting: true } });
+    const { container, byTestId } = screen({ thief: { playerId: 'Tomek', selecting: true, selection: null } });
     expect(byTestId('steal-thief')?.textContent).toContain(t.stealingName('Tomek'));
     expect(container.textContent).toContain(t.stealStill);
   });
 
   it('says the reveal is next once their Confirmed selection is sent', () => {
     const { container } = screen({
-      thief: { playerId: 'Tomek', selecting: false },
+      thief: { playerId: 'Tomek', selecting: false, selection: null },
       confirmedSelections: [{ playerId: 'Tomek', position: 3 }],
     });
     expect(container.textContent).toContain(t.stealingName('Tomek'));
@@ -192,15 +192,15 @@ describe('OtherSteals', () => {
   });
 
   it('does not show a thief who ran out of time as stealing', () => {
-    const { container } = screen({ thief: { playerId: 'Tomek', selecting: false } });
+    const { container } = screen({ thief: { playerId: 'Tomek', selecting: false, selection: null } });
     expect(container.textContent).toContain(t.stealThiefTimedOut('Tomek'));
     expect(container.textContent).not.toContain(t.stealingName('Tomek'));
   });
 
   it('gives a generic title when the thief left the table', () => {
-    expect(screen({ thief: { playerId: 'Nobody', selecting: true } }, null).container.textContent).toContain(
-      t.stealSomeone,
-    );
+    expect(
+      screen({ thief: { playerId: 'Nobody', selecting: true, selection: null } }, null).container.textContent,
+    ).toContain(t.stealSomeone);
   });
 });
 

@@ -62,6 +62,37 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
           <LangSwitch lang={lang} onChange={setLang} className={styles.langSwitch} />
         </>
       }
+      footer={
+        <>
+          {!isLobby && music.problem && (
+            <p className={panelStyles.problem} role="alert" data-testid="music-problem">
+              {t.musicProblems[music.problem]}
+            </p>
+          )}
+          <SettingsFooter
+            problem={problem}
+            closeLabel={isLobby ? t.lobbySettingsClose : t.gameSettingsClose}
+            onClose={onClose}
+          >
+            {!isLobby && (
+              <>
+                <Button
+                  variant="secondary"
+                  icon="rotate-ccw"
+                  data-testid="replay-song"
+                  disabled={sending || !can.replaySong}
+                  onClick={() => void actions.replaySong()}
+                >
+                  {t.replaySong}
+                </Button>
+                <Button variant="danger" outline icon="x" data-testid="end-game" onClick={() => setConfirming(true)}>
+                  {t.endGame}
+                </Button>
+              </>
+            )}
+          </SettingsFooter>
+        </>
+      }
     >
       <div className={windowStyles.columns}>
         <div className={windowStyles.column}>
@@ -101,33 +132,6 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
           />
         )}
       </div>
-      {!isLobby && music.problem && (
-        <p className={panelStyles.problem} role="alert" data-testid="music-problem">
-          {t.musicProblems[music.problem]}
-        </p>
-      )}
-      <SettingsFooter
-        problem={problem}
-        closeLabel={isLobby ? t.lobbySettingsClose : t.gameSettingsClose}
-        onClose={onClose}
-      >
-        {!isLobby && (
-          <>
-            <Button
-              variant="secondary"
-              icon="rotate-ccw"
-              data-testid="replay-song"
-              disabled={sending || !can.replaySong}
-              onClick={() => void actions.replaySong()}
-            >
-              {t.replaySong}
-            </Button>
-            <Button variant="danger" outline icon="x" data-testid="end-game" onClick={() => setConfirming(true)}>
-              {t.endGame}
-            </Button>
-          </>
-        )}
-      </SettingsFooter>
       {songsTab && (
         <SongListScreen
           canPreview={isLobby}

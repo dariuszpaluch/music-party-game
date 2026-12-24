@@ -1,12 +1,13 @@
 import type { GameState } from '../server/game/state';
-import { MAX_TOKENS } from '../shared/game';
+import { MAX_TOKENS, TRADE_COST } from '../shared/game';
 import type { Invariant, Sent } from './harness';
 
 export const capCounts = { given: 0 };
 
 /**
  * Watches both ways a verdict is set (a typed answer at the reveal, the host's "+1 żeton") by comparing the game after
- * each move with the game after the move before. An undo is skipped: it takes the game back.
+ * each move with the game after the move before. An undo is skipped: it takes the game back. A Trade or a removal can
+ * reveal too: the trader paid, and the removed player is gone.
  */
 export const verdictRespectsCap: Invariant = (state, sim, before) => {
   const [was, now] = [before?.table?.turn, state.table?.turn];
@@ -30,8 +31,12 @@ export const verdictRespectsCap: Invariant = (state, sim, before) => {
     throw new Error(`tokenGranted is ${now.answer.tokenGranted}, not ${granted}`);
   }
 
-  for (const { id } of before.players) {
-    const want = tokensOf(before, id) + (granted && id === now.playerId ? 1 : 0);
+  const trade = state.table?.lastTrade;
+  const traderId = trade?.id === before.table?.lastTrade?.id ? undefined : trade?.playerId;
+
+  for (const { id } of before.players.filter((player) => state.players.some((other) => other.id === player.id))) {
+    const paid = id === traderId ? TRADE_COST : 0;
+    const want = tokensOf(before, id) - paid + (granted && id === now.playerId ? 1 : 0);
 
     if (tokensOf(state, id) !== want) {
       throw new Error(`${id} has ${tokensOf(state, id)} tokens after the verdict, not ${want}`);

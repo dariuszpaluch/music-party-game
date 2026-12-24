@@ -5,7 +5,7 @@ import { noSongBeforeReveal } from './leaks';
 import { clockFitsStep, clocksFollowPause } from './pauseRules';
 import { removedPhonesKnow, playerRules } from './playerRules';
 import { viewShowsSpends } from './spendViews';
-import { oneThiefPerWindow, stealWindowOpens } from './stealRules';
+import { oneThiefPerWindow, openWindowHasAPossibleThief, stealWindowOpens } from './stealRules';
 import { verdictRespectsCap } from './tokenRules';
 import { undoSteps } from './undoRules';
 
@@ -14,6 +14,7 @@ export const allInvariants: readonly Invariant[] = [
   noSongBeforeReveal,
   oneThiefPerWindow,
   stealWindowOpens,
+  openWindowHasAPossibleThief,
   verdictRespectsCap,
   clocksFollowPause,
   clockFitsStep,

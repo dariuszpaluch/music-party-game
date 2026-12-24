@@ -9,11 +9,14 @@ import { TurnClock } from './TurnClock';
 export const TurnSong = ({
   hostStep,
   turn,
+  thiefName,
   answerMode,
   size,
 }: {
   hostStep: HostStep | undefined;
   turn: PlacingTurnView | StealingTurnView;
+  /** The thief of a confirmed Steal. */
+  thiefName: string | undefined;
   answerMode: AnswerMode;
   size: 'md' | 'lg';
 }): ReactNode => {
@@ -23,7 +26,7 @@ export const TurnSong = ({
     return clock ? (
       <TurnClock kind="thief" clock={clock} stealWindow={steal} size={size} />
     ) : (
-      <TurnClock kind="steal" clock={steal} size={size} />
+      <TurnClock kind="steal" clock={steal} size={size} thiefName={thiefName} />
     );
   }
 

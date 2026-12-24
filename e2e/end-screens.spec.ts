@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import type { Lang } from '../src/frontend/shared/i18n';
 import { makeReveal, makeRevealedTurn } from '../src/frontend/testing/viewFixtures';
 import { AVATARS } from '../src/shared/avatars';
 import type { TvView, PlayerView, PlayerWithSpends, TableView } from '../src/shared/game';
@@ -67,6 +68,7 @@ const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvVie
   turnId: 'turn-1',
   problem: null,
   songDurationMs: null,
+  songPlayId: null,
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
@@ -259,20 +261,35 @@ test('the TV end screen shows everything at once with reduced motion', { tag: '@
   expect(animated).toBe(0);
 });
 
-const openEnded = async (page: Page, places: number[]): Promise<void> => {
+const cardsOf = (count: number): PlayerWithSpends['timeline'] =>
+  Array.from({ length: count }, (_, i) => ({ title: 't', artist: 'a', year: 1970 + i }));
+
+const showEnded = async (
+  page: Page,
+  places: number[],
+  { target = 10, cards = CARDS[0]!, lang = 'pl' }: { target?: number; cards?: number; lang?: Lang } = {},
+): Promise<void> => {
   const players = Array.from({ length: 10 }, (_, i) => player(i, i === 0 ? 'me' : `p${i}`));
+  players[0] = { ...players[0]!, timeline: cardsOf(cards) };
   await streamOnly(page, '**/api/player/events**', {
     phase: 'ended',
     answerMode: 'type',
     answerMs: 20_000,
+    target,
+    times: DEFAULT_SETTINGS.times,
     me: players[0],
     players,
-    table,
+    table: { ...table, target },
     standings: players.map(({ id }, i) => ({ playerId: id, place: places[i] ?? i + 1 })),
     selection: null,
     phoneHost: null,
   });
+  await page.evaluate((value) => localStorage.setItem('music-party-lang', value), lang);
   await page.reload();
+};
+
+const openEnded = async (page: Page, places: number[]): Promise<void> => {
+  await showEnded(page, places);
   await joinWithoutLobby(page);
   await expect(page.getByTestId('phone-end')).toBeVisible();
 };
@@ -286,7 +303,7 @@ test('the phone of place 1 shows its record at 320 px', { tag: '@phone-only' }, 
   await expect(card).toHaveAttribute('data-medal', 'gold');
   await expect(page.getByTestId('phone-end-tag')).toHaveText('Złota płyta');
   await expect(page.getByTestId('phone-end-title')).toHaveText('Wygrywasz!');
-  await expect(card).toContainText('Koniec gry · 1. miejsce');
+  await expect(card).not.toContainText('miejsce');
   await expect(page.getByTestId('phone-end-notes')).toHaveAttribute('data-count', '18');
 
   const items = page.getByTestId('phone-end-list').locator('li');
@@ -315,6 +332,129 @@ test('the phone of place 1 shows its record at 320 px', { tag: '@phone-only' }, 
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   await items.last().scrollIntoViewIfNeeded();
   await expect(items.last()).toBeInViewport();
+});
+
+const HERO_PADDING_PX = 16;
+const TWO_TAG_LINES_PX = 30;
+
+test(
+  'the tag and the title of each place stay inside the card at 320 px',
+  { tag: '@phone-only' },
+  async ({ party }) => {
+    const page = await party.openPhone();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openEnded(page, []);
+    const cases: { lang: Lang; place: number }[] = [
+      { lang: 'pl', place: 1 },
+      { lang: 'pl', place: 2 },
+      { lang: 'pl', place: 3 },
+      { lang: 'pl', place: 10 },
+      { lang: 'en', place: 3 },
+      { lang: 'en', place: 10 },
+    ];
+
+    for (const { lang, place } of cases) {
+      await test.step(`place ${place}, ${lang}`, async () => {
+        await showEnded(page, [place], { lang });
+        const hero = page.getByTestId('phone-end-hero');
+        await expect(hero).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const tag = page.getByTestId('phone-end-tag');
+        const contentRight = (await right(hero)) - HERO_PADDING_PX;
+        expect((await tag.boundingBox())!.height).toBeLessThan(TWO_TAG_LINES_PX);
+        expect(await right(tag)).toBeLessThanOrEqual(contentRight);
+        const lastLetter = page.getByTestId('phone-end-title').locator('span > span').last();
+        expect(await right(lastLetter)).toBeLessThanOrEqual(contentRight);
+      });
+    }
+  },
+);
+
+const MIN_LABEL_SPACE_PX = 6;
+const BAR_SPACING_PX = 3;
+const BAR_WIDTHS: { target: number; cards: number; barAt: Record<number, number> }[] = [
+  { target: 5, cards: 5, barAt: { 320: 19, 360: 23, 390: 26 } },
+  { target: 10, cards: 10, barAt: { 320: 8, 360: 10, 390: 11 } },
+  { target: 15, cards: 4, barAt: { 320: 4, 360: 5, 390: 6 } },
+  { target: 20, cards: 20, barAt: { 320: 2, 360: 3, 390: 4 } },
+  { target: 20, cards: 23, barAt: { 320: 1, 360: 2, 390: 3 } },
+];
+
+const barBoxes = async (page: Page): Promise<{ widths: number[]; spaces: number[]; left: number; free: number }> =>
+  page.getByTestId('cards-bars').evaluate((el) => {
+    const row = el.getBoundingClientRect();
+    const boxes = [...el.children].map((bar) => bar.getBoundingClientRect());
+
+    return {
+      widths: boxes.map((box) => box.width),
+      spaces: boxes.slice(1).map((box, i) => box.left - boxes[i]!.right),
+      left: boxes[0]!.left - row.left,
+      free: row.right - boxes.at(-1)!.right,
+    };
+  });
+
+test('the card bars have the same whole width on each phone', { tag: '@phone-only' }, async ({ party }) => {
+  const page = await party.openPhone();
+  await openEnded(page, []);
+
+  for (const { target, cards, barAt } of BAR_WIDTHS) {
+    await showEnded(page, [], { target, cards });
+
+    for (const [width, bar] of Object.entries(barAt)) {
+      await test.step(`${cards} cards of ${target} at ${width} px`, async () => {
+        await page.setViewportSize({ width: Number(width), height: 640 });
+        const count = Math.max(target, cards);
+        const { free, ...bars } = await barBoxes(page);
+        expect(bars).toEqual({
+          widths: Array(count).fill(bar),
+          spaces: Array(count - 1).fill(BAR_SPACING_PX),
+          left: 0,
+        });
+        expect(free).toBeGreaterThanOrEqual(0);
+        expect(free).toBeLessThan(count);
+      });
+    }
+  }
+});
+
+test('the card bars stay inside the tile with twice the target', { tag: '@phone-only' }, async ({ party }) => {
+  const page = await party.openPhone();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openEnded(page, []);
+  await showEnded(page, [], { target: 20, cards: 40 });
+
+  const { widths, spaces, free } = await barBoxes(page);
+  expect(widths).toEqual(Array(40).fill(1));
+  expect(spaces).toEqual(Array(39).fill(1));
+  expect(free).toBeGreaterThanOrEqual(0);
+});
+
+test('the label of each tile stands clear of its count at 320 px', { tag: '@phone-only' }, async ({ party }) => {
+  const page = await party.openPhone();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openEnded(page, []);
+
+  for (const lang of ['pl', 'en'] as const) {
+    for (const cards of [20, 23, 40]) {
+      await test.step(`${cards} / 20, ${lang}`, async () => {
+        await showEnded(page, [], { target: 20, cards, lang });
+        await expect(page.getByTestId('cards-value')).toHaveText(`${cards} / 20`);
+        await page.evaluate(() => document.fonts.ready);
+
+        for (const value of ['tokens-value', 'cards-value']) {
+          const space = await page.getByTestId(value).evaluate((el) => {
+            const text = document.createRange();
+            text.selectNodeContents(el.previousElementSibling!);
+
+            return el.getBoundingClientRect().left - text.getBoundingClientRect().right;
+          });
+          const tile = page.getByTestId(value).locator('xpath=ancestor::*[@data-testid][1]');
+          expect(space, value).toBeGreaterThanOrEqual(MIN_LABEL_SPACE_PX);
+          expect(await right(page.getByTestId(value))).toBeLessThanOrEqual(await right(tile));
+        }
+      });
+    }
+  }
 });
 
 test('the phone shows the end screen lit and still with reduced motion', { tag: '@phone-only' }, async ({ party }) => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
+import { parseView } from './useCountdown';
 
 const REOPEN_MS = 2_000;
 /** A stream that is silent this long is dead: a ping comes every `PING_MS`. */
@@ -53,7 +54,7 @@ export const useViewStream = <T>(
       source = new EventSource(url);
       openAfter(SILENT_MS);
       source.addEventListener(VIEW_EVENT, (event) => {
-        setView(JSON.parse(event.data) as T);
+        setView(parseView<T>(event.data));
         openAfter(SILENT_MS);
       });
       source.addEventListener(PING_EVENT, () => openAfter(SILENT_MS));

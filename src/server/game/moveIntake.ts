@@ -61,6 +61,10 @@ const PLAYER_MOVES: { [N in PlayerMoveName]: PlayerMoveIntake<N> } = {
     toMove: (playerId, { position, ...answer }) => ({ kind: 'answer', by: 'player', playerId, position, answer }),
   },
   claimSteal: { fields: null, toMove: (playerId) => ({ kind: 'claim-steal', by: 'player', playerId }) },
+  selectSteal: {
+    fields: { position: positionField },
+    toMove: (playerId, { position }) => ({ kind: 'select-steal', playerId, position }),
+  },
   confirmSteal: {
     fields: { position: positionField },
     toMove: (playerId, { position }) => ({ kind: 'steal', by: 'player', playerId, position }),
@@ -102,6 +106,8 @@ const thiefFields = { ...turnFields, playerId: z.string() };
 type HostMoveIntake<N extends HostMoveName> = {
   fields: Fields<HostMoveData<N>>;
   toMove: (data: HostMoveData<N>) => MoveInput;
+  /** Without it, the Move waits while the Deck is empty and its next Card still loads. */
+  card?: 'neverDraws';
   /** Runs after the change is saved, with the game before it. */
   afterMove?: (before: GameState, switchedOffSongs: SwitchedOffSongs) => Promise<void>;
 };
@@ -112,6 +118,7 @@ const HOST_MOVES: { [N in HostMoveName]: HostMoveIntake<N> } = {
   verdict: {
     fields: { accepted: z.boolean(), ...turnFields },
     toMove: ({ accepted, turnId }) => ({ kind: 'verdict', accepted, turnId }),
+    card: 'neverDraws',
   },
   omitSong: {
     fields: turnFields,
@@ -145,22 +152,31 @@ const HOST_MOVES: { [N in HostMoveName]: HostMoveIntake<N> } = {
 type HostMoveOptions = {
   hostActions: HostActionRoutes;
   changeGame: ChangeGame;
+  /** Never waits for a Card. */
+  changeWithoutCard: ChangeGame;
   switchedOffSongs: SwitchedOffSongs;
   now: () => number;
 };
 
 /**
  * Adds the routes of all Moves of the Host to `hostActions`. Each reads the data (400), plays the Move (400 with the
- * refusal code) and answers 204 after `changeGame` ends.
+ * refusal code) and answers 204 after the change ends.
  */
-export const addHostMoves = ({ hostActions, changeGame, switchedOffSongs, now }: HostMoveOptions): void => {
+export const addHostMoves = ({
+  hostActions,
+  changeGame,
+  changeWithoutCard,
+  switchedOffSongs,
+  now,
+}: HostMoveOptions): void => {
   const add = <N extends HostMoveName>(name: N): void => {
-    const { fields, toMove, afterMove }: HostMoveIntake<N> = HOST_MOVES[name];
+    const { fields, toMove, card, afterMove }: HostMoveIntake<N> = HOST_MOVES[name];
     const read = readerOf(fields);
+    const change = card === 'neverDraws' ? changeWithoutCard : changeGame;
 
     hostActions.add(name, async (req, res, { guard }) => {
       const move = toMove(read(req.body));
-      const { before } = await changeGame(guard((state) => playMove(state, move, now())));
+      const { before } = await change(guard((state) => playMove(state, move, now())));
       await afterMove?.(before, switchedOffSongs);
       res.status(constants.HTTP_STATUS_NO_CONTENT).end();
     });

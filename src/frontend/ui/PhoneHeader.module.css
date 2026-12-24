@@ -12,6 +12,10 @@
   gap: 8px;
 }
 
+.compact {
+  container-type: normal;
+}
+
 .compact,
 .compact .end {
   gap: 4px;

@@ -1,13 +1,14 @@
 import { randomUUID } from 'crypto';
 
 import { MAX_TOKENS, type AnswerMode, type Verdict } from '../../shared/game';
+import { positionsOf } from '../../shared/positions';
 import { checkAnswer, type Answer } from './answer';
 import { isOver } from './deadline';
 import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { AnsweredTurn, Card, PlacingTurn, PlayingGame, Player, Turn, UnansweredTurn } from './state';
 import { placingTurnOf, unpausedTableOf, withTurn } from './table';
-import { insertAt, insertSorted, isPosition, placementIsRight } from './timeline';
+import { insertAt, insertSorted, isOnTimeline, placementIsRight } from './timeline';
 
 export const newTurn = (playerId: string, card: Card): PlacingTurn => ({
   id: randomUUID(),
@@ -24,7 +25,7 @@ export const newTurn = (playerId: string, card: Card): PlacingTurn => ({
 });
 
 /** The Turn in which the player may choose the Position now. Refused when the player may not. */
-export const turnToPlace = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlacingTurn => {
+export const turnToPlace = (state: PlayingGame, playerId: string, nowMs?: number): PlacingTurn => {
   const turn = placingTurnOf(unpausedTableOf(state));
 
   if (turn.playerId !== playerId) {
@@ -35,18 +36,26 @@ export const turnToPlace = (state: PlayingGame, playerId: string, position: numb
     return refuse('time-over');
   }
 
-  return isPosition(activePlayer(state).timeline, position) ? turn : refuse('bad-position');
+  return turn;
 };
 
-/** The Selection, or the Confirmed selection when there is none. Refused with `bad-position` when there is neither. */
-export const chosenPosition = ({ table }: PlayingGame): number => {
-  const { selection, position } = placingTurnOf(table);
-
-  return selection ?? position ?? refuse('bad-position');
+/** Refused with `bad-position` when the Timeline of the Active player has no such Position. */
+export const checkPosition = (state: PlayingGame, position: number): void => {
+  if (!positionsOf(activePlayer(state).timeline).includes(position)) {
+    refuse('bad-position');
+  }
 };
 
-export const select = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlayingGame =>
-  withTurn(state, { ...turnToPlace(state, playerId, position, nowMs), selection: position });
+/** Refused with `bad-position` when the player confirmed no Selection. */
+export const confirmedPosition = ({ table }: PlayingGame): number =>
+  placingTurnOf(table).position ?? refuse('bad-position');
+
+export const select = (state: PlayingGame, playerId: string, position: number, nowMs?: number): PlayingGame => {
+  const turn = turnToPlace(state, playerId, nowMs);
+  checkPosition(state, position);
+
+  return turn.position === null ? withTurn(state, { ...turn, selection: position }) : refuse('already-confirmed');
+};
 
 export const toConfirmedSelection = (state: PlayingGame, position: number): PlayingGame => {
   const turn = placingTurnOf(state.table);
@@ -66,7 +75,8 @@ export const confirmSelection = (
   position: number,
   nowMs?: number,
 ): PlayingGame => {
-  turnToPlace(state, playerId, position, nowMs);
+  turnToPlace(state, playerId, nowMs);
+  checkPosition(state, position);
 
   return toConfirmedSelection(state, position);
 };
@@ -74,7 +84,10 @@ export const confirmSelection = (
 /** `mode: 'voice'` carries no text. */
 export type GivenAnswer = Answer & { mode?: AnswerMode };
 
-/** Counts as TAK when the ask step is open. The verdict stays open; the reveal follows. */
+/**
+ * Counts as TAK when the ask step is open. The verdict stays open; the reveal follows. Takes also the place between
+ * two Cards of the same year: a game saved by an older version can have it as its Confirmed selection.
+ */
 export const giveAnswer = (
   state: PlayingGame,
   playerId: string,
@@ -82,7 +95,12 @@ export const giveAnswer = (
   typed: GivenAnswer = { title: '', artist: '' },
   nowMs?: number,
 ): PlayingGame => {
-  const turn = turnToPlace(state, playerId, position, nowMs);
+  const turn = turnToPlace(state, playerId, nowMs);
+
+  if (!isOnTimeline(activePlayer(state).timeline, position)) {
+    return refuse('bad-position');
+  }
+
   const mode = typed.mode ?? 'type';
   const title = mode === 'voice' ? '' : typed.title.trim();
   const artist = mode === 'voice' ? '' : typed.artist.trim();
@@ -142,7 +160,8 @@ export const reveal = (state: PlayingGame): PlayingGame => {
   }
 
   const { position, card, ask, answer } = turn;
-  const steals = turn.step === 'stealing' ? turn.steals : [];
+  const { steals, thief: windowThief } = turn.step === 'stealing' ? turn : { steals: [], thief: null };
+  const isTimedOut = !!windowThief && !steals.some(({ playerId }) => playerId === windowThief.playerId);
   const timeline = activePlayer(state).timeline;
   const right = placementIsRight(timeline, position, card.year);
   const thief = right
@@ -173,6 +192,7 @@ export const reveal = (state: PlayingGame): PlayingGame => {
     answer,
     steals,
     stolenBy: thief?.playerId ?? null,
+    timedOutThief: isTimedOut ? windowThief.playerId : null,
     cover: null,
     autoAdvanceStopped: false,
   };

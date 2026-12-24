@@ -23,18 +23,9 @@ const Letters = ({ text }: { text: string }): ReactNode => (
   </span>
 );
 
-const heroSubOf = (t: Dictionary, place: number, medal: ReturnType<typeof medalOf>): string => {
-  if (place === 1) {
-    return t.endHero.winner.sub;
-  }
-
-  return medal ? t.endHero.top3.sub : t.endHero.other.sub;
-};
-
 export const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player']; place: number }): ReactNode => {
   const medal = medalOf(place);
-  const sub = heroSubOf(t, place, medal);
-  const title = place === 1 ? t.endHero.winner.title : t.endPhonePlace(place);
+  const title = place === 1 ? t.endPhoneWin : t.endPhonePlace(place);
 
   return (
     <div
@@ -52,7 +43,6 @@ export const Hero = ({ t, player, place }: { t: Dictionary; player: Row['player'
         <h1 className={styles.heroTitle} aria-label={title} data-testid="phone-end-title">
           <Letters text={title} />
         </h1>
-        <span className={styles.heroSub}>{sub}</span>
       </div>
     </div>
   );

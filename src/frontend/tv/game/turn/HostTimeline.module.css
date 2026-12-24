@@ -1,0 +1,38 @@
+.timeline {
+  --position: 44px;
+  --beside: calc(4 * var(--u));
+  --row: calc(var(--card-height) + var(--space));
+  --under: calc(4 * var(--u));
+
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, calc(var(--position) + var(--beside) + 140 * var(--u)));
+  gap: var(--space) var(--beside);
+  justify-content: center;
+  max-height: calc(clamp(var(--row), round(down, 100% - var(--under), var(--row)), 2 * var(--row)) + var(--under));
+  margin-inline: -24px;
+  padding: var(--space) calc(var(--position) + var(--beside)) var(--under) 0;
+  overflow: hidden auto;
+  scroll-padding-top: var(--space);
+  scroll-snap-type: y mandatory;
+  scrollbar-color: var(--text-3) var(--line);
+  scrollbar-width: thin;
+}
+
+.place {
+  position: relative;
+  display: flex;
+  gap: var(--beside);
+  justify-content: flex-end;
+  height: var(--card-height);
+  scroll-snap-align: start;
+}
+
+.lastPosition {
+  --tag-left: auto;
+  --tag-right: -2px;
+
+  position: absolute;
+  left: calc(100% + var(--beside));
+}

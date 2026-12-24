@@ -1,6 +1,6 @@
 .dialog {
   width: min(600px, calc(100vw - 48px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   box-sizing: border-box;
   padding: 28px;
   border: 1px solid var(--line);
@@ -34,4 +34,72 @@
   font-size: 26px;
   font-weight: 700;
   line-height: 1.2;
+}
+
+.framed[open] {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.framed > .head,
+.foot {
+  flex: none;
+}
+
+.framed > .head {
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.body {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-right: 12px;
+  padding: 22px 18px 22px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 22px;
+}
+
+.body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.body::-webkit-scrollbar-track {
+  margin-block: 14px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--text-3);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .body {
+    scrollbar-color: var(--text-3) var(--line);
+    scrollbar-width: thin;
+  }
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 480px) {
+  .framed > .head,
+  .foot {
+    padding-inline: 20px;
+  }
+
+  .body {
+    margin-right: 8px;
+    padding-inline: 20px 8px;
+  }
 }

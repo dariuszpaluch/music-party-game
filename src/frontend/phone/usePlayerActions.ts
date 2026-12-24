@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import { PLAYER_KEY_HEADER } from '../../shared/game';
-import { PLAYER_MOVE_ADDRESSES, type PlayerMoveData, type PlayerMoveName } from '../../shared/moves';
+import { PLAYER_MOVE_ADDRESSES, type PlayerMove, type PlayerMoveData, type PlayerMoveName } from '../../shared/moves';
 import type { GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { useAction, type Act } from '../shared/useAction';
@@ -26,9 +26,17 @@ export const usePlayerKey = (): string => {
   return playerKey;
 };
 
+/** Resolves to the refusal code of the server, `failed` when offline or aborted, or null when the server took the Move. */
+export const sendMove = (
+  playerKey: string,
+  { name, ...data }: PlayerMove,
+  signal?: AbortSignal,
+): Promise<GameProblem | null> =>
+  postAction(`/api${PLAYER_MOVE_ADDRESSES[name]}`, data, { headers: { [PLAYER_KEY_HEADER]: playerKey }, signal });
+
 /**
  * The Moves of one screen. Its actions share `sending`: a second tap before the answer gives `busy` and sends nothing.
- * Only `select` never gives `busy` and does not touch `sending`. `problem`: the last refusal.
+ * `problem`: the last refusal. The taps on the Positions go through `useSelection`.
  */
 export const usePlayerActions = (): {
   actions: PlayerActions;
@@ -38,15 +46,12 @@ export const usePlayerActions = (): {
 } => {
   const playerKey = usePlayerKey();
   const move = useAction();
-  const post = (name: PlayerMoveName, data?: object): Promise<GameProblem | null> =>
-    postAction(`/api${PLAYER_MOVE_ADDRESSES[name]}`, data, {
-      [PLAYER_KEY_HEADER]: playerKey,
-    });
-
-  const actions = {
-    ...Object.fromEntries(MOVE_NAMES.map((name) => [name, (data?: object) => move.run(() => post(name, data))])),
-    select: (data) => move.runAlways(() => post('select', data)),
-  } as PlayerActions;
+  const actions = Object.fromEntries(
+    MOVE_NAMES.map((name) => [
+      name,
+      (data?: object) => move.run(() => sendMove(playerKey, { name, ...data } as PlayerMove)),
+    ]),
+  ) as PlayerActions;
 
   return {
     actions,

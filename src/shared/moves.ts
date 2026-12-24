@@ -7,6 +7,7 @@ export type PlayerMove =
   | { name: 'ask'; knows: boolean }
   | { name: 'answer'; position: number; title: string; artist: string; mode: AnswerMode }
   | { name: 'claimSteal' }
+  | { name: 'selectSteal'; position: number }
   | { name: 'confirmSteal'; position: number }
   | { name: 'pass' }
   | { name: 'skip' }
@@ -22,6 +23,7 @@ export const PLAYER_MOVE_ADDRESSES = {
   ask: '/player/ask',
   answer: '/player/answer',
   claimSteal: '/player/steal/claim',
+  selectSteal: '/player/steal/select',
   confirmSteal: '/player/steal',
   pass: '/player/steal/pass',
   skip: '/player/skip',

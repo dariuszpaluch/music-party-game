@@ -3,11 +3,21 @@ import type { CSSProperties, ReactNode } from 'react';
 import { START_TOKENS, type LobbyPlayerView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
 import { Avatar } from '../../ui/Avatar';
+import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { Record } from '../../ui/Record';
 import { Tokens } from '../../ui/Tokens';
 import styles from './PhoneLobby.module.css';
 
-export const PhoneLobby = ({ t, view }: { t: Dictionary; view: LobbyPlayerView }): ReactNode => (
+export const PhoneLobby = ({
+  t,
+  view,
+  onRules,
+}: {
+  t: Dictionary;
+  view: LobbyPlayerView;
+  onRules: () => void;
+}): ReactNode => (
   <section className={styles.lobby} data-testid="phone-lobby" data-player-id={view.me.id}>
     <div className={styles.me} style={{ '--player': view.me.color } as CSSProperties}>
       <Record size={132} color={view.me.color} player={view.me} avatarClassName={styles.land} />
@@ -22,10 +32,13 @@ export const PhoneLobby = ({ t, view }: { t: Dictionary; view: LobbyPlayerView }
         <i />
       </p>
     </div>
+    <Button variant="tonal" size="lg" full icon="info" onClick={onRules}>
+      {t.rulesOpen}
+    </Button>
     <div className={styles.startBox}>
       <span className={styles.startLabel}>{t.startShort}</span>
       <span className={styles.startItem}>
-        <span className={styles.card} />
+        <Icon name="card" size={24} />
         {t.oneCardShort}
       </span>
       <span className={styles.startItem}>

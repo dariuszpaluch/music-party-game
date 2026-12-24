@@ -21,6 +21,7 @@ import {
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
+import { positionsOf } from '../../shared/positions';
 import { deadlineSchema } from './deadline';
 
 export const cardSchema = z.object({
@@ -97,8 +98,13 @@ const stealingTurnSchema = z.object({
   step: z.literal('stealing'),
   /** Frozen while paused and while the thief selects. */
   stealWindow: deadlineSchema,
-  /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
-  thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable(),
+  /**
+   * The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. `selection`:
+   * the last tapped Position, null before the first tap and when the thief is done.
+   */
+  thief: z
+    .object({ playerId: z.string(), selecting: z.boolean(), selection: z.number().int().nullable().default(null) })
+    .nullable(),
   passed: z.array(z.string()),
   clock: clockSchemaOf(STEALING_CLOCKS),
 });
@@ -112,7 +118,14 @@ const everyReveal = {
 };
 
 const revealedTurnSchema = z.discriminatedUnion('outcome', [
-  z.object({ ...everyReveal, ...afterAnswer, outcome: z.enum(ANSWERED_OUTCOMES), stolenBy: z.string().nullable() }),
+  z.object({
+    ...everyReveal,
+    ...afterAnswer,
+    outcome: z.enum(ANSWERED_OUTCOMES),
+    stolenBy: z.string().nullable(),
+    /** The Thief whose time ran out without a Confirmed selection. */
+    timedOutThief: z.string().nullable().default(null),
+  }),
   z.object({
     ...everyReveal,
     outcome: z.enum(UNANSWERED_OUTCOMES),
@@ -191,6 +204,22 @@ const everyPhase = {
   undo: z.array(undoEntrySchema),
 };
 
+/** A saved game of an older version can have a tap between two Cards of the same year, which is no Position now. */
+const withoutSelectionOffPositions = <Game extends { players: Player[]; table: Table }>(game: Game): Game => {
+  const { players, table } = game;
+  const { turn } = table;
+
+  if (turn.step !== 'placing' || turn.selection === null || turn.position !== null) {
+    return game;
+  }
+
+  const timeline = players.find(({ id }) => id === turn.playerId)?.timeline ?? [];
+
+  return positionsOf(timeline).includes(turn.selection)
+    ? game
+    : { ...game, table: { ...table, turn: { ...turn, selection: null } } };
+};
+
 /**
  * One type per phase: the table comes with the start of the game and stays for the end screen. The first schema of the
  * pipe reports a wrong phase together with the other misfits. Give a new field a `.default()`: the saved games still
@@ -199,13 +228,19 @@ const everyPhase = {
  */
 export const gameSchema = z
   .looseObject({ phase: z.enum(PHASES), ...everyPhase })
+  // Without it a field with a default does not fit the types of the pipe.
+  .transform((game): unknown => game)
   .pipe(
     z.discriminatedUnion('phase', [
       z.object({ ...lobbyPhase, ...everyPhase }),
       z.object({ ...playingPhase, ...everyPhase }),
       z.object({ ...endedPhase, ...everyPhase }),
     ]),
-  );
+  )
+  .transform((game) => ({
+    ...(game.phase === 'playing' ? withoutSelectionOffPositions(game) : game),
+    undo: game.undo.map((entry) => ({ ...entry, snapshot: withoutSelectionOffPositions(entry.snapshot) })),
+  }));
 export type GameState = z.infer<typeof gameSchema>;
 export type LobbyGame = Extract<GameState, { phase: 'lobby' }>;
 export type PlayingGame = Extract<GameState, { phase: 'playing' }>;

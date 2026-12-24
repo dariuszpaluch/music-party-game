@@ -138,8 +138,12 @@ describe('SongEditDialog', () => {
     expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
     render({ unsure: false, isChecked: false, proposedMusicBrainz: undefined }, 'checking');
     expect((el('song-check') as HTMLButtonElement).disabled).toBe(true);
+    expect(el('song-check-status')!.textContent).toBe('Sprawdzam…');
+    render({ unsure: false, isChecked: false, proposedMusicBrainz: undefined }, 'queued');
+    expect(el('song-check-status')!.textContent).toBe('W kolejce');
     render({ unsure: false, source: 'auto-confirmed', year: 1995, proposedAi: 1995 });
     expect(el('song-check')).toBeNull();
+    expect(el('song-check-status')).toBeNull();
     expect(el('song-found-years')!.textContent).toBe('MusicBrainz 1995 · AI 1995');
     expect((el('song-edit-year') as HTMLInputElement).value).toBe('1995');
   });

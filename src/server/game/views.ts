@@ -90,13 +90,13 @@ const revealedTurnView = (turn: RevealedTurn, nowMs: number): RevealedTurnView =
     return {
       ...everyOutcome,
       position,
-      reveal: { ...everyReveal, outcome, answer, steals: [], stolenBy: null },
+      reveal: { ...everyReveal, outcome, answer, steals: [], stolenBy: null, timedOutThief: null },
     };
   }
 
-  const { outcome, position, answer, steals, stolenBy } = turn;
+  const { outcome, position, answer, steals, stolenBy, timedOutThief } = turn;
 
-  return { ...everyOutcome, position, reveal: { ...everyReveal, outcome, answer, steals, stolenBy } };
+  return { ...everyOutcome, position, reveal: { ...everyReveal, outcome, answer, steals, stolenBy, timedOutThief } };
 };
 
 const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {
@@ -108,7 +108,7 @@ const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {
         step: turn.step,
         position: null,
         confirmedSelection: turn.position,
-        selection: turn.selection === turn.position ? null : turn.selection,
+        selection: turn.position === null ? turn.selection : null,
         steal: null,
         clock: clockView(turn.clock, nowMs),
         ask: turn.ask,
@@ -162,11 +162,17 @@ const tvTurn = ({ table: { turn } }: StartedGame) => ({
   revealedSpotifyId: turn.step === 'revealed' ? turn.card.spotifyId : null,
 });
 
-/** `isAway` says which players are Away players now: the hub knows it, the saved game does not. */
+type UnsavedData = {
+  /** Says which players are Away players now. */
+  isAway: (playerId: string) => boolean;
+  songPlayId: string | null;
+};
+
+/** `unsaved`: what the hub knows and the saved game does not. */
 export const tvView = (
   state: GameState,
   nowMs: number = Date.now(),
-  isAway: (playerId: string) => boolean = () => false,
+  { isAway, songPlayId }: UnsavedData = { isAway: () => false, songPlayId: null },
 ): TvView => {
   const everyPhase = {
     undo: nextUndo(state),
@@ -184,6 +190,7 @@ export const tvView = (
         turnId: null,
         problem: null,
         songDurationMs: null,
+        songPlayId: null,
         revealedSpotifyId: null,
         standings: null,
         next: null,
@@ -193,6 +200,7 @@ export const tvView = (
       return {
         ...everyPhase,
         ...tvTurn(state),
+        songPlayId,
         phase: 'playing',
         table: tableView(state.table, nowMs, targetReached(state)),
         standings: null,
@@ -203,6 +211,7 @@ export const tvView = (
       return {
         ...everyPhase,
         ...tvTurn(state),
+        songPlayId,
         phase: 'ended',
         table: tableView(state.table, nowMs, false),
         standings: state.result,
@@ -235,6 +244,8 @@ export const playerView = (
   const everyPhase = {
     answerMode: state.settings.answerMode,
     answerMs: clockMs(state, 'answerStep'),
+    target: state.target,
+    times: state.settings.times,
     me: playerWithSpends(state, me, nowMs),
     players: state.players.map(publicPlayer),
   };

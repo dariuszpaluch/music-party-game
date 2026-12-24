@@ -18,7 +18,7 @@ export const YearCheckProgress = ({ job, onStop }: { job: YearCheckStatus; onSto
       <span className={styles.bar}>
         <YearsBar done={run.done} total={run.done + run.left} />
       </span>
-      <Button variant="ghost" size="sm" shape="pill" icon="square" data-testid="years-stop" onClick={onStop}>
+      <Button size="sm" shape="pill" data-testid="years-stop" onClick={onStop}>
         {t.yearsStop}
       </Button>
     </output>

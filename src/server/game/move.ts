@@ -6,7 +6,7 @@ import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
 import type { GameState, PlayingGame, StartedGame } from './state';
-import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
+import { claimSteal, endIfAllPassed, endSteal, passSteal, selectSteal, startSteal, steal } from './steal';
 import { playingGame } from './table';
 import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, select } from './turn';
 import { recordUndo } from './undo';
@@ -25,6 +25,7 @@ export type MoveInput =
   | ({ kind: 'answer'; position: number; answer: GivenAnswer } & ({ by: 'player'; playerId: string } | ByHost))
   | { kind: 'ask'; playerId: string; knows: boolean }
   | ({ kind: 'claim-steal'; playerId: string } & ({ by: 'player' } | ByHost))
+  | { kind: 'select-steal'; playerId: string; position: number }
   | ({ kind: 'steal'; playerId: string; position: number } & ({ by: 'player' } | ByHost))
   | { kind: 'pass'; playerId: string }
   | { kind: 'skip'; playerId: string }
@@ -39,10 +40,9 @@ export type MoveInput =
 
 /**
  * What a host click with the `turnId` of another Turn does. `refuse`: `stale-turn`. `ignore`: nothing changes and the
- * click is a success, also when no game runs. `refuse-when-revealed`: `stale-turn` only on a revealed Turn; before the
- * reveal the rule refuses with its own code.
+ * click is a success, also when no game runs.
  */
-export type StaleTurn = 'refuse' | 'ignore' | 'refuse-when-revealed';
+export type StaleTurn = 'refuse' | 'ignore';
 
 type KindNamingTurn<M> = M extends { kind: infer K } ? ('turnId' extends keyof M ? K : never) : never;
 
@@ -54,7 +54,7 @@ export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> 
   reveal: 'refuse',
   'omit-song': 'refuse',
   'repeat-turn': 'refuse',
-  verdict: 'refuse-when-revealed',
+  verdict: 'refuse',
   next: 'ignore',
   'stop-auto-advance': 'ignore',
 };
@@ -64,6 +64,7 @@ const FOLLOW_ON: Partial<Record<Move, (state: PlayingGame, nowMs: number) => Pla
   answer: startSteal,
   'ask-no': startSteal,
   pass: endIfAllPassed,
+  trade: endIfAllPassed,
 };
 
 type Played = { state: StartedGame; undo: Move | null; playerId: string | null };
@@ -77,16 +78,13 @@ const gameToPlayIn = (state: GameState, move: MoveInput): PlayingGame | null => 
     return playingGame(state);
   }
 
-  const stale = STALE_TURN[move.kind];
-
-  if (stale === 'ignore') {
+  if (STALE_TURN[move.kind] === 'ignore') {
     return state.phase === 'playing' && state.table.turn.id === move.turnId ? state : null;
   }
 
   const game = playingGame(state);
-  const { turn } = game.table;
 
-  if (turn.id !== move.turnId && (stale === 'refuse' || turn.step === 'revealed')) {
+  if (game.table.turn.id !== move.turnId) {
     refuse('stale-turn');
   }
 
@@ -160,6 +158,12 @@ const playRule = (state: PlayingGame, move: MoveInput, nowMs: number): Played =>
       const playerId = forPhoneless(state, move);
 
       return { state: claimSteal(state, playerId, nowMs), undo: 'steal', playerId };
+    }
+
+    case 'select-steal': {
+      const { playerId, position } = move;
+
+      return { state: selectSteal(state, { playerId, position, nowMs }), undo: null, playerId };
     }
 
     case 'steal': {

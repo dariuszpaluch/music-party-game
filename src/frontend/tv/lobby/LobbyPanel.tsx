@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../../shared/game';
-import { LOGIN_PARAM, LOGIN_PROBLEMS, type LoginProblem } from '../../../shared/music';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
 import { SpeakerControls } from '../SettingsPanel';
 import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
+import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
 import type { useMusic } from '../useMusic';
 import { CollectionPicker } from './CollectionPicker';
@@ -15,20 +15,6 @@ import styles from './LobbyPanel.module.css';
 import { StartButton } from './StartButton';
 import { startMissing } from './startMissing';
 import type { useCollections } from './useCollections';
-
-const takeLoginProblem = (): LoginProblem | undefined => {
-  const url = new URL(window.location.href);
-  const reason = LOGIN_PROBLEMS.find((code) => code === url.searchParams.get(LOGIN_PARAM));
-
-  if (!url.searchParams.has(LOGIN_PARAM)) {
-    return undefined;
-  }
-
-  url.searchParams.delete(LOGIN_PARAM);
-  window.history.replaceState(null, '', url);
-
-  return reason;
-};
 
 export const LobbyPanel = ({
   target,
@@ -90,11 +76,7 @@ export const LobbyPanel = ({
           <span className={styles.alertText}>
             <b>{t.spotifyAlertTitle}</b> {t.spotifyAlertLead}
           </span>
-          <Button
-            variant="warning"
-            data-testid="spotify-connect"
-            onClick={() => window.location.assign('/api/host/spotify/login')}
-          >
+          <Button variant="warning" data-testid="spotify-connect" onClick={openSpotifyLogin}>
             {problem === 'token-invalid' ? t.spotifyAlertAgain : t.spotifyAlertButton}
           </Button>
         </div>

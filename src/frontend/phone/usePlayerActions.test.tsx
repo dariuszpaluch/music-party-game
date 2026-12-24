@@ -69,6 +69,7 @@ describe('the player actions', () => {
     ],
     ['claimSteal', (actions) => actions.claimSteal(), '/api/player/steal/claim', {}],
     ['pass', (actions) => actions.pass(), '/api/player/steal/pass', {}],
+    ['selectSteal', (actions) => actions.selectSteal({ position: 3 }), '/api/player/steal/select', { position: 3 }],
     ['confirmSteal', (actions) => actions.confirmSteal({ position: 3 }), '/api/player/steal', { position: 3 }],
     ['skip', (actions) => actions.skip(), '/api/player/skip', {}],
     ['trade', (actions) => actions.trade(), '/api/player/trade', {}],
@@ -101,22 +102,14 @@ describe('the player actions', () => {
     expect(player().problem).toBeNull();
   });
 
-  it('gives `busy` and sends nothing while an action is in flight, but sends every Selection', async () => {
+  it('gives `busy` and sends nothing while an action is in flight', async () => {
     const player = mountActions();
     fetchMock.mockImplementation(() => new Promise(() => undefined));
 
     await act(async () => void player().actions.confirm({ position: 1 }));
     expect(player().sending).toBe(true);
     await expect(resultOf(() => player().actions.trade())).resolves.toBe('busy');
-    await act(async () => {
-      void player().actions.select({ position: 0 });
-      void player().actions.select({ position: 2 });
-    });
 
-    expect(fetchMock.mock.calls.map(([url, { body }]) => [url, JSON.parse(body)])).toEqual([
-      ['/api/player/confirm', { position: 1 }],
-      ['/api/player/select', { position: 0 }],
-      ['/api/player/select', { position: 2 }],
-    ]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/player/confirm']);
   });
 });

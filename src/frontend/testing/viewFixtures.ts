@@ -1,17 +1,18 @@
-import type {
-  AnsweredRevealView,
-  PlacingTurnView,
-  PlayerWithSpends,
-  PlayingPlayerView,
-  PublicCard,
-  PublicPlayer,
-  RevealedTurnView,
-  RevealView,
-  Spends,
-  StealingTurnView,
-  TableView,
-  TvPlayer,
-  UnansweredRevealView,
+import {
+  DEFAULT_SETTINGS,
+  type AnsweredRevealView,
+  type PlacingTurnView,
+  type PlayerWithSpends,
+  type PlayingPlayerView,
+  type PublicCard,
+  type PublicPlayer,
+  type RevealedTurnView,
+  type RevealView,
+  type Spends,
+  type StealingTurnView,
+  type TableView,
+  type TvPlayer,
+  type UnansweredRevealView,
 } from '../../shared/game';
 
 type WithId<T extends { id: string }> = Partial<T> & Pick<T, 'id'>;
@@ -126,6 +127,7 @@ export const makeReveal = (changes: Partial<AnsweredRevealView> = {}): AnsweredR
   answer: { title: '', artist: '', mode: 'voice', verdict: 'none', tokenGranted: false },
   steals: [],
   stolenBy: null,
+  timedOutThief: null,
   ...changes,
 });
 
@@ -137,6 +139,7 @@ export const makeUnansweredReveal = (changes: Partial<UnansweredRevealView> = {}
   answer: null,
   steals: [],
   stolenBy: null,
+  timedOutThief: null,
   ...changes,
 });
 
@@ -153,6 +156,8 @@ export const makePhoneView = ({
     phase: 'playing',
     answerMode: 'voice',
     answerMs: 10_000,
+    target: 10,
+    times: DEFAULT_SETTINGS.times,
     me,
     players: [...others, me],
     table: makeTable(table),

@@ -4,6 +4,8 @@ import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test, type Party } from './support';
 import { activePhones, setUpTable } from './table';
 
+const SEED_WITH_A_PHONE_IN_THE_FIRST_TURN = 1;
+
 test.use({ stealMs: OPEN_STEAL_MS });
 
 const startWithoutPhones = async (party: Party, names: string[]) => {
@@ -61,7 +63,7 @@ test(
     await expect(tv.getByTestId('turn-state')).toHaveCount(0);
     await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
     await expect(tv.getByTestId('host-position-0')).toHaveText('Tutaj');
-    expect((await tv.getByTestId('host-position-0').boundingBox())?.width).toBe(68);
+    expect((await tv.getByTestId('host-position-0').boundingBox())?.width).toBe(44);
     await expect(tv.getByTestId('host-place-confirm')).toBeDisabled();
     await tv.getByTestId(`host-position-${1 - right}`).click();
     await expect(tv.getByTestId(`host-position-${1 - right}`)).toHaveAttribute('aria-pressed', 'true');
@@ -86,10 +88,10 @@ test(
     await expect(tv.getByTestId('host-play')).toContainText(`${other} kradnie`);
     await expectPanelOnScreen(tv);
     await tv.getByTestId(`host-position-${1 - right}`).click();
-    const stealCard = tv.getByTestId('tv-timeline').getByTestId('steal-position');
-    await expect(stealCard).toContainText(other);
-    await expect(stealCard).toContainText('Kradzież');
-    await expect(stealCard).toContainText('−1 żeton');
+    const thiefPlace = tv.getByTestId('tv-timeline').getByTestId('steal-position');
+    await expect(thiefPlace).toHaveText(`${other}kradnie`);
+    await expect(thiefPlace).toHaveAttribute('data-state', 'confirmed');
+    await expect(song.getByTestId('steal-countdown')).toContainText(`${other} kradnie`);
     await expect(tv.getByTestId('tv-steal-tag')).toHaveCount(1);
     await expect(row(tv, other).getByTestId('tv-steal-tag')).toHaveText(
       `kradnie ${right === 1 ? 'przed' : 'po'} ${startYear}`,
@@ -100,6 +102,7 @@ test(
     await tv.getByTestId('undo').click();
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('host-steal-for').filter({ hasText: other })).toBeVisible();
+    await expect(tv.getByTestId('host-end-steal')).toHaveText('Nikt nie kradnie');
     await tv.getByTestId('host-end-steal').click();
 
     await expect(tv.getByTestId('reveal')).toBeVisible();
@@ -147,25 +150,28 @@ test('the host steals and trades for a player from the player list', { tag: '@de
   await expect(row(tv, active).getByTestId('row-trade')).toHaveCount(0);
 });
 
-test(
-  'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',
-  { tag: '@desktop-only' },
-  async ({ page, party }) => {
-    const { tv, phones } = await setUpTable(party, page);
-    await tv.getByTestId('quick-add-name').fill('Babcia');
-    await tv.getByTestId('quick-add').click();
-    await expect(tv.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
-    await startGame(tv);
-    const { name, active } = await activePhones(tv, phones);
-    test.skip(!active, `${name} is a Phoneless player`);
+test.describe('with a phone in the first Turn', () => {
+  test.use({ seed: SEED_WITH_A_PHONE_IN_THE_FIRST_TURN });
 
-    await prepare(active, 0);
-    await giveAnswer(active);
-    await row(tv, 'Babcia').getByTestId('row-steal').click();
-    await expect(tv.getByTestId('host-position-1')).toBeVisible();
-    await tv.getByTestId('host-position-1').click();
-    await expect(tv.getByTestId('steal-position')).toContainText('Babcia');
-    await party.endStealWindow();
-    await expect(tv.getByTestId('reveal')).toBeVisible();
-  },
-);
+  test(
+    'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',
+    { tag: '@desktop-only' },
+    async ({ page, party }) => {
+      const { tv, phones } = await setUpTable(party, page);
+      await tv.getByTestId('quick-add-name').fill('Babcia');
+      await tv.getByTestId('quick-add').click();
+      await expect(tv.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
+      await startGame(tv);
+      const { active } = await activePhones(tv, phones);
+
+      await prepare(active, 0);
+      await giveAnswer(active);
+      await row(tv, 'Babcia').getByTestId('row-steal').click();
+      await expect(tv.getByTestId('host-position-1')).toBeVisible();
+      await tv.getByTestId('host-position-1').click();
+      await expect(tv.getByTestId('steal-position')).toContainText('Babcia');
+      await party.endStealWindow();
+      await expect(tv.getByTestId('reveal')).toBeVisible();
+    },
+  );
+});

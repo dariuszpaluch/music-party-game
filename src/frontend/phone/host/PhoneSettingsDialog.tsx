@@ -22,7 +22,13 @@ export const PhoneSettingsDialog = ({
   const { actions, problem } = useHostActions();
 
   return (
-    <Modal title={t.settings} onClose={onClose} testId="game-settings" className={styles.gameDialog}>
+    <Modal
+      title={t.settings}
+      onClose={onClose}
+      testId="game-settings"
+      className={styles.gameDialog}
+      footer={<SettingsFooter problem={problem} closeLabel={t.gameSettingsClose} onClose={onClose} />}
+    >
       <div className={styles.columns}>
         <div className={styles.column}>
           <SongStartField settings={settings} changeSettings={actions.changeSettings} />
@@ -30,7 +36,6 @@ export const PhoneSettingsDialog = ({
         </div>
         <TimeFields settings={settings} changeSettings={actions.changeSettings} />
       </div>
-      <SettingsFooter problem={problem} closeLabel={t.gameSettingsClose} onClose={onClose} />
     </Modal>
   );
 };

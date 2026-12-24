@@ -4,6 +4,11 @@
 
 - The host opens `/admin` on the TV: the **Join link** (a QR code and the address), the players, the Collection tiles, the speaker and "Start gry".
 - A guest scans the code, types a name, chooses one of 24 avatars ("Wylosuj" chooses a free one) and joins. The phone then waits in the lobby. Limit: a game has 10 players at most, so 24 avatars are enough.
+- The join form asks only for the name and the avatar. A taken avatar is grey, and a screen reader reads "zajęty" after its name.
+- The avatars stand four in a row on every phone and scroll in their own box, with a scroll bar and a fade at the lower edge. The box goes down to the bar of the join button. It shows at least three rows and a part of the fourth: on a low screen (320x568) the form scrolls too.
+- The start avatar of the form stands first in the box, so the guest sees it at once. After that the order does not change. "Wylosuj" scrolls to the new avatar.
+- "Dołącz do gry" stands in a bar at the bottom of the screen and is always in view, also above an open keyboard. When the form is higher than the screen, it scrolls behind the bar to its end. When a join is refused, the form scrolls to the name field and the error text.
+- The phone lobby has a full-width button "Zasady gry" under the card "Jesteś w grze!" and above "Na start", so the player list never pushes it down. It opens the same rules as the info icon, from the top, and "Wróć" goes back to the lobby.
 - Players choose PL / EN on the join and lobby screens (kept in localStorage). The TV has its own PL / EN switch in its settings window (`host-controls.md`).
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start avatar that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a Phoneless player, an old client) the server gives the first free one.
@@ -26,6 +31,7 @@ Design notes:
 
 - `src/server/game/lobby.ts` - join rules, names, avatars, the Turn skip of a join in a running game.
 - `src/frontend/tv/lobby/lobbySizes.ts` - the sizes of a player card, from the number of players and the screen.
+- `src/frontend/phone/lobby/JoinForm.tsx` - the join form and the bar of its button. `src/frontend/phone/lobby/AvatarGrid.tsx` - the avatars and their scroll. `src/frontend/phone/lobby/useVisibleArea.ts` - the part of the phone screen that an open keyboard leaves in view.
 - `src/server/player/playerRoutes.ts` - join and the phone stream. `src/server/player/playerKey.ts` - the Player key of a request. `src/server/host/hostRoutes.ts` - the join link and QR code.
 
 ## Decisions and limits
@@ -41,6 +47,11 @@ Design notes:
 - `POST /api/host/players` adds a Phoneless player, with the same name rules and the same Turn skip rule as a phone join.
 - `playerIdIncludingRemoved` also finds a removed player: that phone then gets the "removed" view.
 - The Player key had other names before: the local storage `music-party-seat` (with `token` for the key), the cookie `mp_seat` and the header `X-Player-Token`. The phone and the server still read them, so a phone that joined before the update gets its player back. They write only the new names. The phone moves a key from the old local storage name to the new one when it reads it.
-- `LobbyPanel` reads the one-shot `?spotify=<reason>` of the login callback and removes it from the address, so a reload does not show it again. The problem "not connected" is only the red alert above, not a second message. `startMissing` asks for the speaker only after Spotify is connected, because the speaker list needs Spotify.
+- `LobbyPanel` reads the one-shot `?spotify=<reason>` of the login callback and removes it from the address, so a reload does not show it again. The banner of a game does the same (`takeLoginProblem`). The problem "not connected" is only the red alert above, not a second message. `startMissing` asks for the speaker only after Spotify is connected, because the speaker list needs Spotify.
 - `useMusic` reads the speaker list again on window focus: the host may have switched the speaker on in another app. The problem of a failed read goes away after the next good read. Only the newest read counts. The problem of a host action stays until the next host action.
+- An open keyboard makes the page lower in Android Chrome (`interactive-widget=resizes-content` in `index.ejs`). iOS Safari covers the page instead, so `useVisibleArea` measures the covered part and the bar moves up by it. A pinch zoom also makes the visible part smaller, so the measure takes the zoom out: a zoom is no keyboard. The bar stands outside the `<form>`: a sticky bar cannot go above the top of its parent, and with a keyboard it has to.
+- `AvatarGrid` draws its own scroll bar, because phones hide theirs until the first scroll. An avatar that moved to the first place keeps its number for a screen reader.
+- An open keyboard on Android makes the avatar box lower, but never lower than its three rows and a part of the fourth. Its top and its scroll stay, so the avatars do not move while the guest types.
+- `JoinForm` scrolls to the name field and to a rolled avatar by its own measurement, because `scrollIntoView` does not know about the bar or the iOS keyboard. It keeps free room around them, so the shadow of the bar does not cover them. An avatar that gets the keyboard focus stops above the bar too. The title of the form also uses the side space of the page, so the English title stays on one line on a narrow phone. The measure takes only a big loss of height for an open keyboard, so an address bar that comes back moves nothing.
+- A long player list can scroll the lobby with "Zasady gry" still in view. So `PhoneScreen` scrolls to the top before it opens the rules, and they start at their title.
 - `PhoneScreen` shows the join form again when the server refuses the stream of a Player key it does not know. The stream cookie is set from the key in `localStorage`: after a reload, and again when the stream was refused (`POST /api/player/session`). The join answer sets it too. `JoinForm` keeps `isAvatarChosen`: it is false while the avatar is only the form's own random start, and such an avatar may change at the join without asking. The join reads the taken list again first, because another phone may have taken the avatar since the list was read.

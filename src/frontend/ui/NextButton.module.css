@@ -3,8 +3,15 @@
   white-space: nowrap;
 }
 
-.next::before {
-  content: '';
+.next > span {
+  position: static;
+}
+
+.next > svg {
+  position: relative;
+}
+
+.fill {
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--yellow) 50%, var(--neon-yellow));
@@ -19,6 +26,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .fill {
+    animation: fill var(--window) linear calc(var(--spent) * -1) both;
+    animation-play-state: var(--play);
+  }
+
   .counting {
     --btn-idle:
       0 0 calc(var(--fill) * 10px) var(--yellow),
@@ -26,17 +38,18 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .counting::before {
-    transform: scaleX(0.65);
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
   }
 }
 
-.next > * {
-  position: relative;
-}
-
 .label {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;

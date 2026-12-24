@@ -26,6 +26,7 @@ const render = (me: string, places: number[]): Mounted => {
 };
 
 const tag = ({ byTestId }: Mounted): string | null | undefined => byTestId('phone-end-tag')?.textContent;
+const heroText = ({ byTestId }: Mounted): string | null | undefined => byTestId('phone-end-hero')?.textContent;
 const notes = ({ byTestId }: Mounted): string | null | undefined =>
   byTestId('phone-end-notes')?.getAttribute('data-count');
 
@@ -36,7 +37,6 @@ describe('PhoneEnd', () => {
       medal: 'gold',
       award: 'Złota płyta',
       title: 'Wygrywasz!',
-      line: 'Koniec gry · 1.\u00a0miejsce',
       noteCount: '18',
       ownRows: ['P1 (Ty)'],
     },
@@ -45,7 +45,6 @@ describe('PhoneEnd', () => {
       medal: 'silver',
       award: 'Srebrna płyta',
       title: '2.\u00a0miejsce',
-      line: 'Koniec gry · jesteś w top 3',
       noteCount: '11',
       ownRows: ['P2 (Ty)'],
     },
@@ -54,7 +53,6 @@ describe('PhoneEnd', () => {
       medal: 'bronze',
       award: 'Brązowa płyta',
       title: '3.\u00a0miejsce',
-      line: 'Koniec gry · jesteś w top 3',
       noteCount: '6',
       ownRows: ['P3 (Ty)'],
     },
@@ -63,7 +61,6 @@ describe('PhoneEnd', () => {
       medal: 'none',
       award: 'Twoja płyta',
       title: '5.\u00a0miejsce',
-      line: 'Koniec gry · Twój wynik',
       noteCount: undefined,
       ownRows: ['P5 (Ty)'],
     },
@@ -72,33 +69,28 @@ describe('PhoneEnd', () => {
       medal: 'none',
       award: 'Twoja płyta',
       title: '8.\u00a0miejsce',
-      line: 'Koniec gry · Twój wynik',
       noteCount: undefined,
       ownRows: ['P8 (Ty)'],
     },
-  ])(
-    '$me gets the medal $medal, the tag $award, the title $title, the line "$line" and $noteCount notes',
-    ({ me, ...expected }) => {
-      const screen = render(me, [1, 2, 3, 4, 5, 6, 7, 8]);
-      const names = [...screen.container.querySelectorAll('[data-testid="phone-end-list"] .name')].map(
-        (name) => name.textContent,
-      );
+  ])('$me gets the medal $medal, the tag $award, the title $title and $noteCount notes', ({ me, ...expected }) => {
+    const screen = render(me, [1, 2, 3, 4, 5, 6, 7, 8]);
+    const names = [...screen.container.querySelectorAll('[data-testid="phone-end-list"] .name')].map(
+      (name) => name.textContent,
+    );
 
-      expect({
-        medal: screen.byTestId('phone-end-hero')?.getAttribute('data-medal'),
-        award: tag(screen),
-        title: screen.byTestId('phone-end-title')?.textContent,
-        line: screen.container.querySelector('.heroSub')?.textContent,
-        noteCount: notes(screen),
-        ownRows: names.filter((name) => name?.includes('(Ty)')),
-      }).toEqual(expected);
-    },
-  );
+    expect({
+      medal: screen.byTestId('phone-end-hero')?.getAttribute('data-medal'),
+      award: tag(screen),
+      title: screen.byTestId('phone-end-title')?.textContent,
+      text: heroText(screen),
+      noteCount: notes(screen),
+      ownRows: names.filter((name) => name?.includes('(Ty)')),
+    }).toEqual({ ...expected, text: `${expected.award}${expected.title}` });
+  });
 
   it('gives tied players the same record', () => {
     const screen = render('P2', [1, 1, 3]);
-    expect(tag(screen)).toBe('Złota płyta');
-    expect(screen.byTestId('phone-end-title')?.textContent).toContain('Wygrywasz!');
+    expect(heroText(screen)).toBe('Złota płytaWygrywasz!');
     expect(notes(screen)).toBe('18');
     const rows = [...screen.container.querySelectorAll('[data-testid="phone-end-list"] li')];
     expect(rows.map((row) => row.getAttribute('data-place'))).toEqual(['1', '1', '3']);

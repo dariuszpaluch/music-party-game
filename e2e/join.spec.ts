@@ -1,10 +1,25 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
 const joinAs = async (phone: Page, name: string): Promise<void> => {
   await phone.getByTestId('name-input').fill(name);
   await phone.getByTestId('join-button').click();
+};
+
+const boxOf = async (target: Locator) => (await target.boundingBox())!;
+
+const expectAboveJoinBar = async (page: Page, part: Locator): Promise<void> =>
+  expect(async () => {
+    const box = await boxOf(part);
+    const bar = await boxOf(page.getByTestId('join-bar'));
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  }).toPass({ timeout: 5_000 });
+
+const fakeVisualViewport = (): void => {
+  const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+  Object.defineProperty(window, 'visualViewport', { value: viewport });
 };
 
 const chips = (screen: Page) => screen.getByTestId('player-chip');
@@ -74,6 +89,7 @@ test(
 
     await expect(page.getByTestId('avatar-option')).toHaveCount(24);
     await expect(option('avatar-1')).toBeDisabled();
+    await expect(option('avatar-1')).toHaveAccessibleName('Awatar 1, zajęty');
     await expect(option('avatar-12')).toBeEnabled();
     await option('avatar-12').click();
     await expect(option('avatar-12')).toHaveAttribute('aria-pressed', 'true');
@@ -172,5 +188,233 @@ test(
 
     await joinAs(page, 'Tomek');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/You're\s+in the game!/);
+  },
+);
+
+for (const { width, titlePx } of [
+  { width: 390, titlePx: 40 },
+  { width: 360, titlePx: 40 },
+  { width: 320, titlePx: 32 },
+]) {
+  test(
+    `at ${width} px the join form has its title in one line in the middle, and the full logo next to the header buttons`,
+    { tag: '@phone-only' },
+    async ({ page, party: _game }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto('/');
+
+      for (const [lang, text] of [
+        ['PL', 'Jak masz na imię?'],
+        ['EN', "What's your name?"],
+      ]) {
+        await page.getByRole('radio', { name: lang, exact: true }).click();
+        const title = page.getByRole('heading', { level: 1 });
+        await expect(title).toHaveText(text);
+        await expect(title).toHaveCSS('font-size', `${titlePx}px`);
+        const line = await title.evaluate(async (heading) => {
+          await document.fonts.ready;
+          const range = document.createRange();
+          range.selectNodeContents(heading);
+          const { left, right, height } = range.getBoundingClientRect();
+
+          return { left, right, height };
+        });
+        expect(line.height).toBeLessThan(titlePx * 1.5);
+        expect(line.left).toBeGreaterThanOrEqual(0);
+        expect((line.left + line.right) / 2).toBeCloseTo(width / 2, 0);
+
+        const logo = page.getByRole('img', { name: 'Music Party' });
+        await expect(logo.getByText('MUSIC')).toBeVisible();
+        await expect(logo.getByText('PARTY')).toBeVisible();
+        const logoBox = await boxOf(logo);
+        const switchBox = await boxOf(page.getByRole('radiogroup'));
+        const buttonBox = await boxOf(page.getByTestId('fullscreen-toggle'));
+        expect(logoBox.x).toBeGreaterThanOrEqual(0);
+        expect(logoBox.x + logoBox.width).toBeLessThanOrEqual(switchBox.x);
+        expect(switchBox.x + switchBox.width).toBeLessThanOrEqual(buttonBox.x);
+        expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(width);
+      }
+    },
+  );
+}
+
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+  { width: 320, height: 300 },
+]) {
+  test(
+    `the join button stays at the bottom of the screen at ${width}x${height}, and the form scrolls behind it to its end`,
+    { tag: '@phone-only' },
+    async ({ page, party: _game }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const button = page.getByTestId('join-button');
+      const bar = page.getByTestId('join-bar');
+
+      const expectAtBottom = async (): Promise<void> => {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        const box = await boxOf(bar);
+        expect(box.y + box.height).toBeCloseTo(height, 0);
+        expect(box.x).toBe(0);
+        expect(box.width).toBe(width);
+      };
+
+      await expect(page.getByTestId('avatar-option')).toHaveCount(24);
+      await expectAtBottom();
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expectAtBottom();
+      await page.getByTestId('avatar-grid').evaluate((grid) => grid.scrollTo(0, grid.scrollHeight));
+      const lastAvatar = await boxOf(page.getByTestId('avatar-option').last());
+      expect(lastAvatar.y + lastAvatar.height).toBeLessThanOrEqual((await boxOf(bar)).y);
+
+      await button.click();
+      await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');
+      await expectAboveJoinBar(page, page.getByRole('alert'));
+      await expectAboveJoinBar(page, page.getByTestId('name-input'));
+      await expectAtBottom();
+    },
+  );
+}
+
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+]) {
+  test(
+    `at ${width}x${height} the avatars stand four in a row in their own scroll, and the chosen one is in view`,
+    { tag: ['@phone-only', '@ios'] },
+    async ({ page, party }) => {
+      await page.addInitScript(() => {
+        const alwaysLast = () => 0.99;
+        Math.random = alwaysLast;
+      });
+      await party.joinByApi('Kasia');
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const options = page.getByTestId('avatar-option');
+      const grid = page.getByTestId('avatar-grid');
+      const bar = page.getByTestId('join-bar');
+      const chosen = page.locator('[data-testid="avatar-option"][aria-pressed="true"]');
+      const order = () => options.evaluateAll((all) => all.map((option) => option.getAttribute('data-avatar')));
+
+      const expectInView = async (option: Locator): Promise<void> =>
+        expect(async () => {
+          const box = await boxOf(option);
+          const gridBox = await boxOf(grid);
+          expect(box.y).toBeGreaterThanOrEqual(Math.max(0, gridBox.y));
+          expect(box.y + box.height).toBeLessThanOrEqual(Math.min(gridBox.y + gridBox.height, (await boxOf(bar)).y));
+        }).toPass({ timeout: 5_000 });
+
+      await expect(chosen).toHaveAttribute('data-avatar', 'avatar-31');
+      await expect(chosen).toHaveAccessibleName('Awatar 24');
+      await expectInView(chosen);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const firstOrder = await order();
+      expect(firstOrder.slice(0, 4)).toContain('avatar-31');
+
+      const tops = await options.evaluateAll((all) => all.map((option) => (option as HTMLElement).offsetTop));
+      const rows = [...new Set(tops)];
+      expect(rows.map((top) => tops.filter((other) => other === top).length)).toEqual([4, 4, 4, 4, 4, 4]);
+
+      const thumb = page.getByTestId('avatar-scroll-thumb');
+      await expect(thumb).toBeVisible();
+      const thumbTop = (await boxOf(thumb)).y;
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const gridBox = await boxOf(grid);
+      const gridBottom = gridBox.y + gridBox.height;
+      expect(gridBottom).toBeCloseTo((await boxOf(bar)).y, 0);
+      const thirdRow = await boxOf(options.nth(11));
+      expect(thirdRow.y + thirdRow.height).toBeLessThan(gridBottom);
+      expect((await boxOf(options.nth(12))).y).toBeLessThan(gridBottom);
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      await page.getByTestId('avatar-roll').click();
+      await expect(chosen).toHaveAttribute('data-avatar', 'avatar-30');
+      await expectInView(chosen);
+      expect(await order()).toEqual(firstOrder);
+      const pageScroll = await page.evaluate(() => window.scrollY);
+      await expect.poll(async () => (await boxOf(thumb)).y + pageScroll).toBeGreaterThan(thumbTop);
+
+      await grid.evaluate((box) => box.scrollTo(0, 0));
+      await options.last().focus();
+      await expectInView(options.last());
+    },
+  );
+}
+
+test(
+  'the avatars keep their place when the keyboard makes the page lower',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const grid = page.getByTestId('avatar-grid');
+    const lastOption = page.getByTestId('avatar-option').last();
+    await expect(page.locator('[data-testid="avatar-option"][aria-pressed="true"]')).toBeVisible();
+    await grid.evaluate((box) => box.scrollTo(0, 60));
+    const before = await boxOf(lastOption);
+    await page.getByTestId('name-input').focus();
+
+    for (const height of [500, 844]) {
+      await page.setViewportSize({ width: 390, height });
+      await expect(page.getByTestId('join-button')).toBeInViewport({ ratio: 1 });
+      expect(await boxOf(lastOption)).toEqual(before);
+      expect((await boxOf(grid)).height).toBeGreaterThan(3 * before.height);
+    }
+  },
+);
+
+test(
+  'the name field stays in view when the keyboard makes the page lower',
+  { tag: '@phone-only' },
+  async ({ page, party: _game }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await page.getByTestId('name-input').focus();
+    await page.setViewportSize({ width: 320, height: 300 });
+
+    await expect(page.getByTestId('join-button')).toBeInViewport({ ratio: 1 });
+    await expectAboveJoinBar(page, page.getByTestId('name-input'));
+  },
+);
+
+test(
+  'the join button and the name field stay above a keyboard that covers the page, as in iOS Safari',
+  { tag: ['@phone-only', '@ios'] },
+  async ({ page, party: _game }) => {
+    await page.addInitScript(fakeVisualViewport);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await page.getByTestId('name-input').focus();
+
+    const moveViewport = (event: 'resize' | 'scroll', change: { height?: number; offsetTop?: number }) =>
+      page.evaluate(
+        ([name, next]) => {
+          Object.assign(window.visualViewport!, next);
+          window.visualViewport!.dispatchEvent(new Event(name));
+        },
+        [event, change] as const,
+      );
+
+    const barBottom = async (): Promise<number> => {
+      const { y, height } = await boxOf(page.getByTestId('join-bar'));
+
+      return Math.round(y + height);
+    };
+
+    await moveViewport('resize', { height: 300 });
+    await expect.poll(barBottom).toBe(300);
+    await expectAboveJoinBar(page, page.getByTestId('name-input'));
+
+    await moveViewport('scroll', { offsetTop: 100 });
+    await expect.poll(barBottom).toBe(400);
+
+    await moveViewport('resize', { height: 568, offsetTop: 0 });
+    await expect.poll(barBottom).toBe(568);
   },
 );

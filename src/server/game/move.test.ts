@@ -66,7 +66,7 @@ describe('playMove: the Answer', () => {
       answer: { title: 'Song 3', verdict: 'pending' },
       stealWindow: { endsAt: NOW + 1_000 + STEAL_MS },
     });
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
     expect(after.undo.at(-1)).toMatchObject({ move: 'answer', player: 'Ola' });
     expect(turnOf(undoLast(after, NOW + 2_000))).toMatchObject({ step: 'placing', answer: null });
   });
@@ -183,6 +183,43 @@ const NAMING_TURN: Record<keyof typeof STALE_TURN, TurnRow> = {
   'stop-auto-advance': { state: revealed, move: (turnId) => ({ kind: 'stop-auto-advance', turnId }) },
 };
 
+describe('playMove: a Trade in the Steal window', () => {
+  const tradeOf = (tokens: number, phone = true) => {
+    const before = withPlayer(windowOpen(), 'p1', { tokens, phone });
+
+    return {
+      before,
+      after: playMove(before, { kind: 'trade', playerId: 'p1', by: phone ? 'player' : 'host' }, NOW),
+    };
+  };
+
+  it.each([
+    ['a player with a phone', true],
+    ['a Phoneless player', false],
+  ])('ends the window when %s pays with the last Token, and one undo takes both back', (_who, phone) => {
+    const { before, after } = tradeOf(3, phone);
+
+    expect(turnOf(after).step).toBe('revealed');
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
+    expect(after.undo.at(-1)).toMatchObject({
+      move: 'trade',
+      player: 'Kasia',
+    });
+
+    const back = undoLast(after, NOW + 1_000);
+    expect(turnOf(back)).toMatchObject({
+      step: 'stealing',
+      stealWindow: { endsAt: NOW + 1_000 + STEAL_MS },
+    });
+    expect(back.players).toEqual(before.players);
+    expect(back.table!.deck).toEqual(before.table!.deck);
+  });
+
+  it('keeps the window open when the player can still pay for a Steal', () => {
+    expect(turnOf(tradeOf(4).after).step).toBe('stealing');
+  });
+});
+
 describe('playMove: a host click that names a Turn', () => {
   const rows = Object.entries(NAMING_TURN).map(([kind, row]) => ({
     kind,
@@ -228,9 +265,9 @@ describe('playMove: a host click that names a Turn', () => {
     expect(() => playMove(withPlayer(lobby('Kasia'), 'p1', { phone: false }), trade, NOW)).toThrow('not-playing');
   });
 
-  it('refuses a stale Verdict before the reveal with the rule code, not stale-turn', () => {
+  it('refuses a Verdict that comes after "Następny" with stale-turn, also before the next Reveal', () => {
     expect(() => playMove(placing(), { kind: 'verdict', accepted: true, turnId: 'old-turn' }, NOW)).toThrow(
-      'not-revealed',
+      'stale-turn',
     );
   });
 
@@ -259,11 +296,42 @@ describe('playMove: a host click that names a Turn', () => {
   });
 });
 
+describe('playMove: a Position between two Cards of the same year', () => {
+  const sameYear = { timeline: [card(11, 1990), card(12, 1990)] };
+
+  it('is refused when the host confirms it for a Phoneless player', () => {
+    const state = withPlayer(placingPhoneless(), 'p2', sameYear);
+    const confirm = (position: number) =>
+      playMove(state, { kind: 'confirm', position, by: 'host', turnId: turnOf(state).id }, NOW);
+
+    expect(() => confirm(1)).toThrow('bad-position');
+    expect(turnOf(confirm(2)).position).toBe(2);
+  });
+
+  it('is refused when the host steals with it for a Phoneless player', () => {
+    const state = withPlayer(phonelessThief(), 'p2', sameYear);
+    const confirmSteal = (position: number) =>
+      playMove(state, { kind: 'steal', playerId: 'p1', position, by: 'host', turnId: turnOf(state).id }, NOW);
+
+    expect(() => confirmSteal(1)).toThrow('bad-position');
+    expect(turnOf(confirmSteal(2))).toMatchObject({ steals: [{ playerId: 'p1', position: 2 }] });
+  });
+});
+
 describe('playMove: a player who was removed just before the Move', () => {
   const alone = (): PlayingGame => settleClock(runningGame(lobby('Ola'), [card(1, 1980), card(2, 1970)]), NOW);
   const aloneAsking = (): GameState => confirmSelection(alone(), 'p1', 1, NOW);
+
+  /** Tomek, a Phoneless player with a Token, keeps the window open after the removal. */
+  const windowOfThree = (): GameState => {
+    const players = withPlayer(lobby('Kasia', 'Ola', 'Tomek'), 'p3', { phone: false });
+    const started = runningGame(players, [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)]);
+
+    return playMove(started, { kind: 'answer', playerId: 'p2', position: 1, answer: wrong, by: 'player' }, NOW);
+  };
+
   const thiefSelects = (): GameState =>
-    playMove(windowOpen(), { kind: 'claim-steal', playerId: 'p1', by: 'player' }, NOW);
+    playMove(windowOfThree(), { kind: 'claim-steal', playerId: 'p1', by: 'player' }, NOW);
 
   it.each<[string, () => GameState, MoveInput & { playerId: string }, GameError]>([
     ['select', placing, { kind: 'select', playerId: 'p2', position: 0 }, 'not-your-turn'],
@@ -272,8 +340,8 @@ describe('playMove: a player who was removed just before the Move', () => {
     ['answer', typing, { kind: 'answer', playerId: 'p2', position: 0, answer, by: 'player' }, 'not-your-turn'],
     ['skip', placing, { kind: 'skip', playerId: 'p2' }, 'not-your-turn'],
     ['trade', placing, { kind: 'trade', playerId: 'p1', by: 'player' }, 'no-player'],
-    ['claim-steal', windowOpen, { kind: 'claim-steal', playerId: 'p1', by: 'player' }, 'no-player'],
-    ['pass', windowOpen, { kind: 'pass', playerId: 'p1' }, 'no-player'],
+    ['claim-steal', windowOfThree, { kind: 'claim-steal', playerId: 'p1', by: 'player' }, 'no-player'],
+    ['pass', windowOfThree, { kind: 'pass', playerId: 'p1' }, 'no-player'],
     ['steal', thiefSelects, { kind: 'steal', playerId: 'p1', position: 0, by: 'player' }, 'no-player'],
     ['select of the last player', alone, { kind: 'select', playerId: 'p1', position: 0 }, 'not-your-turn'],
     [
@@ -385,7 +453,7 @@ describe('playMove: the undo step of each Move', () => {
       return;
     }
 
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
     expect(after.undo.at(-1)).toMatchObject({ move: undo, player });
     expect(undoLast(after, NOW).table?.turn.id).toBe(before.table?.turn.id);
   });
@@ -395,6 +463,6 @@ describe('playMove: the undo step of each Move', () => {
     const after = playMove(before, { kind: 'pass', playerId: 'p1' }, NOW);
 
     expect(turnOf(after).step).toBe('revealed');
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
   });
 });

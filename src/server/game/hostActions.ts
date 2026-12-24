@@ -5,9 +5,13 @@ import { deckIsEmpty } from './deck';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, PlayingGame, Turn } from './state';
+import { endIfAllPassed } from './steal';
 import { playingGame } from './table';
 
-/** Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines. */
+/**
+ * Freezes the steal window and the turn clock (the time left is kept); resume sets new deadlines, or reveals when a
+ * removal in the pause left nobody who can steal.
+ */
 export const setPaused = (state: GameState, paused: boolean, nowMs: number = Date.now()): PlayingGame => {
   const game = playingGame(state);
   const { table } = game;
@@ -27,7 +31,7 @@ export const setPaused = (state: GameState, paused: boolean, nowMs: number = Dat
       ? { ...step, stealWindow: pause(step.stealWindow, nowMs) }
       : step;
 
-  return { ...game, table: { ...table, paused, turn: withWindow(withClock(turn)) } };
+  return endIfAllPassed({ ...game, table: { ...table, paused, turn: withWindow(withClock(turn)) } });
 };
 
 const songChangeRefusal = ({ table }: PlayingGame): GameError | null => {

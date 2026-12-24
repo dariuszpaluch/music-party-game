@@ -46,6 +46,16 @@
   color: var(--text-3);
 }
 
+@media (width < 360px) {
+  .value {
+    font-size: 24px;
+  }
+
+  .max {
+    font-size: 13px;
+  }
+}
+
 .bars {
   display: flex;
   gap: 3px;
@@ -59,6 +69,17 @@
   min-width: 0;
   border-radius: var(--radius-xs);
   background: var(--line);
+}
+
+@supports (width: round(down, 10%, 1px)) {
+  .bars {
+    column-gap: min(3px, round(down, (100% - var(--bars) * 1px) / (var(--bars) - 1), 1px));
+  }
+
+  .bar {
+    flex: none;
+    width: max(1px, round(down, (100% - (var(--bars) - 1) * 3px) / var(--bars), 1px));
+  }
 }
 
 /* The end screen: each card bulb lights in turn (with reduced motion they are lit at once) */

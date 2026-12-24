@@ -40,7 +40,7 @@ export const PhoneTiles = ({
             <span className={styles.max}> / {target}</span>
           </span>
         </div>
-        <div className={styles.bars}>
+        <div className={styles.bars} style={{ '--bars': bars } as CSSProperties} data-testid="cards-bars">
           {Array.from({ length: bars }, (_, i) => (
             <span
               key={i}

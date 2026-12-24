@@ -1,14 +1,16 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
-import type { ClockView, PublicPlayer } from '../../../shared/game';
+import { SKIP_COST, type ClockView, type PlayingPlayerView } from '../../../shared/game';
+import { positionsOf } from '../../../shared/positions';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { Button } from '../../ui/Button';
+import { ClockRing } from '../../ui/ClockRing';
 import { PositionButton } from '../../ui/PositionButton';
+import { Tokens } from '../../ui/Tokens';
 import { CardRow } from '../CardRow';
 import styles from '../PhoneGame.module.css';
-import { usePlayerActions } from '../usePlayerActions';
-import { SelectionRing } from './SelectionRing';
+import { TURN_MOVES, useSelection } from '../useSelection';
 
 const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
   <div className={styles.selectionHead} data-testid="my-turn">
@@ -16,57 +18,32 @@ const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null })
       <h1 className={styles.selectionTitle}>{t.whereFitsSong}</h1>
       <span className={styles.selectionSub}>{t.selectionSub}</span>
     </div>
-    {clock && <SelectionRing clock={clock} />}
+    {clock && <ClockRing size="sm" clock={clock} data-testid="selection-clock" data-frozen={clock.frozen} />}
   </div>
 );
 
 export const SelectionTimeline = ({
   t,
-  me,
-  selection,
+  view,
   clock,
   skip,
 }: {
   t: Dictionary;
-  me: PublicPlayer;
-  selection: number | null;
+  view: PlayingPlayerView;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
-  const { timeline } = me;
-  const [mySelection, setMySelection] = useState(selection);
-  const unanswered = useRef(0);
-  const selecting = usePlayerActions();
-  const confirming = usePlayerActions();
-  const problem = confirming.problem ?? selecting.problem;
-
-  useEffect(() => {
-    if (!unanswered.current) {
-      setMySelection(selection);
-    }
-  }, [selection]);
-
-  const select = (next: number): void => {
-    setMySelection(next);
-    confirming.clearProblem();
-    unanswered.current += 1;
-    void selecting.actions.select({ position: next }).then(() => {
-      unanswered.current -= 1;
-    });
-  };
-
-  const confirm = (): void => {
-    if (mySelection === null) {
-      return;
-    }
-
-    selecting.clearProblem();
-    void confirming.actions.confirm({ position: mySelection });
-  };
+  const { timeline } = view.me;
+  const positions = positionsOf(timeline);
+  const selection = useSelection(view, TURN_MOVES);
 
   const positionButton = (index: number): ReactNode => {
+    if (!positions.includes(index)) {
+      return null;
+    }
+
     const bounds = positionBounds(timeline, index);
-    const isSelection = mySelection === index;
+    const isSelection = selection.position === index;
 
     return (
       <PositionButton
@@ -75,7 +52,8 @@ export const SelectionTimeline = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`position-${index}`}
-        onClick={() => select(index)}
+        disabled={selection.isConfirming}
+        onClick={() => selection.select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
       </PositionButton>
@@ -95,23 +73,35 @@ export const SelectionTimeline = ({
         {positionButton(timeline.length)}
       </div>
       <div className={styles.actions}>
-        {problem && (
+        {selection.problem && (
           <p className={styles.problem} role="alert" data-testid="confirm-selection-problem">
-            {t.gameErrors[problem]}
+            {t.gameErrors[selection.problem]}
           </p>
         )}
         {skip.problem}
         <div className={styles.confirmRow}>
-          <Button variant="ghost" size="md" full data-testid="skip" disabled={!skip.enabled} onClick={skip.onAsk}>
-            {t.skip}
+          <Button
+            variant="secondary"
+            size="xl"
+            full
+            className={styles.skip}
+            aria-label={t.skipButtonLabel}
+            data-testid="skip"
+            disabled={!skip.enabled}
+            onClick={skip.onAsk}
+          >
+            <span className={styles.skipText}>
+              {t.skip}
+              <Tokens count={SKIP_COST} max={SKIP_COST} size="md" lang={t.lang} />
+            </span>
           </Button>
           <Button
             variant="primary"
             size="xl"
             full
             data-testid="confirm-selection"
-            disabled={mySelection === null || confirming.sending}
-            onClick={confirm}
+            disabled={selection.position === null || selection.isConfirming}
+            onClick={selection.confirm}
           >
             {t.confirmSelectionShort}
           </Button>

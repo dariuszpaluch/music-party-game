@@ -125,6 +125,7 @@ describe('game routes (start, Answer, next)', () => {
       answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
+      timedOutThief: null,
     });
     expect(revealed.players.find(({ id }) => id === ola.playerId)!.timeline).toHaveLength(2);
 
@@ -144,7 +145,7 @@ describe('game routes (start, Answer, next)', () => {
     });
   });
 
-  it('plays the Song at the Reveal volume on retry after the reveal', async () => {
+  it('plays the Song at the Reveal volume on retry after the reveal, and shows the cover', async () => {
     const { ola } = await started();
     await party.send('/api/player/answer', { position: 0 }, ola);
     const { spotifyId } = await secretCard();
@@ -156,6 +157,7 @@ describe('game routes (start, Answer, next)', () => {
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
       { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${spotifyId}`, positionMs: 30_000 },
     ]);
+    expect((await party.phoneView(ola)).table!.turn.reveal!.cover).toBe(COVER);
   });
 
   it('refuses a bad position and a phone without a Player key', async () => {
@@ -180,6 +182,62 @@ describe('game routes (start, Answer, next)', () => {
     expect((await party.send('/api/host/game/retry')).status).toBe(204);
     expect((await party.tvView()).problem).toBeNull();
     expect(music.calls.at(-1)).toMatchObject({ action: 'play', deviceId: 'sonos-kuchnia' });
+  });
+
+  describe('the id of the play of the song', () => {
+    const playId = async () => (await party.tvView()).songPlayId;
+
+    const host = async (...actions: string[]) => {
+      for (const action of actions) {
+        expect((await party.send(`/api/host/game/${action}`)).status).toBe(204);
+      }
+    };
+
+    it('is null after a failed start, and the retry gives one', async () => {
+      await ready();
+      await party.send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' });
+      await host('start');
+      expect(await playId()).toBeNull();
+
+      await party.send('/api/host/music/speaker', { deviceId: 'sonos-kuchnia' });
+      await host('retry');
+
+      expect(await playId()).toEqual(expect.any(String));
+    });
+
+    it.each([['retry'], ['replay-song']])('is new after "%s" of a song that plays', async (action) => {
+      await started();
+      const before = await playId();
+
+      await host(action);
+
+      expect(await playId()).not.toBe(before);
+    });
+
+    it('stays when "Resume" only resumes, and is new when "Resume" plays the song from its start', async () => {
+      await started();
+      const before = await playId();
+
+      await host('pause', 'resume');
+      expect(await playId()).toBe(before);
+
+      music.loseLogin();
+      await host('pause');
+      await party.loginToSpotify();
+      await host('resume');
+      expect(await playId()).not.toBe(before);
+    });
+
+    it('stays after an Undo in the same song', async () => {
+      const { ola } = await started();
+      const before = await playId();
+      expect((await party.send('/api/player/answer', { position: 1 }, ola)).status).toBe(204);
+
+      const { undo } = await party.tvView();
+      expect((await party.send('/api/host/game/undo', undo)).status).toBe(204);
+
+      expect(await playId()).toBe(before);
+    });
   });
 
   describe('the typed answer and the tokens', () => {
@@ -284,12 +342,13 @@ describe('game routes (start, Answer, next)', () => {
 
     it('refuses a verdict before the reveal', async () => {
       await started();
-      expect(
-        await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: await turnId() })),
-      ).toEqual({ status: 400, error: 'not-revealed' });
-      expect((await party.send('/api/host/game/verdict', { accepted: 'yes', turnId: await turnId() })).status).toBe(
-        400,
-      );
+      const { id } = (await party.game()).table!.turn;
+
+      expect(await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: id }))).toEqual({
+        status: 400,
+        error: 'not-revealed',
+      });
+      expect((await party.send('/api/host/game/verdict', { accepted: 'yes', turnId: id })).status).toBe(400);
     });
 
     it('refuses a typed answer that is too long', async () => {

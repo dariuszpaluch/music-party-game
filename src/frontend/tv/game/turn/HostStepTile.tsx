@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { secondsLeft, useCountdown, type Running } from '../../../shared/useCountdown';
+import { useCountdown, type TimedClock } from '../../../shared/useCountdown';
 import { Icon } from '../../../ui/Icon';
 import { useTvText } from '../../tvLang';
 import type { HostStep } from './HostPlayPanel';
@@ -12,10 +12,10 @@ export const HostStepTile = ({
   clock,
 }: {
   step: Exclude<HostStep, 'steal'>;
-  clock: (Running & { durationMs: number }) | null;
+  clock: TimedClock | null;
 }): ReactNode => {
   const t = useTvText();
-  const left = useCountdown(clock);
+  const seconds = useCountdown(clock);
   const kind = step === 'place' ? 'selection' : 'answerStep';
 
   return (
@@ -33,7 +33,7 @@ export const HostStepTile = ({
         {clock && (
           <span className={styles.tileClock}>
             <Icon name="clock" size={16} strokeWidth={2.2} />
-            {t.hostClockLine[step]} · <span data-testid={`${testIdOf(kind)}-seconds`}>{secondsLeft(left)}</span> s
+            {t.hostClockLine[step]} · <span data-testid={`${testIdOf(kind)}-seconds`}>{seconds}</span> s
           </span>
         )}
       </span>

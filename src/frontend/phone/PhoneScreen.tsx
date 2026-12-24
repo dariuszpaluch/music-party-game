@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
-import {
-  DEFAULT_SETTINGS,
-  DEFAULT_TARGET,
-  type PlayerView,
-  type RemovedView,
-  type JoinedPlayer,
-} from '../../shared/game';
+import type { JoinedPlayer, PlayerView, RemovedView } from '../../shared/game';
 import { DICTIONARY, useLang } from '../shared/i18n';
-import { useFullscreen } from '../shared/useFullscreen';
+import { useScreenAwake } from '../shared/useScreenAwake';
 import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
 import { openSession, playerExists } from './api';
 import { clearDraft } from './draft';
 import { PhoneEnd } from './end/PhoneEnd';
-import { FullscreenCard, useFullscreenLeft } from './lobby/FullscreenCard';
 import { JoinForm } from './lobby/JoinForm';
 import { PhoneLobby } from './lobby/PhoneLobby';
 import { PhoneRemoved } from './lobby/PhoneRemoved';
@@ -30,8 +23,6 @@ export const PhoneScreen = (): ReactNode => {
   const [lang, setLang] = useLang();
   const t = DICTIONARY[lang];
   const [rules, setRules] = useState(false);
-  const fullscreen = useFullscreen();
-  const fullscreenLeft = useFullscreenLeft(fullscreen.active);
   const [joinedPlayer, setJoinedPlayer] = useState<JoinedPlayer | undefined>(readPlayerKey);
   const forgetPlayerKey = useCallback(() => {
     savePlayerKey(undefined);
@@ -85,6 +76,7 @@ export const PhoneScreen = (): ReactNode => {
   const removed = view !== undefined && 'removed' in view;
   const playerView = removed ? undefined : view;
   const phase = playerView?.phase;
+  useScreenAwake(!!phase && phase !== 'ended');
   useEffect(() => {
     if (phase && phase !== 'playing') {
       clearDraft();
@@ -92,10 +84,10 @@ export const PhoneScreen = (): ReactNode => {
   }, [phase]);
   const inGame = phase === 'playing';
   useEffect(() => {
-    if (inGame || removed) {
+    if (inGame || removed || !joinedPlayer) {
       setRules(false);
     }
-  }, [inGame, removed]);
+  }, [inGame, removed, joinedPlayer]);
 
   const joined = (next: JoinedPlayer): void => {
     savePlayerKey(next);
@@ -103,13 +95,18 @@ export const PhoneScreen = (): ReactNode => {
     setJoinedPlayer(next);
   };
 
+  const openRulesFromLobby = (): void => {
+    window.scrollTo(0, 0);
+    setRules(true);
+  };
+
   const screen = (): ReactNode => {
-    if (rules && !inGame) {
+    if (rules && playerView && !inGame) {
       return (
         <PhoneRules
           lang={lang}
-          times={DEFAULT_SETTINGS.times}
-          target={playerView?.table?.target ?? DEFAULT_TARGET}
+          times={playerView.times}
+          target={playerView.target}
           title={t.rulesTitle}
           backLabel={t.rulesBack}
           onBack={() => setRules(false)}
@@ -118,14 +115,7 @@ export const PhoneScreen = (): ReactNode => {
     }
 
     if (!joinedPlayer) {
-      return (
-        <>
-          {fullscreen.supported && !fullscreen.active && !fullscreenLeft && (
-            <FullscreenCard texts={t} onEnable={fullscreen.toggle} />
-          )}
-          <JoinForm t={t} onJoined={joined} />
-        </>
-      );
+      return <JoinForm t={t} onJoined={joined} />;
     }
 
     if (removed) {
@@ -134,7 +124,7 @@ export const PhoneScreen = (): ReactNode => {
 
     switch (playerView?.phase) {
       case 'lobby':
-        return <PhoneLobby t={t} view={playerView} />;
+        return <PhoneLobby t={t} view={playerView} onRules={openRulesFromLobby} />;
       case 'playing':
         return (
           <PlayerKeyContext.Provider value={joinedPlayer.playerKey}>

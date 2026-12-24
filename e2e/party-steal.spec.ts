@@ -32,7 +32,8 @@ test(
     await fool.getByTestId('steal-confirm').click();
     await expect(tv.getByTestId('reveal')).toBeVisible();
     await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(tv.getByTestId('reveal-steal')).toHaveAttribute('data-stolen-by', 'none');
+    await expect(tv.getByTestId('steal-position')).toHaveAttribute('data-state', 'missed');
+    await expect(tv.getByTestId('steal-position')).toContainText('−1 żeton');
     await expect(fool.getByTestId('phone-steal-result')).toContainText('Kradzież nieudana');
     await expectTokens(fool, 1);
     expect(await myTimelineYears(p3)).toHaveLength(2);

@@ -26,7 +26,7 @@ test(
     const position1 = (await positionsFor(p1, card.year)).right[0];
     await prepare(p1, position1, card);
     await tv.getByTestId('pause-toggle').click();
-    await expect(tv.getByTestId('paused-banner')).toContainText('Pauza');
+    await expect(tv.getByTestId('paused-cover')).toContainText('Pauza');
     await expect(sleeper.getByTestId('phone-paused')).toBeVisible();
     await tv.getByTestId('pause-toggle').click();
     await expect(sleeper.getByTestId('phone-paused')).toBeHidden();
@@ -94,8 +94,9 @@ test(
     await thief.getByTestId('steal-confirm').click();
     await expectTokens(thief, 2);
     await expect(tv.getByTestId('reveal')).toBeVisible();
-    await expect(tv.getByTestId('reveal-steal-title')).toHaveText(first);
-    await expect(tv.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
+    const steal = tv.getByTestId('steal-position');
+    await expect(steal).toHaveAttribute('data-state', 'won');
+    await expect(steal).toContainText(first);
     await expect(thief.getByTestId('phone-steal-result')).toHaveAttribute('data-won', 'true');
     expect(await myTimelineYears(thief)).toHaveLength(3);
     await expect(tv.getByTestId('verdict-give')).toHaveText('+1 żeton');

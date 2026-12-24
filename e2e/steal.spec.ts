@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { giveAnswer as giveAnswerOnPhone } from './partyTable';
+import { giveAnswer as giveAnswerOnPhone, PARTY_SEED } from './partyTable';
 import {
   expect,
   expectTokens,
@@ -8,11 +8,12 @@ import {
   knowTitle,
   myTimelineYears,
   OPEN_STEAL_MS,
+  startGame,
   test,
   askStep,
   answerStep,
 } from './support';
-import { startThree } from './table';
+import { activePhones, setUpTable, startThree } from './table';
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
@@ -67,6 +68,7 @@ test(
     await expect(table.thief.getByTestId('steal-confirm')).toBeDisabled();
     await table.thief.getByTestId(`steal-position-${table.right}`).click();
     await expect(table.thief.getByTestId(`steal-position-${table.right}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(table.tv.getByTestId('steal-position')).toHaveAttribute('data-state', 'selection');
     await expect(table.thief.getByTestId('steal-done')).toBeHidden();
     const box = await table.thief.getByTestId('steal-confirm').boundingBox();
     expect(box).not.toBeNull();
@@ -76,9 +78,11 @@ test(
 
     await expectTokens(table.thief, 1);
     await expect(table.tv.getByTestId('reveal')).toBeVisible();
-    await expect(table.tv.getByTestId('reveal-steal-title')).toHaveText(table.thiefName);
-    await expect(table.tv.getByTestId('reveal-steal').getByRole('img', { name: 'KRADNIE!' })).toBeVisible();
-    await expect(table.tv.getByTestId('reveal-token-lost')).toContainText('−1 żeton');
+    const steal = table.tv.getByTestId('steal-position');
+    await expect(steal).toHaveAttribute('data-state', 'won');
+    await expect(steal).toContainText(table.thiefName);
+    await expect(steal).toContainText('+1 karta');
+    await expect(table.tv.getByTestId('mystery-card')).toHaveAttribute('data-state', 'missed');
     await expect(table.thief.getByTestId('phone-steal-result')).toHaveAttribute('data-won', 'true');
     await expect(table.thief.getByRole('img', { name: 'UKRADZIONE!' })).toBeVisible();
     expect(await myTimelineYears(table.thief)).toHaveLength(2);
@@ -97,6 +101,7 @@ test(
     await expect(table.tv.getByTestId('thief-countdown')).toBeVisible();
     await table.thief.getByTestId(`steal-position-${table.wrong === 0 ? 1 : 0}`).click();
     await expect(table.thief.getByTestId('steal-confirm')).toBeEnabled();
+    await expect(table.tv.getByTestId('steal-position')).toBeVisible();
     await party.endClock();
 
     await expect(table.tv.getByTestId('reveal')).toBeVisible();
@@ -104,6 +109,7 @@ test(
     await expectTokens(table.thief, 1);
     await expect(table.tv.getByTestId('thief-countdown')).toBeHidden();
     await expect(table.tv.getByTestId('steal-position')).toHaveCount(0);
+    await expect(table.tv.getByTestId('tv-failed-steal-tag')).toHaveText('czas minął');
   },
 );
 
@@ -157,3 +163,63 @@ test(
     await expectTokens(table.other, 2);
   },
 );
+
+test.describe('at a table with a Phoneless player', () => {
+  test.use({ seed: PARTY_SEED });
+
+  test(
+    "the TV shows each tap of the thief in the Thief's place, a reload of the phone keeps the Selection, and the window goes on after the confirmation",
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { tv, phones } = await setUpTable(party, page, true);
+      await tv.getByTestId('quick-add-name').fill('Babcia');
+      await tv.getByTestId('quick-add').click();
+      await expect(tv.getByTestId('player-chip').filter({ hasText: 'Babcia' })).toBeVisible();
+      await startGame(tv);
+      const { name, active, other: thief, otherName: thiefName } = await activePhones(tv, phones);
+
+      const card = (await (await page.request.get('/__e2e/turn-card')).json()) as { year: number };
+      const [startYear] = await myTimelineYears(active);
+      await giveAnswer(active, card.year >= Number(startYear) ? 1 : 0);
+      await party.endStealWindow();
+      await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
+      await tv.getByTestId('next-turn').click();
+
+      for (const player of [1, 2]) {
+        await test.step(`the turn of the other player ${player} runs out`, async () => {
+          await expect(tv.getByTestId('reveal')).toBeHidden();
+          await party.endClock();
+          await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'timeout');
+          await tv.getByTestId('next-turn').click();
+        });
+      }
+
+      await expect(tv.getByTestId('active-player')).toHaveText(name);
+      await giveAnswer(active, 1);
+      await thief.getByTestId('steal-button').click();
+      const places = tv.locator(
+        '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-position"]',
+      );
+      const place = tv.getByTestId('steal-position');
+      await expect(tv.getByTestId('thief-countdown')).toContainText('Czas stoi…');
+      await expect(places).toHaveCount(3);
+
+      await thief.getByTestId('steal-position-0').click();
+      await expect(places.nth(0)).toHaveAttribute('data-state', 'selection');
+      await expect(place).toHaveText(`${thiefName}kradnie`);
+
+      await thief.getByTestId('steal-position-2').click();
+      await expect(places.nth(3)).toHaveAttribute('data-testid', 'steal-position');
+      await expect(place).toHaveCount(1);
+      await expect(place).toHaveAttribute('data-state', 'selection');
+
+      await thief.reload();
+      await expect(thief.getByTestId('steal-position-2')).toHaveAttribute('aria-pressed', 'true');
+      await thief.getByTestId('steal-confirm').click();
+      await expect(place).toHaveAttribute('data-state', 'confirmed');
+      await expect(places.nth(3)).toHaveAttribute('data-testid', 'steal-position');
+      await expect(tv.getByTestId('steal-countdown')).toContainText(`${thiefName} kradnie`);
+      await expectTokens(thief, 1);
+    },
+  );
+});

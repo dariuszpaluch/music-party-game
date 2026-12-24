@@ -33,7 +33,7 @@ const steal = (state: PlayingGame, playerId: string, position: number, at = NOW 
   settleClock(thiefConfirms(claim(state, playerId, at), playerId, position, at), at);
 
 const afterThiefSelection = (state: PlayingGame): PlayingGame =>
-  withTurn(state, { ...stealingTurnOf(state.table), thief: { playerId: 'p3', selecting: false } });
+  withTurn(state, { ...stealingTurnOf(state.table), thief: { playerId: 'p3', selecting: false, selection: null } });
 
 const end = (state: PlayingGame): PlayingGame => finishSteal(state, NOW + STEAL_MS);
 
@@ -109,6 +109,17 @@ describe('steal', () => {
     expect(refusal(() => steal(withPlayer(open, 'p3', { tokens: 0 }), 'p3', 0))).toBe('no-tokens');
     expect(refusal(() => steal(open, 'p3', 5))).toBe('bad-position');
     expect(refusal(() => steal(setPaused(open, true, NOW), 'p3', 0))).toBe('paused');
+  });
+
+  it('refuses a Position between two Cards of the same year and takes the ones around them', () => {
+    const sameYear = withPlayer(playing(), 'p2', { timeline: [card(7, 1988), card(8, 1988), card(9, 2008)] });
+    const open = window(3, sameYear);
+
+    expect(refusal(() => steal(open, 'p3', 1))).toBe('bad-position');
+    expect([0, 2].map((position) => turnOf(steal(open, 'p3', position)))).toMatchObject([
+      { steals: [{ playerId: 'p3', position: 0 }] },
+      { steals: [{ playerId: 'p3', position: 2 }] },
+    ]);
   });
 
   it('refuses a trade by the active player, but not by others', () => {
@@ -212,7 +223,7 @@ describe('the window and other changes', () => {
       frozen: false,
       durationMs: 10_000,
       confirmedSelections: [{ playerId: 'p3', position: 1 }],
-      thief: { playerId: 'p3', selecting: false },
+      thief: { playerId: 'p3', selecting: false, selection: null },
       passed: [],
     });
 
@@ -229,6 +240,13 @@ describe('the window and other changes', () => {
     const after = removePlayer(claim(window(1), 'p3'), 'p2');
 
     expect(playerOf(after, 'p3').tokens).toBe(2);
+  });
+
+  it('names the thief whose time ran out in the reveal, and no thief who confirmed', () => {
+    const timedOut = end(thiefTimeout(claim(window(0, offline()), 'p3'), NOW));
+
+    expect(tvView(timedOut).table!.turn.reveal).toMatchObject({ steals: [], stolenBy: null, timedOutThief: 'p3' });
+    expect(tvView(end(steal(window(0), 'p3', 1))).table!.turn.reveal).toMatchObject({ timedOutThief: null });
   });
 
   it('lists the Confirmed selections in the reveal', () => {
@@ -343,6 +361,66 @@ describe('"Kradnę!": the steal that stops the clock', () => {
   });
 });
 
+describe('a tap of the Thief', () => {
+  const T = NOW + 4_000;
+  const claimed = (): PlayingGame => claim(window(0, offline()), 'p3', T);
+  const tap = (state: GameState, position: number, playerId = 'p3', at = T + 1_000): PlayingGame =>
+    playingGame(playMove(state, { kind: 'select-steal', playerId, position }, at));
+
+  it('keeps the last tapped Position and changes nothing else: no undo step, no Steal, no token, no clock', () => {
+    const before = claimed();
+    const tapped = tap(tap(before, 1), 1);
+
+    const turn = stealingTurnOf(before.table);
+    expect(turn.thief).toEqual({ playerId: 'p3', selecting: true, selection: null });
+    expect(tapped).toEqual(withTurn(before, { ...turn, thief: { playerId: 'p3', selecting: true, selection: 1 } }));
+  });
+
+  const longTimeline = { timeline: [card(7, 1970), card(8, 1988), card(9, 1988)] };
+
+  it.each<[string, () => GameState, number, string, number, string]>([
+    ['with no game', () => lobby('Kasia'), 1, 'p3', T, 'not-playing'],
+    ['in a pause', () => setPaused(claimed(), true, T), 1, 'p3', T, 'paused'],
+    ['before the window', playing, 1, 'p3', T, 'not-stealing'],
+    ['after the Reveal', () => endSteal(window(0)), 1, 'p3', T, 'not-stealing'],
+    ['with no Thief', () => window(0), 1, 'p3', T, 'not-thief'],
+    ['for another player', claimed, 1, 'p1', T, 'not-thief'],
+    ['for the active player', claimed, 1, 'p2', T, 'not-thief'],
+    ['after the Confirmed selection', () => thiefConfirms(claimed(), 'p3', 1, T), 1, 'p3', T, 'already-stole'],
+    ['after the timeout', () => thiefTimeout(claimed(), T), 1, 'p3', T, 'time-over'],
+    ['after the deadline, before the ClockTimer fires', claimed, 1, 'p3', T + 10_000, 'time-over'],
+    ['outside the Timeline', claimed, 2, 'p3', T, 'bad-position'],
+    ['between two Cards of the same year', () => withPlayer(claimed(), 'p2', longTimeline), 2, 'p3', T, 'bad-position'],
+    ['on the Position of the active player', claimed, 0, 'p3', T, 'position-taken'],
+  ])('is refused %s, as a Steal is', (_case, state, position, playerId, at, code) => {
+    expect(refusal(() => tap(state(), position, playerId, at))).toBe(code);
+    expect(refusal(() => thiefConfirms(playingGame(state()), playerId, position, at))).toBe(code);
+  });
+
+  it('is no Steal when the time runs out: the Token is lost and the Selection goes away', () => {
+    const after = playingGame(playMove(tap(claimed(), 1), { kind: 'clock-end' }, T + 10_000));
+
+    expect(turnOf(after)).toMatchObject({ steals: [], thief: { selecting: false, selection: null } });
+    expect(playerOf(after, 'p3').tokens).toBe(1);
+  });
+
+  it('gives way to the Confirmed selection, which has its own Position, and comes back with an Undo', () => {
+    const long = withPlayer(claimed(), 'p2', longTimeline);
+    const confirmed = playingGame(
+      playMove(tap(long, 1), { kind: 'steal', by: 'player', playerId: 'p3', position: 3 }, T + 2_000),
+    );
+
+    expect(turnOf(confirmed)).toMatchObject({
+      steals: [{ playerId: 'p3', position: 3 }],
+      thief: { selecting: false, selection: null },
+    });
+    expect(turnOf(undoLast(confirmed, T + 3_000))).toMatchObject({
+      steals: [],
+      thief: { selecting: true, selection: 1 },
+    });
+  });
+});
+
 describe('endSteal', () => {
   it('reveals the open window now, and refuses outside it or while a thief selects', () => {
     const open = window(1);
@@ -414,11 +492,30 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(true);
   });
 
-  it('runs the full time while any other player is a Phoneless player, with or without a token', () => {
-    const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
+  it('keeps the window open for a Phoneless player with a token, and ends it when that player has none', () => {
+    const lastPass = (state: PlayingGame): PlayingGame =>
+      playingGame(playMove(state, { kind: 'pass', playerId: 'p3' }, NOW));
+    const withToken = lastPass(window(1, offline()));
 
-    expect(allPassed(passSteal(open, 'p3', NOW))).toBe(false);
-    expect(allPassed(passSteal(withPlayer(open, 'p1', { tokens: 0 }), 'p3', NOW))).toBe(false);
+    expect(turnOf(withToken)).toMatchObject({
+      step: 'stealing',
+      stealWindow: { endsAt: NOW + STEAL_MS },
+    });
+    expect(turnOf(end(withToken)).step).toBe('revealed');
+    expect(turnOf(lastPass(window(1, withPlayer(offline(), 'p1', { tokens: 0 })))).step).toBe('revealed');
+  });
+
+  it('does not open when the only other players have no token, also a Phoneless player', () => {
+    const noTokens = withPlayer(withPlayer(offline(), 'p1', { tokens: 0 }), 'p3', { tokens: 0 });
+
+    expect(turnOf(window(1, noTokens)).step).toBe('revealed');
+  });
+
+  it('keeps the window open after a Thief is done while a Phoneless player with no token sits at the table', () => {
+    const claimed = claim(window(1, withPlayer(offline(), 'p1', { tokens: 0 })), 'p3');
+
+    expect(turnOf(thiefConfirms(claimed, 'p3', 0, NOW + 3_000)).step).toBe('stealing');
+    expect(turnOf(thiefTimeout(claimed, NOW + 3_000)).step).toBe('stealing');
   });
 
   it('does not end the window while a thief selects, but ends it after the Confirmed selection', () => {
@@ -460,12 +557,12 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(turnOf(done.state).step).toBe('revealed');
   });
 
-  it('reveals at the next pass when the host removed the Phoneless thief after the Confirmed selection', () => {
+  it('reveals at once when the host removes the Phoneless thief after the Confirmed selection', () => {
     const phonelessThief = window(1, withPlayer(playing(), 'p3', { phone: false }));
-    const removed = removePlayer(steal(phonelessThief, 'p3', 0), 'p3');
+    const confirmed = steal(phonelessThief, 'p3', 0);
 
-    expect(turnOf(playingGame(removed)).step).toBe('stealing');
-    expect(playMove(removed, { kind: 'pass', playerId: 'p1' }, NOW + 2_000).table?.turn.step).toBe('revealed');
+    expect(turnOf(confirmed).step).toBe('stealing');
+    expect(removePlayer(confirmed, 'p3').table?.turn.step).toBe('revealed');
   });
 
   it('keeps the window open after the Confirmed selection of the thief while a Phoneless player has a token', () => {

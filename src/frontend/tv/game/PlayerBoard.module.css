@@ -17,7 +17,8 @@
   grid-area: tab;
   align-items: center;
   min-width: 0;
-  padding: 24px 28px;
+  margin-bottom: -1px;
+  padding: 24px 28px 25px;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--surface);
 }
@@ -36,6 +37,7 @@
   display: flex;
   grid-area: timeline;
   flex-direction: column;
+  container-type: inline-size;
   min-height: 0;
   padding: 24px 28px;
   border-radius: 0 var(--radius-xl) var(--radius-xl);
@@ -102,7 +104,7 @@
 
 @media (max-height: 900px) {
   .timelineBox {
-    padding: 20px 24px;
+    padding: var(--box-top, 20px) 24px var(--box-bottom, 20px);
   }
 }
 
@@ -112,11 +114,11 @@
   }
 
   .tab {
-    padding: 8px 24px;
+    padding: 8px 24px 9px;
   }
 
   .timelineBox {
-    padding-block: 14px;
+    padding-block: var(--box-top, 14px) var(--box-bottom, 14px);
   }
 
   .whoText {

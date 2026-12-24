@@ -116,6 +116,7 @@ const ROWS: Row[] = [
   ['Answer, the Steal window opens', typing, move(answer()), none],
   ['Answer, nobody can steal', () => withPlayer(typing(), 'p1', { tokens: 0 }), move(answer()), reveal],
   ['claim a Steal', windowOpen, move({ kind: 'claim-steal', playerId: 'p1', by: 'player' }), none],
+  ['a tap of the Thief', claimed, move({ kind: 'select-steal', playerId: 'p1', position: 0 }), none],
   ['Steal, the last one', claimed, move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' }), reveal],
   ['pass, the last one', windowOpen, move({ kind: 'pass', playerId: 'p1' }), reveal],
   ['the host closes the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],
@@ -159,6 +160,26 @@ const ROWS: Row[] = [
   ['Undo of a verdict: the Reveal volume is not set again', judged, undo, none],
   ['Undo of the Next that ended the game', ended, undo, revealPlay],
   ['removal of a player who is not on turn', placing, (state) => removePlayer(state, 'p1'), none],
+  [
+    'Trade that spends the last Token for a Steal',
+    () => withPlayer(windowOpen(), 'p1', { tokens: 3 }),
+    move({ kind: 'trade', playerId: 'p1', by: 'player' }),
+    reveal,
+  ],
+  [
+    'Undo of that Trade, back to the Steal window',
+    () => move({ kind: 'trade', playerId: 'p1', by: 'player' })(withPlayer(windowOpen(), 'p1', { tokens: 3 })),
+    undo,
+    level,
+  ],
+  ['removal of the last player who can steal', windowOpen, (state) => removePlayer(state, 'p1'), reveal],
+  [
+    'Resume after the removal of the last player who can steal',
+    () => removePlayer(setPaused(windowOpen(), true, NOW), 'p1'),
+    (state) => setPaused(state, false, NOW),
+    [...resume, ...reveal],
+    'resume',
+  ],
   ['removal of the active player', placing, (state) => removePlayer(state, 'p2'), quietPlay],
   ['removal of the last player', () => removePlayer(placing(), 'p1'), (state) => removePlayer(state, 'p2'), pause],
   [
@@ -200,8 +221,13 @@ describe('music effect of a change (fake speaker)', () => {
       changeWithNextCard: changeGame,
       speaker,
       cover: async () => null,
+      onSongPlay: () => undefined,
     });
-    await game.set(before());
+    const saved = before();
+    await game.set(saved.phase === 'playing' ? { ...saved, table: { ...saved.table, paused: false } } : saved);
+    await effects.replaySong();
+    music.calls.length = 0;
+    await game.set(saved);
 
     const { after } = await withMusic(changeGame, effects)(change, request);
 

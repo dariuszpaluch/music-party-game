@@ -45,6 +45,12 @@ describe('song problems and the cover', () => {
     expect(stuck.table.turn).toMatchObject({ card: card(3, 1992), problem: 'song-unavailable' });
   });
 
+  it('keeps the card and shows the problem when the Answer is already given', () => {
+    const revealed = reveal(giveAnswer(started, 'p2', 0));
+
+    expect(skipUnavailable(revealed, 'song-3')).toEqual(setProblem(revealed, 'song-3', 'song-unavailable'));
+  });
+
   it('records why the song does not play and clears it', () => {
     const failing = playingGame(setProblem(started, 'song-3', 'speaker-offline'));
     expect(failing.table.turn.problem).toBe('speaker-offline');

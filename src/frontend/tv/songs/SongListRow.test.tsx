@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
+import { ICONS } from '../../shared/lucide';
 import { mount, type Mounted } from '../../testing/mount';
 import type { CheckState } from './CheckCell';
 import { SongListRow } from './SongListRow';
@@ -43,7 +44,18 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
     />,
   );
 const button = (testId: string): HTMLButtonElement => screen.byTestId<HTMLButtonElement>(testId)!;
+
+const expectIconButton = (name: string, icon: keyof typeof ICONS): void => {
+  const check = button('song-check');
+  expect(check.textContent).toBe('');
+  expect([check.getAttribute('aria-label'), check.title]).toEqual([name, name]);
+  const drawing = document.createElement('div');
+  drawing.innerHTML = `<svg>${ICONS[icon]}</svg>`;
+  expect(check.querySelector('svg')!.innerHTML).toBe(drawing.firstElementChild!.innerHTML);
+};
+
 const source = (): string => screen.byTestId('song-source')!.textContent!;
+
 const choiceButtons = (): HTMLButtonElement[] => [
   ...screen.container.querySelectorAll<HTMLButtonElement>('[data-testid="song-year-choice"] button'),
 ];
@@ -56,21 +68,18 @@ describe('SongListRow', () => {
     jest.clearAllMocks();
   });
 
-  it('offers "Sprawdź" for an unchecked song and queues it on click', () => {
+  it('offers a check with only an icon for an unchecked song, and queues the song on click', () => {
     render({});
     expect(source()).toBe('');
-    expect(button('song-check').textContent).toBe('Sprawdź');
+    expectIconButton('Sprawdź rok: Baśka', 'calendar-search');
     act(() => button('song-check').click());
     expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
   });
 
-  it('offers "Ponów" for a checked song and for an unsure one', () => {
-    render({ isChecked: true });
-    expect(source()).toBe('');
-    expect(button('song-check').textContent).toBe('Ponów');
+  it('offers to check an unsure song again', () => {
     render({ isChecked: true, unsure: true, proposedMusicBrainz: 2004 });
     expect(source()).toBe('niepewny');
-    expect(button('song-check').textContent).toBe('Ponów');
+    expectIconButton('Sprawdź ponownie rok: Baśka', 'rotate-ccw');
   });
 
   it('disables the button while the song is checked or waits, and says so', () => {
@@ -79,7 +88,6 @@ describe('SongListRow', () => {
     expect(button('song-check').disabled).toBe(true);
     render({}, 'queued');
     expect(source()).toBe('W kolejce');
-    expect(button('song-check').textContent).toBe('W kolejce');
     expect(button('song-check').disabled).toBe(true);
   });
 

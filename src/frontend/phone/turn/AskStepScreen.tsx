@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 
 import type { AnswerMode, ClockView } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
+import { ClockRing } from '../../ui/ClockRing';
 import { usePlayerActions } from '../usePlayerActions';
-import { AskRing } from './AskRing';
 import { AskScreen } from './AskScreen';
 import styles from './AskStepScreen.module.css';
 
@@ -38,7 +38,17 @@ export const AskStepScreen = ({
   return (
     <AskScreen
       t={t}
-      top={clock && <AskRing t={t} clock={clock} />}
+      top={
+        clock && (
+          <ClockRing
+            size="sm"
+            clock={clock}
+            label={t.askStepClock}
+            data-testid="ask-clock"
+            data-frozen={clock.frozen}
+          />
+        )
+      }
       chip={t.askStepChip}
       title={t.askStep}
       lead={

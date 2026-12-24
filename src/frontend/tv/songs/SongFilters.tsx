@@ -69,7 +69,7 @@ export const SongFilters = ({ ref, filter, page, onChange, onCheck }: SongFilter
       <InfoHint label={t.yearsHintLabel}>{t.yearsHint}</InfoHint>
       {toCheck > 0 && onCheck && (
         <Button
-          icon="search"
+          icon="calendar-search"
           aria-label={t.songsCheckCollectionAria(toCheck, collectionName)}
           data-testid="songs-check-collection"
           onClick={onCheck}

@@ -4,8 +4,8 @@ import { card, lobby, runningGame } from '../testing/gameFixtures';
 import savedGame from './fixtures/saved-game.json';
 import { createGameDocument } from './gameStore';
 import { newGame, type GameState, type PlayingGame, type Turn } from './state';
-import { startSteal } from './steal';
-import { withTurn } from './table';
+import { claimSteal, startSteal } from './steal';
+import { placingTurnOf, playingGame, withTurn } from './table';
 import { endedTurn, giveAnswer, reveal } from './turn';
 
 type SavedGame = { dataVersion: number; data: Record<string, unknown> };
@@ -121,5 +121,48 @@ describe('the saved game document', () => {
 
     expect(await saved()).toEqual(before);
     expect(await document.get()).toEqual(game);
+  });
+
+  it('drops a Selection between two Cards of the same year of an older version, also in the undo steps, and keeps a Confirmed selection there', async () => {
+    const [kasia, ola, tomek] = placing.players;
+    const [first] = ola.timeline;
+    const players = [kasia, { ...ola, timeline: [first, { ...first, spotifyId: 'same-year' }] }, tomek];
+
+    const readTurns = async (position: number | null, selection: number) => {
+      const sameYears = { ...withTurn(placing, { ...placing.table.turn, position, selection } as Turn), players };
+      const { phase, table, result } = sameYears;
+      const undo = [{ move: 'trade' as const, player: null, snapshot: { phase, players, table, result }, drawn: [] }];
+      await createGameDocument(store).set({ ...sameYears, undo });
+      const read = playingGame(await readAgain());
+
+      return [read, read.undo[0].snapshot].map(({ table: { turn } }) => {
+        const placed = placingTurnOf({ ...read.table, turn });
+
+        return { position: placed.position, selection: placed.selection };
+      });
+    };
+
+    const twice = <T>(turn: T): T[] => [turn, turn];
+
+    expect(await readTurns(null, 1)).toEqual(twice({ position: null, selection: null }));
+    expect(await readTurns(null, 2)).toEqual(twice({ position: null, selection: 2 }));
+    expect(await readTurns(1, 1)).toEqual(twice({ position: 1, selection: 1 }));
+  });
+
+  it('gives the Thief of a game saved before the taps no Selection, also in the undo steps', async () => {
+    const claimed = claimSteal(game, 'p1', NOW);
+    const { phase, players, table, result } = claimed;
+    const step = { move: 'steal', player: 'p1', snapshot: { phase, players, table, result }, drawn: [] };
+    const { dataVersion } = await saved();
+    const data = JSON.parse(JSON.stringify({ ...claimed, undo: [step] }).replaceAll(',"selection":null', '')) as object;
+    await store.put('game', { dataVersion, data });
+
+    const read = playingGame(await readAgain());
+
+    expect(JSON.stringify(data)).toContain('"thief":{"playerId":"p1","selecting":true}');
+    expect([read, read.undo[0].snapshot].map(({ table: { turn } }) => turn)).toEqual([
+      claimed.table.turn,
+      claimed.table.turn,
+    ]);
   });
 });

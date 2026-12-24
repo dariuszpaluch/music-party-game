@@ -48,8 +48,8 @@ describe('AskStepScreen', () => {
     const other = show();
     await act(async () => other.byTestId('ask-no')?.click());
     expect(sent.mock.calls).toEqual([
-      ['/api/player/ask', { knows: true }, { 'X-Player-Key': 'key-1' }],
-      ['/api/player/ask', { knows: false }, { 'X-Player-Key': 'key-1' }],
+      ['/api/player/ask', { knows: true }, { headers: { 'X-Player-Key': 'key-1' } }],
+      ['/api/player/ask', { knows: false }, { headers: { 'X-Player-Key': 'key-1' } }],
     ]);
   });
 

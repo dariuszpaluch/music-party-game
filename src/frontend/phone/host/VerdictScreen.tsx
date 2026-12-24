@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { AnsweredRevealView, AnswerView, PublicPlayer } from '../../../shared/game';
-import { useHostActions } from '../../hostControls/useHostActions';
+import type { HostActionGroup } from '../../hostControls/useHostActions';
 import type { Dictionary } from '../../shared/i18n';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -22,13 +22,15 @@ export const VerdictScreen = ({
   reveal,
   active,
   isOwnTurn,
+  hostActions,
 }: {
   t: Dictionary;
   reveal: AnsweredRevealView;
   active: PublicPlayer;
   isOwnTurn: boolean;
+  hostActions: HostActionGroup<'phoneHost'>;
 }): ReactNode => {
-  const { actions, sending, problem } = useHostActions();
+  const { actions, isJudging, problem } = hostActions;
   const { card, answer } = reveal;
 
   return (
@@ -54,7 +56,7 @@ export const VerdictScreen = ({
         <Button
           size="xl"
           icon="x"
-          disabled={sending}
+          disabled={isJudging}
           data-testid="phone-verdict-no"
           onClick={() => void actions.verdict({ accepted: false })}
         >
@@ -64,7 +66,7 @@ export const VerdictScreen = ({
           variant="primary"
           size="xl"
           icon="check"
-          disabled={sending}
+          disabled={isJudging}
           data-testid="phone-verdict-give"
           onClick={() => void actions.verdict({ accepted: true })}
         >

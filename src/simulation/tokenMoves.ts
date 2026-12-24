@@ -5,7 +5,7 @@ import { SKIP_COST, TRADE_COST } from '../shared/game';
 import { clockCaseMove } from './clockMoves';
 import { fairStep, toPlacing, withEndMoves } from './endMoves';
 import { latestGame, move, queueIds, type Sent, type SimCommand } from './harness';
-import { revealGivesCardOnce } from './reveals';
+import { endsWindowEarly, revealGivesCardOnce } from './reveals';
 import { tokensChangedOnly, tokensOf, verdictChange } from './tokenRules';
 import {
   activeId,
@@ -106,7 +106,10 @@ const skipOnce = (player: number, able: boolean): SimCommand =>
     return { res, expect: may(who) ? 'ok' : 'refused', changes: skipChange(who.playerId) } satisfies Sent;
   });
 
-/** The deck loses the card that the player gets, and the song of the turn does not change. */
+/**
+ * The deck loses the card that the player gets, and the song of the turn does not change. The turn does not change
+ * either, except when the trade leaves nobody who can steal: then the window ends.
+ */
 export const tradeChange =
   (playerId: string): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -118,6 +121,31 @@ export const tradeChange =
 
     if (!card || !was || !now) {
       throw new Error('no card to trade');
+    }
+
+    const traded: GameState = {
+      ...before,
+      players: before.players.map((player) =>
+        player.id === playerId
+          ? {
+              ...player,
+              tokens: player.tokens - TRADE_COST,
+              timeline: [...player.timeline, card].sort((a, b) => a.year - b.year),
+            }
+          : player,
+      ),
+    };
+
+    if (!after.table || !before.table || queueIds(after.table).length !== queueIds(before.table).length - 1) {
+      throw new Error('the deck did not lose one card');
+    }
+
+    if (after.table.turn.card.spotifyId !== before.table.turn.card.spotifyId) {
+      throw new Error('a trade changed the song');
+    }
+
+    if (endsWindowEarly(traded, after, 'trade')) {
+      return;
     }
 
     tokensChangedOnly(before, after, playerId, was.tokens - TRADE_COST);
@@ -135,22 +163,14 @@ export const tradeChange =
       }
     }
 
-    if (!after.table || !before.table || queueIds(after.table).length !== queueIds(before.table).length - 1) {
-      throw new Error('the deck did not lose one card');
-    }
-
-    if (after.table?.turn.card.spotifyId !== before.table?.turn.card.spotifyId) {
-      throw new Error('a trade changed the song');
-    }
-
-    const [turnWas, turn] = [before.table?.turn, after.table?.turn];
+    const [turnWas, turn] = [before.table.turn, after.table.turn];
 
     if (
-      turn?.step !== turnWas?.step ||
-      turn?.position !== turnWas?.position ||
+      turn.step !== turnWas.step ||
+      turn.position !== turnWas.position ||
       selectionOf(after) !== selectionOf(before) ||
-      turn?.ask !== turnWas?.ask ||
-      turn?.clock?.name !== turnWas?.clock?.name
+      turn.ask !== turnWas.ask ||
+      turn.clock?.name !== turnWas.clock?.name
     ) {
       throw new Error('a trade changed the turn');
     }
@@ -181,7 +201,8 @@ const canPayForTrade = (state: GameState, playerId: string): boolean => {
 export const mayTrade = (state: GameState, playerId: string): boolean =>
   canPayForTrade(state, playerId) && (activeId(state) !== playerId || state.table?.turn.step === 'revealed');
 
-const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) =>
+/** `able`: looks for a player who may trade. The others are raw. */
+export const trade = (player: number, able: boolean): SimCommand =>
   move(`trade(player=${player}${able ? ', able' : ''})`, async (sim, state) => {
     const who = chooseJoinedPlayer(actorsOf(sim, state), player, ({ playerId }) => mayTrade(state, playerId), able);
 
@@ -196,8 +217,8 @@ const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ pla
       expect: mayTrade(state, who.playerId) ? 'ok' : 'refused',
       changes: tradeChange(who.playerId),
     } satisfies Sent;
-  }),
-);
+  });
+const tradeMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => trade(player, able));
 
 const refusedActiveTrade = move('trade(active, before the reveal)', async (sim, state) => {
   const res = await sendAs(sim, state, activeId(state), 'trade');

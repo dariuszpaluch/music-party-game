@@ -76,36 +76,6 @@
   -webkit-line-clamp: 2;
 }
 
-/* A stolen card: the timeline box of the thief has a lime neon frame */
-.stolenBox {
-  box-shadow:
-    inset 0 0 0 2px var(--steal),
-    0 0 16px color-mix(in srgb, var(--steal) 35%, transparent);
-}
-
-.resultHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.dot {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--steal);
-}
-
-.resultName {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 22px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .answer {
   display: flex;
   flex-wrap: wrap;
@@ -153,14 +123,22 @@
   color: var(--yellow);
 }
 
+.answerRight {
+  position: relative;
+  min-height: 68px;
+}
+
+.answerBehindSign > :not(:last-child) {
+  visibility: hidden;
+}
+
 .answerOpen {
   background: var(--yellow-label);
   box-shadow: inset 0 0 0 2px var(--yellow);
 }
 
 .landed,
-.falling,
-.flying {
+.falling {
   position: relative;
 }
 
@@ -173,25 +151,15 @@
     0 0 8px 5px color-mix(in srgb, var(--steal) 50%, transparent);
 }
 
-/* The stolen card has a neon frame in its year colour */
-.flying {
-  box-shadow:
-    0 0 0 3px var(--bg),
-    0 0 0 5px var(--year),
-    0 0 8px 5px color-mix(in srgb, var(--year) 50%, transparent);
-  transform: translateY(-6px);
-}
-
 .falling {
   box-shadow: 0 0 0 3px var(--red);
   opacity: 0.45;
 }
 
-/* Where the Turn shows the name chip of the "?" card: above a big card, on the top edge of a row card (`--chip-top`) */
 .cardTag {
   position: absolute;
   z-index: 1;
-  top: var(--chip-top, -32px);
+  top: calc(-12 * var(--u) + 1px);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -214,6 +182,11 @@
   :has(> .falling) {
     animation: close-space 0.4s ease-in-out 2.2s forwards;
   }
+
+  /* Its row: the space that closes does not spread the other places */
+  div:has(> * > .falling) {
+    justify-content: flex-start;
+  }
 }
 
 @keyframes land {
@@ -235,12 +208,8 @@
   }
 }
 
-/* After the fall the empty place closes: in a row of big cards it gets narrow, and the negative margin takes back the
-   space after it. At the end it leaves the Timeline, so in the grid of rows the next cards move up one place */
 @keyframes close-space {
   to {
-    width: 0;
-    margin-inline-end: calc(-1 * var(--space));
     display: none;
   }
 }
@@ -252,6 +221,10 @@
     padding: 8px 12px;
   }
 
+  .answerRight {
+    min-height: 60px;
+  }
+
   .answerText {
     display: block;
   }
@@ -261,63 +234,13 @@
   }
 }
 
-/* The answer and the steals under the cards, so the cards stay where the Turn showed them */
+/* The answer under the cards, so the cards stay where the Turn showed them */
 .results {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 8px;
   margin-top: auto;
-}
-
-/* What the steals did; the title is on the row of the first player, so the cards keep their room */
-.stealPanel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.lost {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lostItem {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 15px;
-  color: var(--text-2);
-}
-
-.thiefName {
-  min-width: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  line-height: 1.1;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.lostName {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* "−1 żeton": a yellow chip with a neon glow */
-.lostToken {
-  display: flex;
-  margin-left: auto;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--yellow) 45%, transparent));
 }
 
 @media (prefers-reduced-motion: no-preference) {

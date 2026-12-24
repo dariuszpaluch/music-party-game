@@ -164,36 +164,27 @@ test(
 );
 
 test(
-  'a guest is offered full screen on the join screen until they leave full screen once in the session; the header toggle stays',
+  'the full screen button in the phone header turns full screen on and off',
   { tag: '@phone-only' },
   async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByTestId('fullscreen-card')).toContainText('Graj na pełnym ekranie');
-    await expect(page.getByTestId('fullscreen-card-close')).toHaveCount(0);
-    await expect(page.getByTestId('fullscreen-toggle')).toBeVisible();
+    const toggle = page.getByTestId('fullscreen-toggle');
 
-    await page.getByTestId('fullscreen-card-enable').click();
-    await expect(page.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
-    await page.getByTestId('fullscreen-toggle').click();
-    await expect(page.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'false');
-    await page.reload();
-
-    await expect(page.getByTestId('join-button')).toBeVisible();
-    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
-    await expect(page.getByTestId('fullscreen-toggle')).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   },
 );
 
 test(
-  'a phone without the Fullscreen API (iPhone Safari) shows neither the card nor the toggle',
+  'a phone without the Fullscreen API (iPhone Safari) has no full screen button',
   { tag: '@phone-only' },
   async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
     await page.goto('/');
 
     await expect(page.getByTestId('join-button')).toBeVisible();
-    await expect(page.getByTestId('fullscreen-card')).toHaveCount(0);
     await expect(page.getByTestId('fullscreen-toggle')).toHaveCount(0);
   },
 );

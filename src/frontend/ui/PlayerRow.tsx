@@ -23,6 +23,8 @@ export type PlayerRowProps = Omit<ComponentProps<'div'>, 'children'> & {
   next?: boolean;
   steal?: ReactNode;
   stealClassName?: string;
+  /** Why the Steal of this player failed. */
+  failedSteal?: string;
   gained?: 'hit' | 'steal';
   turnSkip?: boolean;
   /** An Away player (GLOSSARY.md). */
@@ -61,7 +63,7 @@ const ringOf = (
   return gained && RING_BY_GAIN[gained];
 };
 
-/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-turn-skip`, `tv-away`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
+/** Test ids of the parts: `tv-place`, `tv-next`, `tv-steal-tag`, `tv-failed-steal-tag`, `tv-turn-skip`, `tv-away`, `tv-card-count`, `tv-card-gain`, `row-steal`, `row-trade`. */
 export const PlayerRow = ({
   player,
   place,
@@ -71,6 +73,7 @@ export const PlayerRow = ({
   next = false,
   steal,
   stealClassName,
+  failedSteal,
   gained,
   turnSkip = false,
   away = false,
@@ -130,8 +133,20 @@ export const PlayerRow = ({
             </span>
           )}
           {steal && (
-            <Chip tone="steal" solid size="sm" icon="arrow-down" className={stealClassName} data-testid="tv-steal-tag">
+            <Chip
+              tone="steal"
+              solid
+              size="sm"
+              icon="arrow-down"
+              className={[styles.stealTag, stealClassName].filter(Boolean).join(' ')}
+              data-testid="tv-steal-tag"
+            >
               {steal}
+            </Chip>
+          )}
+          {failedSteal && (
+            <Chip tone="red" solid size="sm" icon="x" className={styles.stealTag} data-testid="tv-failed-steal-tag">
+              {failedSteal}
             </Chip>
           )}
         </span>

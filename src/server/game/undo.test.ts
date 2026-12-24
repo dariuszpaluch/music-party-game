@@ -3,13 +3,13 @@ import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures
 import { endGame, finishGame } from './ending';
 import { omitSong, setPaused } from './hostActions';
 import { playMove } from './move';
-import { skipUnavailable } from './musicResults';
+import { setDuration, setProblem, skipUnavailable } from './musicResults';
 import { next } from './nextTurn';
 import { removePlayer } from './removal';
 import { skip, trade } from './spend';
 import type { PlayingGame } from './state';
 import { claimSteal, finishSteal, steal } from './steal';
-import { playingGame, withTurn } from './table';
+import { playingGame } from './table';
 import { type GivenAnswer, judgeAnswer, giveAnswer, reveal } from './turn';
 import { keepDrawn, nextUndo, recordUndo, undoLast } from './undo';
 
@@ -202,15 +202,6 @@ describe('undo: the stack', () => {
     expect(paused.undo).toHaveLength(1);
   });
 
-  it('keeps what the speaker last said about the same Song, so an old problem does not come back', () => {
-    const state = playing();
-    const failing = withTurn(state, { ...state.table.turn, problem: 'speaker-offline' });
-    const opened = answered(failing, 0);
-    const played = withTurn(opened, { ...opened.table.turn, problem: null, durationMs: 225_000 });
-
-    expect(undoLast(played, NOW).table.turn).toMatchObject({ step: 'placing', problem: null, durationMs: 225_000 });
-  });
-
   it('takes the trade notice back with the trade, so the TV can hide it', () => {
     const s0 = playing();
     const s1 = recordUndo(s0, 'trade', 'p1', trade(s0, 'p1'));
@@ -227,6 +218,23 @@ describe('undo: the stack', () => {
     expect(refusal(() => undoLast(s2, NOW, { move: 'trade', depth: 1 }))).toBe('stale-undo');
     expect(refusal(() => undoLast(s2, NOW, { move: 'skip', depth: 1 }))).toBe('stale-undo');
     expect(undoLast(s2, NOW, { move: 'skip', depth: 2 }).undo).toHaveLength(1);
+  });
+
+  it('keeps the music result of the Turn as it is now when the same song goes on', () => {
+    const music = ({ table: { turn } }: PlayingGame) => ({ problem: turn.problem, durationMs: turn.durationMs });
+    const silent = playingGame(setProblem(playing(), DECK[3].spotifyId, 'speaker-offline'));
+    const played = setDuration(setProblem(answered(silent, 0), DECK[3].spotifyId, null), DECK[3].spotifyId, 225_000);
+    const failedLater = setProblem(answered(playing(), 0), DECK[3].spotifyId, 'not-connected');
+
+    expect(music(undoLast(played, NOW))).toEqual({ problem: null, durationMs: 225_000 });
+    expect(music(undoLast(failedLater, NOW))).toEqual({ problem: 'not-connected', durationMs: null });
+  });
+
+  it('brings back the music result of the old song with the old song', () => {
+    const before = playingGame(setProblem(playing(), DECK[3].spotifyId, 'speaker-offline'));
+    const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
+
+    expect(undoLast(after, NOW).table.turn.problem).toBe('speaker-offline');
   });
 
   it('puts back the card an unplayable song was swapped for (skipUnavailable after the move)', () => {

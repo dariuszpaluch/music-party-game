@@ -145,8 +145,11 @@ export type StealWindow = {
   frozen: boolean;
   durationMs: number;
   confirmedSelections: ConfirmedSelection[];
-  /** `selecting`: the thief selects a Position and the window waits. */
-  thief: { playerId: string; selecting: boolean } | null;
+  /**
+   * `selecting`: the thief selects a Position and the window waits. `selection`: the last tapped Position, not confirmed
+   * yet. The TV shows it to the whole room, so it never says if it is right.
+   */
+  thief: { playerId: string; selecting: boolean; selection: number | null } | null;
   passed: string[];
 };
 
@@ -171,6 +174,8 @@ export type AnsweredRevealView = EveryReveal & {
   /** First claim first. */
   steals: ConfirmedSelection[];
   stolenBy: string | null;
+  /** The Thief whose time ran out without a Confirmed selection. */
+  timedOutThief: string | null;
 };
 
 export type UnansweredRevealView = EveryReveal & {
@@ -178,6 +183,7 @@ export type UnansweredRevealView = EveryReveal & {
   answer: null;
   steals: [];
   stolenBy: null;
+  timedOutThief: null;
 };
 
 /** Before the reveal no view has any of it. */
@@ -202,7 +208,7 @@ export type PlacingTurnView = TurnEveryStep & {
   position: null;
   /** The Confirmed selection before the Answer (the Answer step). */
   confirmedSelection: number | null;
-  /** A tapped Position that is not confirmed; the TV shows it. */
+  /** The last tapped Position, not confirmed yet. The TV shows it to the whole room, so it never says if it is right. */
   selection: number | null;
   steal: null;
   clock: ClockView<PlacingClock> | null;
@@ -295,6 +301,8 @@ type TvTurn = {
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
   songDurationMs: number | null;
+  /** New each time the song of the Turn plays from its Song start. Null when nothing played since the server started. */
+  songPlayId: string | null;
   /** Only after the reveal. */
   revealedSpotifyId: string | null;
 };
@@ -335,6 +343,8 @@ export type HostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'ca
 type PlayerEveryPhase = {
   answerMode: AnswerMode;
   answerMs: number;
+  target: number;
+  times: GameSettings['times'];
   me: PlayerWithSpends;
   players: PublicPlayer[];
 };
@@ -351,7 +361,7 @@ export type PlayingPlayerView = PlayerEveryPhase & {
   phase: 'playing';
   table: TableView;
   standings: null;
-  /** My own turn only. Never on the TV. */
+  /** My own turn only. */
   selection: number | null;
   /** Set only on the phone of the Phone host: what its Host sheet needs. */
   phoneHost: HostSheetView | null;
@@ -377,6 +387,7 @@ export const GAME_ERRORS = [
   'not-playing',
   'already-started',
   'not-your-turn',
+  'already-confirmed',
   'bad-position',
   'not-revealed',
   'no-answer',

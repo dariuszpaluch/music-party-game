@@ -1,54 +1,18 @@
 import type { ReactNode } from 'react';
 
-import type {
-  PlayerWithSpends,
-  PublicCard,
-  PublicPlayer,
-  RevealResult,
-  TableView,
-  TvPlayer,
-} from '../../../../shared/game';
+import type { PlayerWithSpends, PublicPlayer, RevealResult, TableView, TvPlayer } from '../../../../shared/game';
+import { useTvText } from '../../tvLang';
 import { PlayerBoard } from '../PlayerBoard';
-import { PlayerList, type RowActionProps } from '../PlayerList';
+import { PlayerList, type FailedSteal, type RowActionProps } from '../PlayerList';
 import { PlayerTab } from '../PlayerTab';
+import { isThiefHidden, timelineRowsOf } from '../timelineRows';
 import turnStyles from '../turn/TurnMain.module.css';
+import { useScreenSize } from '../useScreenSize';
 import { AnswerRow } from './AnswerRow';
+import { revealLayoutOf } from './revealLayout';
 import styles from './RevealMain.module.css';
 import { RevealSong } from './RevealSong';
-import { RevealTimeline, type CardRole } from './RevealTimeline';
-import { StealResult } from './StealResult';
-
-const shownCards = (
-  active: PublicPlayer,
-  thief: PublicPlayer | undefined,
-  { position, reveal }: RevealResult,
-): { card: PublicCard; role?: CardRole }[] => {
-  const { card } = reveal;
-  const plain = (cards: PublicCard[]) => cards.map((other) => ({ card: other }));
-
-  if (thief) {
-    const isNew = (other: PublicCard) => other.title === card.title && other.year === card.year;
-
-    return thief.timeline.map((other) => ({ card: other, role: isNew(other) ? ('flying' as const) : undefined }));
-  }
-
-  if (position === null) {
-    return plain(active.timeline);
-  }
-
-  if (reveal.outcome === 'right') {
-    return active.timeline.map((other, i) => ({
-      card: other,
-      role: i === position ? ('landed' as const) : undefined,
-    }));
-  }
-
-  return [
-    ...plain(active.timeline.slice(0, position)),
-    { card, role: 'falling' },
-    ...plain(active.timeline.slice(position)),
-  ];
-};
+import { RevealTimeline } from './RevealTimeline';
 
 type Gained = { id: string; tone: 'hit' | 'steal' };
 
@@ -68,9 +32,10 @@ export const RevealMain = ({
   result,
   spotifyId,
   onJudge,
-  judging,
+  isJudging,
   rowActions,
   onPodiumEntered,
+  onKnownAnswerShown,
 }: {
   active: PublicPlayer;
   players: TvPlayer[];
@@ -79,26 +44,50 @@ export const RevealMain = ({
   result: RevealResult;
   spotifyId: string | null;
   onJudge: (accepted: boolean) => void;
-  judging: boolean;
+  isJudging: boolean;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   onPodiumEntered?: () => void;
+  onKnownAnswerShown?: () => void;
 }): ReactNode => {
   const { reveal } = result;
-  const { card, cover, outcome } = reveal;
-  const thief = players.find(({ id }) => id === reveal.stolenBy);
+  const { card, cover, outcome, timedOutThief } = reveal;
+  const t = useTvText();
+  const layout = revealLayoutOf(active, players, result);
+  const { places, focusPlace, missedPlace, thief } = layout;
+  const rows = timelineRowsOf({
+    places: places.length,
+    screen: useScreenSize(),
+    focusPlace,
+    thiefPlace: thief?.before,
+    keepsFocusRow: true,
+    missedPlace,
+  });
+
+  const failedStealOf = (): FailedSteal | undefined => {
+    if (timedOutThief) {
+      return { id: timedOutThief, label: t.outcome.timeout };
+    }
+
+    return thief && isThiefHidden(rows) ? { id: thief.player.id, label: t.missedMark } : undefined;
+  };
 
   return (
     <main className={turnStyles.main} data-testid="reveal" data-outcome={outcome}>
-      <section className={turnStyles.left}>
+      <section className={turnStyles.left} data-host-turn={!active.phone}>
         <PlayerBoard
           tab={<PlayerTab player={active} line={{ kind: 'outcome', outcome }} />}
           song={<RevealSong card={card} cover={cover} spotifyId={spotifyId} />}
-          timelineClassName={thief && styles.stolenBox}
         >
-          <RevealTimeline cards={shownCards(active, thief, result)} playerName={active.name} />
+          <RevealTimeline active={active} layout={layout} rows={rows} />
           <div className={styles.results}>
-            <AnswerRow answer={reveal.answer} onJudge={onJudge} judging={judging} hostPlays={!active.phone} />
-            <StealResult reveal={reveal} players={players} />
+            <AnswerRow
+              answer={reveal.answer}
+              onJudge={onJudge}
+              isJudging={isJudging}
+              hostPlays={!active.phone}
+              playerId={active.id}
+              onKnownAnswerShown={onKnownAnswerShown}
+            />
           </div>
         </PlayerBoard>
       </section>
@@ -110,6 +99,7 @@ export const RevealMain = ({
         nextId={nextId}
         rowActions={rowActions}
         gained={gainedOf(reveal.stolenBy, outcome === 'right', active.id)}
+        failedSteal={failedStealOf()}
         onPodiumEntered={onPodiumEntered}
       />
     </main>

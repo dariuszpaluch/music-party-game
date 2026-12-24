@@ -7,7 +7,7 @@ import { clockMs } from './settings';
 import type { GameState, PlacingTurn, PlayingGame, StartedGame, Turn } from './state';
 import { finishSteal, thiefTimeout } from './steal';
 import { withTurn } from './table';
-import { chosenPosition, endedTurn, giveAnswer, toConfirmedSelection } from './turn';
+import { confirmedPosition, endedTurn, giveAnswer, toConfirmedSelection } from './turn';
 
 const withRunningClock = <Name extends ClockName, Step extends { clock: ({ name: Name } & Deadline) | null }>(
   turn: Step,
@@ -48,7 +48,7 @@ const dropCard = (state: PlayingGame): PlayingGame => {
 };
 
 const giveEmptyAnswer = (state: PlayingGame): PlayingGame =>
-  giveAnswer(state, state.table.turn.playerId, chosenPosition(state));
+  giveAnswer(state, state.table.turn.playerId, confirmedPosition(state));
 
 const CLOCK_ENDS: Readonly<Record<ClockName, (state: PlayingGame, nowMs: number) => StartedGame>> = {
   selection: dropCard,

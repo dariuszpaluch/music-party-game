@@ -205,12 +205,12 @@ _Avoid_: out of game, sitting out, skipped turn
 _PL_: runda bez tury
 
 **Position**:
-A place on a **Timeline** where a **Card** can go: before the first card, between two cards or after the last card.
+A place on a **Timeline** where a **Card** can go: before the first card, between two cards or after the last card. Two cards of the same year have no Position between them.
 _Avoid_: gap, slot, spot
 _PL_: miejsce
 
 **Selection**:
-The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection as the player's choice.
+The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection of the **Active player** as their choice. A selection of a **Thief** then is no **Steal**.
 _PL_: wybór
 
 **Confirmed selection**:
@@ -296,7 +296,7 @@ _PL_: cofnij ruch
 The game's answer that a **Move** is not allowed now, with the reason (for example no **Token**, or not your **Turn**). A refused move changes nothing.
 
 **Follow-on rule**:
-A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**, and the last **Pass** can end it.
+A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**, and the last **Pass**, or a **Trade** that leaves nobody who can steal, can end it.
 
 ### Tokens
 
@@ -332,6 +332,10 @@ _PL_: złodziej
 A **Thief**'s try to take the **Card** of another player's **Turn**: the claim, paid with one **Token**, and a **Confirmed selection** on the **Active player**'s **Timeline**. A steal can win or fail.
 _Avoid_: steal attempt
 _PL_: kradzież
+
+**Thief's place**:
+The narrow mark on the TV that shows where the **Thief** wants to put the **Card**: the **Selection** of the Thief, then the **Confirmed selection**. At the **Reveal** it says if the **Steal** won.
+_PL_: miejsce złodzieja
 
 **Stolen card**:
 A **Card** that a winning **Steal** puts on the **Thief**'s **Timeline**.

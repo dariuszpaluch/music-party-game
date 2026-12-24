@@ -113,16 +113,25 @@ describe('form controls', () => {
   });
 
   describe('Slider', () => {
-    it.each([
-      [5, 15, 1, '10'],
-      [20, 100, 10, '60'],
-      [5, 20, 5, '15'],
-    ])('puts the middle tick of %i to %i with step %i on the step grid (%s)', (min, max, step, middle) => {
+    it('puts a mark at each round number, at its share of the way of the thumb', () => {
       const { container } = mount(
-        <Slider label="Cel" value={min} min={min} max={max} step={step} ticks onChange={() => undefined} />,
+        <Slider label="Cel" value={10} min={5} max={20} tickStep={5} onChange={() => undefined} />,
       );
-      const ticks = [...container.querySelectorAll('[aria-hidden="true"] > span')].map((span) => span.textContent);
-      expect(ticks).toEqual([String(min), middle, String(max)]);
+      const marks = [...container.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')].map((mark) => ({
+        text: mark.textContent,
+        share: Number(mark.style.getPropertyValue('--share')),
+      }));
+      expect(marks).toEqual([
+        { text: '5', share: 0 },
+        { text: '10', share: expect.closeTo(0.333) },
+        { text: '15', share: expect.closeTo(0.667) },
+        { text: '20', share: 1 },
+      ]);
+    });
+
+    it('has no marks without a tick step', () => {
+      const { container } = mount(<Slider label="Cel" value={10} min={5} max={20} onChange={() => undefined} />);
+      expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
     });
   });
 });

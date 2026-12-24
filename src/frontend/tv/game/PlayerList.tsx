@@ -11,6 +11,9 @@ import { PodiumSection } from './PodiumSection';
 
 export type RowActionProps = Pick<PlayerRowProps, 'stealAction' | 'onSteal' | 'onSwap' | 'busy'>;
 
+/** A failed Steal that the Timeline does not show, and why it failed. */
+export type FailedSteal = { id: string; label: string };
+
 export const PlayerList = ({
   active,
   players,
@@ -18,6 +21,7 @@ export const PlayerList = ({
   nextId,
   rowActions,
   gained,
+  failedSteal,
   onPodiumEntered,
 }: {
   active: PublicPlayer;
@@ -27,6 +31,7 @@ export const PlayerList = ({
   nextId: string | undefined;
   rowActions?: (player: PlayerWithSpends) => RowActionProps;
   gained?: { id: string; tone: 'hit' | 'steal' };
+  failedSteal?: FailedSteal;
   /** Set while the podium was not shown yet: it then opens with a slide and calls this when the slide ends. */
   onPodiumEntered?: () => void;
 }): ReactNode => {
@@ -84,6 +89,7 @@ export const PlayerList = ({
               next={player.id === nextId}
               steal={stealTagOf(player.id)}
               gained={player.id === gained?.id ? gained.tone : undefined}
+              failedSteal={player.id === failedSteal?.id ? failedSteal.label : undefined}
               turnSkip={turnSkip.includes(player.id)}
               away={player.away}
               {...rowActions?.(player)}

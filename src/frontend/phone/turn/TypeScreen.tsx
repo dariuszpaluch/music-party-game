@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { ANSWER_MAX_LENGTH, MAX_TOKENS } from '../../../shared/game';
 import { Button } from '../../ui/Button';
+import { ClockRing } from '../../ui/ClockRing';
 import { Input } from '../../ui/Input';
 import { loadDraft, saveDraft } from '../draft';
-import { AnswerStepRing } from './AnswerStepRing';
 import styles from './AnswerStepScreen.module.css';
 import { useGiveAnswer, type AnswerProps } from './useGiveAnswer';
 
@@ -30,7 +30,9 @@ export const TypeScreen = ({ t, position, cardKey, clock, tokens }: TypeProps): 
           <h1 className={styles.headTitle}>{t.typeHead}</h1>
           {tokens < MAX_TOKENS && <span className={styles.headSub}>{t.typeSub}</span>}
         </div>
-        {clock && <AnswerStepRing clock={clock} />}
+        {clock && (
+          <ClockRing size="sm" tone="title" clock={clock} data-testid="answer-step-clock" data-frozen={clock.frozen} />
+        )}
       </div>
       <div className={styles.fields}>
         <Input

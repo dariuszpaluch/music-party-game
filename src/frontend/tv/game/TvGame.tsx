@@ -1,20 +1,22 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PlayingTvView } from '../../../shared/game';
+import { isLoginLost } from '../../../shared/music';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
-import { Icon } from '../../ui/Icon';
 import { Logo } from '../../ui/Logo';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
+import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
 import { mainScreen } from './mainScreen';
+import { PauseCover } from './PauseCover';
 import { podiumOf } from './podium';
 import { RevealAnimation } from './reveal/RevealAnimation';
 import { RevealMain } from './reveal/RevealMain';
@@ -33,17 +35,39 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const revealed = turn.step === 'revealed';
   const active = players.find(({ id }) => id === turn.playerId);
   const hostActions = useTvHostActions();
-  const { actions, can, sending, problem } = hostActions;
+  const { actions, can, sending, isJudging, problem } = hostActions;
   const autoAdvance = revealed ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
+  const tokenTurnId = turn.reveal?.answer?.tokenGranted ? turn.reveal.turnId : null;
+  const [knownAnswerTurnId, setKnownAnswerTurnId] = useState(tokenTurnId);
+
+  if (turn.reveal && turn.reveal.turnId === knownAnswerTurnId && !tokenTurnId) {
+    setKnownAnswerTurnId(null);
+  }
+
   const screen = mainScreen(view, shownTurnId);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
+  const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
+  const hasLostLogin = view.problem !== null && isLoginLost(view.problem);
+
+  if (loginProblem && !hasLostLogin) {
+    setLoginProblem(undefined);
+  }
+
   const fullscreen = useFullscreen();
   const { paused, tieBreak } = table;
+  const playArea = useRef<HTMLDivElement>(null);
+  const pauseToggle = useRef<HTMLButtonElement>(null);
   const [podiumShown, setPodiumShown] = useState(() => podiumOf(players) !== null);
   const onPodiumEntered = podiumShown ? undefined : () => setPodiumShown(true);
+
+  useLayoutEffect(() => {
+    if (paused && playArea.current?.contains(document.activeElement)) {
+      pauseToggle.current?.focus();
+    }
+  }, [paused]);
 
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next.kind === 'turn' ? view.next.playerId : undefined;
@@ -58,7 +82,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
           </main>
         );
       case 'revealAnimation':
-        return (
+        return paused ? null : (
           <RevealAnimation
             kind={screen.animation}
             reveal={screen.reveal}
@@ -79,9 +103,12 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
             result={screen}
             spotifyId={view.revealedSpotifyId}
             onJudge={(accepted) => void actions.verdict({ accepted })}
-            judging={sending}
+            isJudging={isJudging}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
+            onKnownAnswerShown={
+              knownAnswerTurnId === screen.reveal.turnId ? undefined : () => setKnownAnswerTurnId(screen.reveal.turnId)
+            }
           />
         );
       case 'turn':
@@ -94,7 +121,6 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
             nextId={nextId}
             answerMode={view.settings.answerMode}
             hostPlay={hostActions}
-            hostTurn={!screen.active.phone}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
           />
@@ -113,19 +139,19 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
     >
       <header className={styles.header}>
         <Logo />
-        {revealed ? (
-          <span className={styles.headerText}>{t.revealRound(table.round)}</span>
-        ) : (
-          <div className={styles.pills}>
-            <Chip data-testid="round">{t.round(table.round)}</Chip>
-            <Chip>{table.collections.join(' + ')}</Chip>
-            {active && !active.phone && (
-              <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
-                {t.hostPlaysFor(active.name)}
-              </Chip>
-            )}
-          </div>
-        )}
+        <div className={styles.pills}>
+          {!revealed && (
+            <>
+              <Chip data-testid="round">{t.round(table.round)}</Chip>
+              <Chip>{table.collections.join(' + ')}</Chip>
+            </>
+          )}
+          {active && !active.phone && (
+            <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
+              {t.hostPlaysFor(active.name)}
+            </Chip>
+          )}
+        </div>
         {tieBreak ? (
           <Chip tone="teal" data-testid="tie-break">
             {t.tieBreak(players.filter(({ id }) => tieBreak.includes(id)).map(({ name }) => name))}
@@ -164,32 +190,34 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
         </div>
       </header>
 
-      {paused && (
-        <div className={styles.paused} role="status" data-testid="paused-banner">
-          <Icon name="pause" size={28} strokeWidth={2.5} />
-          <span className={styles.pausedTitle}>{t.pausedTitle}</span>
-          <span>{t.pausedTv}</span>
-        </div>
-      )}
+      <div ref={playArea} className={styles.playArea} inert={paused}>
+        {view.problem && (
+          <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
+            <span>{loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
+            {hasLostLogin ? (
+              <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
+                {t.connectSpotify}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                icon="rotate-ccw"
+                data-testid="retry-music"
+                disabled={sending || !can.retry}
+                onClick={() => void actions.retry()}
+              >
+                {t.retryMusic}
+              </Button>
+            )}
+          </div>
+        )}
 
-      <TradeNotice trade={table.trade} players={players} />
+        {main()}
 
-      {view.problem && (
-        <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
-          <span>{t.musicProblems[view.problem]}</span>
-          <Button
-            variant="secondary"
-            icon="refresh-cw"
-            data-testid="retry-music"
-            disabled={sending || !can.retry}
-            onClick={() => void actions.retry()}
-          >
-            {t.retryMusic}
-          </Button>
-        </div>
-      )}
+        <TradeNotice trade={table.trade} players={players} />
+      </div>
 
-      {main()}
+      {paused && <PauseCover />}
 
       <footer className={styles.footer}>
         <SongControls
@@ -198,8 +226,9 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
           setRevealVolume={music.setRevealVolume}
           setQuietVolume={music.setQuietVolume}
           paused={paused}
-          hasProblem={view.problem !== null}
+          pauseToggleRef={pauseToggle}
           songId={view.turnId}
+          songPlayId={view.songPlayId}
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}
           revealed={revealed}
@@ -239,7 +268,11 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
               onClick={() => void actions.stopAutoAdvance()}
             />
           )}
-          <HostNextButton view={view} disabled={sending || !can.next} onClick={() => void actions.next()} />
+          <HostNextButton
+            view={view}
+            disabled={sending || isJudging || !can.next}
+            onClick={() => void actions.next()}
+          />
         </div>
       </footer>
 

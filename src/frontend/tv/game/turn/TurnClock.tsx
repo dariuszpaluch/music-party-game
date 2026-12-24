@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { AnswerMode } from '../../../../shared/game';
 import type { Dictionary } from '../../../shared/i18n';
-import { secondsLeft, useCountdown, type Running } from '../../../shared/useCountdown';
+import { secondsLeft, type Running, type TimedClock } from '../../../shared/useCountdown';
 import { Chip } from '../../../ui/Chip';
 import { ClockRing, type ClockTone } from '../../../ui/ClockRing';
 import { useTvText } from '../../tvLang';
@@ -46,15 +46,17 @@ export const TurnClock = ({
   stealWindow,
   size = 'lg',
   answerMode = 'type',
+  thiefName,
 }: {
   kind: ClockKind;
-  clock: Running & { durationMs: number };
+  clock: TimedClock;
   size?: 'md' | 'lg';
   stealWindow?: Running;
   answerMode?: AnswerMode;
+  /** The thief of a confirmed Steal. */
+  thiefName?: string;
 }): ReactNode => {
   const t = useTvText();
-  const left = useCountdown(clock);
 
   return (
     <div
@@ -64,14 +66,16 @@ export const TurnClock = ({
       data-frozen={clock.frozen}
     >
       <div className={styles.text}>
-        <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{callOf(t, kind, answerMode)}</span>
+        <span className={[styles.call, CALL_COLORS[kind], thiefName && styles.withName].filter(Boolean).join(' ')}>
+          {thiefName === undefined ? callOf(t, kind, answerMode) : t.stealingName(thiefName)}
+        </span>
         {kind === 'thief' && stealWindow && (
           <Chip tone="steal" size="sm" icon="pause" className={styles.blink} data-testid="steal-stands">
             {t.stealClockStands(secondsLeft(stealWindow.remainingMs))}
           </Chip>
         )}
       </div>
-      <ClockRing className={styles.ring} leftMs={left} totalMs={clock.durationMs} tone={RING_TONES[kind]} size={size} />
+      <ClockRing className={styles.ring} clock={clock} tone={RING_TONES[kind]} size={size} />
     </div>
   );
 };

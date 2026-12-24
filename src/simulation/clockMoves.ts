@@ -11,10 +11,11 @@ import {
   clockRuns,
   positionChange,
   mayChoosePosition,
+  maySelect,
   sendPosition,
 } from './turnMoves';
 
-type Case = 'empty' | 'selection' | 'ask' | 'answerStepSame' | 'answerStepOther';
+type Case = 'empty' | 'selection' | 'ask' | 'answerStepSame' | 'answerStepRefusedTap';
 
 const positionStep = (action: 'select' | 'confirm', positionOf: (state: GameState, count: number) => number) =>
   move(
@@ -28,7 +29,11 @@ const positionStep = (action: 'select' | 'confirm', positionOf: (state: GameStat
 
       const res = await sendPosition(sim, state, action, { position });
 
-      return { res, expect: 'ok', changes: positionChange(action, position) } satisfies Sent;
+      return {
+        res,
+        expect: action === 'confirm' || maySelect(state, position) ? 'ok' : 'refused',
+        changes: positionChange(action, position),
+      } satisfies Sent;
     },
     true,
   );
@@ -43,7 +48,7 @@ const clockCase = (kind: Case): SimCommand => ({
       selection: [positionStep('select', (_state, count) => count - 1)],
       ask: [positionStep('confirm', (_state, count) => count - 1)],
       answerStepSame: [positionStep('confirm', (_state, count) => count - 1), answerAsk(true, false, true)],
-      answerStepOther: [
+      answerStepRefusedTap: [
         positionStep('confirm', (_state, count) => count - 1),
         answerAsk(true, false, true),
         positionStep('select', (state) => (confirmed(state) + 1) % 2),
@@ -65,5 +70,5 @@ const clockCase = (kind: Case): SimCommand => ({
 
 /** A rare move (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
-  .constantFrom<Case>('empty', 'selection', 'ask', 'answerStepSame', 'answerStepOther', 'answerStepOther')
+  .constantFrom<Case>('empty', 'selection', 'ask', 'answerStepSame', 'answerStepRefusedTap')
   .map(clockCase);

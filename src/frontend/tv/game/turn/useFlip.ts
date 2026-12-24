@@ -2,10 +2,19 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const MOVE_MS = 350;
 
-const placesIn = (box: HTMLElement): Map<string | undefined, DOMRect> =>
-  new Map(
-    [...box.querySelectorAll<HTMLElement>('[data-flip]')].map((el) => [el.dataset.flip, el.getBoundingClientRect()]),
-  );
+type Point = { left: number; top: number };
+type Place = { onScreen: Point; frame: Element | null; inFrame: Point };
+
+const placeOf = (element: HTMLElement): Place => {
+  const { left, top } = element.getBoundingClientRect();
+  const frame = element.closest('[data-flip-frame]');
+  const start = frame?.getBoundingClientRect() ?? { left: 0, top: 0 };
+
+  return { onScreen: { left, top }, frame, inFrame: { left: left - start.left, top: top - start.top } };
+};
+
+const placesIn = (box: HTMLElement): Map<string | undefined, Place> =>
+  new Map([...box.querySelectorAll<HTMLElement>('[data-flip]')].map((el) => [el.dataset.flip, placeOf(el)]));
 
 const cancelMoves = (box: HTMLElement): void =>
   box.querySelectorAll('[data-flip]').forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
@@ -13,9 +22,12 @@ const cancelMoves = (box: HTMLElement): void =>
 const isMoving = (box: HTMLElement): boolean =>
   [...box.querySelectorAll('[data-flip]')].some((el) => el.getAnimations().length > 0);
 
-/** An element with the same `data-flip` key in a new place counts as the same one, even when React made it anew. */
+/**
+ * An element with the same `data-flip` key in a new place counts as the same one, even when React made it anew. Inside
+ * a `data-flip-frame` only a move in the frame counts, so a frame that scrolls with a transform slides nothing.
+ */
 export const useFlip = (box: RefObject<HTMLElement | null>): void => {
-  const places = useRef(new Map<string | undefined, DOMRect>());
+  const places = useRef(new Map<string | undefined, Place>());
   useLayoutEffect(() => {
     if (!box.current) {
       return;
@@ -25,15 +37,16 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
     cancelMoves(box.current);
     const next = placesIn(box.current);
     box.current.querySelectorAll<HTMLElement>('[data-flip]').forEach((element) => {
-      const rect = next.get(element.dataset.flip);
+      const place = next.get(element.dataset.flip);
       const old = places.current.get(element.dataset.flip);
 
-      if (reduced || !old || !rect) {
+      if (reduced || !old || !place) {
         return;
       }
 
-      const dx = old.left - rect.left;
-      const dy = old.top - rect.top;
+      const from = old.frame === place.frame ? 'inFrame' : 'onScreen';
+      const dx = Math.round(old[from].left - place[from].left);
+      const dy = Math.round(old[from].top - place[from].top);
 
       if (!dx && !dy) {
         return;
@@ -54,15 +67,23 @@ export const useFlip = (box: RefObject<HTMLElement | null>): void => {
       return;
     }
 
-    const observer = new ResizeObserver(() => {
+    const savePlaces = (): void => {
       if (isMoving(element)) {
         return;
       }
 
       places.current = placesIn(element);
-    });
-    observer.observe(element);
+    };
 
-    return () => observer.disconnect();
+    const observer = new ResizeObserver(savePlaces);
+    observer.observe(element);
+    element.addEventListener('scroll', savePlaces, { capture: true, passive: true });
+    element.addEventListener('transitionend', savePlaces);
+
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('scroll', savePlaces, { capture: true });
+      element.removeEventListener('transitionend', savePlaces);
+    };
   }, [box]);
 };

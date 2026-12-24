@@ -27,6 +27,7 @@ const lobbyView = (count: number): TvView => ({
   turnId: null,
   problem: null,
   songDurationMs: null,
+  songPlayId: null,
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
@@ -209,3 +210,41 @@ test('the lobby with 8 players and Spotify connected fits the TV', { tag: '@desk
     });
   }
 });
+
+test(
+  'the phone lobby with 10 players shows a rules button under the joined card, and it opens the rules and comes back',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const name of ['Kasia', 'Ola', 'Marta', 'Darek', 'Ewa', 'Jan', 'Basia', 'Ania', 'Zosia']) {
+      await party.joinByApi(name);
+    }
+
+    await page.goto('/');
+    await page.getByTestId('name-input').fill('Tomek');
+    await page.getByTestId('join-button').click();
+    const lobby = page.getByTestId('phone-lobby');
+    await expect(lobby.getByTestId('player-chip')).toHaveCount(10);
+
+    const button = lobby.getByRole('button', { name: 'Zasady gry' });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const box = (await button.boundingBox())!;
+    const lobbyBox = (await lobby.boundingBox())!;
+    const waiting = (await lobby.getByRole('status').boundingBox())!;
+    const start = (await lobby.getByText('Na start').boundingBox())!;
+    expect(box.height).toBe(48);
+    expect(box.width).toBe(lobbyBox.width);
+    expect(box.y).toBeGreaterThan(waiting.y + waiting.height);
+    expect(box.y + box.height).toBeLessThan(start.y);
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await button.click();
+    await expect(page.getByTestId('phone-rules')).toContainText('Cel gry');
+    await expect(page.getByRole('button', { name: 'Wróć' }), 'the rules open at their top').toBeInViewport();
+    await page.getByRole('button', { name: 'Wróć' }).click();
+    await expect(lobby).toBeVisible();
+    await expect(page.getByTestId('phone-rules')).toHaveCount(0);
+  },
+);

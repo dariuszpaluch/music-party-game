@@ -1,6 +1,6 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
-import { Chip, type ChipTone } from './Chip';
+import { Chip } from './Chip';
 import { Icon } from './Icon';
 import styles from './PositionButton.module.css';
 
@@ -8,13 +8,13 @@ import styles from './PositionButton.module.css';
 export type PositionState = 'idle' | 'selection' | 'steal' | 'stealing';
 
 export type PositionButtonProps = ComponentProps<'button'> & {
-  /** `v` is upright (TV), `h` is a row (phone). */
+  /** `v` is upright (TV) and as high as its parent, `h` is a row (phone). */
   dir?: 'v' | 'h';
   state?: PositionState;
   color?: string;
   fill?: boolean;
+  /** A chip on the top edge, in the colour of the state. */
   tag?: ReactNode;
-  tagTone?: ChipTone;
 };
 
 export const PositionButton = ({
@@ -23,7 +23,6 @@ export const PositionButton = ({
   color,
   fill = false,
   tag,
-  tagTone = 'blue',
   className,
   style,
   children,
@@ -43,7 +42,7 @@ export const PositionButton = ({
     >
       {tag && (
         <span className={styles.tag}>
-          <Chip size="sm" solid tone={stealing ? 'steal' : tagTone} icon={stealing ? 'arrow-down' : undefined}>
+          <Chip size="sm" solid tone={stealing ? 'steal' : 'blue'} icon={stealing ? 'arrow-down' : undefined}>
             {tag}
           </Chip>
         </span>

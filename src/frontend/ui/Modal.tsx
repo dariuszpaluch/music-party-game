@@ -9,6 +9,8 @@ type ModalProps = {
   small?: boolean;
   className?: string;
   titleExtra?: ReactNode;
+  /** With a footer, the title and the footer stay in view, and only the children scroll. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -20,6 +22,7 @@ export const Modal = ({
   small = false,
   className,
   titleExtra,
+  footer,
   children,
 }: ModalProps): ReactNode => {
   const ref = useRef<HTMLDialogElement>(null);
@@ -33,7 +36,7 @@ export const Modal = ({
   return (
     <dialog
       ref={ref}
-      className={[styles.dialog, small && styles.small, className].filter(Boolean).join(' ')}
+      className={[styles.dialog, small && styles.small, footer && styles.framed, className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
       data-testid={testId}
       data-led="off"
@@ -45,7 +48,16 @@ export const Modal = ({
         </h2>
         {titleExtra}
       </div>
-      {children}
+      {footer ? (
+        <>
+          <div className={styles.body} data-testid="modal-body">
+            {children}
+          </div>
+          <div className={styles.foot}>{footer}</div>
+        </>
+      ) : (
+        children
+      )}
     </dialog>
   );
 };

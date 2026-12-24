@@ -137,20 +137,34 @@ test(
 );
 
 test(
-  'the TV shows the card of the Turn only after the Confirmed selection, and a reload of the TV and of the phones in the middle of a turn keeps the turn',
+  'the TV shows each tap of the active player as the "?" card and then the Confirmed selection, and a reload of the TV and of the phones in the middle of a turn keeps the turn',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page);
     await startGame(tv);
     const { name, active, other } = await activePhones(tv, phones);
     const timeline = tv.getByTestId('tv-timeline');
-    await expect(timeline.getByTestId('mystery-card')).toHaveCount(0);
-    await active.getByTestId('position-1').click();
-    await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
+    const mystery = timeline.getByTestId('mystery-card');
+    const chip = mystery.getByTestId('mystery-player');
+    const places = timeline.locator('[data-testid="tv-card"], [data-testid="mystery-card"]');
     await expect(timeline.getByTestId('tv-card')).toHaveCount(1);
-    await expect(tv.getByTestId('mystery-card')).toHaveCount(0);
+    await expect(mystery).toHaveCount(0);
+
+    await active.getByTestId('position-0').click();
+    await expect(places).toHaveCount(2);
+    await expect(places.nth(0)).toHaveAttribute('data-state', 'selection');
+    await expect(chip).toHaveText(`${name} wybiera`);
+    await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
+
+    await active.getByTestId('position-1').click();
+    await expect(places.nth(1)).toHaveAttribute('data-state', 'selection');
+    await expect(mystery).toHaveCount(1);
+    await expect(chip).toHaveText(`${name} wybiera`);
+    await expect(mystery.getByTestId('mystery-face')).toHaveCSS('animation-name', 'none');
+
     await active.getByTestId('confirm-selection').click();
-    await expect(timeline.getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(places.nth(1)).toHaveAttribute('data-state', 'confirmed');
+    await expect(chip).toHaveText(name);
     await knowTitle(active);
     await expect(tv.getByTestId('answer-step-countdown')).toBeVisible();
     await active.getByTestId('answer-title').fill('Moja piosenka');
@@ -192,11 +206,90 @@ test(
   },
 );
 
+test(
+  'a Spotify login that is lost during a game: the host logs in from the banner and the song plays in the same game',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    const banner = tv.getByTestId('game-music-problem');
+    const lastActions = async () => (await party.speakerCalls()).slice(-2).map(({ action }) => action);
+
+    const loginFromBanner = async (): Promise<void> => {
+      await expect(tv.getByTestId('retry-music')).toHaveCount(0);
+      const calls = (await party.speakerCalls()).length;
+      await banner.getByRole('button', { name: 'Połącz Spotify' }).click();
+      await expect(banner).toHaveCount(0);
+      expect((await party.speakerCalls()).length).toBe(calls + 2);
+      expect(await lastActions()).toEqual(['setVolume', 'play']);
+    };
+
+    await startGame(tv);
+    const { name, active } = await activePhones(tv, phones);
+
+    await party.loseSpotifyLogin();
+    await tv.getByTestId('seek-forward').click();
+    await expect(banner).toContainText('Spotify nie jest połączone');
+    await tv.goto('/admin?spotify=failed');
+    await expect(banner).toContainText('Nie udało się zalogować do Spotify');
+    expect(tv.url()).not.toContain('spotify=');
+    await loginFromBanner();
+    await expect(tv.getByTestId('active-player')).toHaveText(name);
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'placing');
+
+    await party.loseSpotifyLogin();
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
+    await knowTitle(active);
+    await active.getByTestId('give-answer').click();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await loginFromBanner();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+  },
+);
+
+test(
+  'the retry in the Reveal plays the song on a working speaker, and the banner goes away',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    const banner = tv.getByTestId('game-music-problem');
+    const lastActions = async () => (await party.speakerCalls()).slice(-2).map(({ action }) => action);
+
+    const pickSpeaker = async (label: string): Promise<void> => {
+      await tv.getByTestId('game-settings-open').click();
+      const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+      await tv.getByTestId('speaker').selectOption({ label });
+      await picked;
+      await tv.getByTestId('settings-close').click();
+    };
+
+    await startGame(tv);
+    const { active } = await activePhones(tv, phones);
+    await active.getByTestId('position-0').click();
+    await active.getByTestId('confirm-selection').click();
+    await knowTitle(active);
+    await pickSpeaker('Sonos Łazienka');
+    await active.getByTestId('give-answer').click();
+    await expect(tv.getByTestId('reveal')).toBeVisible();
+    await expect(banner).toContainText('Nie widzę tego głośnika');
+    await expect(tv.getByTestId('retry-music')).toBeVisible();
+    const answer = (await tv.getByTestId('reveal-answer').boundingBox())!;
+    const footer = (await tv.locator('footer').boundingBox())!;
+    expect(answer.y + answer.height).toBeLessThanOrEqual(footer.y);
+
+    await pickSpeaker('Sonos Kuchnia');
+    await tv.getByTestId('retry-music').click();
+
+    await expect(banner).toHaveCount(0);
+    expect(await lastActions()).toEqual(['setVolume', 'play']);
+  },
+);
+
 test.describe('with motion', () => {
   test.use({ motion: true });
 
   test(
-    'a card of the timeline slides only when the "?" card goes in before it, not after a layout change',
+    'a card of the timeline slides only when the "?" card goes in before it, not after a layout change, and the "?" card pulses until "Zatwierdź"',
     { tag: '@phone-only' },
     async ({ page, party }) => {
       const { tv, phones } = await setUpTable(party, page, true);
@@ -231,10 +324,24 @@ test.describe('with motion', () => {
       await expect(tv.getByTestId('tv-player')).toHaveCount(3);
       expect(await slides()).toEqual([]);
 
+      const mystery = tv.getByTestId('tv-timeline').getByTestId('mystery-card');
+      const runningPulses = () =>
+        mystery
+          .getByTestId('mystery-face')
+          .evaluate((face) => face.getAnimations().filter(({ playState }) => playState === 'running').length);
       await active.getByTestId('position-0').click();
-      await active.getByTestId('confirm-selection').click();
-      await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toBeVisible();
+      await expect(mystery).toHaveAttribute('data-state', 'selection');
       await expect.poll(slides).toEqual(['card-0']);
+      expect(await runningPulses()).toBe(1);
+
+      expect((await tv.request.post('/api/host/players', { data: { name: 'Marek' } })).status()).toBe(204);
+      await expect(tv.getByTestId('tv-player')).toHaveCount(4);
+      expect(await runningPulses(), 'a new view keeps the pulse').toBe(1);
+
+      await active.getByTestId('confirm-selection').click();
+      await expect(mystery).toHaveAttribute('data-state', 'confirmed');
+      expect(await runningPulses()).toBe(0);
+      expect(await slides()).toEqual(['card-0']);
     },
   );
 });
@@ -251,13 +358,14 @@ test(
     await expect(active.getByTestId('confirm-selection')).toBeVisible();
     await active.reload();
     await expect(active.getByTestId('position-1')).toHaveAttribute('aria-pressed', 'true');
-    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveCount(0);
+    const mystery = tv.getByTestId('tv-timeline').getByTestId('mystery-card');
+    await expect(mystery).toHaveAttribute('data-state', 'selection');
 
     await party.endClock();
 
     await expect(askStep(active).getByTestId('ask-clock')).toBeVisible();
     await expect(tv.getByTestId('ask-countdown')).toBeVisible();
-    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(mystery).toHaveAttribute('data-state', 'confirmed');
 
     await party.endClock();
     await expect(tv.getByTestId('reveal')).toBeVisible();
@@ -266,6 +374,20 @@ test(
     await expect(active.getByTestId('phone-result')).toBeVisible();
   },
 );
+
+test('"Zatwierdź" does not wait for a tap that gets no answer', { tag: '@phone-only' }, async ({ page, party }) => {
+  const { tv, phones } = await setUpTable(party, page);
+  await startGame(tv);
+  const { active } = await activePhones(tv, phones);
+  await active.route('**/api/player/select', () => undefined);
+
+  await active.getByTestId('position-0').click();
+  await active.getByTestId('position-1').click();
+  await active.getByTestId('confirm-selection').click();
+
+  await expect(askStep(active)).toBeVisible();
+  await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-state', 'confirmed');
+});
 
 test(
   'a confirmed position asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the position is sent with no answer',
@@ -293,7 +415,7 @@ test(
     await active.getByTestId('answer-title').fill('abc');
     await expect(tv.getByTestId('answer-step-countdown')).toContainText('Wpisuje tytuł…');
     await expect(tv.getByTestId('answer-step-countdown').getByRole('timer')).toHaveAccessibleName(/^\d+ s$/);
-    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-pointed', 'true');
+    await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-state', 'confirmed');
     await expect(tv.getByTestId('active-player')).toHaveText(name);
     await expect(tv.getByTestId('selection-countdown')).toHaveCount(0);
     await expect(tv.getByTestId('turn-state')).toHaveText(`${name} wpisuje tytuł`);

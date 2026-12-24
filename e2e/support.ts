@@ -32,6 +32,8 @@ export type Party = {
   endClock: () => Promise<void>;
   /** Lets the held card data requests of a link-only collection answer (`test.use({ collections: 'link-only' })`). */
   releaseSongs: () => Promise<void>;
+  /** Spotify is not connected any more, as after a restart of the server with the fake speaker. */
+  loseSpotifyLogin: () => Promise<void>;
   /** The calls the fake speaker got, oldest first. */
   speakerCalls: () => Promise<FakeCall[]>;
 };
@@ -186,6 +188,9 @@ export const test = base.extend<{
       },
       releaseSongs: async () => {
         expect((await page.request.post('/__e2e/songs/release')).ok(), 'card data released').toBe(true);
+      },
+      loseSpotifyLogin: async () => {
+        expect((await page.request.post('/__e2e/spotify/lose-login')).ok(), 'Spotify login lost').toBe(true);
       },
       speakerCalls: async () => (await page.request.get('/__e2e/speaker-calls')).json() as Promise<FakeCall[]>,
     });

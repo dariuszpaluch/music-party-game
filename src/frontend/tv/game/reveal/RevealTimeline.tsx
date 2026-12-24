@@ -1,30 +1,34 @@
 import type { ReactNode } from 'react';
 
-import type { PublicCard } from '../../../../shared/game';
+import type { PublicPlayer } from '../../../../shared/game';
 import { Chip } from '../../../ui/Chip';
 import { SongCard } from '../../../ui/SongCard';
 import { useTvText } from '../../tvLang';
+import type { TimelineRows } from '../timelineRows';
+import { MysteryCard } from '../turn/MysteryCard';
+import { ThiefPlaceContent } from '../turn/ThiefPlaceContent';
 import { TvTimeline, type TimelinePlace } from '../TvTimeline';
+import type { CardRole, RevealLayout } from './revealLayout';
 import styles from './RevealMain.module.css';
 
-export type CardRole = 'landed' | 'falling' | 'flying';
-
+/** The Timeline of the Active player with the new card, and the Steal in the Position that the Thief selected. */
 export const RevealTimeline = ({
-  cards,
-  playerName,
+  active,
+  layout: { places: revealPlaces, focusPlace, thief },
+  rows,
 }: {
-  cards: { card: PublicCard; role?: CardRole }[];
-  playerName: string;
+  active: PublicPlayer;
+  layout: RevealLayout;
+  rows: TimelineRows;
 }): ReactNode => {
   const t = useTvText();
-  const focusPlace = cards.findIndex(({ role }) => role);
 
   const tagOf = (role?: CardRole): ReactNode => {
     switch (role) {
       case 'landed':
         return (
           <Chip tone="steal" solid size="sm" className={styles.cardTag} data-testid="reveal-tag">
-            {playerName}
+            {active.name}
           </Chip>
         );
       case 'falling':
@@ -38,21 +42,37 @@ export const RevealTimeline = ({
     }
   };
 
-  const places = cards.map(({ card, role }): TimelinePlace => (className) => (
-    <SongCard
-      card={card}
-      className={[className, role && styles[role]].filter(Boolean).join(' ')}
-      data-testid={role ? `reveal-card-${role}` : 'tv-card'}
-    >
-      {tagOf(role)}
-    </SongCard>
-  ));
+  const places = revealPlaces.map((place): TimelinePlace => (className) => {
+    if (place === 'missed') {
+      return <MysteryCard player={active} state="missed" className={className} />;
+    }
+
+    const { card, role } = place;
+
+    return (
+      <SongCard
+        card={card}
+        className={[className, role && styles[role]].filter(Boolean).join(' ')}
+        data-testid={role ? `reveal-card-${role}` : 'tv-card'}
+      >
+        {tagOf(role)}
+      </SongCard>
+    );
+  });
 
   return (
     <TvTimeline
       places={places}
-      focusPlace={focusPlace < 0 ? null : focusPlace}
+      rows={rows}
+      focusPlace={focusPlace}
       canCutRow
+      thief={
+        thief && {
+          before: thief.before,
+          content: <ThiefPlaceContent thief={thief.player} state={thief.won ? 'won' : 'missed'} />,
+          joinsNext: thief.won,
+        }
+      }
       data-testid="reveal-timeline"
     />
   );

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import type { GameProblem } from './i18n';
 
@@ -15,7 +15,7 @@ export type Act<Data> = (...data: keyof Data extends never ? [] : [data: Data]) 
  * `send` resolves to the refusal, or to null when the server took the request. `run` and `runAlways` clear the last
  * problem, send, and give their own result. `problem` keeps only the refusal of the newest of them. `run` sends nothing
  * while its last request is in flight. `runAlways` never gives `busy` and does not touch `sending`: it is for a saved
- * value, where each change counts. `clear` drops the shown problem.
+ * value, where each change counts. `clear` drops the shown problem; it is the same function in every render.
  */
 export const useAction = <Problem extends string = GameProblem>(): {
   sending: boolean;
@@ -28,6 +28,8 @@ export const useAction = <Problem extends string = GameProblem>(): {
   const newestRun = useRef(0);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+
+  const clear = useCallback((): void => setProblem(null), []);
 
   const runAlways = async (send: Send<Problem>): Promise<ActionResult> => {
     newestRun.current += 1;
@@ -58,5 +60,5 @@ export const useAction = <Problem extends string = GameProblem>(): {
     }
   };
 
-  return { sending, problem, run, runAlways, clear: () => setProblem(null) };
+  return { sending, problem, run, runAlways, clear };
 };

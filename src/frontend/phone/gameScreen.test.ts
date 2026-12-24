@@ -168,7 +168,7 @@ describe('gameScreen', () => {
 describe('gameScreen in the steal window', () => {
   const thief = (playerId: string, selecting: boolean): TurnView => ({
     ...STEALING,
-    steal: { ...WINDOW, thief: { playerId, selecting } },
+    steal: { ...WINDOW, thief: { playerId, selecting, selection: null } },
   });
 
   it('is steal while the window is open and nobody steals yet, with or without a token', () => {
@@ -182,7 +182,9 @@ describe('gameScreen in the steal window', () => {
     expect(gameScreen(view(passed))).toBe('passed');
     expect(gameScreen(view({ ...STEALING, steal: { ...WINDOW, passed: ['Tomek'] } }))).toBe('steal');
     expect(
-      gameScreen(view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', selecting: true } } })),
+      gameScreen(
+        view({ ...passed, steal: { ...passed.steal, thief: { playerId: 'Tomek', selecting: true, selection: null } } }),
+      ),
     ).toBe('otherThief');
   });
 
@@ -240,7 +242,7 @@ describe('gameScreen data', () => {
     });
     expect(screenOf(view({ ...STEALING, playerId: 'Ola' }))).toEqual({ kind: 'ownSteal', confirmedSelection: 1 });
 
-    const thief = { ...WINDOW, thief: { playerId: 'Ola', selecting: true } };
+    const thief = { ...WINDOW, thief: { playerId: 'Ola', selecting: true, selection: null } };
     const thiefClock = { name: 'thiefSelection' as const, remainingMs: 9_000, frozen: false, durationMs: 10_000 };
     expect(screenOf(view({ ...STEALING, steal: thief, clock: thiefClock }))).toEqual({
       kind: 'thiefSelection',
@@ -254,7 +256,10 @@ describe('gameScreen data', () => {
   it('gives my own Confirmed selection to stealDone, or null when my time ran out', () => {
     const done = (confirmedSelections: StealWindow['confirmedSelections']) =>
       screenOf(
-        view({ ...STEALING, steal: { ...WINDOW, thief: { playerId: 'Ola', selecting: false }, confirmedSelections } }),
+        view({
+          ...STEALING,
+          steal: { ...WINDOW, thief: { playerId: 'Ola', selecting: false, selection: null }, confirmedSelections },
+        }),
       );
 
     expect(done([{ playerId: 'Ola', position: 3 }])).toEqual({
@@ -266,7 +271,10 @@ describe('gameScreen data', () => {
   });
 
   it('gives the Thief to otherThief, also when the Thief is not in the view', () => {
-    const steal = (playerId: string): StealWindow => ({ ...WINDOW, thief: { playerId, selecting: true } });
+    const steal = (playerId: string): StealWindow => ({
+      ...WINDOW,
+      thief: { playerId, selecting: true, selection: null },
+    });
 
     expect(screenOf(view({ ...STEALING, steal: steal('Kasia'), playerId: 'Ola' }))).toEqual({
       kind: 'otherThief',

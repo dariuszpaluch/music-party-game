@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { ConfirmedSelection, PlayingPlayerView, TurnView } from '../../shared/game';
+import type { PlayingPlayerView } from '../../shared/game';
 import { HostControlsContext, hostedGameOf, type HostControls } from '../hostControls/hostControls';
+import { useHostActionsFor } from '../hostControls/useHostActions';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -29,18 +30,9 @@ import { TypeScreen } from './turn/TypeScreen';
 import { WaitScreen } from './turn/WaitScreen';
 import { usePlayerKey } from './usePlayerActions';
 
-const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
+const VERDICT_PROBLEM_MS = 7_000;
 
-const acceptedStealsOf = (turn: TurnView): ConfirmedSelection[] => {
-  switch (turn.step) {
-    case 'placing':
-      return [];
-    case 'stealing':
-      return turn.steal.confirmedSelections;
-    case 'revealed':
-      return turn.reveal.steals;
-  }
-};
+const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
 export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView }): ReactNode => {
   const playerKey = usePlayerKey();
@@ -54,19 +46,26 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
   });
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
+  const hostControls: HostControls = {
+    t,
+    sender: 'phoneHost',
+    playerKey,
+    game: phoneHost && hostedGameOf(phoneHost, table),
+  };
+  const hostActions = useHostActionsFor(hostControls);
+  const { problem: verdictProblem, clearProblem: clearVerdictProblem } = hostActions;
+  const isVerdictProblemLeft = verdictProblem !== null && kind !== 'verdict';
   const [sheet, setSheet] = useState(false);
-  const stealKey = `${turn.cardKey}-${turn.position}`;
-  const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
-    key: stealKey,
-    position: null,
-  });
-  const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
-  const isMyStealAccepted = acceptedStealsOf(turn).some(({ playerId }) => playerId === me.id);
 
-  if (isMyStealAccepted && stealPosition !== null) {
-    setThiefSelection({ key: stealKey, position: null });
-  }
+  useEffect(() => {
+    if (!isVerdictProblemLeft) {
+      return undefined;
+    }
 
+    const timer = setTimeout(clearVerdictProblem, VERDICT_PROBLEM_MS);
+
+    return () => clearTimeout(timer);
+  }, [isVerdictProblemLeft, clearVerdictProblem]);
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(kind)) {
@@ -142,9 +141,9 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
       case 'selection':
         return (
           <SelectionTimeline
+            key={turn.cardKey}
             t={t}
-            me={me}
-            selection={view.selection}
+            view={view}
             clock={screen.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
@@ -167,7 +166,13 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
         );
       case 'verdict':
         return (
-          <VerdictScreen t={t} reveal={screen.reveal} active={screen.active} isOwnTurn={screen.active.id === me.id} />
+          <VerdictScreen
+            t={t}
+            reveal={screen.reveal}
+            active={screen.active}
+            isOwnTurn={screen.active.id === me.id}
+            hostActions={hostActions}
+          />
         );
       case 'steal':
         return (
@@ -184,13 +189,13 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
       case 'thiefSelection':
         return (
           <ThiefSelection
+            key={`${turn.cardKey}-${turn.position}`}
             t={t}
+            view={view}
             active={screen.active}
             activeConfirmedSelection={screen.activeConfirmedSelection}
             steal={screen.steal}
             clock={screen.clock}
-            position={stealPosition}
-            onPosition={(position) => setThiefSelection({ key: stealKey, position })}
           />
         );
       case 'stealDone':
@@ -211,15 +216,9 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
   };
 
   const showsTrade = me.canTrade && kind !== 'trade';
-  const hostControls: HostControls | null = phoneHost && {
-    t,
-    sender: 'phoneHost',
-    playerKey,
-    game: hostedGameOf(phoneHost, table),
-  };
 
   return (
-    <HostControlsContext.Provider value={hostControls}>
+    <HostControlsContext.Provider value={phoneHost && hostControls}>
       <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
         <div className={styles.head}>
           <MeBar
@@ -231,9 +230,16 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
               setSheet(true);
             }}
           />
-          {phoneHost && <PhoneHostButton table={table} players={players} sheetView={phoneHost} />}
+          {phoneHost && (
+            <PhoneHostButton table={table} players={players} sheetView={phoneHost} isJudging={hostActions.isJudging} />
+          )}
         </div>
         {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
+        {verdictProblem && isVerdictProblemLeft && (
+          <p className={styles.problem} role="alert" data-testid="verdict-problem">
+            {t.gameErrors[verdictProblem]}
+          </p>
+        )}
         {task()}
         {showsTrade && (
           <div className={styles.actions}>

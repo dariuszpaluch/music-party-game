@@ -1,13 +1,13 @@
-/* The board is drawn for a screen 810 px high (`timelineRows.ts`): every length is in those pixels (--u), so the cards
-   grow with the screen height: a row card is 140x162 at 1440x810 and 187x216 at 1920x1080 */
-.timeline {
-  --u: calc(100vh / 810);
+.sizes {
+  --u: min(100vh / 810, (100cqi - 6px) / 772);
   --space: calc(12 * var(--u));
   --card-height: calc(162 * var(--u));
+  --row-overhang: 12px;
+}
 
+.timeline {
   display: flex;
-  flex: 1;
-  align-items: center;
+  flex: none;
   gap: calc(24 * var(--u));
   min-height: 0;
 }
@@ -18,41 +18,12 @@
 }
 
 /* Two classes, so these sizes win over the card's own size class */
-.timeline .card {
+.sizes .card {
   --card-w: calc(140 * var(--u));
   --card-h: var(--card-height);
   --big: calc(48 * var(--u));
   --small: calc(15 * var(--u));
   --pad: calc(12 * var(--u));
-  --w: var(--card-w);
-  --h: var(--card-h);
-  --q: calc(56 * var(--u));
-  --bars: calc(36 * var(--u));
-}
-
-/* The big cards sit at the top of the box too, in the middle of the height of two rows, so the answer of the Reveal
-   under them does not move them */
-.big {
-  flex: none;
-  align-items: flex-start;
-  gap: var(--space);
-  padding-top: calc((2 * var(--card-height) + 3 * var(--space) - 200 * var(--u)) / 2);
-}
-
-.big .card {
-  --card-w: calc(200 * var(--u));
-  --card-h: calc(200 * var(--u));
-  --big: calc(60 * var(--u));
-  --small: calc(16 * var(--u));
-  --pad: calc(16 * var(--u));
-  --q: calc(64 * var(--u));
-  --bars: calc(40 * var(--u));
-}
-
-/* The rows sit at the top of the box, so a Reveal with the answer under them keeps them where the Turn showed them */
-.rows {
-  flex: none;
-  align-items: stretch;
 }
 
 /* The Reveal takes room for its answer from the rows: then the window cuts the row without the card of the Turn
@@ -66,7 +37,10 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  margin-inline: calc(-1 * var(--row-overhang));
+  padding-inline: var(--row-overhang);
   overflow: hidden;
+  clip-path: inset(1px 0 0);
 }
 
 .focusBelow {
@@ -82,16 +56,46 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(var(--per-row), calc(140 * var(--u)));
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: var(--space);
   padding-block: var(--space);
   transform: translateY(calc(var(--top-row) * -1 * (var(--card-height) + var(--space))));
 }
 
-/* No row above leaves room for the chip over a card, so it sits on the top edge of the card */
-.rows .card {
-  --chip-top: calc(-12 * var(--u));
+.row {
+  --row-width: calc(var(--per-row) * (140 * var(--u) + var(--space)) - var(--space));
+
+  display: flex;
+  gap: var(--space);
+  width: var(--row-width);
+}
+
+.fullWithThief {
+  gap: calc(4 * var(--u));
+  justify-content: space-between;
+  width: min(var(--row-width) + 76 * var(--u) + var(--space), 100% + 2 * var(--row-overhang));
+}
+
+.thief {
+  flex: 0 1 calc(76 * var(--u));
+  min-width: 0;
+}
+
+/* The Thief's place and the card that the Thief won, in one frame */
+.joined {
+  display: flex;
+  flex: 0 1 auto;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 3px var(--steal),
+    0 0 16px color-mix(in srgb, var(--steal) 35%, transparent);
+}
+
+.apart {
+  display: contents;
 }
 
 .bar {

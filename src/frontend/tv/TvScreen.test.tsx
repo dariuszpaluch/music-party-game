@@ -28,6 +28,7 @@ const VIEW: PlayingTvView = {
   turnId: 'turn-1',
   problem: 'speaker-offline',
   songDurationMs: null,
+  songPlayId: null,
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
@@ -83,7 +84,7 @@ describe('the host buttons of the TV', () => {
     { step: 'the Steal window', turn: STEALING, testIds: ['retry-music', 'host-end-steal'] },
     {
       step: 'the Selection of a Phoneless Thief',
-      turn: { ...STEALING, steal: { ...STEALING.steal, thief: { playerId: 'Ola', selecting: true } } },
+      turn: { ...STEALING, steal: { ...STEALING.steal, thief: { playerId: 'Ola', selecting: true, selection: null } } },
       testIds: ['retry-music', 'host-position-1'],
     },
     { step: 'the Reveal', turn: REVEALED, testIds: ['retry-music', 'next-turn', 'undo', 'seek-forward'] },
@@ -94,8 +95,8 @@ describe('the host buttons of the TV', () => {
     );
   });
 
-  it('still take the resume, the Verdict, the stop of the Auto-advance and the settings during a Pause', () => {
-    const testIds = ['pause-toggle', 'verdict-give', 'verdict-no', 'auto-advance-stop', 'game-settings-open'];
+  it('still take the resume, the stop of the Auto-advance and the settings during a Pause', () => {
+    const testIds = ['pause-toggle', 'auto-advance-stop', 'game-settings-open'];
 
     expect(buttonsOf({ table: makeTable({ turn: REVEALED, paused: true }) }, testIds)).toEqual(all(testIds, 'active'));
   });

@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, PLAYER_COLORS, type PlayerView } from '../../shared/game';
+import { withPlayer } from '../testing/gameFixtures';
 import { finishGame } from './ending';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
@@ -7,6 +8,7 @@ import { skip } from './spend';
 import { start } from './startGame';
 import type { GameState, PlayingGame, Table } from './state';
 import { startSteal } from './steal';
+import { placingTurnOf, withTurn } from './table';
 import { giveAnswer, newTurn, confirmSelection, reveal, select } from './turn';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
@@ -97,6 +99,7 @@ describe('views', () => {
       turnId: null,
       problem: null,
       songDurationMs: null,
+      songPlayId: null,
       revealedSpotifyId: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
@@ -115,6 +118,8 @@ describe('views', () => {
       phase: 'lobby',
       answerMode: 'type',
       answerMs: 20_000,
+      target: 10,
+      times: { selection: 60, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
       me: { ...PUBLIC_PLAYERS[1], ...NO_SPENDS },
       players: PUBLIC_PLAYERS,
       table: null,
@@ -123,6 +128,15 @@ describe('views', () => {
       phoneHost: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
+  });
+
+  it('gives the phone the target and the times that the host set, and no other setting', () => {
+    const times = { selection: 45, answerVoice: 8, answerType: 15, steal: 9, thiefSelection: 12, autoAdvance: 30 };
+    const view = playerView({ ...STATE, target: 15, settings: { ...DEFAULT_SETTINGS, times, songStart: 25 } }, 'p2');
+
+    expect(view).toMatchObject({ target: 15, times });
+    expect(view).not.toHaveProperty('settings');
+    expect(view).not.toHaveProperty('songStart');
   });
 
   it('has no view for a player who is not in the game', () => {
@@ -273,11 +287,62 @@ describe('views', () => {
     const confirmed = confirmSelection(withSelection, 'p2', 1);
     expect(tvView(confirmed).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
 
-    const moved = select(confirmed, 'p2', 0);
-    expect(tvView(moved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: 0 });
+    const saved = withTurn(confirmed, { ...placingTurnOf(confirmed.table), selection: 0 });
+    expect(tvView(saved).table?.turn).toMatchObject({ confirmedSelection: 1, selection: null });
 
     const revealed = startSteal(giveAnswer(withSelection, 'p2', 1), Date.parse(AT));
     expect(tvView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
+  });
+
+  it('gives no hint in a Selection if its Position is right: the views of two Positions differ only in its number', () => {
+    const [right, wrong] = [0, 1].map((position) => select(playing, 'p2', position));
+
+    const turnWithoutSelection = (state: GameState) => {
+      const { selection: _selection, ...turn } = tvView(state).table!.turn;
+
+      return turn;
+    };
+
+    expect(turnWithoutSelection(right)).toEqual(turnWithoutSelection(wrong));
+    expect(tvView(right).table?.turn.reveal).toBeNull();
+    [right, wrong].forEach((state) => {
+      expectNoSecret(tvView(state));
+      expectNoSecret(playerView(state, 'p1'));
+    });
+  });
+
+  it('shows each tap of the Thief to the whole table, with no hint if its Position is right', () => {
+    const NOW_MS = 1_000;
+    const play = (state: GameState, move: Parameters<typeof playMove>[1]): GameState => playMove(state, move, NOW_MS);
+    const twoCards = withPlayer(playing, 'p2', { timeline: [...STARTERS].reverse() });
+    const claimed = play(startSteal(giveAnswer(twoCards, 'p2', 2), NOW_MS), {
+      kind: 'claim-steal',
+      playerId: 'p1',
+      by: 'player',
+    });
+    const tapped = [0, 1].map((position) => play(claimed, { kind: 'select-steal', playerId: 'p1', position }));
+    const viewsOf = (state: GameState) => [
+      tvView(state, NOW_MS),
+      playerView(state, 'p1', NOW_MS) as PlayerView,
+      playerView(state, 'p2', NOW_MS) as PlayerView,
+    ];
+    const thiefIn = ({ table }: Pick<PlayerView, 'table'>) => table?.turn.steal?.thief;
+
+    expect(viewsOf(claimed).map(thiefIn)).toEqual(
+      Array.from({ length: 3 }, () => ({ playerId: 'p1', selecting: true, selection: null })),
+    );
+
+    tapped.forEach((state, selection) =>
+      viewsOf(state).forEach((view, i) => {
+        const thief = { playerId: 'p1', selecting: true, selection };
+        const [before, { table }] = [viewsOf(claimed)[i], view];
+        const steal = { ...before.table!.turn.steal!, thief };
+
+        expect(view).toEqual({ ...before, table: { ...table, turn: { ...before.table!.turn, steal } } });
+        expect(table!.turn.reveal).toBeNull();
+        expectNoSecret(view);
+      }),
+    );
   });
 
   it('gives only the TV the id of the turn, also before the reveal, and the id does not hold the song', () => {
@@ -340,6 +405,7 @@ describe('views', () => {
       answer: { title: '', artist: '', mode: 'type', verdict: 'pending', tokenGranted: false },
       steals: [],
       stolenBy: null,
+      timedOutThief: null,
     };
 
     expect(tvView(revealed).table?.turn.reveal).toEqual(shown);
@@ -390,7 +456,7 @@ describe('views', () => {
   it('marks the Away players on their TV rows, and nobody when no one says who is Away', () => {
     const awayOf = (view: ReturnType<typeof tvView>) => view.players.map(({ id, away }) => [id, away]);
 
-    expect(awayOf(tvView(STATE, 0, (playerId) => playerId === 'p2'))).toEqual([
+    expect(awayOf(tvView(STATE, 0, { isAway: (playerId) => playerId === 'p2', songPlayId: null }))).toEqual([
       ['p1', false],
       ['p2', true],
     ]);
