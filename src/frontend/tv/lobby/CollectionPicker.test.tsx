@@ -10,7 +10,10 @@ describe('CollectionPicker', () => {
     const status = { folderFound: false, collections: [], picked: [], deckSize: 0, skipped: 0 };
 
     const { container, byTestId } = mount(
-      <CollectionPicker collections={{ status, failed: false, saving: false, pick: jest.fn() }} onSongs={jest.fn()} />,
+      <CollectionPicker
+        collections={{ status, failed: false, saving: false, pick: jest.fn(), load: jest.fn() }}
+        onSongs={jest.fn()}
+      />,
     );
 
     expect(container.querySelector('[role="group"]')).toBeNull();

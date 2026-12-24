@@ -2,15 +2,22 @@ import express from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import type { Song, CollectionPickStatus, CollectionCode } from '../../shared/collections';
+import type { Song, CollectionPickStatus, CollectionCode, CollectionStatus } from '../../shared/collections';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
 import { loadCollections, savedCodes, type LoadedCollection } from './loadCollections';
+import { isConfirmedYear } from './songYear';
 
-const playableCount = (rows: LoadedCollection['rows'], switchedOff: readonly string[]): number =>
-  rows.filter(({ spotifyId }) => !switchedOff.includes(spotifyId)).length;
+const countsOf = (
+  rows: LoadedCollection['rows'],
+  switchedOff: readonly string[],
+): Pick<CollectionStatus, 'cards' | 'allYearsConfirmed'> => {
+  const playable = rows.filter(({ spotifyId }) => !switchedOff.includes(spotifyId));
+
+  return { cards: playable.length, allYearsConfirmed: playable.length > 0 && playable.every(isConfirmedYear) };
+};
 
 const pickSchema = z.object({ picked: z.array(z.string()) });
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
@@ -56,7 +63,7 @@ export const createCollections = ({
       folderFound,
       collections: collections.map(({ rows, skipped: left, ...collection }) => ({
         ...collection,
-        cards: playableCount(rows, off),
+        ...countsOf(rows, off),
         skipped: left,
       })),
       picked,

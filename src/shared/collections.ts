@@ -15,8 +15,17 @@ export type Song = {
   collections: CollectionCode[];
 };
 
-/** `cards`: unique valid rows that are not switched off. `skipped`: unusable rows. `broken`: the file cannot be parsed. */
-export type CollectionStatus = CollectionInfo & { available: boolean; broken: boolean; cards: number; skipped: number };
+/**
+ * `cards`: unique valid rows that are not switched off. `allYearsConfirmed`: each of these cards has a Confirmed year;
+ * false with no cards. `skipped`: unusable rows. `broken`: the file cannot be parsed.
+ */
+export type CollectionStatus = CollectionInfo & {
+  available: boolean;
+  broken: boolean;
+  cards: number;
+  allYearsConfirmed: boolean;
+  skipped: number;
+};
 
 /** `deckSize` and `skipped` count the picked collections. */
 export type CollectionPickStatus = {

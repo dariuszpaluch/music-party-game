@@ -9,12 +9,16 @@ export const useCollections = () => {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/host/collections')
-      .then(readJson<CollectionPickStatus>)
-      .then(setStatus)
-      .catch(() => setFailed(true));
-  }, []);
+  const load = useCallback(
+    (): Promise<void> =>
+      fetch('/api/host/collections')
+        .then(readJson<CollectionPickStatus>)
+        .then(setStatus)
+        .catch(() => setFailed(true)),
+    [],
+  );
+
+  useEffect(() => void load(), [load]);
 
   const pick = useCallback(async (picked: CollectionCode[]): Promise<void> => {
     setSaving(true);
@@ -29,5 +33,5 @@ export const useCollections = () => {
     }
   }, []);
 
-  return { status, failed, saving, pick };
+  return { status, failed, saving, pick, load };
 };

@@ -29,6 +29,10 @@ export type CollectionFileRow = Omit<SongYear, 'year'> & {
 /** The host or a Year check settled the year, or the host must decide it. */
 export const hasYearStatus = ({ yearStatus }: CollectionFileRow): boolean => yearStatus !== undefined;
 
+/** The host chose the year or a Year check confirmed it. */
+export const isConfirmedYear = ({ year, yearStatus }: CollectionFileRow): boolean =>
+  year !== undefined && (yearStatus === 'confirmed' || yearStatus === 'auto-confirmed');
+
 /** The host must decide the year. False for a row without a year: the file has none to keep. */
 export const isUnsureYear = ({ year, yearStatus }: CollectionFileRow): boolean =>
   year !== undefined && yearStatus === 'to-confirm';

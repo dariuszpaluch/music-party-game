@@ -42,6 +42,7 @@ export const CollectionPicker = ({
               <CollectionTile
                 key={code}
                 name={name}
+                badgeLabel={collection.allYearsConfirmed ? t.collectionYearsConfirmed : undefined}
                 sub={collection.available ? t.collectionSongs(collection.cards) : t.collectionsFileBroken}
                 icon={isIconName(icon) ? icon : 'vinyl'}
                 color={color}
