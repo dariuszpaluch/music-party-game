@@ -158,7 +158,7 @@ export const positionChange =
     }
   };
 
-/** A tap that comes after the Confirmed selection is late. */
+/** The turn takes a tap only before the Confirmed selection. */
 export const maySelect = (state: GameState, position: number): boolean =>
   mayChoosePosition(state, position) && state.table?.turn.position === null;
 

@@ -15,7 +15,7 @@ import {
   sendPosition,
 } from './turnMoves';
 
-type Case = 'empty' | 'selection' | 'ask' | 'answerStepSame' | 'answerStepLateTap';
+type Case = 'empty' | 'selection' | 'ask' | 'answerStepSame' | 'answerStepRefusedTap';
 
 const positionStep = (action: 'select' | 'confirm', positionOf: (state: GameState, count: number) => number) =>
   move(
@@ -48,7 +48,7 @@ const clockCase = (kind: Case): SimCommand => ({
       selection: [positionStep('select', (_state, count) => count - 1)],
       ask: [positionStep('confirm', (_state, count) => count - 1)],
       answerStepSame: [positionStep('confirm', (_state, count) => count - 1), answerAsk(true, false, true)],
-      answerStepLateTap: [
+      answerStepRefusedTap: [
         positionStep('confirm', (_state, count) => count - 1),
         answerAsk(true, false, true),
         positionStep('select', (state) => (confirmed(state) + 1) % 2),
@@ -70,5 +70,5 @@ const clockCase = (kind: Case): SimCommand => ({
 
 /** A rare move (`tokenMoves.ts`): each case plays turns first. */
 export const clockCaseMove: fc.Arbitrary<SimCommand> = fc
-  .constantFrom<Case>('empty', 'selection', 'ask', 'answerStepSame', 'answerStepLateTap')
+  .constantFrom<Case>('empty', 'selection', 'ask', 'answerStepSame', 'answerStepRefusedTap')
   .map(clockCase);
