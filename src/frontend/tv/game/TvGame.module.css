@@ -23,9 +23,8 @@
   color: var(--text-3);
 }
 
-.headerText {
-  font-size: 15px;
-  color: var(--text-3);
+.pills:empty {
+  display: none;
 }
 
 .musicProblem {

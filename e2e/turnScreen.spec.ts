@@ -857,6 +857,56 @@ for (const { player, phone, name } of [
   );
 }
 
+const LOGO_TEXT = 'MUSICPARTY';
+
+const HOST_PLAYS = 'host gra za Kasia';
+
+const HEADER_CASES: { marks: string[]; phone: boolean; table: Partial<TableView> }[] = [
+  { marks: [], phone: true, table: {} },
+  { marks: [HOST_PLAYS], phone: false, table: {} },
+  { marks: ['Ostatnia runda'], phone: true, table: { lastRound: true } },
+  { marks: [HOST_PLAYS, 'Ostatnia runda'], phone: false, table: { lastRound: true } },
+  { marks: [HOST_PLAYS, 'Dogrywka: Kasia, Ola'], phone: false, table: { tieBreak: ['kasia', 'ola'] } },
+];
+
+const headerPlacesOf = async (tv: Page) => {
+  const header = tv.locator('header');
+
+  return {
+    header: await header.boundingBox(),
+    logo: await header.getByRole('img', { name: 'Music Party' }).boundingBox(),
+    rules: await header.getByTestId('rules-open').boundingBox(),
+    fullscreen: await header.getByTestId('fullscreen-toggle').boundingBox(),
+  };
+};
+
+test(
+  'the header of the Reveal has only the marks that apply, and its logo and buttons stay in place',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const header = tv.locator('header');
+
+    for (const size of SIZES) {
+      for (const { marks, phone, table } of HEADER_CASES) {
+        await test.step(`${marks.join(' + ') || 'no marks'} at ${sizeName(size)}`, async () => {
+          const withHeader = (tvView: TvView): TvView => ({
+            ...withActiveName(tvView, 'Kasia', phone),
+            table: tvView.table && { ...tvView.table, collections: ['Original', 'Disco Polo'], ...table },
+          });
+          await showTurn(tv, withHeader(view({})), size);
+          await expect(header).toHaveText([LOGO_TEXT, 'Runda 4', 'Original + Disco Polo', ...marks].join(''));
+          const turnPlaces = await headerPlacesOf(tv);
+
+          await showTurn(tv, withHeader(revealOf({ outcome: 'right', answer: null })), size);
+          await expect(header).toHaveText([LOGO_TEXT, ...marks].join(''));
+          expect(await headerPlacesOf(tv)).toEqual(turnPlaces);
+        });
+      }
+    }
+  },
+);
+
 const LIME = /rgb\(184, 241, 90\)/;
 
 const LONG_TIMELINE = { activeCards: 19, position: 7 };

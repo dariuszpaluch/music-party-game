@@ -3,7 +3,7 @@
 ## What it does
 
 - The host adds a player by typing a name ("Dodaj gracza bez telefonu"). This is a **Phoneless player** (`phone: false`): nobody holds its Player key.
-- When that player is active, the TV shows a host panel and a chip "host gra za <name>". The song tile says what to do now: "Wskaż miejsce", then "Zapytaj o tytuł". The host acts for the player in 4 steps:
+- When that player is active, the TV shows a host panel and a chip "host gra za <name>" in the header, also in the Reveal. The song tile says what to do now: "Wskaż miejsce", then "Zapytaj o tytuł". The host acts for the player in 4 steps:
   1. **Miejsce.** Click a Position on the TV, then "Zatwierdź miejsce". The Selection clock runs as for everyone. The host may click another Position later.
   2. **Czas na odpowiedź.** Type the title and artist the player said and press "Dalej", or press "Na głos" (the host judges after the reveal). The Answer step clock runs as for everyone.
   3. **Kradzież.** The steal window opens. "Kradnij za <name>" (or "Kradnij" on the player's row) for a Phoneless player, then click the Position that player chose. Phone players press "Kradnę!" on their phones. "Nikt nie kradnie" or "Odsłoń kartę" ends the window now.

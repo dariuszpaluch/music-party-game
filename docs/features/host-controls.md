@@ -14,6 +14,11 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 - "Wyłącz piosenkę" (Omit song): the song is bad (wrong year, does not play). It is switched off for good and the player gets a new card for free. Only in the placing step.
 - Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
+**TV header** (in the game)
+- Before the Reveal it shows the Round and the names of the Collections. The Reveal shows neither: the song part and the Player tab already say what happened.
+- The marks "host gra za <name>", "Ostatnia runda" and "Dogrywka" show in every step when they apply, also in the Reveal.
+- The logo and the buttons keep their place when the middle is empty.
+
 **Settings window** ("Ustawienia", lobby and game)
 - The title and the footer ("Gotowe" in the lobby, "Zamknij" in the game) are always in view. Only the part between them scrolls, with a visible scroll bar. The window is at most the screen height minus 48 px. The window on the phone of the Phone host does the same.
 - A refused change and a music problem show above the footer buttons, so they are in view when they appear. The messages of the year check stay in "Lata piosenek", under its button.

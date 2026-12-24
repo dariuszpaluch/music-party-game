@@ -178,19 +178,19 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
     >
       <header className={styles.header}>
         <Logo />
-        {revealed ? (
-          <span className={styles.headerText}>{t.revealRound(table.round)}</span>
-        ) : (
-          <div className={styles.pills}>
-            <Chip data-testid="round">{t.round(table.round)}</Chip>
-            <Chip>{table.collections.join(' + ')}</Chip>
-            {active && !active.phone && (
-              <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
-                {t.hostPlaysFor(active.name)}
-              </Chip>
-            )}
-          </div>
-        )}
+        <div className={styles.pills}>
+          {!revealed && (
+            <>
+              <Chip data-testid="round">{t.round(table.round)}</Chip>
+              <Chip>{table.collections.join(' + ')}</Chip>
+            </>
+          )}
+          {active && !active.phone && (
+            <Chip tone="yellow" icon="user-check" data-testid="host-plays-for">
+              {t.hostPlaysFor(active.name)}
+            </Chip>
+          )}
+        </div>
         {table.tieBreak ? (
           <Chip tone="teal" data-testid="tie-break">
             {t.tieBreak(players.filter(({ id }) => table.tieBreak?.includes(id)).map(({ name }) => name))}
