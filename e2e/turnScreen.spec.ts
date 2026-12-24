@@ -436,12 +436,14 @@ test(
       }, tvView);
     const slidesAfter = (selection: number | null, tokens = 0) =>
       slidesOf(withTokens(view({ activeCards: 19, selection }), tokens));
+
     const slidesAfterThief = (selection: number, tokens = 0) => {
       const thief = { playerId: 'tomek', selecting: true, selection };
       const steal = { ...STEAL_WINDOW, frozen: true, thief };
 
       return slidesOf(withTokens(view({ activeCards: 19, steal }), tokens));
     };
+
     const runningPulses = () =>
       tv
         .getByTestId('steal-position')
@@ -1664,6 +1666,7 @@ test(
       confirmed: { ...STEAL_WINDOW, thief: null, confirmedSelections: [{ playerId: 'marta', position: 1 }] },
     };
     const phoneless = { phone: false, away: false, tokens: 5, canTrade: true };
+
     const withAllChips = (steal: StealWindow, hasButtons: boolean): TvView => {
       const tvView = view({ steal });
 
