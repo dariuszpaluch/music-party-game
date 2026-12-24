@@ -189,6 +189,7 @@ export const PhoneGame = ({
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
   const judging = useAction();
+  const { clear: clearVerdictProblem } = judging;
   const isVerdictProblemLeft = judging.problem !== null && kind !== 'verdict';
   const [sheet, setSheet] = useState(false);
   const [isPhoneHostSheetOpen, setIsPhoneHostSheetOpen] = useState(false);
@@ -215,10 +216,10 @@ export const PhoneGame = ({
       return undefined;
     }
 
-    const timer = setTimeout(judging.clear, VERDICT_PROBLEM_MS);
+    const timer = setTimeout(clearVerdictProblem, VERDICT_PROBLEM_MS);
 
     return () => clearTimeout(timer);
-  }, [isVerdictProblemLeft]);
+  }, [isVerdictProblemLeft, clearVerdictProblem]);
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(kind)) {
