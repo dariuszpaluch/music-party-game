@@ -13,7 +13,7 @@ One player at a time is active. The phone of the active player gives the Positio
 Position rules:
 - Two Cards of the same year have no Position between them, because the Positions around them are right for that year too. In 1987, 1988, 1988, 2008 the player can choose: before 1987, 1987-1988, 1988-2008, after 2008. Neighbour years keep the Position between them.
 - The numbers of the other Positions do not change: here they are 0, 1, 3 and 4.
-- The server refuses the left-out Position for a Selection, a Confirmed selection and a Steal (`bad-position`). The Answer still takes it, so a game saved by an older version goes on to its Reveal.
+- The server refuses the left-out Position for a Selection, a Confirmed selection and a Steal (`bad-position`). The Answer still takes it, so a game saved by an older version goes on to its Reveal. When such a game loads with a Selection there that is not confirmed, the Selection goes away and the player taps again.
 
 Reveal rules:
 - A card with the same year fits just before or just after a card of that year. A right Position puts the card exactly in the Position of the Answer.

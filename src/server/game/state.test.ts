@@ -420,6 +420,39 @@ describe('the saved game document', () => {
     store.close();
   });
 
+  it('drops a Selection between two Cards of the same year of an older version, also in the undo steps, and keeps a Confirmed selection there', async () => {
+    const started = startedGame();
+    const [first] = started.players[0].timeline;
+    const players = [{ ...started.players[0], timeline: [first, { ...first, spotifyId: 'same-year' }] }];
+    const savedWith = (position: number | null, selection: number) => ({
+      ...started,
+      players,
+      table: { ...started.table!, turn: { ...started.table!.turn, position, selection } },
+    });
+
+    const readTurns = async (position: number | null, selection: number) => {
+      const saved = savedWith(position, selection);
+      const store = new KvStore(':memory:');
+      await store.put('game', {
+        ...saved,
+        undo: [{ move: 'trade', player: null, snapshot: saved, drawn: [] }],
+      });
+      const { table, undo } = await createGameDocument(store).get();
+      store.close();
+
+      return [table, undo[0].snapshot.table].map((read) => ({
+        position: read?.turn.position,
+        selection: read?.turn.selection,
+      }));
+    };
+
+    const twice = <T>(turn: T): T[] => [turn, turn];
+
+    expect(await readTurns(null, 1)).toEqual(twice({ position: null, selection: null }));
+    expect(await readTurns(null, 2)).toEqual(twice({ position: null, selection: 2 }));
+    expect(await readTurns(1, 1)).toEqual(twice({ position: 1, selection: 1 }));
+  });
+
   it('reads a game saved in the middle of a steal window under the old thief names, also in the undo steps', async () => {
     const started = startedGame();
     const clock = { name: 'thiefPick', endsAt: 1_000, leftMs: null, ms: 10_000 };

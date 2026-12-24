@@ -22,6 +22,7 @@ import {
   type GameSettings,
 } from '../../shared/game';
 import { MUSIC_PROBLEMS } from '../../shared/music';
+import { positionsOf } from '../../shared/positions';
 import { deadlineSchema } from './deadline';
 
 export const cardSchema = z.object({
@@ -220,19 +221,39 @@ const withAvatars = (raw: unknown): unknown => {
   return { ...raw, players: given, undo: [] };
 };
 
+const withoutSelectionOffPositions = <Game extends { players: Player[]; table: Table | null }>(game: Game): Game => {
+  const { players, table } = game;
+
+  if (!table || table.turn.selection === null || table.turn.position !== null) {
+    return game;
+  }
+
+  const { playerId, selection } = table.turn;
+  const timeline = players.find(({ id }) => id === playerId)?.timeline ?? [];
+
+  return positionsOf(timeline).includes(selection)
+    ? game
+    : { ...game, table: { ...table, turn: { ...table.turn, selection: null } } };
+};
+
 /** `table` is set while the phase is `playing` and stays for the end screen. */
 export const gameSchema = z.preprocess(
   (raw) => withAvatars(withNewColors(raw)),
-  z.object({
-    phase: z.enum(PHASES),
-    players: z.array(playerSchema),
-    removed: z.array(z.object({ id: z.string(), playerKey: z.string() })).default([]),
-    table: tableSchema.nullable().default(null),
-    target: z.number().int().default(DEFAULT_TARGET),
-    settings: settingsSchema.default(DEFAULT_SETTINGS),
-    result: z.array(standingSchema).nullable().default(null),
-    undo: z.array(undoEntrySchema).default([]),
-  }),
+  z
+    .object({
+      phase: z.enum(PHASES),
+      players: z.array(playerSchema),
+      removed: z.array(z.object({ id: z.string(), playerKey: z.string() })).default([]),
+      table: tableSchema.nullable().default(null),
+      target: z.number().int().default(DEFAULT_TARGET),
+      settings: settingsSchema.default(DEFAULT_SETTINGS),
+      result: z.array(standingSchema).nullable().default(null),
+      undo: z.array(undoEntrySchema).default([]),
+    })
+    .transform((game) => ({
+      ...withoutSelectionOffPositions(game),
+      undo: game.undo.map((entry) => ({ ...entry, snapshot: withoutSelectionOffPositions(entry.snapshot) })),
+    })),
 );
 export type GameState = z.infer<typeof gameSchema>;
 
