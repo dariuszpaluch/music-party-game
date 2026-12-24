@@ -30,7 +30,7 @@
   --pad: 16px;
 }
 
-/* A long artist or title is cut after two lines, so it never runs out of the card; the italic title keeps room for its slant */
+/* The artist and the title always take two lines, so the years of all cards stand level. Longer text is cut with "..."; the italic title keeps room for its slant */
 .artist,
 .title {
   display: -webkit-box;
@@ -44,6 +44,7 @@
   font-size: var(--small);
   font-weight: 700;
   line-height: 1.2;
+  min-height: calc(2 * 1.2em);
 }
 
 .year {
@@ -60,6 +61,7 @@
   font-size: var(--small);
   font-style: italic;
   line-height: 1.25;
+  min-height: calc(2 * 1.25em);
 }
 
 .glow {

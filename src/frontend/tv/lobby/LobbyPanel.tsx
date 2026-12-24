@@ -35,6 +35,13 @@ export const LobbyPanel = ({
   const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);
   const [testing, setTesting] = useState(false);
   const connected = status?.connected;
+
+  // The Song list, also the one in the settings, can change the counts and the years of the tiles
+  const closeDialog = (): void => {
+    setDialog(null);
+    void collections.load();
+  };
+
   const missing = startMissing({
     spotifyConnected: connected,
     speakerPicked: status?.speaker != null,
@@ -112,10 +119,10 @@ export const LobbyPanel = ({
           music={music}
           players={players}
           table={null}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
-      {dialog === 'songs' && <SongListScreen canPreview onClose={() => setDialog(null)} />}
+      {dialog === 'songs' && <SongListScreen canPreview onClose={closeDialog} />}
     </aside>
   );
 };

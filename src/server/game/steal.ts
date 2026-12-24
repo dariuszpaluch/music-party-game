@@ -11,13 +11,21 @@ import { checkPosition, forNextStep, reveal } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
-/** Runs after the Answer. Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. */
+/**
+ * Runs after the Answer. Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. In a
+ * Tie-break only the tied leaders can steal: the others count as passed.
+ */
 export const startSteal = (state: PlayingGame, nowMs: number): PlayingGame => {
   const turn = placingTurnOf(state.table);
   const { position, ask, answer } = turn;
+  const { tieBreak } = state.table;
+  const passed = tieBreak ? state.players.map(({ id }) => id).filter((id) => !tieBreak.includes(id)) : [];
   const durationMs = clockSettingMs(state, 'steal');
 
-  if (durationMs <= 0 || !state.players.some((player) => canSteal(player, turn.playerId))) {
+  if (
+    durationMs <= 0 ||
+    !state.players.some((player) => canSteal(player, turn.playerId) && !passed.includes(player.id))
+  ) {
     return reveal(state);
   }
 
@@ -34,7 +42,7 @@ export const startSteal = (state: PlayingGame, nowMs: number): PlayingGame => {
     steals: [],
     stealWindow: startDeadline(durationMs, nowMs),
     thief: null,
-    passed: [],
+    passed,
   });
 };
 

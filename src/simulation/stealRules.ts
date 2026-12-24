@@ -61,7 +61,7 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 
 /**
  * After the Answer (sent, or the end of the Answer step) the steal window opens only in a game that has one, and
- * only when another player has a token to steal with. Else the card is revealed at once.
+ * only when another player has a token to steal with (in a tie-break: another tied leader). Else the card is revealed at once.
  */
 export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
   const [was, turn] = [before?.phase === 'playing' ? before.table.turn : undefined, table?.turn];
@@ -76,7 +76,10 @@ export const stealWindowOpens: Invariant = ({ table }, sim, before) => {
     return;
   }
 
-  const someoneCanSteal = before.players.some(({ id, tokens }) => id !== was.playerId && tokens >= STEAL_COST);
+  const tieBreak = before.table?.tieBreak;
+  const someoneCanSteal = before.players.some(
+    ({ id, tokens }) => id !== was.playerId && tokens >= STEAL_COST && (!tieBreak || tieBreak.includes(id)),
+  );
   const opens = sim.stealWindow && someoneCanSteal;
 
   if ((turn.step === 'stealing') !== opens) {

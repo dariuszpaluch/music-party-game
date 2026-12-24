@@ -9,6 +9,8 @@ export type CollectionTileProps = Omit<ComponentProps<'button'>, 'children'> & {
   icon: IconName;
   color: string;
   on: boolean;
+  /** Shows a teal check on the cover. Its tooltip and its name for a screen reader. */
+  badgeLabel?: string;
 };
 
 export const CollectionTile = ({
@@ -17,6 +19,7 @@ export const CollectionTile = ({
   icon,
   color,
   on,
+  badgeLabel,
   className,
   style,
   ...rest
@@ -28,8 +31,13 @@ export const CollectionTile = ({
     className={[styles.collection, className].filter(Boolean).join(' ')}
     style={{ ...style, '--cover': color } as CSSProperties}
   >
-    <span className={styles.cover} aria-hidden="true">
+    <span className={styles.cover}>
       <Icon name={icon} size={28} />
+      {badgeLabel && (
+        <span className={styles.badge} role="img" aria-label={badgeLabel} title={badgeLabel}>
+          <Icon name="check" size={12} strokeWidth={4} />
+        </span>
+      )}
     </span>
     <span className={styles.text}>
       <span className={styles.name}>{name}</span>

@@ -12,7 +12,7 @@
 ## Ranking and tie-break
 
 - Ranking: most cards, then more tokens. Equal on both share a place (1, 1, 3), and the medal follows the real place. Removed players are not listed. On the TV end chart, a player with a Turn skip gets the tag "Dołączenie po starcie".
-- Tie-break ("Dogrywka"): at the end of a round with the target reached, the leaders are compared (cards, then tokens). One leader ends the game. Two or more equal leaders: only they take turns. After each tie-break round the check runs again, and a player who fell behind drops out. Steals and token spending work as before.
+- Tie-break ("Dogrywka"): at the end of a round with the target reached, the leaders are compared (cards, then tokens). One leader ends the game. Two or more equal leaders: only they take turns. After each tie-break round the check runs again, and a player who fell behind drops out. Only the tied leaders can steal (`steal.md`). Other token spending works as before.
 - During a tie-break the screens say "Dogrywka" instead of "Ostatnia runda".
 - Empty deck in the middle of a tie-break round: the tied leaders share 1st place. Ties below 1st place keep the shared place, with no extra turns.
 - A removed player is no longer in the tie-break. It goes on while one tied leader is left. When the last tied leader is removed, the tie-break ends and the game goes on by the normal rules to the target. The current round is finished from the place of the removed player, so a player who is earlier in the order gets no turn in that round. With nobody at the table the game waits for a new player (`host-controls.md`), and "Następny" is refused with `no-players`. One undo goes back across the start of a tie-break.

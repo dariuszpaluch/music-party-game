@@ -1,4 +1,5 @@
 .collection {
+  --tile: var(--raised);
   position: relative;
   display: flex;
   align-items: center;
@@ -9,7 +10,7 @@
   padding: 10px 12px 10px 10px;
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--raised);
+  background: var(--tile);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text);
   font-family: var(--font-body);
@@ -18,7 +19,7 @@
 }
 
 .collection[aria-pressed='true'] {
-  background: var(--yellow-label);
+  --tile: var(--yellow-label);
   box-shadow:
     inset 0 0 0 2px var(--yellow),
     0 0 0 1px color-mix(in srgb, var(--yellow) 35%, transparent),
@@ -36,6 +37,7 @@
 }
 
 .cover {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -45,6 +47,21 @@
   border-radius: var(--radius-md);
   background: var(--cover);
   color: var(--bg);
+}
+
+/* The ring has the colour of the tile, so the badge looks cut out of the cover */
+.badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px var(--tile);
 }
 
 .text {

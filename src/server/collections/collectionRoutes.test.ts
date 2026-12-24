@@ -40,7 +40,7 @@ describe('collection routes (host settings, fixture collections)', () => {
           skipped: 2,
         },
         { code: 'fx-sunny', name: 'Sunny Days', color: '#FFA43A', icon: 'sun', cards: 10, skipped: 0 },
-      ].map((collection) => ({ ...collection, available: true, broken: false })),
+      ].map((collection) => ({ ...collection, allYearsConfirmed: false, available: true, broken: false })),
     );
     expect(status).toMatchObject({ picked: ['fx-oldies'], deckSize: 3, skipped: 2 });
     expect((await host('POST', { picked: ['sim-big-1'] })).status).toBe(400);
@@ -80,6 +80,39 @@ describe('collection routes (host settings, fixture collections)', () => {
       expect(status.collections[0]).toMatchObject({ code: 'fx-oldies', available: false, broken: true });
     } finally {
       error.mockRestore();
+      rmSync(dir, { recursive: true });
+    }
+  });
+});
+
+describe('allYearsConfirmed of a Collection', () => {
+  const CONFIRMED = 'Queen,One,1980,https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA1,confirmed';
+  const AUTO_CONFIRMED = 'Queen,Two,1981,https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA2,auto-confirmed';
+  const TO_CONFIRM = 'Queen,Three,1982,https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA3,to-confirm';
+  const NOT_CHECKED = 'Queen,Three,1982,https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA3,';
+
+  it.each([
+    ['every year is confirmed', [CONFIRMED, AUTO_CONFIRMED], [], true],
+    ['one year is unsure', [CONFIRMED, TO_CONFIRM], [], false],
+    ['one year is not checked', [CONFIRMED, NOT_CHECKED], [], false],
+    ['the only year not checked is of a Switched-off song', [CONFIRMED, NOT_CHECKED], ['AAAAAAAAAAAAAAAAAAAAA3'], true],
+    ['every song is switched off', [CONFIRMED], ['AAAAAAAAAAAAAAAAAAAAA1'], false],
+  ])('when %s', async (_name, rows, spotifyIds, expected) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
+    writeFileSync(path.join(dir, 'rock.csv'), ['artist,title,year,spotify,status', ...rows].join('\n'));
+    const party = await startTestParty({ collectionsDir: dir });
+
+    try {
+      await fetch(`${party.url}/api/host/songs/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ spotifyIds, switchedOn: false }),
+      });
+      const status = (await (await fetch(`${party.url}/api/host/collections`)).json()) as CollectionPickStatus;
+
+      expect(status.collections[0].allYearsConfirmed).toBe(expected);
+    } finally {
+      await party.stop();
       rmSync(dir, { recursive: true });
     }
   });
