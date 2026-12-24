@@ -82,7 +82,7 @@ export const createSpeaker = ({
 
   const isGameRunning = async (): Promise<boolean> => (await turnStep()) !== null;
 
-  const playBackgroundNow = async (spotifyId: string): Promise<BackgroundPlay> => {
+  const playBackgroundNow = async (spotifyId: string, isNewest: () => boolean): Promise<BackgroundPlay> => {
     if (!canPlayBackground() || backgroundMusic.isHeld() || (await isGameRunning())) {
       return 'silent';
     }
@@ -90,7 +90,11 @@ export const createSpeaker = ({
     try {
       const device = await findDevice();
 
-      return (await isGameRunning()) ? 'silent' : await playOn(device, `spotify:track:${spotifyId}`);
+      if ((await isGameRunning()) || !isNewest()) {
+        return 'silent';
+      }
+
+      return await playOn(device, `spotify:track:${spotifyId}`);
     } catch (error) {
       if (error instanceof MusicError) {
         return 'silent';
@@ -102,7 +106,7 @@ export const createSpeaker = ({
 
   const backgroundMusic = createBackgroundMusic({
     songs: backgroundSongs,
-    play: (spotifyId) => enqueue(() => playBackgroundNow(spotifyId)),
+    play: (spotifyId, isNewest) => enqueue(() => playBackgroundNow(spotifyId, isNewest)),
     random,
     canPlay: canPlayBackground,
   });

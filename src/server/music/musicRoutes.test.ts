@@ -306,6 +306,34 @@ describe('music routes (host settings, fake speaker)', () => {
     ]);
   });
 
+  it('plays one song when the host picks a speaker while the start of the opened TV still runs', async () => {
+    const { connected } = music;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const tvStartRuns = new Promise<void>((resolve) => {
+      music.connected = async () => {
+        resolve();
+        await gate;
+
+        return connected();
+      };
+    });
+    await openTv();
+    await tvStartRuns;
+    await party.loginToSpotify();
+
+    const speakerChoice = host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
+
+    while ((await status()).speaker === null) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+
+    release();
+    await speakerChoice;
+
+    expect(music.calls.map(({ action }) => action)).toEqual(['setVolume', 'play']);
+  });
+
   describe('Background music without a host action', () => {
     const backgroundSong = [
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 25 },

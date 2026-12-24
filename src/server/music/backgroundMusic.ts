@@ -7,7 +7,8 @@ export type BackgroundPlay = number | null | 'silent';
 type BackgroundMusicOptions = {
   /** The Spotify ids that may play. */
   songs: () => Promise<readonly string[]>;
-  play: (spotifyId: string) => Promise<BackgroundPlay>;
+  /** `isNewest` is false when a newer start came: then this song must not play. */
+  play: (spotifyId: string, isNewest: () => boolean) => Promise<BackgroundPlay>;
   random: () => number;
   /** False: no new song starts (no TV is open). */
   canPlay: () => boolean;
@@ -21,6 +22,7 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
   let nextSong: ReturnType<typeof setTimeout> | undefined;
   let isHeld = false;
   let runningStarts = 0;
+  let newestStart = 0;
 
   const cancelNextSong = (): void => {
     clearTimeout(nextSong);
@@ -48,6 +50,7 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
     }
 
     runningStarts++;
+    const thisStart = ++newestStart;
 
     try {
       const spotifyIds = await songs();
@@ -57,7 +60,7 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
         return;
       }
 
-      const lengthMs = await play(spotifyId);
+      const lengthMs = await play(spotifyId, () => thisStart === newestStart);
 
       if (lengthMs !== 'silent') {
         after(lengthMs, start);
