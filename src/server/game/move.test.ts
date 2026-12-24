@@ -260,9 +260,9 @@ describe('playMove: a host click that names a Turn', () => {
     });
   });
 
-  it('refuses a stale Verdict before the reveal with the rule code, not stale-turn', () => {
+  it('refuses a Verdict that comes after "Następny" with stale-turn, also before the next Reveal', () => {
     expect(() => playMove(placing(), { kind: 'verdict', accepted: true, turnId: 'old-turn' }, NOW)).toThrow(
-      'not-revealed',
+      'stale-turn',
     );
   });
 

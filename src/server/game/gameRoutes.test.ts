@@ -288,12 +288,13 @@ describe('game routes (start, Answer, next)', () => {
 
     it('refuses a verdict before the reveal', async () => {
       await started();
-      expect(
-        await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: await turnId() })),
-      ).toEqual({ status: 400, error: 'not-revealed' });
-      expect((await party.send('/api/host/game/verdict', { accepted: 'yes', turnId: await turnId() })).status).toBe(
-        400,
-      );
+      const { id } = (await party.game()).table!.turn;
+
+      expect(await errorOf(await party.send('/api/host/game/verdict', { accepted: true, turnId: id }))).toEqual({
+        status: 400,
+        error: 'not-revealed',
+      });
+      expect((await party.send('/api/host/game/verdict', { accepted: 'yes', turnId: id })).status).toBe(400);
     });
 
     it('refuses a typed answer that is too long', async () => {

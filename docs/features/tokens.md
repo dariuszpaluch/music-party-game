@@ -4,6 +4,7 @@
 
 - Each player starts with 2 tokens and never holds more than 5 (`START_TOKENS`, `MAX_TOKENS`). A token is never given above the cap.
 - Ways to get a token: a right typed answer, or a host verdict "+1 żeton" (see `turn.md`).
+- A click on "+1 żeton" counts also while another host action runs. A second click gives no second token. When the Verdict comes too late, after "Następny", the player gets no token and the host sees why (`host-controls.md`).
 - Ways to spend tokens (costs: `SKIP_COST`, `TRADE_COST`, `STEAL_COST`):
   - Skip ("Pomiń", 1): only the active player, in the Selection. The card of the turn is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
   - Trade ("Wymień", 3): any player of a running game (not paused). The active player can trade only after the reveal of their Turn, the others in every step. The top card of the Deck goes into the right Position on the timeline. No Position to choose and no answer.

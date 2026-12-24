@@ -148,7 +148,7 @@ describe('the Moves of the Host', () => {
     ['host-play/steal/claim', { playerId: 'any' }, 'stale-turn'],
     ['host-play/steal', { playerId: 'any', position: 0 }, 'stale-turn'],
     ['host-play/end-steal', {}, 'stale-turn'],
-    ['verdict', { accepted: true }, 'not-revealed'],
+    ['verdict', { accepted: true }, 'stale-turn'],
   ])('refuses %s with an old turnId', async (address, data, refusal) => {
     await party.startGame({ players: [], phoneless: ['Babcia', 'Dziadek'] });
     const before = await party.game();

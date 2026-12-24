@@ -73,8 +73,18 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const { turn } = table;
   const revealed = turn.reveal !== null;
   const active = players.find(({ id }) => id === turn.playerId);
-  const action = useAction();
-  const { sending, problem } = action;
+  const judging = useAction();
+  const otherAction = useAction();
+  const action: typeof otherAction = {
+    ...otherAction,
+    run: (request) => {
+      judging.clear();
+
+      return otherAction.run(request);
+    },
+  };
+  const { sending } = action;
+  const problem = judging.problem ?? action.problem;
   const autoAdvance = turn.clock?.name === 'autoAdvance' ? turn.clock : null;
   const [shownTurnId, setShownTurnId] = useState(turn.reveal?.turnId ?? null);
   const screen = mainScreen(view, shownTurnId);
@@ -101,7 +111,8 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       return;
     }
 
-    void send({ name: 'verdict', accepted });
+    action.clear();
+    void judging.run(() => tvHost.send({ name: 'verdict', accepted }, view.turnId));
   };
 
   const placing = turn.step === 'placing';
@@ -145,7 +156,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
             reveal={screen.reveal}
             spotifyId={view.revealedSpotifyId}
             onJudge={judge}
-            judging={sending}
+            judging={judging.sending}
             rowActions={rowActions}
             onPodiumEntered={onPodiumEntered}
           />
@@ -301,7 +312,11 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               onClick={() => void send({ name: 'stopAutoAdvance' })}
             />
           )}
-          <HostNextButton view={view} disabled={sending} onClick={() => void send({ name: 'next' })} />
+          <HostNextButton
+            view={view}
+            disabled={sending || judging.sending}
+            onClick={() => void send({ name: 'next' })}
+          />
         </div>
       </footer>
 

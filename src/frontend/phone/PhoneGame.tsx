@@ -32,6 +32,8 @@ import { WaitScreen } from './WaitScreen';
 
 export type PhoneGameView = GameView;
 
+const VERDICT_PROBLEM_MS = 7_000;
+
 const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null }): ReactNode => (
   <div className={styles.selectionHead} data-testid="my-turn">
     <div className={styles.selectionText}>
@@ -186,6 +188,8 @@ export const PhoneGame = ({
   });
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
+  const judging = useAction();
+  const isVerdictProblemLeft = judging.problem !== null && kind !== 'verdict';
   const [sheet, setSheet] = useState(false);
   const [isPhoneHostSheetOpen, setIsPhoneHostSheetOpen] = useState(false);
 
@@ -206,6 +210,15 @@ export const PhoneGame = ({
     setThiefSelection({ key: stealKey, position: null });
   }
 
+  useEffect(() => {
+    if (!isVerdictProblemLeft) {
+      return undefined;
+    }
+
+    const timer = setTimeout(judging.clear, VERDICT_PROBLEM_MS);
+
+    return () => clearTimeout(timer);
+  }, [isVerdictProblemLeft]);
   const opener = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (URGENT.has(kind)) {
@@ -321,6 +334,7 @@ export const PhoneGame = ({
             reveal={screen.reveal}
             active={screen.active}
             isOwnTurn={screen.active.id === me.id}
+            judging={judging}
           />
         );
       case 'steal':
@@ -385,6 +399,11 @@ export const PhoneGame = ({
         )}
       </div>
       {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
+      {judging.problem && isVerdictProblemLeft && (
+        <p className={styles.problem} role="alert" data-testid="verdict-problem">
+          {t.gameErrors[judging.problem]}
+        </p>
+      )}
       {task()}
       {showsTrade && (
         <div className={styles.actions}>
@@ -409,6 +428,7 @@ export const PhoneGame = ({
           players={players}
           sheetView={view.phoneHost}
           playerKey={playerKey}
+          isJudging={judging.sending}
           onClose={() => setIsPhoneHostSheetOpen(false)}
         />
       )}

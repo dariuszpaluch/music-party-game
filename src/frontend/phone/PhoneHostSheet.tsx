@@ -24,6 +24,7 @@ export const PhoneHostSheet = ({
   players,
   sheetView,
   playerKey,
+  isJudging,
   onClose,
 }: {
   t: Dictionary;
@@ -31,6 +32,8 @@ export const PhoneHostSheet = ({
   players: PublicPlayer[];
   sheetView: HostSheetView;
   playerKey: string;
+  /** A Verdict is on its way: Next waits for it. */
+  isJudging: boolean;
   onClose: () => void;
 }): ReactNode => {
   const ref = useRef<HTMLDialogElement>(null);
@@ -88,7 +91,7 @@ export const PhoneHostSheet = ({
         </div>
         <HostNextButton
           view={{ table, players, next: sheetView.next }}
-          disabled={action.sending}
+          disabled={action.sending || isJudging}
           onClick={run({ name: 'next' })}
         />
         <div className={styles.actions}>

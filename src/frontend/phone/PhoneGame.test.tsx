@@ -11,7 +11,7 @@ import {
   type TableView,
   type TurnView,
 } from '../../shared/game';
-import { DICTIONARY } from '../shared/i18n';
+import { DICTIONARY, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
 import { mount, type Mounted, typeInto } from '../testing/mount';
 import { makePhoneView, makePlayer, makeReveal, makeTimeline, makeTurn } from '../testing/viewFixtures';
@@ -102,6 +102,98 @@ describe('PhoneGame frame', () => {
       expect(byId('phone-verdict')?.textContent).toContain(t.verdictTitleOwn);
       expect(byId('phone-verdict')?.textContent).not.toMatch(/łaś|łeś|sama|sam\b/);
       expect(byId('phone-verdict-no')).not.toBeNull();
+    });
+  });
+
+  describe('a Verdict on its way from the Phone host', () => {
+    const REVEAL = makeReveal({
+      turnId: 'turn-1',
+      outcome: 'right',
+      answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
+    });
+    const revealed: PhoneGameView = {
+      ...gameView({ ...SELECTING, step: 'revealed', position: 1, clock: null, reveal: REVEAL }),
+      phoneHost: PHONE_HOST,
+    };
+    const nextTurn: PhoneGameView = { ...gameView({ ...SELECTING, cardKey: 'card-2' }), phoneHost: PHONE_HOST };
+    let answerVerdict: (refused: GameProblem | null) => void;
+
+    beforeEach(() => {
+      jest.mocked(postAction).mockClear();
+      jest
+        .mocked(sendPlayerAction)
+        .mockClear()
+        .mockReturnValueOnce(new Promise((resolve) => (answerVerdict = resolve)));
+    });
+
+    it('works while Next still runs in the Host sheet', async () => {
+      let answerNext = (_refused: null): void => undefined;
+      jest.mocked(postAction).mockReturnValueOnce(new Promise((resolve) => (answerNext = resolve)));
+      show(revealed);
+      act(() => byId('host-sheet-open')?.click());
+      act(() => byId('next-turn')?.click());
+      act(() => byId('host-sheet')?.dispatchEvent(new Event('close')));
+
+      act(() => byId('phone-verdict-give')?.click());
+
+      expect(sendPlayerAction).toHaveBeenCalledWith('x', { name: 'verdict', accepted: true, turnId: 'turn-1' });
+      await act(async () => {
+        answerNext(null);
+        answerVerdict(null);
+      });
+    });
+
+    it('sends one Verdict for a double click, and Next in the Host sheet waits for the answer', async () => {
+      show(revealed);
+      act(() => {
+        byId('phone-verdict-give')?.click();
+        byId('phone-verdict-give')?.click();
+      });
+      act(() => byId('host-sheet-open')?.click());
+
+      expect(sendPlayerAction).toHaveBeenCalledTimes(1);
+      expect(byId('next-turn')).toHaveProperty('disabled', true);
+
+      await act(async () => answerVerdict(null));
+
+      expect(byId('next-turn')).toHaveProperty('disabled', false);
+    });
+
+    it('shows for 7 s why the server refused it, when the TV went to the next Turn first', async () => {
+      jest.useFakeTimers();
+
+      try {
+        show(revealed);
+        act(() => byId('phone-verdict-give')?.click());
+        show(nextTurn);
+        await act(async () => answerVerdict('stale-turn'));
+
+        expect(byId('verdict-problem')?.textContent).toBe(t.gameErrors['stale-turn']);
+
+        await act(async () => jest.advanceTimersByTime(6_999));
+        expect(byId('verdict-problem')).not.toBeNull();
+
+        await act(async () => jest.advanceTimersByTime(1));
+        expect(byId('verdict-problem')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('keeps the reason on the open Verdict, so the host can try again', async () => {
+      jest.useFakeTimers();
+
+      try {
+        show(revealed);
+        act(() => byId('phone-verdict-give')?.click());
+        await act(async () => answerVerdict('failed'));
+        await act(async () => jest.advanceTimersByTime(60_000));
+
+        expect(byId('phone-verdict')?.textContent).toContain(t.gameErrors.failed);
+        expect(byId('phone-verdict-give')).toHaveProperty('disabled', false);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

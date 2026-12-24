@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { AnswerView, PublicPlayer, RevealView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import { useAction } from '../shared/useAction';
+import type { useAction } from '../shared/useAction';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { InfoScreen } from './InfoScreen';
@@ -24,17 +24,18 @@ export const VerdictScreen = ({
   reveal,
   active,
   isOwnTurn,
+  judging,
 }: {
   t: Dictionary;
   playerKey: string;
   reveal: RevealView;
   active: PublicPlayer;
   isOwnTurn: boolean;
+  judging: ReturnType<typeof useAction>;
 }): ReactNode => {
-  const action = useAction();
   const { card, answer, turnId } = reveal;
   const judge = (accepted: boolean): void =>
-    void action.run(() => sendPlayerAction(playerKey, { name: 'verdict', accepted, turnId }));
+    void judging.run(() => sendPlayerAction(playerKey, { name: 'verdict', accepted, turnId }));
 
   return (
     <InfoScreen
@@ -61,7 +62,7 @@ export const VerdictScreen = ({
         <Button
           size="xl"
           icon="x"
-          disabled={action.sending}
+          disabled={judging.sending}
           data-testid="phone-verdict-no"
           onClick={() => judge(false)}
         >
@@ -71,16 +72,16 @@ export const VerdictScreen = ({
           variant="primary"
           size="xl"
           icon="check"
-          disabled={action.sending}
+          disabled={judging.sending}
           data-testid="phone-verdict-give"
           onClick={() => judge(true)}
         >
           {t.hostRight}
         </Button>
       </div>
-      {action.problem && (
+      {judging.problem && (
         <p className={styles.problem} role="alert">
-          {t.gameErrors[action.problem]}
+          {t.gameErrors[judging.problem]}
         </p>
       )}
     </InfoScreen>

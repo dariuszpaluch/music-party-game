@@ -39,10 +39,9 @@ export type MoveInput =
 
 /**
  * What a host click with the `turnId` of another Turn does. `refuse`: `stale-turn`. `ignore`: nothing changes and the
- * click is a success, also when no game runs. `refuse-when-revealed`: `stale-turn` only on a revealed Turn; before the
- * reveal the rule refuses with its own code.
+ * click is a success, also when no game runs.
  */
-export type StaleTurn = 'refuse' | 'ignore' | 'refuse-when-revealed';
+export type StaleTurn = 'refuse' | 'ignore';
 
 type KindNamingTurn<M> = M extends { kind: infer K } ? ('turnId' extends keyof M ? K : never) : never;
 
@@ -54,7 +53,7 @@ export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> 
   reveal: 'refuse',
   'omit-song': 'refuse',
   'repeat-turn': 'refuse',
-  verdict: 'refuse-when-revealed',
+  verdict: 'refuse',
   next: 'ignore',
   'stop-auto-advance': 'ignore',
 };
@@ -74,15 +73,11 @@ const isOnTurn = (state: GameState, move: MoveInput): boolean => {
     return true;
   }
 
-  const stale = STALE_TURN[move.kind];
-
-  if (stale === 'ignore') {
+  if (STALE_TURN[move.kind] === 'ignore') {
     return state.phase === 'playing' && state.table?.turn.id === move.turnId;
   }
 
-  const { turn } = tableOf(state);
-
-  if (turn.id !== move.turnId && (stale === 'refuse' || turn.step === 'revealed')) {
+  if (tableOf(state).turn.id !== move.turnId) {
     refuse('stale-turn');
   }
 

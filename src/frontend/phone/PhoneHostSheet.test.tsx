@@ -34,7 +34,15 @@ beforeEach(() => {
 
 const openSheet = (sheetView = SHEET_VIEW): void =>
   screen.rerender(
-    <PhoneHostSheet t={t} table={TABLE} players={[OLA]} sheetView={sheetView} playerKey="key-1" onClose={onClose} />,
+    <PhoneHostSheet
+      t={t}
+      table={TABLE}
+      players={[OLA]}
+      sheetView={sheetView}
+      playerKey="key-1"
+      isJudging={false}
+      onClose={onClose}
+    />,
   );
 
 const sent = (): unknown[] =>
