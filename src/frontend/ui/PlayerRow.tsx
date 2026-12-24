@@ -130,7 +130,14 @@ export const PlayerRow = ({
             </span>
           )}
           {steal && (
-            <Chip tone="steal" solid size="sm" icon="arrow-down" className={stealClassName} data-testid="tv-steal-tag">
+            <Chip
+              tone="steal"
+              solid
+              size="sm"
+              icon="arrow-down"
+              className={[styles.stealTag, stealClassName].filter(Boolean).join(' ')}
+              data-testid="tv-steal-tag"
+            >
               {steal}
             </Chip>
           )}

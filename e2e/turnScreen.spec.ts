@@ -418,25 +418,35 @@ const recordSlides = (): void => {
 };
 
 test(
-  'a new view during or after the scroll of a long timeline slides no Card, and the next tap slides only the Cards it moves',
+  'a new view during or after the scroll of a long timeline slides no Card, and the next tap slides only what it moves',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
     await tv.emulateMedia({ reducedMotion: 'no-preference' });
     await tv.addInitScript(recordSlides);
     await tv.reload();
-    const slidesAfter = (selection: number | null, tokens = 0) =>
-      tv.evaluate(
-        async (tvView) => {
-          const live = window as unknown as LiveTv;
-          live.slides = [];
-          live.showView(tvView);
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const slidesOf = (tvView: TvView) =>
+      tv.evaluate(async (shownView) => {
+        const live = window as unknown as LiveTv;
+        live.slides = [];
+        live.showView(shownView);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 
-          return live.slides;
-        },
-        withTokens(view({ activeCards: 19, selection }), tokens),
-      );
+        return live.slides;
+      }, tvView);
+    const slidesAfter = (selection: number | null, tokens = 0) =>
+      slidesOf(withTokens(view({ activeCards: 19, selection }), tokens));
+    const slidesAfterThief = (selection: number, tokens = 0) => {
+      const thief = { playerId: 'tomek', selecting: true, selection };
+      const steal = { ...STEAL_WINDOW, frozen: true, thief };
+
+      return slidesOf(withTokens(view({ activeCards: 19, steal }), tokens));
+    };
+    const runningPulses = () =>
+      tv
+        .getByTestId('steal-position')
+        .locator('> div')
+        .evaluate((place) => place.getAnimations().filter(({ playState }) => playState === 'running').length);
     const cardKeys = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `card-${from + i}`);
     const grid = tv.getByTestId('timeline-window').locator('> div > div');
     const inScroll = (change: 'stop in the middle' | 'finish') =>
@@ -459,6 +469,15 @@ test(
     await inScroll('finish');
     expect(await slidesAfter(12, 2), 'after the scroll').toEqual([]);
     expect(await slidesAfter(13)).toEqual(['card-12', 'mystery']);
+
+    await slidesAfterThief(12);
+    const movedByThief = await slidesAfterThief(3);
+    expect(movedByThief, 'a tap of the thief in another row').toContain('thief');
+    const rowBetween = cardKeys(4, 8);
+    expect(movedByThief.filter((key) => rowBetween.includes(key))).toEqual([]);
+    await inScroll('stop in the middle');
+    expect(await slidesAfterThief(3, 1), 'in the middle of the scroll to the thief').toEqual([]);
+    expect(await runningPulses(), 'a new view keeps the pulse').toBe(1);
   },
 );
 
@@ -1628,6 +1647,64 @@ test(
           const isNameInFull = await name.evaluate((el) => el.scrollWidth <= el.clientWidth);
           expect(isNameInFull, 'the name is in full').toBe(true);
         });
+      }
+    }
+  },
+);
+
+test(
+  'the chips of a player row cover neither its buttons nor its card count, in both languages at every screen size',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const thief = (playerId: string) => ({ playerId, selecting: true, selection: null });
+    const steals = {
+      selecting: { ...STEAL_WINDOW, frozen: true, thief: thief('tomek') },
+      'selecting, no phone': { ...STEAL_WINDOW, frozen: true, thief: thief('marta') },
+      confirmed: { ...STEAL_WINDOW, thief: null, confirmedSelections: [{ playerId: 'marta', position: 1 }] },
+    };
+    const phoneless = { phone: false, away: false, tokens: 5, canTrade: true };
+    const withAllChips = (steal: StealWindow, hasButtons: boolean): TvView => {
+      const tvView = view({ steal });
+
+      return {
+        ...tvView,
+        players: tvView.players.map((player) => ({
+          ...player,
+          away: true,
+          timeline: cards(18),
+          ...(hasButtons && player.id === 'marta' && phoneless),
+          ...(hasButtons && player.id === 'darek' && { ...phoneless, canSteal: steal.thief === null }),
+        })),
+        table: tvView.table && { ...tvView.table, turnSkip: ['tomek', 'marta', 'darek'] },
+      };
+    };
+
+    for (const lang of ['pl', 'en']) {
+      await tv.evaluate((value) => localStorage.setItem('music-party-tv-lang', value), lang);
+
+      // A row of a 1024 px screen has no room for a chip next to the buttons and a two-digit count
+      for (const size of [...SIZES, { width: 1024, height: 768 }]) {
+        for (const [step, steal] of Object.entries(steals)) {
+          await showTurn(tv, withAllChips(steal, size.width > 1024), size);
+          await expect(tv.getByTestId('tv-steal-tag')).toBeVisible();
+          const covering = await tv.getByTestId('tv-player').evaluateAll((rows) =>
+            rows.flatMap((row) => {
+              const chips = [
+                ...row.querySelectorAll(
+                  '[data-testid="tv-steal-tag"], [data-testid="tv-turn-skip"], [data-testid="tv-away"], [data-testid="tv-next"]',
+                ),
+              ];
+              const others = [...row.querySelectorAll('button, [data-testid="tv-card-count"]')];
+              const left = Math.min(...others.map((part) => part.getBoundingClientRect().left));
+
+              return chips
+                .filter((chip) => chip.getBoundingClientRect().right > left || chip.scrollWidth > chip.clientWidth)
+                .map((chip) => chip.textContent);
+            }),
+          );
+          expect(covering, `${lang}, ${sizeName(size)}, ${step}`).toEqual([]);
+        }
       }
     }
   },
