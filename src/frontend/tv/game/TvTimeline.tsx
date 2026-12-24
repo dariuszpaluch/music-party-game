@@ -67,7 +67,7 @@ export const TvTimeline = ({
         data-testid="timeline-window"
       >
         <div className={styles.frame}>
-          <div className={styles.grid}>
+          <div className={styles.grid} data-flip-frame>
             {places.map((place, i) => (
               <div key={i} className={styles.place}>
                 {place(styles.card)}

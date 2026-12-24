@@ -107,6 +107,12 @@ const view = ({
   };
 };
 
+/** A view that differs from `tvView` only in the player list. */
+const withTokens = (tvView: TvView, tokens: number): TvView => ({
+  ...tvView,
+  players: tvView.players.map((player) => ({ ...player, tokens })),
+});
+
 const showTurn = async (tv: Page, tvView: TvView, size = { width: 1440, height: 810 }): Promise<void> => {
   await tv.setViewportSize(size);
   await tv.route('**/api/host/events', (route) =>
@@ -370,6 +376,78 @@ test(
     expect(await grid.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe('0s');
     await tv.emulateMedia({ reducedMotion: 'no-preference' });
     expect(await grid.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe('0.7s');
+  },
+);
+
+type LiveTv = { showView: (tvView: TvView) => void; slides: string[] };
+
+/** The page gets its views from `showView`, and `slides` has the Cards that started to slide to a new place. */
+const recordSlides = (): void => {
+  const live = window as unknown as LiveTv;
+  const { animate } = Element.prototype;
+  live.slides = [];
+
+  Element.prototype.animate = function (this: HTMLElement, ...args: Parameters<Element['animate']>) {
+    if (this.dataset.flip) {
+      live.slides.push(this.dataset.flip);
+    }
+
+    return animate.apply(this, args);
+  };
+
+  window.EventSource = class extends EventTarget {
+    static readonly CLOSED = 2;
+    constructor() {
+      super();
+      live.showView = (tvView) =>
+        this.dispatchEvent(new MessageEvent('view', { data: JSON.stringify(tvView) })) as unknown as void;
+    }
+    close(): void {}
+  } as unknown as typeof EventSource;
+};
+
+test(
+  'a new view during or after the scroll of a long timeline slides no Card, and the next tap slides only the Cards it moves',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    await tv.emulateMedia({ reducedMotion: 'no-preference' });
+    await tv.addInitScript(recordSlides);
+    await tv.reload();
+    const slidesAfter = (selection: number | null, tokens = 0) =>
+      tv.evaluate(
+        async (tvView) => {
+          const live = window as unknown as LiveTv;
+          live.slides = [];
+          live.showView(tvView);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+          return live.slides;
+        },
+        withTokens(view({ activeCards: 19, selection }), tokens),
+      );
+    const cardKeys = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `card-${from + i}`);
+    const grid = tv.getByTestId('timeline-window').locator('> div > div');
+    const inScroll = (change: 'stop in the middle' | 'finish') =>
+      grid.evaluate((element, what) => {
+        const [scroll] = element.getAnimations();
+        const { duration } = scroll.effect!.getComputedTiming();
+
+        if (what === 'finish') {
+          scroll.finish();
+        } else {
+          scroll.pause();
+          scroll.currentTime = Number(duration) / 2;
+        }
+      }, change);
+
+    expect(await slidesAfter(null)).toEqual([]);
+    expect(await slidesAfter(12)).toEqual(cardKeys(12, 18));
+    await inScroll('stop in the middle');
+    expect(await slidesAfter(12, 1), 'in the middle of the scroll').toEqual([]);
+    await inScroll('finish');
+    expect(await slidesAfter(12, 2), 'after the scroll').toEqual([]);
+    expect(await slidesAfter(13)).toEqual(['card-12', 'mystery']);
   },
 );
 
