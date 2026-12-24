@@ -3,28 +3,12 @@ import { useState, type ReactNode } from 'react';
 import type { AnswerMode, ClockView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { useAction } from '../shared/useAction';
-import { secondsLeft, useCountdown } from '../shared/useCountdown';
 import { ClockRing } from '../ui/ClockRing';
 import { AskScreen } from './AskScreen';
 import styles from './AskStepScreen.module.css';
 import { sendPlayerAction } from './playerActions';
 
 const MS_PER_S = 1_000;
-
-const AskRing = ({ t, clock }: { t: Dictionary; clock: ClockView }): ReactNode => {
-  const left = useCountdown(clock);
-
-  return (
-    <ClockRing
-      size="sm"
-      leftMs={left}
-      totalMs={clock.durationMs}
-      aria-label={t.askStepClock(secondsLeft(left))}
-      data-testid="ask-clock"
-      data-frozen={clock.frozen}
-    />
-  );
-};
 
 export const AskStepScreen = ({
   t,
@@ -55,7 +39,17 @@ export const AskStepScreen = ({
   return (
     <AskScreen
       t={t}
-      top={clock && <AskRing t={t} clock={clock} />}
+      top={
+        clock && (
+          <ClockRing
+            size="sm"
+            clock={clock}
+            label={t.askStepClock}
+            data-testid="ask-clock"
+            data-frozen={clock.frozen}
+          />
+        )
+      }
       chip={t.askStepChip}
       title={t.askStep}
       lead={

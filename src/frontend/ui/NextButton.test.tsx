@@ -1,6 +1,8 @@
 /**
  * @jest-environment jsdom
  */
+import { act } from 'react';
+
 import { mount } from '../testing/mount';
 import { NextButton, type NextState } from './NextButton';
 
@@ -24,9 +26,11 @@ describe('NextButton', () => {
     expect(container.querySelector('button')?.disabled).toBe(false);
   });
 
+  const CLOCK = { remainingMs: 6_200, frozen: false, durationMs: 10_000 };
+
   const render = (state: NextState): HTMLButtonElement => {
     const { container } = mount(
-      <NextButton state={state} seconds={7} fill={0.4}>
+      <NextButton state={state} clock={{ ...CLOCK }}>
         Następny: Ola
       </NextButton>,
     );
@@ -46,15 +50,32 @@ describe('NextButton', () => {
     expect(seconds?.className).toBe('hint');
   });
 
-  it('in the counting state fills and glows with the time that passed', () => {
-    const button = render('counting');
-    expect(button.className).toContain('counting');
-    expect(button.style.getPropertyValue('--fill')).toBe('0.4');
+  it('in the counting state fills with the time that passed, and the still fill changes once a second', () => {
+    jest.useFakeTimers();
+
+    try {
+      const button = render('counting');
+      const fill = button.querySelector<HTMLElement>('.fill')!;
+      const stillFill = (): number => Number(button.style.getPropertyValue('--fill'));
+      const motionOf = (): string[] =>
+        ['--window', '--spent', '--play'].map((name) => fill.style.getPropertyValue(name));
+      expect(button.className).toContain('counting');
+      expect(motionOf()).toEqual(['10000ms', '3800ms', 'running']);
+      expect(stillFill()).toBeCloseTo(0.3);
+
+      act(() => jest.advanceTimersByTime(200));
+      expect(stillFill()).toBeCloseTo(0.4);
+      expect(motionOf()).toEqual(['10000ms', '3800ms', 'running']);
+      expect(button.querySelector('.fill')).toBe(fill);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it.each<NextState>(['locked', 'waiting', 'ready'])('in the %s state has no fill and no seconds', (state) => {
     const button = render(state);
     expect(button.className).not.toContain('counting');
+    expect(button.querySelector('.fill')).toBeNull();
     expect(button.textContent).not.toContain('za 7 s');
   });
 });

@@ -4,7 +4,6 @@ import type { ClockView, PublicPlayer, StealWindow } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
-import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
@@ -12,10 +11,6 @@ import { PositionButton } from '../ui/PositionButton';
 import { sendPlayerAction } from './playerActions';
 import styles from './ThiefSelection.module.css';
 import { CardRow } from './Timeline';
-
-const ThiefRing = ({ clock }: { clock: Pick<ClockView, 'remainingMs' | 'frozen' | 'durationMs'> }): ReactNode => (
-  <ClockRing size="sm" tone="steal" leftMs={useCountdown(clock)} totalMs={clock.durationMs} data-testid="steal-clock" />
-);
 
 export const ThiefSelection = ({
   t,
@@ -95,7 +90,12 @@ export const ThiefSelection = ({
           <h1 className={styles.title}>{t.thiefSelectionTitle}</h1>
           <span className={styles.sub}>{t.thiefSelectionSub(active.name)}</span>
         </div>
-        <ThiefRing clock={clock?.name === 'thiefSelection' ? clock : steal} />
+        <ClockRing
+          size="sm"
+          tone="steal"
+          clock={clock?.name === 'thiefSelection' ? clock : steal}
+          data-testid="steal-clock"
+        />
       </div>
       <div role="group" ref={listRef} aria-label={t.stealGroup(active.name)} className={styles.list}>
         {timeline.map((card, i) => (

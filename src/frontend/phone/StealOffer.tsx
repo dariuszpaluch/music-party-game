@@ -4,19 +4,12 @@ import { STEAL_COST, type PublicPlayer, type StealWindow } from '../../shared/ga
 import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
-import { secondsLeft, useCountdown } from '../shared/useCountdown';
+import { useClockMotion, useCountdown } from '../shared/useCountdown';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Tokens } from '../ui/Tokens';
 import { sendPlayerAction } from './playerActions';
 import styles from './StealOffer.module.css';
-
-const drainStyle = ({ remainingMs, durationMs, frozen }: StealWindow): CSSProperties =>
-  ({
-    '--window': `${durationMs}ms`,
-    '--spent': `${Math.min(durationMs, Math.max(0, durationMs - remainingMs))}ms`,
-    '--play': frozen ? 'paused' : 'running',
-  }) as CSSProperties;
 
 const DrainButton = ({
   t,
@@ -29,19 +22,20 @@ const DrainButton = ({
   disabled: boolean;
   onClick: () => void;
 }): ReactNode => {
-  const seconds = secondsLeft(useCountdown(steal));
+  const motion = useClockMotion(steal);
+  const seconds = useCountdown(steal);
 
   return (
     <button
       type="button"
       className={styles.button}
-      style={drainStyle(steal)}
+      style={motion.style}
       aria-label={t.stealButtonLabel(seconds)}
       data-testid="steal-button"
       disabled={disabled}
       onClick={onClick}
     >
-      <Fragment key={steal.remainingMs}>
+      <Fragment key={motion.key}>
         <span className={styles.drain} aria-hidden="true" />
         <span className={styles.glow} aria-hidden="true" />
       </Fragment>

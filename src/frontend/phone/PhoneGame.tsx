@@ -4,7 +4,6 @@ import { SKIP_COST, type ClockView, type PublicPlayer } from '../../shared/game'
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
-import { useCountdown } from '../shared/useCountdown';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
@@ -38,18 +37,8 @@ const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null })
       <h1 className={styles.selectionTitle}>{t.whereFitsSong}</h1>
       <span className={styles.selectionSub}>{t.selectionSub}</span>
     </div>
-    {clock && <SelectionRing clock={clock} />}
+    {clock && <ClockRing size="sm" clock={clock} data-testid="selection-clock" data-frozen={clock.frozen} />}
   </div>
-);
-
-const SelectionRing = ({ clock }: { clock: ClockView }): ReactNode => (
-  <ClockRing
-    size="sm"
-    leftMs={useCountdown(clock)}
-    totalMs={clock.durationMs}
-    data-testid="selection-clock"
-    data-frozen={clock.frozen}
-  />
 );
 
 const SelectionTimeline = ({

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { AnswerMode, ClockView, StealWindow } from '../../../shared/game';
 import type { Dictionary } from '../../shared/i18n';
-import { secondsLeft, useCountdown, type Running } from '../../shared/useCountdown';
+import { secondsLeft, useCountdown, type Running, type TimedClock } from '../../shared/useCountdown';
 import { Chip } from '../../ui/Chip';
 import { ClockRing, type ClockTone } from '../../ui/ClockRing';
 import { Icon } from '../../ui/Icon';
@@ -50,13 +50,12 @@ export const TurnClock = ({
   answerMode = 'type',
 }: {
   kind: ClockKind;
-  clock: Running & { durationMs: number };
+  clock: TimedClock;
   size?: 'md' | 'lg';
   stealWindow?: Running;
   answerMode?: AnswerMode;
 }): ReactNode => {
   const t = useTvText();
-  const left = useCountdown(clock);
 
   return (
     <div
@@ -73,7 +72,7 @@ export const TurnClock = ({
           </Chip>
         )}
       </div>
-      <ClockRing className={styles.ring} leftMs={left} totalMs={clock.durationMs} tone={RING_TONES[kind]} size={size} />
+      <ClockRing className={styles.ring} clock={clock} tone={RING_TONES[kind]} size={size} />
     </div>
   );
 };
@@ -83,10 +82,10 @@ export const HostStepTile = ({
   clock,
 }: {
   step: Exclude<HostStep, 'steal'>;
-  clock: (Running & { durationMs: number }) | null;
+  clock: TimedClock | null;
 }): ReactNode => {
   const t = useTvText();
-  const left = useCountdown(clock);
+  const seconds = useCountdown(clock);
   const kind = step === 'place' ? 'selection' : 'answerStep';
 
   return (
@@ -104,7 +103,7 @@ export const HostStepTile = ({
         {clock && (
           <span className={styles.tileClock}>
             <Icon name="clock" size={16} strokeWidth={2.2} />
-            {t.hostClockLine[step]} · <span data-testid={`${testIdOf(kind)}-seconds`}>{secondsLeft(left)}</span> s
+            {t.hostClockLine[step]} · <span data-testid={`${testIdOf(kind)}-seconds`}>{seconds}</span> s
           </span>
         )}
       </span>

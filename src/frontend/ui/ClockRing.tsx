@@ -1,6 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
-import { secondsLeft } from '../shared/useCountdown';
+import { shareOf, useClockMotion, useCountdown, type TimedClock } from '../shared/useCountdown';
 import styles from './ClockRing.module.css';
 import { SlideDigits } from './SlideDigits';
 
@@ -15,15 +15,16 @@ export type ClockRingSize = keyof typeof SIZES;
 export type ClockTone = 'turn' | 'title' | 'steal' | 'miss';
 
 export type ClockRingProps = Omit<ComponentProps<'div'>, 'children'> & {
-  leftMs: number;
-  totalMs: number;
+  clock: TimedClock;
+  /** The name for a screen reader. Without it: the seconds and the unit. */
+  label?: (seconds: number) => string;
   tone?: ClockTone;
   size?: ClockRingSize;
 };
 
 export const ClockRing = ({
-  leftMs,
-  totalMs,
+  clock,
+  label = (seconds) => `${seconds} s`,
   tone = 'turn',
   size = 'lg',
   className,
@@ -31,9 +32,8 @@ export const ClockRing = ({
 }: ClockRingProps): ReactNode => {
   const { box, radius, track, lit } = SIZES[size];
   const length = 2 * Math.PI * radius;
-  const left = Math.max(0, leftMs);
-  const share = totalMs > 0 ? Math.min(1, left / totalMs) : 0;
-  const seconds = secondsLeft(left);
+  const motion = useClockMotion(clock);
+  const seconds = useCountdown(clock);
   const center = box / 2;
 
   return (
@@ -41,17 +41,19 @@ export const ClockRing = ({
       <svg viewBox={`0 0 ${box} ${box}`} aria-hidden="true">
         <circle cx={center} cy={center} r={radius} className={styles.track} strokeWidth={track} />
         <circle
+          key={motion.key}
           cx={center}
           cy={center}
           r={radius}
           className={styles.arc}
           strokeWidth={lit}
           strokeDasharray={length}
-          strokeDashoffset={length * (1 - share)}
+          strokeDashoffset={length * (1 - shareOf(seconds, clock))}
+          style={{ ...motion.style, '--length': length } as CSSProperties}
           transform={`rotate(-90 ${center} ${center})`}
         />
       </svg>
-      <span className={styles.seconds} role="timer" aria-label={`${seconds} s`}>
+      <span className={styles.seconds} role="timer" aria-label={label(seconds)}>
         <SlideDigits value={seconds} />
       </span>
     </div>

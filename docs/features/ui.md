@@ -34,7 +34,7 @@ Rules:
 
 - `Button`: the `steal` flag is the `steal` variant. Small phone buttons are `md` (44 px) because the layout test needs 44 px touch targets.
 - `Chip`: tone `green` is `steal`. `Segmented` is a radio group (arrow keys), not `aria-pressed` buttons.
-- `ClockRing` takes `leftMs` and `totalMs` and a role `tone`, not a colour.
+- `ClockRing` takes the `clock` of the view and a role `tone`, not a colour. It counts the seconds itself, so only the ring renders at a new second.
 - `SongCard` `glow` is on or off (it does not draw every glow in the card's own colour). The record's yellow tone is `gold`.
 - `PhoneHeader` has a `compact` mode only for the join screen. The language switch is 44 px high elsewhere.
 - `Logo` in the phone header hides the sign below 340 px of header width, because Monoton is too wide next to the switch and two buttons. The join screen has only one button and a `compact` switch, so it shows the full logo, also on a 320 px phone.
@@ -57,7 +57,9 @@ Rules:
 - `nameSignSize` assumes one em per letter (`EM_PER_LETTER`): Monoton letters are about 0.85 em wide on average and 1.15 em for "W", and the sign never wraps. The winner card is 560 px wide with 22 px padding and a glow, so the sign may take 500 px.
 - `REVEAL_AT_S`: the card flips first (0.4 to 1.4 s), then the signs strike on. Every show ends within `MAX_SHOW_S`, because the room waits for the summary. Under reduced motion the signs are lit at once, and one short time (`REVEAL_STILL_MS`) serves every kind.
 - Every send button uses `useAction` (`StartButton`, `useSpend`, `StealOffer`, `ThiefSelection`, `useGiveAnswer`, `AskStepScreen`). It keeps a ref (`inFlight`) next to its `sending` state: the state lags a render behind, so two taps in one tick would both pass it.
-- The countdown rings and numbers (`SelectionRing`, `ThiefRing`, `AnswerStepRing`, `AskRing`, `Ring` of the wait screen, `BigSeconds`, `DrainButton`) are components of their own, so the countdown re-renders only them. The wait screen's ring has no tone for someone else's clock, so it takes the neutral or the player's colour from the `--tone` variable.
+- `useCountdown` gives whole seconds and renders once for each new second. The countdown rings and numbers (`ClockRing`, `BigSeconds`, `DrainButton`, `NextButton`) are components of their own, so the countdown re-renders only them.
+- The ring, the fill of `NextButton` and the lime layer of `DrainButton` are CSS animations with the time of `useClockMotion`. Each new clock in a view starts them again (`key`) from the time left now. A new second does not touch them. A frozen clock holds them still. With reduced motion the ring and the fill have no animation: they show the part of the shown seconds, so they change once a second. The ring moves in 200 steps, because the browser paints its glow again at each step.
+- The wait screen's ring has no tone for someone else's clock, so it takes the neutral or the player's colour from the `--tone` variable.
 - The timeline lists of the phone and the TV use the card index as the React key: the list only grows by one card per turn.
 - `TimelineSheet` freezes the scroll of the page (`body.style.overflow`) while it is open, because iOS Safari scrolls the page behind a modal dialog. Safari does not focus a tapped button, so the dialog gives the focus to the page. `closedByKeyboard` (Esc fires `cancel` before `close`) tells `PhoneGame` to put the focus back on the bar only for a keyboard user: after a tap a focus ring there would look like a bug. Like `Modal`, it opens only when not open yet (Strict Mode runs the effect twice).
 - `TypeScreen` focuses the title field with `preventScroll`: `autoFocus` scrolls the page, and the focus must not move the view.
