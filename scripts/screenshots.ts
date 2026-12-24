@@ -42,8 +42,11 @@ type ImageName = `${Device}-${string}`;
 const save = async (image: Buffer, name: ImageName): Promise<void> =>
   writeFile(`${OUT_DIR}/${name}.png`, await frameScreenshot(image, name.startsWith('tv-') ? 'tv' : 'phone'));
 
+/** `page.screenshot` moves an animation to its end, which is an empty clock. Without the animation the ring shows the time left. */
+const CLOCK_RING_STILL = 'circle[stroke-dashoffset] { animation: none !important; }';
+
 const shoot = async (page: Page, name: ImageName): Promise<void> =>
-  save(await page.screenshot({ animations: 'disabled' }), name);
+  save(await page.screenshot({ animations: 'disabled', style: CLOCK_RING_STILL }), name);
 
 /** Stops every animation of the page at the same moment, so a show looks the same in each run. */
 const shootShowAt = async (page: Page, name: ImageName, showMs: number): Promise<void> => {
