@@ -1,18 +1,26 @@
 import {
   DEFAULT_SETTINGS,
+  type AnsweredRevealView,
+  type PlacingTurnView,
   type PlayerWithSpends,
+  type PlayingPlayerView,
   type PublicCard,
   type PublicPlayer,
+  type RevealedTurnView,
   type RevealView,
   type Spends,
+  type StealingTurnView,
   type TableView,
-  type TurnView,
   type TvPlayer,
+  type UnansweredRevealView,
 } from '../../shared/game';
-import type { GameView } from '../phone/gameScreen';
 
 type WithId<T extends { id: string }> = Partial<T> & Pick<T, 'id'>;
-type PhoneViewChanges = Partial<Omit<GameView, 'me' | 'players' | 'table'>> & {
+type RevealedTurnChanges = Partial<Pick<RevealedTurnView, 'playerId' | 'cardKey' | 'clock' | 'ask'>> & {
+  position?: number;
+  reveal?: RevealView;
+};
+type PhoneViewChanges = Partial<Omit<PlayingPlayerView, 'me' | 'players' | 'table'>> & {
   me?: Partial<PlayerWithSpends>;
   others?: PublicPlayer[];
   table?: Partial<TableView>;
@@ -45,7 +53,7 @@ export const makeTimeline = (sortedYears: number[]): PublicCard[] =>
   sortedYears.map((year) => ({ year, title: `T${year}`, artist: `A${year}` }));
 
 /** Kasia selects a Position, and no Clock runs. */
-export const makeTurn = (changes: Partial<TurnView> = {}): TurnView => ({
+export const makeTurn = (changes: Partial<PlacingTurnView> = {}): PlacingTurnView => ({
   playerId: 'Kasia',
   cardKey: 'card-1',
   step: 'placing',
@@ -58,6 +66,42 @@ export const makeTurn = (changes: Partial<TurnView> = {}): TurnView => ({
   reveal: null,
   ...changes,
 });
+
+/** Kasia gave the Answer at the Position 1, and nobody steals yet. */
+export const makeStealingTurn = (changes: Partial<StealingTurnView> = {}): StealingTurnView => ({
+  playerId: 'Kasia',
+  cardKey: 'card-1',
+  step: 'stealing',
+  position: 1,
+  confirmedSelection: null,
+  selection: null,
+  steal: { remainingMs: 8_000, frozen: false, durationMs: 10_000, confirmedSelections: [], thief: null, passed: [] },
+  clock: null,
+  ask: null,
+  reveal: null,
+  ...changes,
+});
+
+/** `position` is the Position of the Answer. A Reveal with no Answer has none, so it is not used there. */
+export const makeRevealedTurn = ({
+  position = 1,
+  reveal = makeReveal(),
+  ...changes
+}: RevealedTurnChanges = {}): RevealedTurnView => {
+  const turn = {
+    playerId: 'Kasia',
+    cardKey: 'card-1',
+    step: 'revealed' as const,
+    confirmedSelection: null,
+    selection: null,
+    steal: null,
+    clock: null,
+    ask: null,
+    ...changes,
+  };
+
+  return reveal.answer ? { ...turn, position, reveal } : { ...turn, position: null, reveal };
+};
 
 /** The first Round of Kasia and Ola, in the Turn of Kasia. */
 export const makeTable = (changes: Partial<TableView> = {}): TableView => ({
@@ -74,12 +118,23 @@ export const makeTable = (changes: Partial<TableView> = {}): TableView => ({
   ...changes,
 });
 
-/** A right Position, with no Answer and no Steal. */
-export const makeReveal = (changes: Partial<RevealView> = {}): RevealView => ({
+/** A right Position, with an empty Answer and no Steal. */
+export const makeReveal = (changes: Partial<AnsweredRevealView> = {}): AnsweredRevealView => ({
   turnId: 'turn-1',
   card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
   cover: null,
   outcome: 'right',
+  answer: { title: '', artist: '', mode: 'voice', verdict: 'none', tokenGranted: false },
+  steals: [],
+  stolenBy: null,
+  ...changes,
+});
+
+export const makeUnansweredReveal = (changes: Partial<UnansweredRevealView> = {}): UnansweredRevealView => ({
+  turnId: 'turn-1',
+  card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
+  cover: null,
+  outcome: 'timeout',
   answer: null,
   steals: [],
   stolenBy: null,
@@ -92,7 +147,7 @@ export const makePhoneView = ({
   others = [makePlayer({ id: 'Kasia' })],
   table,
   ...changes
-}: PhoneViewChanges = {}): GameView => {
+}: PhoneViewChanges = {}): PlayingPlayerView => {
   const me = { ...makePlayer({ id: 'Ola' }), ...NO_SPENDS, ...myChanges };
 
   return {

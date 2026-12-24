@@ -25,14 +25,17 @@ const paidForUnplayedSteal = ({ gone, before: { table } }: Removal): string[] =>
   return [...steals.map(({ playerId }) => playerId), ...(thief?.selecting ? [thief.playerId] : [])];
 };
 
-const withoutPlayer = ({ gone, before }: Removal): GameState => ({
-  ...before,
-  players: before.players.filter(({ id }) => id !== gone.id),
-  table: before.table && {
-    ...before.table,
-    droppedCards: [...before.table.droppedCards, ...gone.timeline],
-  },
-});
+const withoutPlayer = ({ gone, before }: Removal): GameState => {
+  const players = before.players.filter(({ id }) => id !== gone.id);
+
+  return before.phase === 'playing'
+    ? {
+        ...before,
+        players,
+        table: { ...before.table, droppedCards: [...before.table.droppedCards, ...gone.timeline] },
+      }
+    : { ...before, players };
+};
 
 const playerIsOut = ({ gone, after }: Removal): void => {
   if (after.players.some(({ id }) => id === gone.id)) {

@@ -125,7 +125,7 @@ describe('the rules of docs/code-names.md', () => {
   test('skips other senses only as narrow text, not the renamed sense in the same file', () => {
     expect(usesIn('src/server/app.test.ts', 'after a server restart\n/game/restart')).toEqual(['2 restart']);
     expect(usesIn('src/frontend/phone/PhoneGame.tsx', 'skip.enabled\nsong.enabled')).toEqual(['2 enabled']);
-    expect(usesIn('src/frontend/ui/RangeControl.tsx', 'pending.current\ntable.pending')).toEqual(['2 pending']);
+    expect(usesIn('src/frontend/ui/NeonSign.tsx', 'pending.current\ntable.pending')).toEqual(['2 pending']);
     expect(usesIn('GLOSSARY.md', 'the **Host** picks the **Collections**')).toEqual([]);
   });
 });

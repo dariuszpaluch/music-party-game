@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState } from '../server/game/state';
 import { UNDO_LIMIT, type Move } from '../shared/game';
 import type { Invariant, Sim } from './harness';
+import { selectionOf } from './turnMoves';
 
 export type UndoMark = { before: GameState; move: Move };
 
@@ -103,7 +104,7 @@ const stepOfClock = (before: GameState): Move | 'none' | undefined => {
   const clock = before.table?.turn.clock?.name;
 
   if (clock === 'selection') {
-    return before.table?.turn.selection === null ? 'reveal' : 'none';
+    return selectionOf(before) === null ? 'reveal' : 'none';
   }
 
   const steps: Partial<Record<string, Move>> = {

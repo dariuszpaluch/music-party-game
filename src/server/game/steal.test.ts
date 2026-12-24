@@ -6,9 +6,9 @@ import { playMove } from './move';
 import { Refusal } from './refusal';
 import { removePlayer } from './removal';
 import { trade } from './spend';
-import type { GameState, Player } from './state';
+import type { GameState, Player, PlayingGame, StartedGame } from './state';
 import { allPassed, claimSteal, endSteal, finishSteal, passSteal, steal as thiefConfirms, thiefTimeout } from './steal';
-import { withTurn } from './table';
+import { withTurn, playingGame, stealingTurnOf } from './table';
 import { recordUndo, undoLast } from './undo';
 import { tvView, playerView } from './views';
 
@@ -16,23 +16,26 @@ const NOW = 1_000_000;
 
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
-const playing = (): GameState => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
+const playing = (): PlayingGame => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
-const window = (position: number, state = playing(), answer = { title: '', artist: '' }): GameState =>
-  playMove(state, { kind: 'answer', playerId: 'p2', position, answer, by: 'player' }, NOW);
+const window = (position: number, state = playing(), answer = { title: '', artist: '' }): PlayingGame =>
+  playingGame(playMove(state, { kind: 'answer', playerId: 'p2', position, answer, by: 'player' }, NOW));
 
-const offline = (): GameState => withPlayer(playing(), 'p1', { phone: false });
+const offline = (): PlayingGame => withPlayer(playing(), 'p1', { phone: false });
 
 const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
-const turnOf = (state: GameState) => state.table!.turn;
+const turnOf = (state: StartedGame) => state.table.turn;
 
-const claim = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
+const claim = (state: PlayingGame, playerId: string, at = NOW + 1_000): PlayingGame =>
   settleClock(claimSteal(state, playerId, at), at);
 
-const steal = (state: GameState, playerId: string, position: number, at = NOW + 1_000): GameState =>
+const steal = (state: PlayingGame, playerId: string, position: number, at = NOW + 1_000): PlayingGame =>
   settleClock(thiefConfirms(claim(state, playerId, at), playerId, position, at), at);
 
-const end = (state: GameState): GameState => finishSteal(state, NOW + STEAL_MS);
+const afterThiefSelection = (state: PlayingGame): PlayingGame =>
+  withTurn(state, { ...stealingTurnOf(state.table), thief: { playerId: 'p3', selecting: false, selection: null } });
+
+const end = (state: PlayingGame): PlayingGame => finishSteal(state, NOW + STEAL_MS);
 
 describe('the steal window', () => {
   it('opens at the Answer with a 10 s deadline', () => {
@@ -79,19 +82,19 @@ describe('steal', () => {
     const stolen = steal(window(1), 'p3', 0);
 
     expect(playerOf(stolen, 'p3').tokens).toBe(1);
-    expect(turnOf(stolen).steals).toEqual([{ playerId: 'p3', position: 0 }]);
+    expect(turnOf(stolen)).toMatchObject({ steals: [{ playerId: 'p3', position: 0 }] });
   });
 
   it('lets a player with a Turn skip steal', () => {
     const state = window(1);
     const joined = { ...playerOf(state, 'p1'), id: 'p9', playerKey: 'k9' };
-    const withTurnSkip: GameState = {
+    const withTurnSkip: PlayingGame = {
       ...state,
       players: [...state.players, joined],
-      table: { ...state.table!, turnSkip: ['p9'] },
+      table: { ...state.table, turnSkip: ['p9'] },
     };
 
-    expect(turnOf(steal(withTurnSkip, 'p9', 0)).steals).toEqual([{ playerId: 'p9', position: 0 }]);
+    expect(turnOf(steal(withTurnSkip, 'p9', 0))).toMatchObject({ steals: [{ playerId: 'p9', position: 0 }] });
   });
 
   it('refuses with a clear code', () => {
@@ -113,9 +116,9 @@ describe('steal', () => {
     const open = window(3, sameYear);
 
     expect(refusal(() => steal(open, 'p3', 1))).toBe('bad-position');
-    expect([0, 2].map((position) => turnOf(steal(open, 'p3', position)).steals)).toEqual([
-      [{ playerId: 'p3', position: 0 }],
-      [{ playerId: 'p3', position: 2 }],
+    expect([0, 2].map((position) => turnOf(steal(open, 'p3', position)))).toMatchObject([
+      { steals: [{ playerId: 'p3', position: 0 }] },
+      { steals: [{ playerId: 'p3', position: 2 }] },
     ]);
   });
 
@@ -155,7 +158,7 @@ describe('the reveal with steals', () => {
     expect(playerOf(revealed, 'p3').timeline.map((c) => c.year)).toEqual([1970, 1990]);
     expect(playerOf(revealed, 'p3')).toMatchObject({ tokens: 1, stats: { steals: 1 } });
     expect(playerOf(revealed, 'p2').timeline).toHaveLength(1);
-    expect(revealed.table!.droppedCards).toEqual([]);
+    expect(revealed.table.droppedCards).toEqual([]);
   });
 
   it('drops the card when the active player and every thief were wrong', () => {
@@ -163,7 +166,7 @@ describe('the reveal with steals', () => {
     const revealed = end(steal(window(0, longer), 'p3', 3));
 
     expect(turnOf(revealed)).toMatchObject({ outcome: 'wrong', stolenBy: null });
-    expect(revealed.table!.droppedCards).toEqual([card(4, 1990)]);
+    expect(revealed.table.droppedCards).toEqual([card(4, 1990)]);
     expect(playerOf(revealed, 'p3').tokens).toBe(1);
     expect(playerOf(revealed, 'p3').stats.steals).toBe(0);
   });
@@ -172,7 +175,7 @@ describe('the reveal with steals', () => {
     const longer = withPlayer(playing(), 'p2', { timeline: [card(1, 1970), card(7, 1990), card(8, 2000)] });
     const revealed = end(steal(window(0, longer), 'p3', 1));
 
-    expect(turnOf(revealed).stolenBy).toBe('p3');
+    expect(turnOf(revealed)).toMatchObject({ stolenBy: 'p3' });
   });
 
   it('keeps the title/artist token that the active player got', () => {
@@ -184,11 +187,11 @@ describe('the reveal with steals', () => {
 
 describe('the window and other changes', () => {
   it('refunds the tokens and starts the next turn when the active player is removed', () => {
-    const after = removePlayer(steal(window(1, offline()), 'p3', 0), 'p2');
+    const after = playingGame(removePlayer(steal(window(1, offline()), 'p3', 0), 'p2'));
 
     expect(playerOf(after, 'p3').tokens).toBe(2);
-    expect(turnOf(after)).toMatchObject({ step: 'placing', playerId: 'p3', steals: [] });
-    expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
+    expect(turnOf(after)).toMatchObject({ step: 'placing', playerId: 'p3' });
+    expect(after.table.droppedCards).toContainEqual(card(4, 1990));
   });
 
   it('keeps a refunded thief at the maximum of tokens', () => {
@@ -205,10 +208,10 @@ describe('the window and other changes', () => {
   });
 
   it('ignores the Confirmed selection of a thief who was removed', () => {
-    const after = end(removePlayer(steal(window(0, offline()), 'p3', 1), 'p3'));
+    const after = end(playingGame(removePlayer(steal(window(0, offline()), 'p3', 1), 'p3')));
 
     expect(turnOf(after)).toMatchObject({ outcome: 'wrong', stolenBy: null });
-    expect(after.table!.droppedCards).toContainEqual(card(4, 1990));
+    expect(after.table.droppedCards).toContainEqual(card(4, 1990));
   });
 
   it('shows the Confirmed selections and the time left, and nothing of the song', () => {
@@ -251,7 +254,7 @@ describe('the window and other changes', () => {
 
 describe('"Kradnę!": the steal that stops the clock', () => {
   const T = NOW + 4_000;
-  const thief = (): GameState => claim(window(0, offline()), 'p3', T);
+  const thief = (): PlayingGame => claim(window(0, offline()), 'p3', T);
 
   it('freezes the steal clock, starts the thief clock and pays the token', () => {
     const state = thief();
@@ -294,7 +297,7 @@ describe('"Kradnę!": the steal that stops the clock', () => {
 
   it('a timeout takes the token for good and runs the steal clock on', () => {
     const due = finishClocks(thief(), T + 10_000)!;
-    const after = settleClock(due.state, T + 10_000);
+    const after = settleClock(playingGame(due.state), T + 10_000);
 
     expect(playMove(thief(), { kind: 'clock-end' }, T + 10_000).undo.at(-1)).toMatchObject({ move: 'steal' });
     expect(turnOf(after)).toMatchObject({
@@ -353,16 +356,17 @@ describe('"Kradnę!": the steal that stops the clock', () => {
 
 describe('a tap of the Thief', () => {
   const T = NOW + 4_000;
-  const claimed = (): GameState => claim(window(0, offline()), 'p3', T);
-  const tap = (state: GameState, position: number, playerId = 'p3', at = T + 1_000): GameState =>
-    playMove(state, { kind: 'select-steal', playerId, position }, at);
+  const claimed = (): PlayingGame => claim(window(0, offline()), 'p3', T);
+  const tap = (state: GameState, position: number, playerId = 'p3', at = T + 1_000): PlayingGame =>
+    playingGame(playMove(state, { kind: 'select-steal', playerId, position }, at));
 
   it('keeps the last tapped Position and changes nothing else: no undo step, no Steal, no token, no clock', () => {
     const before = claimed();
     const tapped = tap(tap(before, 1), 1);
 
-    expect(turnOf(before).thief).toEqual({ playerId: 'p3', selecting: true, selection: null });
-    expect(tapped).toEqual(withTurn(before, { thief: { playerId: 'p3', selecting: true, selection: 1 } }));
+    const turn = stealingTurnOf(before.table);
+    expect(turn.thief).toEqual({ playerId: 'p3', selecting: true, selection: null });
+    expect(tapped).toEqual(withTurn(before, { ...turn, thief: { playerId: 'p3', selecting: true, selection: 1 } }));
   });
 
   const longTimeline = { timeline: [card(7, 1970), card(8, 1988), card(9, 1988)] };
@@ -383,11 +387,11 @@ describe('a tap of the Thief', () => {
     ['on the Position of the active player', claimed, 0, 'p3', T, 'position-taken'],
   ])('is refused %s, as a Steal is', (_case, state, position, playerId, at, code) => {
     expect(refusal(() => tap(state(), position, playerId, at))).toBe(code);
-    expect(refusal(() => thiefConfirms(state(), playerId, position, at))).toBe(code);
+    expect(refusal(() => thiefConfirms(playingGame(state()), playerId, position, at))).toBe(code);
   });
 
   it('is no Steal when the time runs out: the Token is lost and the Selection goes away', () => {
-    const after = playMove(tap(claimed(), 1), { kind: 'clock-end' }, T + 10_000);
+    const after = playingGame(playMove(tap(claimed(), 1), { kind: 'clock-end' }, T + 10_000));
 
     expect(turnOf(after)).toMatchObject({ steals: [], thief: { selecting: false, selection: null } });
     expect(playerOf(after, 'p3').tokens).toBe(1);
@@ -395,7 +399,9 @@ describe('a tap of the Thief', () => {
 
   it('gives way to the Confirmed selection, which has its own Position, and comes back with an Undo', () => {
     const long = withPlayer(claimed(), 'p2', longTimeline);
-    const confirmed = playMove(tap(long, 1), { kind: 'steal', by: 'player', playerId: 'p3', position: 3 }, T + 2_000);
+    const confirmed = playingGame(
+      playMove(tap(long, 1), { kind: 'steal', by: 'player', playerId: 'p3', position: 3 }, T + 2_000),
+    );
 
     expect(turnOf(confirmed)).toMatchObject({
       steals: [{ playerId: 'p3', position: 3 }],
@@ -435,7 +441,7 @@ describe.each([
     ['for the active player', () => window(1), 'p2', NOW, 'own-turn'],
     ['for an unknown player', () => window(1), 'nobody', NOW, 'no-player'],
   ])('is refused %s', (_case, state, playerId, nowMs, code) => {
-    expect(refusal(() => play(state(), playerId, nowMs))).toBe(code);
+    expect(refusal(() => play(playingGame(state()), playerId, nowMs))).toBe(code);
   });
 
   it('is open for another player until the deadline', () => {
@@ -444,14 +450,13 @@ describe.each([
 });
 
 describe('passSteal ("Nie kradnę")', () => {
-  const pass = (state: GameState, playerId: string, at = NOW + 1_000): GameState =>
+  const pass = (state: PlayingGame, playerId: string, at = NOW + 1_000): PlayingGame =>
     recordUndo(state, 'pass', playerId, passSteal(state, playerId, at));
 
   it('records the pass in the window and the views show it', () => {
     const passed = pass(window(1), 'p3');
 
-    expect(turnOf(passed).passed).toEqual(['p3']);
-    expect(turnOf(passed).step).toBe('stealing');
+    expect(turnOf(passed)).toMatchObject({ step: 'stealing', passed: ['p3'] });
     expect(tvView(passed).table?.turn.steal?.passed).toEqual(['p3']);
     expect((playerView(passed, 'p1') as PlayerView).table?.turn.steal?.passed).toEqual(['p3']);
   });
@@ -468,7 +473,7 @@ describe('passSteal ("Nie kradnę")', () => {
     const passed = passSteal(window(1), 'p3', NOW);
 
     expect(refusal(() => claimSteal(passed, 'p3', NOW + 1))).toBe('already-passed');
-    expect(turnOf(claimSteal(passed, 'p1', NOW + 1)).thief?.playerId).toBe('p1');
+    expect(turnOf(claimSteal(passed, 'p1', NOW + 1))).toMatchObject({ thief: { playerId: 'p1' } });
   });
 
   it('ends the window at once when every other player passed or has no token', () => {
@@ -481,7 +486,8 @@ describe('passSteal ("Nie kradnę")', () => {
   });
 
   it('keeps the window open for a Phoneless player with a token, and ends it when that player has none', () => {
-    const lastPass = (state: GameState): GameState => playMove(state, { kind: 'pass', playerId: 'p3' }, NOW);
+    const lastPass = (state: PlayingGame): PlayingGame =>
+      playingGame(playMove(state, { kind: 'pass', playerId: 'p3' }, NOW));
     const withToken = lastPass(window(1, offline()));
 
     expect(turnOf(withToken)).toMatchObject({
@@ -510,13 +516,11 @@ describe('passSteal ("Nie kradnę")', () => {
     const passed = passSteal(claimed, 'p1', NOW + 2_000);
 
     expect(allPassed(passed)).toBe(false);
-    expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', selecting: false, selection: null } }))).toBe(true);
+    expect(allPassed(afterThiefSelection(passed))).toBe(true);
   });
 
   it('ends the window after the Confirmed selection of the thief or time-out although another player did not pass (one thief per window)', () => {
-    const confirmed = withTurn(claim(window(1), 'p3'), {
-      thief: { playerId: 'p3', selecting: false, selection: null },
-    });
+    const confirmed = afterThiefSelection(claim(window(1), 'p3'));
 
     expect(allPassed(confirmed)).toBe(true);
     expect(turnOf(thiefConfirms(claim(window(1), 'p3'), 'p3', 0, NOW + 3_000)).step).toBe('revealed');
@@ -528,7 +532,7 @@ describe('passSteal ("Nie kradnę")', () => {
     const claimed = claim(window(1), 'p3');
     const passed = passSteal(claimed, 'p1', NOW + 2_000);
 
-    expect(turnOf(thiefConfirms(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed', stealWindow: null });
+    expect(turnOf(thiefConfirms(passed, 'p3', 0, NOW + 3_000))).toMatchObject({ step: 'revealed' });
   });
 
   it('reveals at once when the thief time runs out and everybody else passed meanwhile', () => {
@@ -546,6 +550,14 @@ describe('passSteal ("Nie kradnę")', () => {
     expect(turnOf(done.state).step).toBe('revealed');
   });
 
+  it('reveals at once when the host removes the Phoneless thief after the Confirmed selection', () => {
+    const phonelessThief = window(1, withPlayer(playing(), 'p3', { phone: false }));
+    const confirmed = steal(phonelessThief, 'p3', 0);
+
+    expect(turnOf(confirmed).step).toBe('stealing');
+    expect(removePlayer(confirmed, 'p3').table?.turn.step).toBe('revealed');
+  });
+
   it('keeps the window open after the Confirmed selection of the thief while a Phoneless player has a token', () => {
     const open = window(1, withPlayer(playing(), 'p1', { phone: false }));
     const confirmed = thiefConfirms(claim(open, 'p3'), 'p3', 0, NOW + 3_000);
@@ -560,7 +572,7 @@ describe('passSteal ("Nie kradnę")', () => {
   it('ends the window with the same reveal as the normal end', () => {
     const passed = passSteal(passSteal(window(1), 'p3', NOW), 'p1', NOW);
 
-    expect(turnOf(endSteal(passed))).toMatchObject({ step: 'revealed', outcome: 'right', stealWindow: null });
+    expect(turnOf(endSteal(passed))).toMatchObject({ step: 'revealed', outcome: 'right' });
   });
 
   it('undo of the pass that ended the window brings the window back, not yet passed by that player', () => {
@@ -579,7 +591,6 @@ describe('passSteal ("Nie kradnę")', () => {
     const open = window(1);
     const back = undoLast(pass(open, 'p3'), NOW + 2_000);
 
-    expect(turnOf(back).passed).toEqual([]);
-    expect(turnOf(back).step).toBe('stealing');
+    expect(turnOf(back)).toMatchObject({ step: 'stealing', passed: [] });
   });
 });

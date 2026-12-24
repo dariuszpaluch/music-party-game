@@ -45,105 +45,28 @@ describe('readSavedData', () => {
     );
   });
 
-  test('a `to` with a dot moves keys into a new object next to them, also in the copies', () => {
-    const moved: DocumentRenames = {
-      copies: ['undo.*.snapshot'],
-      steps: [
-        [
-          { key: 'turn.endsAt', to: 'window.at' },
-          { key: 'turn.leftMs', to: 'window.left' },
-        ],
-      ],
-    };
-    const turn = { endsAt: 5, leftMs: null, step: 'stealing' };
-    const read = { step: 'stealing', window: { at: 5, left: null } };
-
-    expect(readSavedData({ turn, undo: [{ snapshot: { turn } }, { snapshot: { turn: {} } }] }, moved)).toEqual({
-      turn: read,
-      undo: [{ snapshot: { turn: read } }, { snapshot: { turn: {} } }],
-    });
-    expect(() => readSavedData({ turn: { endsAt: 5, window: { at: 1 } } }, moved)).toThrow(
-      'cannot rename endsAt to window.at: window.at is already there',
-    );
-    expect(() => readSavedData({ turn: { endsAt: 5, window: 1 } }, moved)).toThrow(
-      'cannot rename endsAt to window.at: window is not an object',
-    );
-  });
-
-  test('a missing key gets its value in each object of the path, also in the copies; null and a missing object stay', () => {
-    const filled: DocumentRenames = {
-      copies: ['undo.*.snapshot'],
-      steps: [[{ missing: 'turn.window.ms', value: 15 }]],
-    };
-
-    expect(
-      readSavedData(
-        {
-          turn: { window: { at: 5 } },
-          undo: [
-            { snapshot: { turn: { window: { ms: 9 } } } },
-            { snapshot: { turn: { window: null } } },
-            { snapshot: { turn: {} } },
-          ],
-        },
-        filled,
-      ),
-    ).toEqual({
-      turn: { window: { at: 5, ms: 15 } },
-      undo: [
-        { snapshot: { turn: { window: { ms: 9 } } } },
-        { snapshot: { turn: { window: null } } },
-        { snapshot: { turn: {} } },
-      ],
-    });
-  });
-
-  test('a `to` with more than one dot is refused', () => {
-    const deep: DocumentRenames = { steps: [[{ key: 'turn.endsAt', to: 'window.deadline.at' }]] };
-
-    expect(() => readSavedData({ turn: { endsAt: 5 } }, deep)).toThrow(
-      'cannot rename endsAt to window.deadline.at: a `to` may have only one dot',
-    );
-  });
-
-  test('`**` in a path is the key at every depth, also in the copies', () => {
-    const cards: DocumentRenames = { copies: ['undo.*.snapshot'], steps: [[{ key: '**.trackId', to: 'spotifyId' }]] };
-    const card = (id: string): Record<string, string> => ({ trackId: id, title: 'T' });
-    const renamed = (id: string): Record<string, string> => ({ spotifyId: id, title: 'T' });
-
-    expect(
-      readSavedData(
-        {
-          trackId: 'top',
-          players: [{ timeline: [card('a')] }],
-          table: { deck: [card('b')], lastTrade: { card: card('c') } },
-          undo: [{ drawn: [card('d')], snapshot: { table: { droppedCards: [card('e')] } } }],
-        },
-        cards,
-      ),
-    ).toEqual({
-      spotifyId: 'top',
-      players: [{ timeline: [renamed('a')] }],
-      table: { deck: [renamed('b')], lastTrade: { card: renamed('c') } },
-      undo: [{ drawn: [renamed('d')], snapshot: { table: { droppedCards: [renamed('e')] } } }],
-    });
-  });
-
   test('a name used again with a new meaning: only the steps after the save apply', () => {
     const moves: DocumentRenames = {
-      copies: ['undo.*.snapshot'],
       steps: [
-        [{ value: 'undo.*.move', from: 'answer', to: 'verdict' }],
-        [{ value: 'undo.*.move', from: 'lock-in', to: 'answer' }],
+        [{ value: '*.move', from: 'answer', to: 'verdict' }],
+        [{ value: '*.move', from: 'lock-in', to: 'answer' }],
       ],
     };
+    const saved = [{ move: 'answer' }, { move: 'lock-in' }];
 
-    expect(readSavedData({ undo: [{ move: 'answer' }, { move: 'lock-in' }] }, moves)).toEqual({
-      undo: [{ move: 'verdict' }, { move: 'answer' }],
-    });
-    expect(readSavedData({ dataVersion: 1, data: { undo: [{ move: 'answer' }, { move: 'lock-in' }] } }, moves)).toEqual(
-      { undo: [{ move: 'answer' }, { move: 'answer' }] },
-    );
+    expect(readSavedData(saved, moves)).toEqual([{ move: 'verdict' }, { move: 'answer' }]);
+    expect(readSavedData({ dataVersion: 1, data: saved }, moves)).toEqual([{ move: 'answer' }, { move: 'answer' }]);
+  });
+
+  test('a document with an oldest version is saved with it, and an older or a newer value is refused', () => {
+    const resettable: DocumentRenames = { oldestVersion: 3, steps: [] };
+
+    expect(toSavedData({ round: 2 }, resettable)).toEqual({ dataVersion: 3, data: { round: 2 } });
+    expect(readSavedData({ dataVersion: 3, data: { round: 2 } }, resettable)).toEqual({ round: 2 });
+
+    for (const saved of [{ round: 2 }, { dataVersion: 2, data: {} }, { dataVersion: 4, data: {} }]) {
+      expect(() => readSavedData(saved, resettable)).toThrow('is not a whole number from 3 to 3');
+    }
   });
 });
 
@@ -158,32 +81,6 @@ describe('renames of each kv document', () => {
       'switchedOffSongs',
       'years',
     ]);
-  });
-
-  test('game: a rename applies to the game and to each undo step', () => {
-    const game: DocumentRenames = {
-      copies: SAVED_RENAMES.game.copies,
-      steps: [
-        [
-          { key: 'players.*.token', to: 'playerKey' },
-          { value: 'table.turn.step', from: 'placing', to: 'placing' },
-          { value: 'undo.*.move', from: 'disable', to: 'omit-song' },
-        ],
-      ],
-    };
-    const players = [{ id: 'p1', token: 'secret', tokens: 2 }];
-    const table = { turn: { step: 'placing' } };
-
-    expect(readSavedData({ players, table, undo: [{ move: 'disable', snapshot: { players, table } }] }, game)).toEqual({
-      players: [{ id: 'p1', playerKey: 'secret', tokens: 2 }],
-      table: { turn: { step: 'placing' } },
-      undo: [
-        {
-          move: 'omit-song',
-          snapshot: { players: [{ id: 'p1', playerKey: 'secret', tokens: 2 }], table: { turn: { step: 'placing' } } },
-        },
-      ],
-    });
   });
 
   test('collections, music: a key at the top renames', () => {

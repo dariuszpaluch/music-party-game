@@ -26,7 +26,8 @@ describe('the reveal of a window whose thief the host removed', () => {
       try {
         await windowRemoval('thief', 'right').run({}, sim);
         const open = await sim.game();
-        const thiefId = open.table?.turn.steals[0]?.playerId;
+        const openTurn = open.table?.turn;
+        const thiefId = openTurn?.step === 'stealing' ? openTurn.steals[0]?.playerId : undefined;
 
         if (!thiefId) {
           continue;
@@ -36,8 +37,7 @@ describe('the reveal of a window whose thief the host removed', () => {
         expect(open.table?.turn.step).toBe('stealing');
         await windowEnds.run({}, sim);
         const end = await sim.game();
-        expect(end.table?.turn.step).toBe('revealed');
-        expect(end.table?.turn.stolenBy).toBeNull();
+        expect(end.table?.turn).toMatchObject({ step: 'revealed', stolenBy: null });
         expect(end.table?.droppedCards.length).toBe((open.table?.droppedCards.length ?? 0) + 1);
         played += 1;
       } finally {

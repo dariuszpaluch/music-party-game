@@ -33,6 +33,7 @@ const lobbyView = (count: number): TvView => ({
   settings: DEFAULT_SETTINGS,
   standings: null,
   next: null,
+  canChangeSong: false,
 });
 
 const showLobby = async (tv: Page, count: number): Promise<void> => {

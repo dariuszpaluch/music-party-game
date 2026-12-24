@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import type { Clock } from '../src/server/game/state';
+import type { Turn } from '../src/server/game/state';
 import { MIN_TARGET } from '../src/shared/game';
 import { positionsOf } from '../src/shared/positions';
 import { expect, knowTitle, type Party, startGame, askStep, answerStep } from './support';
@@ -13,7 +13,7 @@ export const TARGET = MIN_TARGET;
 export const RECONNECT = { timeout: 15_000 };
 
 export type Card = { title: string; artist: string; year: number; spotifyId: string };
-type TurnInfo = Card & { cover: string; order: string[]; timelines: Card[]; clock: Clock | null };
+type TurnInfo = Card & { cover: string; order: string[]; timelines: Card[]; clock: Turn['clock'] };
 
 export const turnInfo = async (page: Page): Promise<TurnInfo> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as TurnInfo;

@@ -1,7 +1,8 @@
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { next } from './nextTurn';
-import { newGame, type GameState } from './state';
-import { withTurn } from './table';
+import { newGame, type PlayingGame } from './state';
+import { startSteal } from './steal';
+import { withTurn, playingGame, placingTurnOf } from './table';
 import { endedTurn, judgeAnswer, giveAnswer, confirmSelection, reveal, select } from './turn';
 import { recordUndo, undoLast } from './undo';
 
@@ -9,17 +10,17 @@ const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5
 
 describe('a full turn: Answer, reveal, next', () => {
   const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
-  const timelineOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.timeline;
+  const timelineOf = (state: PlayingGame, id: string) => state.players.find((p) => p.id === id)!.timeline;
 
   it('keeps the card on a right position', () => {
     const answered = giveAnswer(started, 'p2', 1);
-    expect(answered.table!.turn).toMatchObject({ step: 'placing', position: 1, outcome: null });
+    expect(answered.table.turn).toMatchObject({ step: 'placing', position: 1 });
 
     const revealed = reveal(answered);
 
-    expect(revealed.table!.turn).toMatchObject({ step: 'revealed', position: 1, outcome: 'right' });
+    expect(revealed.table.turn).toMatchObject({ step: 'revealed', position: 1, outcome: 'right' });
     expect(timelineOf(revealed, 'p2')).toEqual([card(1, 1977), card(4, 2018)]);
-    expect(revealed.table!.droppedCards).toEqual([]);
+    expect(revealed.table.droppedCards).toEqual([]);
   });
 
   it('puts a same-year card exactly into the position of the Answer', () => {
@@ -31,13 +32,13 @@ describe('a full turn: Answer, reveal, next', () => {
   it('drops the card on a wrong position', () => {
     const revealed = reveal(giveAnswer(started, 'p2', 0));
 
-    expect(revealed.table!.turn.outcome).toBe('wrong');
+    expect(revealed.table.turn).toMatchObject({ outcome: 'wrong' });
     expect(timelineOf(revealed, 'p2')).toEqual([card(1, 1977)]);
-    expect(revealed.table!.droppedCards).toEqual([card(4, 2018)]);
+    expect(revealed.table.droppedCards).toEqual([card(4, 2018)]);
   });
 
   it('refuses moves out of turn', () => {
-    expect(refusal(() => giveAnswer(newGame(), 'p1', 0))).toBe('not-playing');
+    expect(refusal(() => giveAnswer(playingGame(newGame()), 'p1', 0))).toBe('not-playing');
     expect(refusal(() => giveAnswer(started, 'p1', 0))).toBe('not-your-turn');
     expect(refusal(() => giveAnswer(started, 'p2', 2))).toBe('bad-position');
     expect(refusal(() => giveAnswer(started, 'p2', -1))).toBe('bad-position');
@@ -50,10 +51,10 @@ describe('a full turn: Answer, reveal, next', () => {
 
   it('records the Confirmed selection (the Answer step), lets the player change it, and keeps it at the Answer', () => {
     const confirmed = confirmSelection(started, 'p2', 1);
-    expect(confirmed.table!.turn).toMatchObject({ position: 1, step: 'placing' });
-    expect(confirmSelection(confirmed, 'p2', 0).table!.turn.position).toBe(0);
+    expect(confirmed.table.turn).toMatchObject({ position: 1, step: 'placing' });
+    expect(confirmSelection(confirmed, 'p2', 0).table.turn.position).toBe(0);
 
-    expect(giveAnswer(confirmed, 'p2', 1, { title: 'Abc', artist: '' }).table!.turn).toMatchObject({
+    expect(giveAnswer(confirmed, 'p2', 1, { title: 'Abc', artist: '' }).table.turn).toMatchObject({
       position: 1,
       answer: { title: 'Abc' },
     });
@@ -85,19 +86,19 @@ describe('a Timeline with two Cards of the same year', () => {
   });
 
   it.each([0, 1, 3, 4])('takes the Position %i', (position) => {
-    expect(select(placing, 'p2', position).table!.turn.selection).toBe(position);
-    expect(confirmSelection(placing, 'p2', position).table!.turn.position).toBe(position);
+    expect(placingTurnOf(select(placing, 'p2', position).table).selection).toBe(position);
+    expect(confirmSelection(placing, 'p2', position).table.turn.position).toBe(position);
   });
 
   it.each([1, 3])('keeps the Position %i right for that year', (position) => {
-    expect(reveal(giveAnswer(placing, 'p2', position)).table!.turn.outcome).toBe('right');
+    expect(reveal(giveAnswer(placing, 'p2', position)).table.turn).toMatchObject({ outcome: 'right' });
   });
 
   it('takes the Answer of an old saved game with a Confirmed selection between them on to its Reveal', () => {
-    const saved = withTurn(placing, { position: 2, selection: 2, ask: 'yes' });
+    const saved = withTurn(placing, { ...placingTurnOf(placing.table), position: 2, selection: 2, ask: 'yes' });
     const revealed = reveal(giveAnswer(saved, 'p2', 2));
 
-    expect(revealed.table!.turn).toMatchObject({ step: 'revealed', outcome: 'right' });
+    expect(revealed.table.turn).toMatchObject({ step: 'revealed', outcome: 'right' });
     expect(revealed.players.find(({ id }) => id === 'p2')!.timeline.map(({ spotifyId }) => spotifyId)).toEqual([
       'song-11',
       'song-12',
@@ -108,18 +109,28 @@ describe('a Timeline with two Cards of the same year', () => {
   });
 });
 
+describe('the next step of a Turn', () => {
+  it('keeps the Music problem and the song length', () => {
+    const started = runningGame(lobby('Kasia', 'Ola'), DECK);
+    const music = { problem: 'speaker-offline', durationMs: 215_000 } as const;
+    const stealing = startSteal(
+      giveAnswer(withTurn(started, { ...placingTurnOf(started.table), ...music }), 'p2', 1),
+      1_000,
+    );
+
+    expect(stealing.table.turn).toMatchObject({ step: 'stealing', ...music });
+    expect(reveal(stealing).table.turn).toMatchObject({ step: 'revealed', ...music });
+  });
+});
+
 describe('endedTurn', () => {
-  const turn = {
-    ...runningGame(lobby('Kasia'), DECK).table!.turn,
-    ask: 'open' as const,
-  };
+  const { turn } = confirmSelection(runningGame(lobby('Kasia'), DECK), 'p1', 1).table;
 
   it('reveals the Turn with no card placed and no clock', () => {
-    expect(endedTurn({ ...turn, selection: 1, position: 1 }, 'timeout')).toMatchObject({
+    expect(endedTurn(turn, 'timeout')).toMatchObject({
       step: 'revealed',
       outcome: 'timeout',
       position: null,
-      selection: null,
       answer: null,
       ask: null,
       clock: null,
@@ -133,17 +144,22 @@ describe('endedTurn', () => {
 });
 
 describe('the deadline of the Selection', () => {
-  const clocked = (endsAt: number | null): GameState => {
+  const clocked = (endsAt: number | null): PlayingGame => {
     const state = runningGame(lobby('Kasia', 'Ola'), DECK);
 
     return withTurn(state, {
-      clock: { name: 'selection', endsAt, leftMs: endsAt === null ? 5_000 : null, ms: 60_000 },
+      ...placingTurnOf(state.table),
+      clock: {
+        name: 'selection',
+        ms: 60_000,
+        ...(endsAt === null ? { endsAt, leftMs: 5_000 } : { endsAt, leftMs: null }),
+      },
     });
   };
 
   it('accepts an Answer and a Confirmed selection before the deadline', () => {
-    expect(giveAnswer(clocked(1_000), 'p2', 0, undefined, 999).table!.turn.position).toBe(0);
-    expect(confirmSelection(clocked(1_000), 'p2', 1, 999).table!.turn.position).toBe(1);
+    expect(giveAnswer(clocked(1_000), 'p2', 0, undefined, 999).table.turn.position).toBe(0);
+    expect(confirmSelection(clocked(1_000), 'p2', 1, 999).table.turn.position).toBe(1);
   });
 
   it('refuses an Answer and a Confirmed selection at or after the deadline', () => {
@@ -152,20 +168,20 @@ describe('the deadline of the Selection', () => {
   });
 
   it('does not refuse on a paused clock, with no clock or without a time', () => {
-    expect(giveAnswer(clocked(null), 'p2', 0, undefined, 9_999).table!.turn.position).toBe(0);
-    expect(giveAnswer(clocked(1_000), 'p2', 0).table!.turn.position).toBe(0);
+    expect(giveAnswer(clocked(null), 'p2', 0, undefined, 9_999).table.turn.position).toBe(0);
+    expect(giveAnswer(clocked(1_000), 'p2', 0).table.turn.position).toBe(0);
   });
 });
 
 describe('tokens and the title and artist answer', () => {
   const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
   const right = { title: 'song 4', artist: 'ARTIST 4' };
-  const tokensOf = (state: GameState, id: string) => state.players.find((p) => p.id === id)!.tokens;
+  const tokensOf = (state: PlayingGame, id: string) => state.players.find((p) => p.id === id)!.tokens;
 
   it('keeps the answer in the turn with an open verdict before the reveal', () => {
     const answered = giveAnswer(started, 'p2', 1, { title: '  song 4 ', artist: 'ARTIST 4' });
 
-    expect(answered.table!.turn.answer).toEqual({
+    expect(answered.table.turn.answer).toEqual({
       title: 'song 4',
       artist: 'ARTIST 4',
       mode: 'type',
@@ -176,19 +192,19 @@ describe('tokens and the title and artist answer', () => {
   });
 
   it('keeps an empty Answer as an answer that waits for the host', () => {
-    expect(giveAnswer(started, 'p2', 1).table!.turn.answer).toMatchObject({
+    expect(giveAnswer(started, 'p2', 1).table.turn.answer).toMatchObject({
       title: '',
       artist: '',
       verdict: 'pending',
     });
-    expect(giveAnswer(started, 'p2', 1, { title: ' ', artist: '' }).table!.turn.answer).toMatchObject({ title: '' });
+    expect(giveAnswer(started, 'p2', 1, { title: ' ', artist: '' }).table.turn.answer).toMatchObject({ title: '' });
   });
 
   it('gives a token at once for a correct typed answer, also on a wrong position, with no verdict for the host', () => {
     const wrongPosition = reveal(giveAnswer(started, 'p2', 0, right));
 
-    expect(wrongPosition.table!.turn.outcome).toBe('wrong');
-    expect(wrongPosition.table!.turn.answer).toEqual({
+    expect(wrongPosition.table.turn).toMatchObject({ outcome: 'wrong' });
+    expect(wrongPosition.table.turn.answer).toEqual({
       title: 'song 4',
       artist: 'ARTIST 4',
       mode: 'type',
@@ -201,7 +217,7 @@ describe('tokens and the title and artist answer', () => {
   it('leaves a spoken answer to the host, with no text and no token yet', () => {
     const spoken = reveal(giveAnswer(started, 'p2', 1, { title: 'song 4', artist: 'ARTIST 4', mode: 'voice' }));
 
-    expect(spoken.table!.turn.answer).toEqual({
+    expect(spoken.table.turn.answer).toEqual({
       title: '',
       artist: '',
       mode: 'voice',
@@ -216,7 +232,7 @@ describe('tokens and the title and artist answer', () => {
 
     answers.forEach((typed) => {
       const revealed = reveal(giveAnswer(started, 'p2', 1, typed));
-      expect(revealed.table!.turn.answer).toMatchObject({ verdict: 'pending', tokenGranted: false });
+      expect(revealed.table.turn.answer).toMatchObject({ verdict: 'pending', tokenGranted: false });
       expect(tokensOf(revealed, 'p2')).toBe(2);
     });
   });
@@ -225,23 +241,23 @@ describe('tokens and the title and artist answer', () => {
     const revealed = reveal(giveAnswer(withPlayer(started, 'p2', { tokens: 5 }), 'p2', 1, right));
 
     expect(tokensOf(revealed, 'p2')).toBe(5);
-    expect(revealed.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
+    expect(revealed.table.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
   });
 
   it('gives the token when the host says "+1 żeton" to a spoken answer, also on a wrong position', () => {
     const spoken = reveal(giveAnswer(started, 'p2', 0, { title: '', artist: '', mode: 'voice' }));
     const given = judgeAnswer(spoken, true);
 
-    expect(given.table!.turn.outcome).toBe('wrong');
+    expect(given.table.turn).toMatchObject({ outcome: 'wrong' });
     expect(tokensOf(given, 'p2')).toBe(3);
-    expect(given.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+    expect(given.table.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
   });
 
   it('gives nothing when the host says "Nie"', () => {
     const none = judgeAnswer(reveal(giveAnswer(started, 'p2', 1, { title: 'x', artist: 'y' })), false);
 
     expect(tokensOf(none, 'p2')).toBe(2);
-    expect(none.table!.turn.answer).toMatchObject({ verdict: 'none', tokenGranted: false });
+    expect(none.table.turn.answer).toMatchObject({ verdict: 'none', tokenGranted: false });
   });
 
   it('does not exceed 5 when the host gives the token', () => {
@@ -251,7 +267,7 @@ describe('tokens and the title and artist answer', () => {
     );
 
     expect(tokensOf(given, 'p2')).toBe(5);
-    expect(given.table!.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
+    expect(given.table.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: false });
   });
 
   it('decides once: a verdict is refused when the app accepted the answer or the host decided already', () => {
@@ -264,8 +280,8 @@ describe('tokens and the title and artist answer', () => {
 
   it('refuses a verdict before the reveal and for a turn without an answer', () => {
     expect(refusal(() => judgeAnswer(giveAnswer(started, 'p2', 1, right), true))).toBe('not-revealed');
-    const dropped = withTurn(reveal(giveAnswer(started, 'p2', 1)), { answer: null });
+    const dropped = withTurn(started, endedTurn(started.table.turn, 'timeout'));
     expect(refusal(() => judgeAnswer(dropped, true))).toBe('no-answer');
-    expect(refusal(() => judgeAnswer(newGame(), true))).toBe('not-playing');
+    expect(refusal(() => judgeAnswer(playingGame(newGame()), true))).toBe('not-playing');
   });
 });

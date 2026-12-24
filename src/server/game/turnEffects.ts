@@ -4,6 +4,7 @@ import type { Speaker } from '../music/speaker';
 import type { ChangeGame, GameDocument } from './gameStore';
 import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
 import type { Turn } from './state';
+import { turnOf } from './table';
 import { keepDrawn } from './undo';
 
 export const MAX_SKIPS = 5;
@@ -13,7 +14,7 @@ type TurnEffectsOptions = {
   game: GameDocument;
   /** Saves what the speaker or Spotify said. The speaker queue waits for it, so it must not wait for a Card. */
   changeGame: ChangeGame;
-  /** Swaps a Song that Spotify cannot play. It may wait for the next Card. */
+  /** Swaps a Song that Spotify cannot play, only in the placing step. It may wait for the next Card. */
   changeWithNextCard: ChangeGame;
   speaker: Pick<Speaker, 'playTurnMusic' | 'backgroundMusic'>;
   cover: (spotifyId: string) => Promise<string | null>;
@@ -44,18 +45,11 @@ export const createTurnEffects = ({
 }: TurnEffectsOptions) => {
   let startedSpotifyId: string | undefined;
 
-  const playableTurn = async (): Promise<Turn | undefined> => {
-    const { phase, table } = await game.get();
+  /** The Turn whose song may play now: not in a Pause, and not when nobody is left at the table. */
+  const playableTurn = async (): Promise<Turn | null> => {
+    const state = await game.get();
 
-    return phase === 'playing' && table && !table.paused && table.order.length ? table.turn : undefined;
-  };
-
-  const loadCover = async (spotifyId: string): Promise<void> => {
-    const url = await cover(spotifyId);
-
-    if (url) {
-      await changeGame((state) => setCover(state, spotifyId, url));
-    }
+    return state.phase === 'playing' && !state.table.paused && state.table.order.length ? state.table.turn : null;
   };
 
   const playNow = async (findDevice: FindDevice, anyStep = false): Promise<void> => {
@@ -77,12 +71,13 @@ export const createTurnEffects = ({
         }
 
         const { settings } = await game.get();
-        const durationMs = await device.play(`spotify:track:${spotifyId}`, settings.songStart * MS_PER_S);
+        const reportedMs = await device.play(`spotify:track:${spotifyId}`, settings.songStart * MS_PER_S);
+        const durationMs = reportedMs ?? turn.durationMs;
         startedSpotifyId = spotifyId;
         onSongPlay();
 
         if (turn.problem || turn.durationMs !== durationMs) {
-          await changeGame((state) => setDuration(setProblem(state, spotifyId, null), spotifyId, durationMs));
+          await changeGame((current) => setDuration(setProblem(current, spotifyId, null), spotifyId, durationMs));
         }
 
         return;
@@ -91,22 +86,40 @@ export const createTurnEffects = ({
         const problem = problemOf(error);
 
         if (problem !== 'song-unavailable' || attempt === MAX_SKIPS) {
-          await changeGame((state) => setProblem(state, spotifyId, problem));
+          await changeGame((current) => setProblem(current, spotifyId, problem));
 
           return;
         }
 
-        const { after } = await changeWithNextCard((state) => keepDrawn(state, skipUnavailable(state, spotifyId)));
+        const canSwap = turnOf(await game.get())?.step === 'placing';
+        const { after } = await (canSwap ? changeWithNextCard : changeGame)((current) =>
+          current.phase === 'playing' ? keepDrawn(current, skipUnavailable(current, spotifyId)) : current,
+        );
 
-        if (after.table?.turn.card.spotifyId === spotifyId) {
+        if (turnOf(after)?.card.spotifyId === spotifyId) {
           return;
         }
       }
     }
   };
 
+  const loadCover = async (): Promise<void> => {
+    const turn = turnOf(await game.get());
+
+    if (turn?.step !== 'revealed' || turn.cover) {
+      return;
+    }
+
+    const { spotifyId } = turn.card;
+    const url = await cover(spotifyId);
+
+    if (url) {
+      await changeGame((state) => setCover(state, spotifyId, url));
+    }
+  };
+
   const revealNow = async (findDevice: FindDevice): Promise<void> => {
-    const turn = (await game.get()).table?.turn;
+    const turn = turnOf(await game.get());
 
     if (!turn || turn.step !== 'revealed') {
       return;
@@ -128,15 +141,14 @@ export const createTurnEffects = ({
       await changeGame((state) => setProblem(state, spotifyId, problem));
     }
 
-    await loadCover(spotifyId);
+    await loadCover();
   };
 
   const retryNow = async (findDevice: FindDevice): Promise<void> => {
     await playNow(findDevice, true);
-    const turn = await playableTurn();
 
-    if (turn?.step === 'revealed') {
-      await loadCover(turn.card.spotifyId);
+    if (await playableTurn()) {
+      await loadCover();
     }
   };
 
@@ -160,7 +172,7 @@ export const createTurnEffects = ({
   const setSpeakerPaused =
     (paused: boolean) =>
     async (findDevice: FindDevice): Promise<void> => {
-      const turn = (await game.get()).table?.turn;
+      const turn = turnOf(await game.get());
 
       try {
         const device = await findDevice();
@@ -180,7 +192,7 @@ export const createTurnEffects = ({
     };
 
   const resumeNow = async (findDevice: FindDevice): Promise<void> => {
-    const hasStarted = (await game.get()).table?.turn.card.spotifyId === startedSpotifyId;
+    const hasStarted = turnOf(await game.get())?.card.spotifyId === startedSpotifyId;
 
     await (hasStarted ? setSpeakerPaused(false)(findDevice) : retryNow(findDevice));
   };
@@ -209,8 +221,8 @@ export const createTurnEffects = ({
     replaySong: () => speaker.playTurnMusic((findDevice) => playNow(findDevice, true)),
     levelTurn: () => speaker.playTurnMusic(levelNow),
     /**
-     * Plays the song of the Turn again after a music problem, at any step. In the Reveal it also loads the cover. Does
-     * nothing when the game is paused or no game runs.
+     * Plays the song of the Turn again after a Music problem, at any step. After the Reveal it also loads a missing
+     * cover. Does nothing when the game is paused, when nobody is left or when no game runs.
      */
     retryTurn: () => speaker.playTurnMusic(retryNow),
     revealTurn: () => speaker.playTurnMusic(revealNow),

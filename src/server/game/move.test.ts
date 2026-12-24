@@ -1,9 +1,10 @@
-import { STEAL_MS } from '../../shared/game';
-import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
+import { STEAL_MS, type GameError } from '../../shared/game';
+import { card, lobby, refusal, runningGame, withPlayer, startedGame } from '../testing/gameFixtures';
 import { settleClock } from './clock';
 import { playMove, STALE_TURN, type MoveInput } from './move';
+import { removePlayer } from './removal';
 import { setSettings } from './settings';
-import { newGame, type GameState } from './state';
+import { newGame, type GameState, type PlayingGame } from './state';
 import { confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 
@@ -13,17 +14,17 @@ const ANSWER_MS = 20_000;
 const SELECTION_MS = 60_000;
 const AUTO_MS = 20_000;
 
-const placing = (): GameState => {
+const placing = (): PlayingGame => {
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
   return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
-const turnOf = (state: GameState) => state.table!.turn;
+const turnOf = (state: GameState) => startedGame(state).table.turn;
 const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
 const typing = (): GameState => settleClock(playMove(asking(), { kind: 'ask', playerId: 'p2', knows: true }, NOW), NOW);
 
-const placingPhoneless = (): GameState => withPlayer(placing(), 'p2', { phone: false });
+const placingPhoneless = (): PlayingGame => withPlayer(placing(), 'p2', { phone: false });
 const phoneless = (): GameState => settleClock(confirmSelection(placingPhoneless(), 'p2', 1, NOW), NOW);
 
 const answer = { title: 'Song 3', artist: 'Artist 3' };
@@ -198,10 +199,7 @@ describe('playMove: a Trade in the Steal window', () => {
   ])('ends the window when %s pays with the last Token, and one undo takes both back', (_who, phone) => {
     const { before, after } = tradeOf(3, phone);
 
-    expect(turnOf(after)).toMatchObject({
-      step: 'revealed',
-      stealWindow: null,
-    });
+    expect(turnOf(after).step).toBe('revealed');
     expect(after.undo.slice(0, -1)).toEqual(before.undo);
     expect(after.undo.at(-1)).toMatchObject({
       move: 'trade',
@@ -260,6 +258,13 @@ describe('playMove: a host click that names a Turn', () => {
     });
   });
 
+  it('refuses a host Trade for a player with a phone as has-phone, also when no game runs', () => {
+    const trade: MoveInput = { kind: 'trade', playerId: 'p1', by: 'host' };
+
+    expect(() => playMove(lobby('Kasia'), trade, NOW)).toThrow('has-phone');
+    expect(() => playMove(withPlayer(lobby('Kasia'), 'p1', { phone: false }), trade, NOW)).toThrow('not-playing');
+  });
+
   it('refuses a Verdict that comes after "Następny" with stale-turn, also before the next Reveal', () => {
     expect(() => playMove(placing(), { kind: 'verdict', accepted: true, turnId: 'old-turn' }, NOW)).toThrow(
       'stale-turn',
@@ -309,7 +314,55 @@ describe('playMove: a Position between two Cards of the same year', () => {
       playMove(state, { kind: 'steal', playerId: 'p1', position, by: 'host', turnId: turnOf(state).id }, NOW);
 
     expect(() => confirmSteal(1)).toThrow('bad-position');
-    expect(turnOf(confirmSteal(2)).steals).toEqual([{ playerId: 'p1', position: 2 }]);
+    expect(turnOf(confirmSteal(2))).toMatchObject({ steals: [{ playerId: 'p1', position: 2 }] });
+  });
+});
+
+describe('playMove: a player who was removed just before the Move', () => {
+  const alone = (): PlayingGame => settleClock(runningGame(lobby('Ola'), [card(1, 1980), card(2, 1970)]), NOW);
+  const aloneAsking = (): GameState => confirmSelection(alone(), 'p1', 1, NOW);
+
+  /** Tomek, a Phoneless player with a Token, keeps the window open after the removal. */
+  const windowOfThree = (): GameState => {
+    const players = withPlayer(lobby('Kasia', 'Ola', 'Tomek'), 'p3', { phone: false });
+    const started = runningGame(players, [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)]);
+
+    return playMove(started, { kind: 'answer', playerId: 'p2', position: 1, answer: wrong, by: 'player' }, NOW);
+  };
+
+  const thiefSelects = (): GameState =>
+    playMove(windowOfThree(), { kind: 'claim-steal', playerId: 'p1', by: 'player' }, NOW);
+
+  it.each<[string, () => GameState, MoveInput & { playerId: string }, GameError]>([
+    ['select', placing, { kind: 'select', playerId: 'p2', position: 0 }, 'not-your-turn'],
+    ['confirm', placing, { kind: 'confirm', playerId: 'p2', position: 0, by: 'player' }, 'not-your-turn'],
+    ['ask', asking, { kind: 'ask', playerId: 'p2', knows: true }, 'not-your-turn'],
+    ['answer', typing, { kind: 'answer', playerId: 'p2', position: 0, answer, by: 'player' }, 'not-your-turn'],
+    ['skip', placing, { kind: 'skip', playerId: 'p2' }, 'not-your-turn'],
+    ['trade', placing, { kind: 'trade', playerId: 'p1', by: 'player' }, 'no-player'],
+    ['claim-steal', windowOfThree, { kind: 'claim-steal', playerId: 'p1', by: 'player' }, 'no-player'],
+    ['pass', windowOfThree, { kind: 'pass', playerId: 'p1' }, 'no-player'],
+    ['steal', thiefSelects, { kind: 'steal', playerId: 'p1', position: 0, by: 'player' }, 'no-player'],
+    ['select of the last player', alone, { kind: 'select', playerId: 'p1', position: 0 }, 'not-your-turn'],
+    [
+      'confirm of the last player',
+      alone,
+      { kind: 'confirm', playerId: 'p1', position: 0, by: 'player' },
+      'not-your-turn',
+    ],
+    ['ask of the last player', aloneAsking, { kind: 'ask', playerId: 'p1', knows: true }, 'not-your-turn'],
+    [
+      'answer of the last player',
+      aloneAsking,
+      { kind: 'answer', playerId: 'p1', position: 0, answer, by: 'player' },
+      'not-your-turn',
+    ],
+    ['skip of the last player', alone, { kind: 'skip', playerId: 'p1' }, 'not-your-turn'],
+    ['trade of the last player', alone, { kind: 'trade', playerId: 'p1', by: 'player' }, 'no-player'],
+  ])('refuses %s', (_name, before, move, code) => {
+    const removed = removePlayer(before(), move.playerId);
+
+    expect(refusal(() => playMove(removed, move, NOW))).toBe(code);
   });
 });
 

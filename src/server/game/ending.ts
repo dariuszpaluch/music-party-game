@@ -1,8 +1,8 @@
 // Ideas from Needledrop (MIT): `atTarget`, `finalRoundBy` and `scoreSides` in server.js.
-import { DEFAULT_TARGET, MAX_TARGET, MIN_TARGET, START_TOKENS, type Standing } from '../../shared/game';
+import { MAX_TARGET, MIN_TARGET, START_TOKENS, type Standing } from '../../shared/game';
 import { rankByScore } from '../../shared/ranking';
 import { refuse } from './refusal';
-import type { GameState, Player } from './state';
+import type { EndedGame, GameState, Player, PlayingGame } from './state';
 
 /** Equal on cards and tokens = the same place (1, 1, 3). Players with the same score keep the join order. */
 export const rankPlayers = (players: readonly Player[]): Standing[] => rankByScore(players);
@@ -13,14 +13,11 @@ export const leadersOf = (players: readonly Player[]): string[] =>
     .filter(({ place }) => place === 1)
     .map(({ playerId }) => playerId);
 
-export const targetReached = (state: GameState): boolean => {
-  const target = state.table?.target ?? state.target;
-
-  return state.players.some((player) => player.timeline.length >= target);
-};
+export const targetReached = ({ players, table }: PlayingGame): boolean =>
+  players.some((player) => player.timeline.length >= table.target);
 
 /** The table stays for the end screen. `shared`: players who share 1st place whatever their cards. */
-export const finishGame = (state: GameState, shared: readonly string[] = []): GameState => {
+export const finishGame = (state: PlayingGame, shared: readonly string[] = []): EndedGame => {
   const rest = rankPlayers(state.players.filter(({ id }) => !shared.includes(id)));
 
   return {
@@ -57,7 +54,7 @@ export const endGame = (state: GameState): GameState => {
     })),
     removed: [],
     table: null,
-    target: state.table?.target ?? DEFAULT_TARGET,
+    target: state.table.target,
     settings: state.settings,
     result: null,
     undo: [],

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { PlayingPlayerView } from '../../shared/game';
+import type { PlayerMove } from '../../shared/moves';
 import type { GameProblem } from '../shared/i18n';
 import { useAction } from '../shared/useAction';
-import type { GameView } from './gameScreen';
-import { sendPlayerAction, type PlayerAction } from './playerActions';
+import { sendMove, usePlayerKey } from './usePlayerActions';
 
 const REQUEST_LIMIT_MS = 4_000;
 
 type SelectionMoves = {
-  select: (position: number) => PlayerAction;
-  confirm: (position: number) => PlayerAction;
-  selectionOf: (view: GameView) => number | null;
+  select: (position: number) => PlayerMove;
+  confirm: (position: number) => PlayerMove;
+  selectionOf: (view: PlayingPlayerView) => number | null;
   /** The refusals of a tap that comes after the Confirmed selection: its view is on its way, so they show no problem. */
   afterConfirm: readonly GameProblem[];
 };
@@ -27,7 +28,7 @@ export const TURN_MOVES: SelectionMoves = {
 export const STEAL_MOVES: SelectionMoves = {
   select: (position) => ({ name: 'selectSteal', position }),
   confirm: (position) => ({ name: 'confirmSteal', position }),
-  selectionOf: (view) => view.table.turn.steal?.thief?.selection ?? null,
+  selectionOf: ({ table: { turn } }) => (turn.step === 'stealing' ? (turn.steal.thief?.selection ?? null) : null),
   afterConfirm: ['already-stole', 'not-stealing'],
 };
 
@@ -38,8 +39,7 @@ export const STEAL_MOVES: SelectionMoves = {
  * Use it for one Card: a new Card needs a new `key`.
  */
 export const useSelection = (
-  view: GameView,
-  playerKey: string,
+  view: PlayingPlayerView,
   moves: SelectionMoves,
 ): {
   position: number | null;
@@ -48,6 +48,7 @@ export const useSelection = (
   select: (position: number) => void;
   confirm: () => void;
 } => {
+  const playerKey = usePlayerKey();
   const [tap, setTap] = useState<number | null>(null);
   const [tapProblem, setTapProblem] = useState<GameProblem | null>(null);
   const confirmAction = useAction();
@@ -71,12 +72,12 @@ export const useSelection = (
     [],
   );
 
-  const send = async (action: PlayerAction): Promise<GameProblem | null> => {
+  const send = async (action: PlayerMove): Promise<GameProblem | null> => {
     const own = new AbortController();
     const viewBefore = lastView.current;
     request.current = own;
     const timer = setTimeout(() => own.abort(), REQUEST_LIMIT_MS);
-    const problem = await sendPlayerAction(playerKey, action, own.signal);
+    const problem = await sendMove(playerKey, action, own.signal);
     clearTimeout(timer);
     const isReplacedByConfirm = request.current !== own;
 

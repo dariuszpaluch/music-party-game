@@ -2,7 +2,8 @@ import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '
 import { omitSong, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { next } from './nextTurn';
-import type { GameState } from './state';
+import type { GameState, PlayingGame } from './state';
+import { playingGame } from './table';
 import { giveAnswer, reveal } from './turn';
 
 const DECK = [
@@ -16,7 +17,7 @@ const DECK = [
   card(8, 1969),
 ];
 
-const playing = (...names: string[]): GameState => runningGame(lobby(...names), DECK);
+const playing = (...names: string[]): PlayingGame => runningGame(lobby(...names), DECK);
 
 describe('pause', () => {
   it('sets and clears the pause, and does nothing when it is already so', () => {
@@ -62,8 +63,8 @@ describe('omitSong', () => {
 
     expect(refusal(() => omitSong(reveal(giveAnswer(started, 'p2', 0))))).toBe('not-placing');
     expect(refusal(() => omitSong(setPaused(started, true)))).toBe('paused');
-    expect(refusal(() => omitSong({ ...started, table: { ...started.table!, deck: [] } }))).toBe('deck-empty');
-    expect(refusal(() => omitSong(lobby('Kasia')))).toBe('not-playing');
+    expect(refusal(() => omitSong({ ...started, table: { ...started.table, deck: [] } }))).toBe('deck-empty');
+    expect(refusal(() => omitSong(playingGame(lobby('Kasia'))))).toBe('not-playing');
   });
 });
 
@@ -98,7 +99,10 @@ describe('Turn skip', () => {
       ok: false,
       error: 'name-taken',
     });
-    const full = Array.from({ length: 8 }, (_, i) => `Gracz ${i}`).reduce((game, name) => join(game, name), state);
+    const full = Array.from({ length: 8 }, (_, i) => `Gracz ${i}`).reduce<GameState>(
+      (game, name) => join(game, name),
+      state,
+    );
     expect(joinLobby(full, { name: 'Last', id: 'x', playerKey: 'x', joinedAt: JOINED_AT })).toEqual({
       ok: false,
       error: 'lobby-full',

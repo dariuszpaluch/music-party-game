@@ -2,7 +2,7 @@ import { joinLobby } from '../game/lobby';
 import { changePlayer } from '../game/players';
 import { Refusal } from '../game/refusal';
 import { start } from '../game/startGame';
-import { newGame, type Card, type GameState, type Player } from '../game/state';
+import { newGame, type Card, type GameState, type Player, type PlayingGame, type StartedGame } from '../game/state';
 
 export const JOINED_AT = '2026-12-07T18:00:00.000Z';
 
@@ -26,13 +26,23 @@ export const join = (state: GameState, name: string, n = state.players.length + 
 };
 
 /** A new Lobby. The players have the ids `p1`, `p2`, ... in the order of the names. */
-export const lobby = (...names: string[]): GameState => names.reduce((state, name) => join(state, name), newGame());
+export const lobby = (...names: string[]): GameState =>
+  names.reduce<GameState>((state, name) => join(state, name), newGame());
 
 /** Starts the game with no shuffle: the player after the first one begins, and the Cards come in the order of `cards`. */
-export const runningGame = (state: GameState, cards: Card[]): GameState =>
+export const runningGame = (state: GameState, cards: Card[]): PlayingGame =>
   start(state, { cards, collections: [], random: () => 0 });
 
-export const withPlayer = (state: GameState, id: string, change: Partial<Player>): GameState =>
+/** Throws in the Lobby. */
+export const startedGame = (state: GameState): StartedGame => {
+  if (state.phase === 'lobby') {
+    throw new Error('no game was started');
+  }
+
+  return state;
+};
+
+export const withPlayer = <Game extends GameState>(state: Game, id: string, change: Partial<Player>): Game =>
   changePlayer(state, id, (player) => ({ ...player, ...change }));
 
 /** The code of the Refusal that `rule` throws. Throws when the rule does not refuse, and passes any other error on. */

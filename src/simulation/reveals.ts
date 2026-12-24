@@ -25,8 +25,14 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   const turn = before.table?.turn;
   const next = after.table;
 
-  if (!turn || !next || turn.position === null) {
-    throw new Error('the window had no answered position');
+  if (turn?.step !== 'stealing' || !next) {
+    throw new Error('the reveal did not come after a steal window');
+  }
+
+  const { turn: revealed } = next;
+
+  if (revealed.step !== 'revealed' || revealed.position === null) {
+    throw new Error(`the turn is ${revealed.step} with position ${revealed.position}, not revealed with an answer`);
   }
 
   const timeline = activeTimeline(before);
@@ -70,12 +76,12 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
   revealCounts[revealKindOf(activeRight, thiefRight)] += 1;
   const stolenBy = thiefRight ? confirmed.playerId : null;
 
-  if (next.turn.stolenBy !== stolenBy) {
-    throw new Error(`stolenBy is ${next.turn.stolenBy}, not ${stolenBy}`);
+  if (revealed.stolenBy !== stolenBy) {
+    throw new Error(`stolenBy is ${revealed.stolenBy}, not ${stolenBy}`);
   }
 
-  if (next.turn.outcome !== (activeRight ? 'right' : 'wrong')) {
-    throw new Error(`outcome is ${next.turn.outcome}`);
+  if (revealed.outcome !== (activeRight ? 'right' : 'wrong')) {
+    throw new Error(`outcome is ${revealed.outcome}`);
   }
 };
 

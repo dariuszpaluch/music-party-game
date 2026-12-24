@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { PublicPlayer } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
-import { TimelineCards } from './Timeline';
+import { TimelineCards } from './TimelineCards';
 import styles from './TimelineSheet.module.css';
 
 /** A native `<dialog>`: focus goes in, Esc closes it. Mount it to open it. */

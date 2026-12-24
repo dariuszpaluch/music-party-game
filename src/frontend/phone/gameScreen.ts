@@ -1,9 +1,18 @@
-import type { ClockView, PlayerView, PublicPlayer, RevealView, StealWindow, TableView } from '../../shared/game';
-import type { SpendAction } from './SpendActions';
-
-export type GameView = PlayerView & { table: TableView };
+import type {
+  AnsweredRevealView,
+  ClockView,
+  PlacingClock,
+  PlayingPlayerView,
+  PublicPlayer,
+  RevealView,
+  StealingClock,
+  StealWindow,
+} from '../../shared/game';
+import type { SpendAction } from './turn/SpendActions';
 
 type Result = { reveal: RevealView; active: PublicPlayer };
+type Thief = NonNullable<StealWindow['thief']>;
+export type ClaimedSteal = StealWindow & { thief: Thief };
 type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelection: number };
 
 /**
@@ -15,14 +24,15 @@ type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelect
  */
 export type GameScreen =
   | { kind: 'paused' | 'trade' | 'skip' }
-  | { kind: 'selection' | 'ask'; clock: ClockView | null }
+  | { kind: 'selection' | 'ask'; clock: ClockView<PlacingClock> | null }
   | { kind: 'wait' | 'passed'; active: PublicPlayer }
-  | { kind: 'say' | 'type'; position: number; cardKey: string; clock: ClockView | null }
-  | ({ kind: 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal' | 'verdict' } & Result)
+  | { kind: 'say' | 'type'; position: number; cardKey: string; clock: ClockView<PlacingClock> | null }
+  | ({ kind: 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal' } & Result)
+  | { kind: 'verdict'; reveal: AnsweredRevealView; active: PublicPlayer }
   | ({ kind: 'steal' } & InSteal)
-  | ({ kind: 'thiefSelection'; clock: ClockView | null } & InSteal)
+  | ({ kind: 'thiefSelection'; clock: ClockView<StealingClock> | null } & InSteal)
   | { kind: 'stealDone'; active: PublicPlayer; confirmedSelection: number | null }
-  | { kind: 'otherThief'; steal: StealWindow; thief: PublicPlayer | undefined }
+  | { kind: 'otherThief'; steal: ClaimedSteal; thief: PublicPlayer | undefined }
   | { kind: 'ownSteal'; confirmedSelection: number };
 
 export type GameScreenKind = GameScreen['kind'];
@@ -35,24 +45,24 @@ const resultKind = (reveal: RevealView, meId: string): Extract<GameScreenKind, '
   return reveal.steals.some(({ playerId }) => playerId === meId) ? 'stealLost' : 'reveal';
 };
 
-const otherThief = (view: GameView, steal: StealWindow): GameScreen => ({
+const otherThief = (view: PlayingPlayerView, steal: StealWindow, thief: Thief): GameScreen => ({
   kind: 'otherThief',
-  steal,
-  thief: view.players.find(({ id }) => id === steal.thief?.playerId),
+  steal: { ...steal, thief },
+  thief: view.players.find(({ id }) => id === thief.playerId),
 });
 
-const myTurn = (view: GameView, asking: SpendAction | null): GameScreen | null => {
+const myTurn = (view: PlayingPlayerView, asking: SpendAction | null): GameScreen => {
   const { me, table } = view;
   const { turn } = table;
 
   if (turn.step === 'stealing') {
-    return turn.steal?.thief
-      ? otherThief(view, turn.steal)
-      : { kind: 'ownSteal', confirmedSelection: turn.position ?? 0 };
+    const { steal } = turn;
+
+    return steal.thief ? otherThief(view, steal, steal.thief) : { kind: 'ownSteal', confirmedSelection: turn.position };
   }
 
-  if (turn.step !== 'placing') {
-    return turn.reveal && { kind: turn.reveal.outcome === 'right' ? 'good' : 'bad', reveal: turn.reveal, active: me };
+  if (turn.step === 'revealed') {
+    return { kind: turn.reveal.outcome === 'right' ? 'good' : 'bad', reveal: turn.reveal, active: me };
   }
 
   const { clock } = turn;
@@ -70,18 +80,19 @@ const myTurn = (view: GameView, asking: SpendAction | null): GameScreen | null =
   return asking === 'skip' && me.canSkipSong ? { kind: 'skip' } : { kind: 'selection', clock };
 };
 
-const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => {
+const othersTurn = (view: PlayingPlayerView, active: PublicPlayer): GameScreen => {
   const { me, table } = view;
-  const { steal, reveal, clock } = table.turn;
-  const activeConfirmedSelection = table.turn.position ?? 0;
+  const { turn } = table;
 
-  if (reveal) {
-    return { kind: resultKind(reveal, me.id), reveal, active };
-  }
-
-  if (!steal) {
+  if (turn.step === 'placing') {
     return { kind: 'wait', active };
   }
+
+  if (turn.step === 'revealed') {
+    return { kind: resultKind(turn.reveal, me.id), reveal: turn.reveal, active };
+  }
+
+  const { steal, clock, position: activeConfirmedSelection } = turn;
 
   if (!steal.thief) {
     return steal.passed.includes(me.id)
@@ -90,7 +101,7 @@ const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => 
   }
 
   if (steal.thief.playerId !== me.id) {
-    return otherThief(view, steal);
+    return otherThief(view, steal, steal.thief);
   }
 
   if (steal.thief.selecting) {
@@ -102,8 +113,8 @@ const othersTurn = (view: GameView, active: PublicPlayer): GameScreen | null => 
   return { kind: 'stealDone', active, confirmedSelection: mine?.position ?? null };
 };
 
-/** Chooses the phone screen. `asking` is the Skip or Trade question that I opened. Null: the view has no active player or no reveal yet to show. */
-export const gameScreen = (view: GameView, asking: SpendAction | null = null): GameScreen | null => {
+/** Chooses the phone screen. `asking` is the Skip or Trade question that I opened. Null: the view has no active player. */
+export const gameScreen = (view: PlayingPlayerView, asking: SpendAction | null = null): GameScreen | null => {
   const { me, players, table } = view;
   const { turn } = table;
 
@@ -117,8 +128,10 @@ export const gameScreen = (view: GameView, asking: SpendAction | null = null): G
 
   const active = turn.playerId === me.id ? me : players.find(({ id }) => id === turn.playerId);
 
-  if (view.phoneHost && active && turn.reveal?.answer?.verdict === 'pending') {
-    return { kind: 'verdict', reveal: turn.reveal, active };
+  const answeredReveal = turn.step === 'revealed' && turn.position !== null ? turn.reveal : null;
+
+  if (view.phoneHost && active && answeredReveal?.answer.verdict === 'pending') {
+    return { kind: 'verdict', reveal: answeredReveal, active };
   }
 
   if (turn.playerId === me.id) {

@@ -1,33 +1,32 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 
-import { DEFAULT_SETTINGS } from '../../../shared/game';
+import { DEFAULT_SETTINGS, type PlayingTvView } from '../../../shared/game';
 import { MUSIC_PROBLEMS } from '../../../shared/music';
-import { HostControlsContext } from '../../hostControls/hostControls';
+import { HostControlsContext, hostedGameOf } from '../../hostControls/hostControls';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
+import { postAction } from '../../shared/postAction';
 import { mount } from '../../testing/mount';
-import { makeReveal, makeTable, makeTurn, makeTvPlayer } from '../../testing/viewFixtures';
-import { tvHost } from '../tvHost';
-import type { GameView } from './mainScreen';
+import { makeReveal, makeRevealedTurn, makeTable, makeTvPlayer } from '../../testing/viewFixtures';
 import { TvGame } from './TvGame';
 
-jest.mock('./useFlip', () => ({ useFlip: () => undefined }));
-jest.mock('../tvHost', () => ({ tvHost: { send: jest.fn() } }));
+jest.mock('../../shared/postAction', () => ({ postAction: jest.fn() }));
+jest.mock('./turn/useFlip', () => ({ useFlip: () => undefined }));
 jest.mock('../useMusic', () => ({ useMusic: () => ({ status: undefined }) }));
 
-const send = jest.mocked(tvHost.send);
+const send = jest.mocked(postAction);
 
 const reveal = makeReveal({
   turnId: 'turn-1',
   answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
 });
-const view: GameView = {
+const view: PlayingTvView = {
   phase: 'playing',
   undo: null,
   players: [makeTvPlayer({ id: 'Kasia' }), makeTvPlayer({ id: 'Ola' })],
-  table: makeTable({ turn: makeTurn({ step: 'revealed', position: 0, reveal }) }),
+  table: makeTable({ turn: makeRevealedTurn({ position: 0, reveal }) }),
   turnId: 'turn-1',
   problem: null,
   songDurationMs: null,
@@ -37,20 +36,23 @@ const view: GameView = {
   settings: DEFAULT_SETTINGS,
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
+  canChangeSong: true,
 };
+
+const gameWith = (shown: PlayingTvView): ReactNode => (
+  <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', game: hostedGameOf(shown, shown.table) }}>
+    <TvGame view={shown} />
+  </HostControlsContext.Provider>
+);
 
 describe('the reason of a refused Verdict', () => {
   it('stays when the host clicks the locked pause button, and goes away with the next host action that is sent', async () => {
     let answerSeek = (_refused: GameProblem | null): void => undefined;
-    send.mockImplementation(async ({ name }) => (name === 'verdict' ? 'stale-turn' : null));
+    send.mockImplementation(async (url) => (url.endsWith('/verdict') ? 'stale-turn' : null));
     send.mockReturnValueOnce(new Promise((resolve) => (answerSeek = resolve)));
-    const { byTestId } = mount(
-      <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: tvHost }}>
-        <TvGame view={view} />
-      </HostControlsContext.Provider>,
-    );
+    const { byTestId } = mount(gameWith(view));
     const click = (testId: string): Promise<void> => act(async () => byTestId(testId)?.click());
-    const sentNames = (): string[] => send.mock.calls.map(([{ name }]) => name);
+    const sentNames = () => send.mock.calls.map(([url]) => url.split('/').at(-1));
 
     await click('seek-forward');
     await click('verdict-give');
@@ -70,12 +72,7 @@ describe('the reason of a refused Verdict', () => {
 describe('the banner of a Music problem', () => {
   const t = DICTIONARY.pl;
   const LOGIN_PROBLEMS_IN_GAME = ['not-connected', 'token-invalid'] as const;
-  const mountWith = (problem: GameView['problem']) =>
-    mount(
-      <HostControlsContext.Provider value={{ t, sender: tvHost }}>
-        <TvGame view={{ ...view, problem }} />
-      </HostControlsContext.Provider>,
-    );
+  const mountWith = (problem: PlayingTvView['problem']) => mount(gameWith({ ...view, problem }));
 
   afterEach(() => window.history.replaceState(null, '', '/'));
 
@@ -111,11 +108,7 @@ describe('the banner of a Music problem', () => {
 
   it('forgets why the login did not finish when the login is back, so the next lost login does not say it', () => {
     window.history.replaceState(null, '', '/admin?spotify=failed');
-    const tvWith = (problem: GameView['problem']) => (
-      <HostControlsContext.Provider value={{ t, sender: tvHost }}>
-        <TvGame view={{ ...view, problem }} />
-      </HostControlsContext.Provider>
-    );
+    const tvWith = (problem: PlayingTvView['problem']) => gameWith({ ...view, problem });
     const { byTestId, rerender } = mount(tvWith('not-connected'));
 
     rerender(tvWith(null));

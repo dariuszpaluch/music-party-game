@@ -19,20 +19,6 @@ export const PLAYER_COLORS = [
   '#D9B8FF',
 ] as const;
 
-/** A saved game gets the new colour of the same index. */
-export const OLD_PLAYER_COLORS = [
-  '#5CC8FF',
-  '#FF9F43',
-  '#B8F15A',
-  '#3DDBB0',
-  '#E8C9A0',
-  '#B79CFF',
-  '#FF7A6B',
-  '#7C8CFF',
-  '#FFB3D9',
-  '#9AA4B8',
-] as const;
-
 export const NAME_MAX_LENGTH = 10;
 
 export const START_TOKENS = 2;
@@ -100,9 +86,14 @@ const MS_PER_S = 1_000;
 export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
-/** The clocks of a turn besides the steal window. At most one runs at a time. The step of the turn decides which. */
-export const CLOCKS = ['selection', 'ask', 'answerStep', 'thiefSelection', 'autoAdvance'] as const;
-export type ClockName = (typeof CLOCKS)[number];
+/** The clocks of each step of a turn, besides the steal window. At most one runs at a time. */
+export const PLACING_CLOCKS = ['selection', 'ask', 'answerStep'] as const;
+export const STEALING_CLOCKS = ['thiefSelection'] as const;
+export const REVEALED_CLOCKS = ['autoAdvance'] as const;
+export type PlacingClock = (typeof PLACING_CLOCKS)[number];
+export type StealingClock = (typeof STEALING_CLOCKS)[number];
+export type RevealedClock = (typeof REVEALED_CLOCKS)[number];
+export type ClockName = PlacingClock | StealingClock | RevealedClock;
 export const ASK_MS = 10_000;
 
 /** `no`: NIE or no answer in time. A Phoneless player has no ask step (null). */
@@ -110,12 +101,13 @@ export const ASK_STEPS = ['open', 'yes', 'no'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
 
 /** `placing` ends with the Answer. `stealing` is the countdown until the reveal. */
-export const TURN_STEPS = ['placing', 'stealing', 'revealed'] as const;
-export type TurnStep = (typeof TURN_STEPS)[number];
+export type TurnStep = 'placing' | 'stealing' | 'revealed';
 
-/** Every outcome but `right` drops the card. `timeout`: the Selection clock ran out. `ended`: the active player left. */
-export const OUTCOMES = ['right', 'wrong', 'timeout', 'ended'] as const;
-export type Outcome = (typeof OUTCOMES)[number];
+/** The outcomes of a turn with an Answer. `wrong` gives the card to a thief who is right, or drops it. */
+export const ANSWERED_OUTCOMES = ['right', 'wrong'] as const;
+/** The turn has no Position, and the card drops. `timeout`: the Selection clock ran out. `ended`: the active player left. */
+export const UNANSWERED_OUTCOMES = ['timeout', 'ended'] as const;
+export type Outcome = (typeof ANSWERED_OUTCOMES | typeof UNANSWERED_OUTCOMES)[number];
 
 /** A face-up card on a timeline. The Spotify id stays on the server. */
 export type PublicCard = { title: string; artist: string; year: number };
@@ -162,44 +154,90 @@ export type StealWindow = {
 };
 
 /** Read like the steal window: `remainingMs` when the view was made, still while `frozen`. */
-export type ClockView = { name: ClockName; remainingMs: number; frozen: boolean; durationMs: number };
+export type ClockView<Name extends ClockName = ClockName> = {
+  name: Name;
+  remainingMs: number;
+  frozen: boolean;
+  durationMs: number;
+};
 
-/** Before the reveal no view has any of it. */
-export type RevealView = {
-  /** A hash of the Spotify id, never the id itself. */
+type EveryReveal = {
+  /** Random, never made from the Spotify id. */
   turnId: string;
   card: PublicCard;
   cover: string | null;
-  outcome: Outcome;
-  answer: AnswerView | null;
+};
+
+export type AnsweredRevealView = EveryReveal & {
+  outcome: (typeof ANSWERED_OUTCOMES)[number];
+  answer: AnswerView;
   /** First claim first. */
   steals: ConfirmedSelection[];
   stolenBy: string | null;
 };
 
+export type UnansweredRevealView = EveryReveal & {
+  outcome: (typeof UNANSWERED_OUTCOMES)[number];
+  answer: null;
+  steals: [];
+  stolenBy: null;
+};
+
+/** Before the reveal no view has any of it. */
+export type RevealView = AnsweredRevealView | UnansweredRevealView;
+
 /** `tokenGranted` is false when the token was not given because the player was at the cap. `mode` `voice`: no text. */
 export type AnswerView = { title: string; artist: string; mode: AnswerMode; verdict: Verdict; tokenGranted: boolean };
 
-/** `position` is the Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
-export type TurnView = {
+type TurnEveryStep = {
   playerId: string;
   /**
    * Names the Card of the Turn, with no song data and not the turn id. A new Card (Skip, Repeat turn, Omit song, the
    * next Turn) gets a new key; a Trade and an Undo keep it. The phone keeps the typed Answer per key.
    */
   cardKey: string;
-  step: TurnStep;
-  position: number | null;
+  /** Stays `no` after NIE or a timeout until the next turn. */
+  ask: AskStep | null;
+};
+
+export type PlacingTurnView = TurnEveryStep & {
+  step: 'placing';
+  position: null;
   /** The Confirmed selection before the Answer (the Answer step). */
   confirmedSelection: number | null;
   /** The last tapped Position, not confirmed yet. The TV shows it to the whole room, so it never says if it is right. */
   selection: number | null;
-  steal: StealWindow | null;
-  clock: ClockView | null;
-  /** Stays `no` after NIE or a timeout until the next turn. */
-  ask: AskStep | null;
-  reveal: RevealView | null;
+  steal: null;
+  clock: ClockView<PlacingClock> | null;
+  reveal: null;
 };
+
+type TurnAfterPlacing = TurnEveryStep & { confirmedSelection: null; selection: null };
+
+export type StealingTurnView = TurnAfterPlacing & {
+  step: 'stealing';
+  /** The Position of the Answer: an index into the active player's timeline, 0 = before the first card. */
+  position: number;
+  steal: StealWindow;
+  clock: ClockView<StealingClock> | null;
+  reveal: null;
+};
+
+type RevealedTurnEveryOutcome = TurnAfterPlacing & {
+  step: 'revealed';
+  steal: null;
+  clock: ClockView<RevealedClock> | null;
+};
+
+/** `position`: the Position of the Answer. Null when the Turn ended with no Answer. */
+export type RevealResult =
+  | { position: number; reveal: AnsweredRevealView }
+  | { position: null; reveal: UnansweredRevealView };
+
+export type RevealedTurnView = RevealedTurnEveryOutcome & RevealResult;
+
+/** One type per step. What a step does not have is null. */
+export type TurnView = PlacingTurnView | StealingTurnView | RevealedTurnView;
 
 /** `id` counts the trades, so a screen can tell a new one from one it has shown. */
 export type TradeView = { id: number; playerId: string; card: PublicCard };
@@ -247,14 +285,16 @@ export const UNDO_LIMIT = 20;
 /** What the host's Next does: start the Turn of `playerId`, end the game, or nothing, as nobody can play. */
 export type NextView = { kind: 'turn'; playerId: string } | { kind: 'end' } | { kind: 'nobody' };
 
-/** `standings` is set when the phase is `ended`. */
-export type TvView = {
-  phase: Phase;
+type TvEveryPhase = {
   undo: UndoView | null;
   players: TvPlayer[];
-  table: TableView | null;
-  /** A hash that names the song of the turn, so a skip or repeat click that comes too late cannot hit the next song. Null in the lobby. */
-  turnId: string | null;
+  target: number;
+  settings: GameSettings;
+};
+
+type TvTurn = {
+  /** Random, and new with each new Card, so a click that comes too late cannot hit the next song. */
+  turnId: string;
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
   songDurationMs: number | null;
@@ -262,31 +302,77 @@ export type TvView = {
   songPlayId: string | null;
   /** Only after the reveal. */
   revealedSpotifyId: string | null;
-  target: number;
-  settings: GameSettings;
-  standings: Standing[] | null;
-  /** Null when no game is playing. */
-  next: NextView | null;
 };
 
-/** The host data of the TV view that the Host sheet of the Phone host needs. */
-export type HostSheetView = Pick<TvView, 'turnId' | 'undo' | 'next' | 'settings'>;
+export type LobbyTvView = TvEveryPhase & { [Field in keyof TvTurn]: null } & {
+  phase: 'lobby';
+  table: null;
+  standings: null;
+  next: null;
+  canChangeSong: false;
+};
 
-export type PlayerView = {
-  phase: Phase;
+export type PlayingTvView = TvEveryPhase &
+  TvTurn & {
+    phase: 'playing';
+    table: TableView;
+    standings: null;
+    next: NextView;
+    /** If the Host may use Omit song and Repeat turn now. False in a Pause, after the Answer and with no Card to draw. */
+    canChangeSong: boolean;
+  };
+
+/** An ended game keeps its last Turn. */
+export type EndedTvView = TvEveryPhase &
+  TvTurn & {
+    phase: 'ended';
+    table: TableView;
+    standings: Standing[];
+    next: null;
+    canChangeSong: false;
+  };
+
+export type TvView = LobbyTvView | PlayingTvView | EndedTvView;
+
+/** The host data of the TV view that the Host sheet of the Phone host needs. */
+export type HostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'canChangeSong' | 'settings'>;
+
+type PlayerEveryPhase = {
   answerMode: AnswerMode;
   answerMs: number;
   target: number;
   times: GameSettings['times'];
   me: PlayerWithSpends;
   players: PublicPlayer[];
-  table: TableView | null;
-  standings: Standing[] | null;
+};
+
+export type LobbyPlayerView = PlayerEveryPhase & {
+  phase: 'lobby';
+  table: null;
+  standings: null;
+  selection: null;
+  phoneHost: null;
+};
+
+export type PlayingPlayerView = PlayerEveryPhase & {
+  phase: 'playing';
+  table: TableView;
+  standings: null;
   /** My own turn only. Never on the TV. */
   selection: number | null;
   /** Set only on the phone of the Phone host: what its Host sheet needs. */
   phoneHost: HostSheetView | null;
 };
+
+export type EndedPlayerView = PlayerEveryPhase & {
+  phase: 'ended';
+  table: TableView;
+  standings: Standing[];
+  selection: null;
+  phoneHost: null;
+};
+
+export type PlayerView = LobbyPlayerView | PlayingPlayerView | EndedPlayerView;
 
 export type RemovedView = { removed: true };
 

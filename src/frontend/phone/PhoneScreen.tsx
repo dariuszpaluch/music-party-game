@@ -7,14 +7,15 @@ import { useViewStream } from '../shared/useViewStream';
 import { PhoneHeader } from '../ui/PhoneHeader';
 import { openSession, playerExists } from './api';
 import { clearDraft } from './draft';
-import { JoinForm } from './JoinForm';
-import { PhoneEnd } from './PhoneEnd';
+import { PhoneEnd } from './end/PhoneEnd';
+import { JoinForm } from './lobby/JoinForm';
+import { PhoneLobby } from './lobby/PhoneLobby';
+import { PhoneRemoved } from './lobby/PhoneRemoved';
 import { PhoneGame } from './PhoneGame';
-import { PhoneLobby } from './PhoneLobby';
-import { PhoneRemoved } from './PhoneRemoved';
 import { PhoneRules } from './PhoneRules';
 import styles from './PhoneScreen.module.css';
 import { readPlayerKey, savePlayerKey } from './playerKey';
+import { PlayerKeyContext } from './usePlayerActions';
 
 const SESSION_RETRY_MS = 2_000;
 
@@ -72,7 +73,8 @@ export const PhoneScreen = (): ReactNode => {
     joinedPlayer && cookiePlayerKey === joinedPlayer.playerKey ? '/api/player/events' : null,
     { onRefused: checkPlayer, closeWhenHidden: true },
   );
-  const playerView = view && !('removed' in view) ? view : undefined;
+  const removed = view !== undefined && 'removed' in view;
+  const playerView = removed ? undefined : view;
   const phase = playerView?.phase;
   useScreenAwake(!!phase && phase !== 'ended');
   useEffect(() => {
@@ -80,8 +82,7 @@ export const PhoneScreen = (): ReactNode => {
       clearDraft();
     }
   }, [phase]);
-  const inGame = !!playerView?.table && phase !== 'ended';
-  const removed = !!view && 'removed' in view;
+  const inGame = phase === 'playing';
   useEffect(() => {
     if (inGame || removed || !joinedPlayer) {
       setRules(false);
@@ -117,23 +118,24 @@ export const PhoneScreen = (): ReactNode => {
       return <JoinForm t={t} onJoined={joined} />;
     }
 
-    if (view && 'removed' in view) {
+    if (removed) {
       return <PhoneRemoved t={t} onRejoin={forgetPlayerKey} />;
     }
 
-    if (view?.phase === 'ended' && view.table && view.standings) {
-      return <PhoneEnd t={t} view={view} table={view.table} standings={view.standings} />;
+    switch (playerView?.phase) {
+      case 'lobby':
+        return <PhoneLobby t={t} view={playerView} onRules={openRulesFromLobby} />;
+      case 'playing':
+        return (
+          <PlayerKeyContext.Provider value={joinedPlayer.playerKey}>
+            <PhoneGame t={t} view={playerView} />
+          </PlayerKeyContext.Provider>
+        );
+      case 'ended':
+        return <PhoneEnd t={t} view={playerView} />;
+      case undefined:
+        return <p className={styles.connecting}>{t.connecting}</p>;
     }
-
-    if (view?.table) {
-      return <PhoneGame t={t} view={{ ...view, table: view.table }} playerKey={joinedPlayer.playerKey} />;
-    }
-
-    return view ? (
-      <PhoneLobby t={t} view={view} onRules={openRulesFromLobby} />
-    ) : (
-      <p className={styles.connecting}>{t.connecting}</p>
-    );
   };
 
   return (
@@ -143,7 +145,7 @@ export const PhoneScreen = (): ReactNode => {
           lang={lang}
           onLangChange={setLang}
           compact={!joinedPlayer}
-          langSwitch={!rules && (!joinedPlayer || (!!playerView && !playerView.table))}
+          langSwitch={!rules && (!joinedPlayer || phase === 'lobby')}
           onInfo={joinedPlayer && playerView ? () => setRules(true) : undefined}
         />
       )}

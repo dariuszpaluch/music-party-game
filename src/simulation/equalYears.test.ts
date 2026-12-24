@@ -5,6 +5,7 @@ import { allInvariants } from './allInvariants';
 import { fairStep, toPlacing } from './endMoves';
 import { move, startSim, type Sent } from './harness';
 import { claim, thiefConfirmsSelection, wrongAnswer } from './stealMoves';
+import { thiefIdOf, thiefOf } from './stealRules';
 import { writeTestCollections } from './testCollections';
 import { activeTimeline, isBetweenEqualYears, sendAs, sendPosition, type PositionAction } from './turnMoves';
 
@@ -25,7 +26,7 @@ const refusedAction = (action: PositionAction) =>
 
 const refusedThief = (route: 'selectSteal' | 'steal') =>
   move(`${route}(between equal years)`, async (sim, state) => {
-    const thiefId = state.table?.turn.thief?.playerId ?? '';
+    const thiefId = thiefIdOf(state) ?? '';
     const res = await sendAs(sim, state, thiefId, route, { position: betweenEqualYears(state) });
 
     return { res, expect: 'refused' } satisfies Sent;
@@ -75,10 +76,10 @@ describe('a Timeline with two Cards of the same year', () => {
           await refusedThief(route).run({}, sim);
         }
 
-        const thief = (await sim.game()).table?.turn.thief;
+        const thief = thiefOf(await sim.game());
         expect(thief?.selecting).toBe(true);
         await thiefConfirmsSelection(true).run({}, sim);
-        expect((await sim.game()).table?.turn.steals.map(({ playerId }) => playerId)).toEqual([thief?.playerId]);
+        expect((await sim.game()).table?.turn).toMatchObject({ steals: [{ playerId: thief?.playerId }] });
       } finally {
         await sim.stop();
       }

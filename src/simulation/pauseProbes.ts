@@ -2,6 +2,7 @@ import type { GameState } from '../server/game/state';
 import { SKIP_COST, STEAL_COST, TRADE_COST } from '../shared/game';
 import type { Sim } from './harness';
 import { playingTable, unchanged } from './pauseRules';
+import { thiefOf } from './stealRules';
 import { tokensOf } from './tokenRules';
 import { activeId, actorsOf, canSendAs, positionOf, sendAs, type PlayerRoute } from './turnMoves';
 import { stackOf, undoCounts } from './undoRules';
@@ -42,7 +43,8 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const position = positionOf(state, 'right');
   const answer = { title: turn.card.title, artist: turn.card.artist };
   const playerWhoCanSteal = others.find(({ playerId }) => tokensOf(state, playerId) >= STEAL_COST);
-  const thief = state.players.find(({ id }) => id === turn.thief?.playerId);
+  const windowThief = thiefOf(state);
+  const thief = state.players.find(({ id }) => id === windowThief?.playerId);
   const trader = actorsOf(sim, state).find(
     ({ playerId }) => tokensOf(state, playerId) >= TRADE_COST && (playerId !== active || turn.step === 'revealed'),
   );
@@ -50,13 +52,13 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;
   const positionNextToConfirmed = turn.position === 0 ? 1 : 0;
   const thiefAsks = (route: 'selectSteal' | 'steal') =>
-    !!turn.thief?.selecting && !!thief && via(thief.id, route, { position: positionNextToConfirmed });
+    !!windowThief?.selecting && !!thief && via(thief.id, route, { position: positionNextToConfirmed });
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
     select: placing && via(active, 'select', { position }),
     confirm: placing && via(active, 'confirm', { position }),
     ask: placing && turn.ask === 'open' && via(active, 'ask', { knows: true }),
     answer: placing && via(active, 'answer', { position, ...answer }),
-    claim: turn.step === 'stealing' && !turn.thief && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'claim'),
+    claim: turn.step === 'stealing' && !windowThief && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'pass'),
     selectSteal: thiefAsks('selectSteal'),
     steal: thiefAsks('steal'),

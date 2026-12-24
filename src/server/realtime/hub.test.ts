@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import type { TvView } from '../../shared/game';
 import { newGame, type GameState, type Player } from '../game/state';
+import { card, runningGame } from '../testing/gameFixtures';
 import { createHub, type Hub, type Viewer } from './hub';
 
 const fakeStream = () => {
@@ -217,7 +218,7 @@ describe('hub', () => {
 
   it('sends a new play of the song to the TV at once, with no change of the game, and nothing to the phones', () => {
     const hub = createHub();
-    const game = gameOf(player('ania'));
+    const game = runningGame(gameOf(player('ania')), [card(1, 1980), card(2, 1970)]);
     const tv = openStream(hub, { kind: 'tv' }, game);
     const phone = openStream(hub, phoneOf('ania'), game);
 

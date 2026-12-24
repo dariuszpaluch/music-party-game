@@ -1,3 +1,4 @@
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { placementIsRight } from './timeline';
 
@@ -16,7 +17,7 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
   const started = async (phoneless: string[], phone: string[] = []) => {
     const joinedPlayers = await party.startGame({ players: phone, phoneless });
     const game = await party.game();
-    const { turn } = game.table!;
+    const { turn } = startedGame(game).table;
     const timeline = game.players.find(({ id }) => id === turn.playerId)!.timeline;
     const right = [0, 1].find((position) => placementIsRight(timeline, position, turn.card.year))!;
     const other = game.players.find(({ id }) => id !== turn.playerId)!;
@@ -29,11 +30,11 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     const id = await turnId();
 
     expect((await party.send('/api/host/game/host-play/confirm', { turnId: id, position: right })).status).toBe(204);
-    expect((await party.game()).table!.turn).toMatchObject({ step: 'placing', position: right });
+    expect(startedGame(await party.game()).table.turn).toMatchObject({ step: 'placing', position: right });
 
     const body = { turnId: id, position: right, title: card.title, artist: card.artist };
     expect((await party.send('/api/host/game/host-play/answer', body)).status).toBe(204);
-    expect((await party.game()).table!.turn.step).toBe('stealing');
+    expect(startedGame(await party.game()).table.turn.step).toBe('stealing');
 
     expect(
       await errorOf(await party.send('/api/host/game/host-play/steal/claim', { turnId: id, playerId: activeId })),
@@ -50,7 +51,9 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       (await party.send('/api/host/game/host-play/steal', { turnId: id, playerId: otherId, position: 1 - right }))
         .status,
     ).toBe(204);
-    expect((await party.game()).table!.turn.steals).toEqual([{ playerId: otherId, position: 1 - right }]);
+    expect(startedGame(await party.game()).table.turn).toMatchObject({
+      steals: [{ playerId: otherId, position: 1 - right }],
+    });
 
     expect((await party.send('/api/host/game/host-play/end-steal', { turnId: id })).status).toBe(204);
     const revealed = await party.game();
@@ -66,10 +69,10 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
       const { undo } = await party.tvView();
       expect(undo?.move).toBe(move);
       expect((await party.send('/api/host/game/undo', { move, depth: undo?.depth })).status).toBe(204);
-      expect((await party.game()).table!.turn.step).toBe(step);
+      expect(startedGame(await party.game()).table.turn.step).toBe(step);
     }
 
-    expect((await party.game()).table!.turn.position).toBe(right);
+    expect(startedGame(await party.game()).table.turn.position).toBe(right);
   });
 
   it('trades 3 tokens for a card for a Phoneless player only after the Reveal of their Turn, and undoes it', async () => {
@@ -107,9 +110,9 @@ describe('host-play routes (a turn of a Phoneless player)', () => {
     });
     expect((await party.send('/api/player/steal/claim', {}, kasia)).status).toBe(204);
     expect((await party.send('/api/player/steal', { position: 1 - right }, kasia)).status).toBe(204);
-    expect((await party.game()).table!.turn.steals).toEqual([
-      { playerId: joinedPlayers[0].playerId, position: 1 - right },
-    ]);
+    expect(startedGame(await party.game()).table.turn).toMatchObject({
+      steals: [{ playerId: joinedPlayers[0].playerId, position: 1 - right }],
+    });
   });
 
   it('refuses a body with no turnId or no playerId', async () => {

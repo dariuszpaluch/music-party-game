@@ -174,7 +174,7 @@ describe('joinLobby', () => {
   });
 
   it('is full when every colour is taken', () => {
-    let state = newGame();
+    let state: GameState = newGame();
 
     for (let n = 1; n <= PLAYER_COLORS.length; n++) {
       state = join(state, `Gracz ${n}`, n);

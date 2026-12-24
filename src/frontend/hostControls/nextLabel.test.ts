@@ -1,11 +1,11 @@
 import type { NextView, TurnView } from '../../shared/game';
 import { DICTIONARY } from '../shared/i18n';
-import { makePlayer, makeReveal, makeTable, makeTurn } from '../testing/viewFixtures';
+import { makePlayer, makeRevealedTurn, makeTable, makeTurn } from '../testing/viewFixtures';
 import { nextLabelOf, type NextInput } from './nextLabel';
 
 const OLA = makePlayer({ id: 'Ola' });
 const PLACING = makeTurn({ step: 'placing' });
-const REVEALED = makeTurn({ step: 'revealed', position: 1, reveal: makeReveal() });
+const REVEALED = makeRevealedTurn();
 const view = (turn: TurnView, next: NextView): NextInput => ({ table: makeTable({ turn }), players: [OLA], next });
 
 describe('nextLabelOf', () => {

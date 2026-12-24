@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'util';
 
-import type { GameState, Table, Turn } from '../server/game/state';
+import type { GameState, PlacingTurn, StealingTurn, Table, Turn } from '../server/game/state';
 import type { Invariant, Sent } from './harness';
 import { endsWindowEarly } from './reveals';
 
@@ -35,7 +35,7 @@ export const stepOf = (turn: Turn): PauseStep => {
   return placingClock(turn);
 };
 
-const placingClock = (turn: Turn): 'selection' | 'ask' | 'answerStep' => {
+const placingClock = (turn: PlacingTurn): 'selection' | 'ask' | 'answerStep' => {
   if (turn.position === null) {
     return 'selection';
   }
@@ -43,8 +43,11 @@ const placingClock = (turn: Turn): 'selection' | 'ask' | 'answerStep' => {
   return turn.ask === 'open' ? 'ask' : 'answerStep';
 };
 
+const stealWindowOf = (turn: Turn): StealingTurn['stealWindow'] | null =>
+  turn.step === 'stealing' ? turn.stealWindow : null;
+
 export const playingTable = (state: GameState): Table | undefined =>
-  state.phase === 'playing' ? (state.table ?? undefined) : undefined;
+  state.phase === 'playing' ? state.table : undefined;
 
 export const unchanged = (before: GameState, after: GameState): void => {
   if (!isDeepStrictEqual(before, after)) {
@@ -82,10 +85,11 @@ export const pauseChange =
     }
 
     if (was.step === 'stealing' && !was.thief?.selecting) {
-      const left = Math.max(0, (was.stealWindow?.endsAt ?? NaN) - nowMs);
+      const left = Math.max(0, (was.stealWindow.endsAt ?? NaN) - nowMs);
+      const stealWindow = stealWindowOf(turn);
 
-      if (turn.stealWindow?.endsAt !== null || turn.stealWindow.leftMs !== left) {
-        throw new Error(`the window is ${JSON.stringify(turn.stealWindow)}, not frozen with ${left} ms left`);
+      if (stealWindow?.endsAt !== null || stealWindow.leftMs !== left) {
+        throw new Error(`the window is ${JSON.stringify(stealWindow)}, not frozen with ${left} ms left`);
       }
     }
 
@@ -102,7 +106,7 @@ export const resumeChange =
     const was = before.table?.turn;
     const table = after.table;
 
-    if (!was || !table) {
+    if (before.phase !== 'playing' || !was || !table) {
       throw new Error('no table');
     }
 
@@ -110,7 +114,7 @@ export const resumeChange =
       throw new Error('the game is still paused');
     }
 
-    if (endsWindowEarly({ ...before, table: { ...before.table!, paused: false } }, after, 'resume')) {
+    if (endsWindowEarly({ ...before, table: { ...before.table, paused: false } }, after, 'resume')) {
       return;
     }
 
@@ -125,10 +129,11 @@ export const resumeChange =
     }
 
     if (was.step === 'stealing' && !was.thief?.selecting) {
-      const ends = nowMs + (was.stealWindow?.leftMs ?? NaN);
+      const ends = nowMs + (was.stealWindow.leftMs ?? NaN);
+      const stealWindow = stealWindowOf(turn);
 
-      if (turn.stealWindow?.endsAt !== ends || turn.stealWindow.leftMs !== null) {
-        throw new Error(`the window is ${JSON.stringify(turn.stealWindow)}, not running to ${ends}`);
+      if (stealWindow?.endsAt !== ends || stealWindow.leftMs !== null) {
+        throw new Error(`the window is ${JSON.stringify(stealWindow)}, not running to ${ends}`);
       }
     }
 
@@ -141,7 +146,7 @@ export const resumeChange =
 
 /** A clock is frozen exactly when the game is paused. */
 export const clocksFollowPause: Invariant = ({ phase, table }) => {
-  if (phase !== 'playing' || !table) {
+  if (phase !== 'playing') {
     return;
   }
 
@@ -151,8 +156,8 @@ export const clocksFollowPause: Invariant = ({ phase, table }) => {
     throw new Error(`paused is ${paused}, but the clock ${turn.clock.name} has endsAt ${turn.clock.endsAt}`);
   }
 
-  if (turn.step === 'stealing' && !turn.thief?.selecting && (turn.stealWindow?.endsAt === null) !== paused) {
-    throw new Error(`paused is ${paused}, but the steal window has endsAt ${turn.stealWindow?.endsAt}`);
+  if (turn.step === 'stealing' && !turn.thief?.selecting && (turn.stealWindow.endsAt === null) !== paused) {
+    throw new Error(`paused is ${paused}, but the steal window has endsAt ${turn.stealWindow.endsAt}`);
   }
 };
 
@@ -170,7 +175,7 @@ const clockNeeded = (turn: Turn): string | null => {
 
 /** A stopped auto-advance stays stopped. */
 export const clockFitsStep: Invariant = ({ phase, table }) => {
-  if (phase !== 'playing' || !table) {
+  if (phase !== 'playing') {
     return;
   }
 

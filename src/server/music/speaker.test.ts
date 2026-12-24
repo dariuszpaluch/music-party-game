@@ -1,3 +1,4 @@
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeCall, type FakeMusic } from './fakeMusic';
@@ -171,7 +172,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
 
     expect(await errorOf(preview)).toEqual({ status: 400, error: 'already-started' });
     expect(start.status).toBe(204);
-    const { spotifyId } = (await party.game()).table!.turn.card;
+    const { spotifyId } = startedGame(await party.game()).table.turn.card;
     expect(music.calls).toEqual([
       ...backgroundMusic,
       volume(25),

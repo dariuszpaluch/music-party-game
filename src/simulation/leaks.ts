@@ -2,11 +2,10 @@ import type { Card, GameState } from '../server/game/state';
 import { tvView } from '../server/game/views';
 import { UNDO_LIMIT } from '../shared/game';
 import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
+import { thiefOf } from './stealRules';
 import { recordedStep } from './undoRules';
 
-type Hidden = { card: Card; cover: string | null };
-
-type Snapshot = { current: Hidden | null; revealed: Set<string>; gone: Hidden[] };
+type Snapshot = { current: Card | null; revealed: Set<string>; gone: Card[] };
 
 type Memory = Snapshot & { history: Snapshot[] };
 
@@ -21,13 +20,9 @@ const memories = new WeakMap<Sim, Memory>();
 const lastRead = new WeakMap<Sim, string>();
 
 /** The artist and the year count only when no card that a screen may show has the same one. */
-export const secretsOf = ({ card, cover }: Hidden, shown: readonly Card[]): string[] => {
+export const secretsOf = (card: Card, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
   const secrets = [inJson(card.title), card.spotifyId];
-
-  if (cover) {
-    secrets.push(inJson(cover));
-  }
 
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(inJson(card.artist));
@@ -50,15 +45,17 @@ const follow = (memory: Memory, { table }: GameState): Memory => {
     return { ...memory, current: null, gone: [], revealed: new Set() };
   }
 
-  const { card, step, cover } = table.turn;
+  const { turn } = table;
+  const { card } = turn;
   const { current } = memory;
-  const lost = current && current.card.spotifyId !== card.spotifyId && !memory.revealed.has(current.card.spotifyId);
+
+  const lost = current && current.spotifyId !== card.spotifyId && !memory.revealed.has(current.spotifyId);
 
   return {
     ...memory,
-    current: step === 'revealed' ? null : { card, cover },
+    current: turn.step === 'revealed' ? null : card,
     gone: lost ? [...memory.gone, current] : memory.gone,
-    revealed: step === 'revealed' ? new Set(memory.revealed).add(card.spotifyId) : memory.revealed,
+    revealed: turn.step === 'revealed' ? new Set(memory.revealed).add(card.spotifyId) : memory.revealed,
   };
 };
 
@@ -91,7 +88,12 @@ const withHistory = (known: Memory, { lastMove }: Sim, state: GameState, before:
 };
 
 export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) => {
-  const known = memories.get(sim) ?? { current: null, revealed: new Set<string>(), gone: [], history: [] };
+  const known = memories.get(sim) ?? {
+    current: null,
+    revealed: new Set<string>(),
+    gone: [],
+    history: [],
+  };
   const memory = follow(withHistory(known, sim, state, before), state);
   memories.set(sim, memory);
   const hidden = [...(memory.current ? [memory.current] : []), ...memory.gone];
@@ -110,9 +112,9 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   const fingerprint = JSON.stringify([
     table?.turn.step,
     table?.turn.card.spotifyId,
-    table?.turn.thief,
+    thiefOf(state),
     table?.paused,
-    hidden.map(({ card }) => card.spotifyId),
+    hidden.map(({ spotifyId }) => spotifyId),
     state.players.length,
     state.removed.length,
   ]);
@@ -130,7 +132,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   );
   const shown = shownCards(state);
   const leaks = hidden.flatMap((song) =>
-    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.card.spotifyId})`),
+    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.spotifyId})`),
   );
 
   if (leaks.length) {

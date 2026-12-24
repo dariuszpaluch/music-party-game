@@ -1,32 +1,14 @@
-import { Fragment, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 
 import { useTvText } from '../tvLang';
-import { timelineRowsOf, VISIBLE_ROWS, type ScreenSize } from './timelineRows';
+import { timelineRowsOf, VISIBLE_ROWS } from './timelineRows';
 import styles from './TvTimeline.module.css';
+import { useScreenSize } from './useScreenSize';
 
 export type TimelinePlace = (cardClassName: string) => ReactNode;
 
 /** `before`: the index of the place after it, or the number of places after the last one. */
 export type ThiefPlace = { before: number; content: ReactNode };
-
-const subscribeToResize = (onChange: () => void): (() => void) => {
-  window.addEventListener('resize', onChange);
-
-  return () => window.removeEventListener('resize', onChange);
-};
-
-const useScreenSize = (): ScreenSize => ({
-  width: useSyncExternalStore(
-    subscribeToResize,
-    () => innerWidth,
-    () => 0,
-  ),
-  height: useSyncExternalStore(
-    subscribeToResize,
-    () => innerHeight,
-    () => 0,
-  ),
-});
 
 /**
  * The TV Timeline of the Active player: rows of cards of one size, of which two show.

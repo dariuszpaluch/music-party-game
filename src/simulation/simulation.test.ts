@@ -5,7 +5,7 @@ import { allInvariants } from './allInvariants';
 import { endCounts, resetEndCounts } from './endRules';
 import { fairGameKinds, fairGamesEndInKnownTurns } from './fairGames';
 import { gameSetupArb, moveCounts, startSim } from './harness';
-import { hostMoves, rareHostMoves, resetHostCounts } from './hostMoves';
+import { hostMoves, rareHostMoves, resetHostCounts, songChangeCounts } from './hostMoves';
 import { pausedRefusals } from './pauseProbes';
 import { pauseCounts, resumeCounts } from './pauseRules';
 import { playerMoves } from './playerMoves';
@@ -81,6 +81,7 @@ const expectCoverage = (): void => {
   expect(unseen(pauseCounts)).toEqual([]);
   expect(unseen(resumeCounts)).toEqual([]);
   expect(unseen(pausedRefusals)).toEqual([]);
+  expect(unseen(songChangeCounts)).toEqual([]);
   expect(unseen(undoCounts.undone)).toEqual([]);
   expect(unseen(undoCounts.refused)).toEqual([]);
   expect(unseen(spendViewCounts)).toEqual([]);
@@ -155,7 +156,7 @@ describe('game simulator', () => {
       if (!details.failed) {
         const summary = [...moveCounts].map(([kind, { accepted, refused }]) => `${kind} ${accepted}/${refused}`);
         console.log(
-          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
+          `moves accepted/refused: ${summary.join(', ')}; games: ${JSON.stringify(games)}; window reveals: ${JSON.stringify(revealCounts)}; pauses: ${JSON.stringify(pauseCounts)}; resumes: ${JSON.stringify(resumeCounts)}; refusals in a paused game: ${JSON.stringify(pausedRefusals)}; song changes: ${JSON.stringify(songChangeCounts)}; undone: ${JSON.stringify(undoCounts)}; host plays: ${JSON.stringify(hostPlayCounts)}; table: ${JSON.stringify(playerCounts)}`,
         );
 
         if (checksCoverage) {

@@ -2,6 +2,7 @@ import { Refusal } from '../server/game/refusal';
 import { skip, trade } from '../server/game/spend';
 import type { GameState } from '../server/game/state';
 import { claimSteal } from '../server/game/steal';
+import { playingGame } from '../server/game/table';
 import { playerView, tvView } from '../server/game/views';
 import type { PlayerView } from '../shared/game';
 import type { Invariant } from './harness';
@@ -44,19 +45,19 @@ export const viewShowsSpends: Invariant = (state, sim) => {
       {
         field: 'canSkipSong',
         name: 'skip',
-        play: () => skip(state, id),
+        play: () => skip(playingGame(state), id),
         seen: { allowed: 'skipAllowed', forbidden: 'skipForbidden' },
       },
       {
         field: 'canTrade',
         name: 'trade',
-        play: () => trade(state, id),
+        play: () => trade(playingGame(state), id),
         seen: { allowed: 'tradeAllowed', forbidden: 'tradeForbidden' },
       },
       {
         field: 'canSteal',
         name: 'steal',
-        play: () => claimSteal(state, id, nowMs),
+        play: () => claimSteal(playingGame(state), id, nowMs),
         seen: { allowed: 'stealAllowed', forbidden: 'stealForbidden' },
       },
     ] as const;

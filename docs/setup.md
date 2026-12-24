@@ -82,4 +82,6 @@ A Year check sends the titles and the artists of the Songs to MusicBrainz. With 
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 
+An update can reset the game that is saved. When the new version cannot read the saved game, the app starts with an empty lobby and default settings, and the players join again. The log says why. So do not update during a party. The rest of the data stays: the Spotify login, the chosen Collections, the speaker and the volumes, your song edits and the Switched-off songs. A server restart does not reset the game, and neither does an update that can read it. The lost game is only in a nightly backup from before the update.
+
 What the app deletes of the Spotify data, and when: [music-services/spotify.md](music-services/spotify.md#what-the-app-deletes). Details: [features/collections-and-songs.md](features/collections-and-songs.md).

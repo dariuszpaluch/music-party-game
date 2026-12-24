@@ -20,7 +20,7 @@ Design notes:
 ## Code
 
 - `src/server/game/moveIntake.ts` - the `host-play/*` Moves (`HOST_MOVES`). Each plays the Move a phone plays with `by: 'host'` (`move.ts`), with the same undo steps. A stale `turnId` is `stale-turn` (`../architecture.md`).
-- `src/frontend/tv/game/HostTimeline.tsx` - the Timeline the host clicks, for the Active player and for a Phoneless Thief. `HostPlayPanel.tsx` - the controls of the step under it.
+- `src/frontend/tv/game/turn/HostTimeline.tsx` - the Timeline the host clicks, for the Active player and for a Phoneless Thief. `HostPlayPanel.tsx` - the controls of the step under it.
 - `src/server/game/hostActions.ts` - `requirePhoneless` refuses a player with a phone (`has-phone`). `playMove` calls it for every Move `by: 'host'`.
 
 ## Decisions and limits

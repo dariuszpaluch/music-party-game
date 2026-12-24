@@ -15,7 +15,7 @@ import { checkAnswer } from '../game/answer';
 import { createGameDocument } from '../game/gameStore';
 import type { Card } from '../game/state';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
-import { card, lobby, runningGame } from '../testing/gameFixtures';
+import { card, lobby, runningGame, startedGame } from '../testing/gameFixtures';
 import { LINK_ONLY_GUESTS, startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { createSongEdits } from './songEdits';
@@ -191,18 +191,18 @@ describe('song list routes (host)', () => {
 
   it('takes a song switched off out of the running game, but not the song in play', async () => {
     await party.startGame(GUESTS);
-    const { table } = await party.game();
-    const playing = table!.turn.card.spotifyId;
-    const [next] = table!.deck.map(({ spotifyId }) => spotifyId);
-    expect(table!.deck).toHaveLength(1);
+    const { table } = startedGame(await party.game());
+    const playing = table.turn.card.spotifyId;
+    const [next] = table.deck.map(({ spotifyId }) => spotifyId);
+    expect(table.deck).toHaveLength(1);
 
     await post('/songs/switch', { spotifyIds: [next], switchedOn: false });
     await post('/songs/switch', { spotifyIds: [playing], switchedOn: false });
-    const after = (await party.game()).table!;
+    const after = startedGame(await party.game()).table;
     expect(after.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
     expect(after.turn.card.spotifyId).toBe(playing);
     await post('/songs/switch', { spotifyIds: [next], switchedOn: true });
-    expect((await party.game()).table!.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
+    expect(startedGame(await party.game()).table.deck.map(({ spotifyId }) => spotifyId)).not.toContain(next);
   });
 
   it('plays a preview on the speaker in the lobby, and refuses it during a game', async () => {
@@ -269,14 +269,14 @@ describe('song list routes (host)', () => {
 
   it('gives an edited title to the song in play, so the answer check uses it', async () => {
     await party.startGame(GUESTS);
-    const { card } = (await party.game()).table!.turn;
+    const { card } = startedGame(await party.game()).table.turn;
     const edit = await party.put(`/api/host/songs/${card.spotifyId}`, {
       title: 'Zupełnie Nowy Tytuł',
       artist: 'Nowy Zespół',
       year: card.year,
     });
     expect(edit.status).toBe(204);
-    const after = (await party.game()).table!.turn.card;
+    const after = startedGame(await party.game()).table.turn.card;
     expect(after).toMatchObject({ title: 'Zupełnie Nowy Tytuł', artist: 'Nowy Zespół' });
     expect(checkAnswer({ title: 'zupelnie nowy tytul', artist: 'Nowy Zespol' }, after).correct).toBe(true);
     expect(checkAnswer({ title: card.title, artist: card.artist }, after).correct).toBe(false);
@@ -337,7 +337,7 @@ describe('song list routes (host)', () => {
 
     it('gives the new year to the card in play and to the coming deck, so the reveal and the hit check use it', async () => {
       await startGame();
-      const { turn, deck } = (await party.game()).table!;
+      const { turn, deck } = startedGame(await party.game()).table;
       const [coming] = deck;
       expect(
         (
@@ -354,7 +354,7 @@ describe('song list routes (host)', () => {
           })
         ).status,
       ).toBe(204);
-      const after = (await party.game()).table!;
+      const after = startedGame(await party.game()).table;
       expect(after.turn.card.year).toBe(turn.card.year + 1);
       expect(after.deck[0]!.year).toBe(coming!.year + 2);
       expect(file('fx-sunny.csv')).toContain(
@@ -367,7 +367,7 @@ describe('song list routes (host)', () => {
       { editor: 'the year buttons', route: '/year', text: {} },
     ])('keeps the edit of the song in play after an Undo of the Ask step: $editor', async ({ route, text }) => {
       const joinedPlayers = await startGame();
-      const { turn } = (await party.game()).table!;
+      const { turn } = startedGame(await party.game()).table;
       const { spotifyId } = turn.card;
       const active = joinedPlayers.find(({ playerId }) => playerId === turn.playerId)!;
       const play = (action: string, body: object) => party.send(`/api/player/${action}`, body, active);
@@ -378,8 +378,8 @@ describe('song list routes (host)', () => {
       expect((await put(`${spotifyId}${route}`, { ...text, year: 1970 })).status).toBe(204);
       expect((await post('/game/undo', { move: 'ask-yes', depth: 1 })).status).toBe(204);
 
-      const after = (await party.game()).table!.turn;
-      expect(after.ask).toBe('open');
+      const after = startedGame(await party.game()).table.turn;
+      expect(after).toMatchObject({ ask: 'open' });
       expect(after.card).toEqual({ ...turn.card, ...text, year: 1970 });
     });
 

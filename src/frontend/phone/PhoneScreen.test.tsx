@@ -27,10 +27,10 @@ jest.mock('./playerKey', () => ({
   savePlayerKey: jest.fn(),
 }));
 jest.mock('./api', () => ({ playerExists: async () => true, openSession: async () => mockSession }));
-jest.mock('./JoinForm', () => ({ JoinForm: () => <div data-testid="join-form-stub" /> }));
+jest.mock('./lobby/JoinForm', () => ({ JoinForm: () => <div data-testid="join-form-stub" /> }));
 jest.mock('./PhoneGame', () => ({ PhoneGame: () => <div data-testid="phone-game-stub" /> }));
-jest.mock('./PhoneEnd', () => ({ PhoneEnd: () => <div data-testid="phone-end-stub" /> }));
-jest.mock('./PhoneLobby', () => ({ PhoneLobby: () => <div data-testid="phone-lobby-stub" /> }));
+jest.mock('./end/PhoneEnd', () => ({ PhoneEnd: () => <div data-testid="phone-end-stub" /> }));
+jest.mock('./lobby/PhoneLobby', () => ({ PhoneLobby: () => <div data-testid="phone-lobby-stub" /> }));
 
 const RULES = { target: 10, times: DEFAULT_SETTINGS.times };
 const LOBBY = { ...RULES, phase: 'lobby' as const, table: null, standings: null };

@@ -3,6 +3,7 @@
  */
 import { act } from 'react';
 
+import type { ActionResult } from '../../shared/useAction';
 import { mount, type Mounted } from '../../testing/mount';
 import { SongControls } from './SongControls';
 
@@ -19,12 +20,13 @@ const base: Props = {
   startMs: 0,
   durationMs: null,
   revealed: false,
+  isPlacing: true,
   canSeek: true,
   canRepeat: true,
   canOmitSong: true,
   disabled: false,
   onTogglePause: () => undefined,
-  onSeek: async () => undefined,
+  onSeek: async () => 'accepted',
   onRepeat: () => undefined,
   onOmitSong: () => undefined,
 };
@@ -109,7 +111,7 @@ describe('SongControls', () => {
 
   it('adds "+15 s" to the new play when the seek waited for it', async () => {
     let answerSeek = (): void => undefined;
-    const onSeek = () => new Promise<void>((resolve) => (answerSeek = resolve));
+    const onSeek = () => new Promise<ActionResult>((resolve) => (answerSeek = () => resolve('accepted')));
     const { byTestId, rerender } = mount(<SongControls {...base} onSeek={onSeek} />);
     act(() => byTestId('seek-forward')?.click());
     rerender(<SongControls {...base} onSeek={onSeek} songPlayId="play-2" />);
@@ -120,7 +122,7 @@ describe('SongControls', () => {
   });
 
   it('calls the actions of the buttons', async () => {
-    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue(undefined), jest.fn()];
+    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue('accepted'), jest.fn()];
     const { byTestId } = render({ onTogglePause, onSeek, onOmitSong });
     act(() => byTestId('pause-toggle')?.click());
     await act(async () => byTestId('seek-forward')?.click());
@@ -128,14 +130,11 @@ describe('SongControls', () => {
     expect([onTogglePause, onSeek, onOmitSong].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
-  it('omits the song with a sub-line, and only when the song can be omitted', () => {
+  it('has the Omit song button with a sub-line, and Repeat turn, only in the placing step', () => {
     expect(render({}).byTestId('omit-song')?.textContent).toBe('Wyłącz piosenkęna stałe');
-    expect(render({ canOmitSong: false }).byTestId('omit-song')).toBeNull();
-  });
 
-  it('hides "+15 s" and "Powtórz turę" when the game does not allow them', () => {
-    const { byTestId } = render({ canSeek: false, canRepeat: false });
-    expect(byTestId('seek-forward')).toBeNull();
+    const { byTestId } = render({ isPlacing: false });
+    expect(byTestId('omit-song')).toBeNull();
     expect(byTestId('repeat-turn')).toBeNull();
   });
 });

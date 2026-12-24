@@ -17,6 +17,7 @@ import { refuse } from './refusal';
 import { setSettings } from './settings';
 import { start } from './startGame';
 import { songStartSchema, clockSettingSchema } from './state';
+import { isPaused } from './table';
 import { undoLast } from './undo';
 
 const targetSchema = z.object({ target: z.number().int().min(MIN_TARGET).max(MAX_TARGET) });
@@ -73,11 +74,10 @@ export const createGameRoutes = ({
   random,
   hostActions,
 }: GameRouteOptions) => {
-  const host = express.Router();
   addHostMoves({ hostActions, changeGame, changeWithoutCard, switchedOffSongs, now });
 
   let starting = false;
-  host.post('/game/start', async (_req, res) => {
+  hostActions.add('startGame', async (_req, res) => {
     if (starting) {
       refuse('already-started');
     }
@@ -113,34 +113,33 @@ export const createGameRoutes = ({
       starting = false;
     }
   });
-  host.get('/game/loading', (_req, res) => void res.json({ progress: deckLoader.progress() }));
-  host.post('/game/target', async (req, res) => {
+  hostActions.add('changeTarget', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);
     await changeGame((state) => setTarget(state, target));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  hostActions.add('post', '/game/settings', async (req, res, { by, guard }) => {
+  hostActions.add('changeSettings', async (req, res, { by, guard }) => {
     const change = parseWith(by === 'tv' ? settingsSchema : phoneHostSettingsSchema, req.body);
     await changeGame(guard((state) => setSettings(state, change)));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  host.post('/game/end-game', async (_req, res) => {
+  hostActions.add('endGame', async (_req, res) => {
     await endGame();
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  hostActions.add('post', '/game/pause', async (_req, res, { guard }) => {
+  hostActions.add('pause', async (_req, res, { guard }) => {
     await changeGame(guard((state) => setPaused(state, true, now())));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  hostActions.add('post', '/game/resume', async (_req, res, { guard }) => {
+  hostActions.add('resume', async (_req, res, { guard }) => {
     await changeGame(
       guard((state) => setPaused(state, false, now())),
       'resume',
     );
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  host.post('/game/seek', async (_req, res) => {
-    if ((await game.get()).table?.paused) {
+  hostActions.add('seek', async (_req, res) => {
+    if (isPaused(await game.get())) {
       refuse('paused');
     }
 
@@ -148,11 +147,11 @@ export const createGameRoutes = ({
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
-  hostActions.add('post', '/game/undo', async (req, res, { guard }) => {
+  hostActions.add('undo', async (req, res, { guard }) => {
     const expected = parseWith(undoSchema, req.body);
     const { before } = await changeGame(guard((state) => undoLast(state, now(), expected)));
     const undone = before.undo.at(-1);
-    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table?.turn.card.spotifyId : undefined;
+    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table.turn.card.spotifyId : undefined;
 
     if (switchOn) {
       await switchedOffSongs.remove(switchOn);
@@ -160,22 +159,25 @@ export const createGameRoutes = ({
 
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  host.post('/game/replay-song', async (_req, res) => {
-    if ((await game.get()).table?.paused) {
+  hostActions.add('replaySong', async (_req, res) => {
+    if (isPaused(await game.get())) {
       refuse('paused');
     }
 
     await effects.replaySong();
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  host.post('/game/retry', async (_req, res) => {
-    if ((await game.get()).table?.paused) {
+  hostActions.add('retry', async (_req, res) => {
+    if (isPaused(await game.get())) {
       refuse('paused');
     }
 
     await effects.retryTurn();
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
+
+  const host = express.Router();
+  host.get('/game/loading', (_req, res) => void res.json({ progress: deckLoader.progress() }));
 
   return { host, player: createPlayerMoveRoutes({ game, changeGame, now }) };
 };
