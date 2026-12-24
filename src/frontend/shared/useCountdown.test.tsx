@@ -98,7 +98,7 @@ describe('useCountdown', () => {
     expect(watch(turn.clock).shown).toEqual([6]);
   });
 
-  it('shows the right second at once when a late timer wakes up', () => {
+  it('shows the right second at once when the timeout fires too long after its time', () => {
     const { shown } = watch(running(9_000));
     const asleep = jest.spyOn(performance, 'now').mockReturnValue(performance.now() + 5_400);
 
