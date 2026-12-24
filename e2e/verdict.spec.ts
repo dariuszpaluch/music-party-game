@@ -21,8 +21,7 @@ const goToNextTurn = async ({ tv }: Table): Promise<void> => {
   await expect(tv.getByTestId('reveal')).toBeHidden();
 };
 
-/** Holds the requests of the TV to `path` until `release`. */
-const holdRequests = async (tv: Page, path: string) => {
+const holdTvRequests = async (tv: Page, path: string) => {
   let release = (): void => undefined;
   let sent = 0;
   const released = new Promise<void>((resolve) => (release = resolve));
@@ -51,11 +50,11 @@ test(
     await goToNextTurn(table);
 
     expect(await sayAnswer(table)).toBe(player);
-    const seek = await holdRequests(tv, 'seek');
+    const seek = await holdTvRequests(tv, 'seek');
     await tv.getByTestId('seek-forward').click();
     await expect.poll(seek.sent).toBe(1);
     await expect(tv.getByTestId('next-turn')).toBeDisabled();
-    const verdict = await holdRequests(tv, 'verdict');
+    const verdict = await holdTvRequests(tv, 'verdict');
 
     await tv.getByTestId('verdict-give').dblclick();
     await expect.poll(verdict.sent).toBe(1);
@@ -81,7 +80,7 @@ test(
     const { tv } = table;
     await startGame(tv);
     const player = await sayAnswer(table);
-    const verdict = await holdRequests(tv, 'verdict');
+    const verdict = await holdTvRequests(tv, 'verdict');
     await tv.getByTestId('verdict-give').click();
     await expect.poll(verdict.sent).toBe(1);
 

@@ -107,7 +107,6 @@ const view = ({
   };
 };
 
-/** A view that differs from `tvView` only in the player list. */
 const withTokens = (tvView: TvView, tokens: number): TvView => ({
   ...tvView,
   players: tvView.players.map((player) => ({ ...player, tokens })),
@@ -392,8 +391,7 @@ test(
 
 type LiveTv = { showView: (tvView: TvView) => void; slides: string[] };
 
-/** The page gets its views from `showView`, and `slides` has the Cards that started to slide to a new place. */
-const recordSlides = (): void => {
+const fakeStreamAndRecordSlides = (): void => {
   const live = window as unknown as LiveTv;
   const { animate } = Element.prototype;
   live.slides = [];
@@ -423,7 +421,7 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
     await tv.emulateMedia({ reducedMotion: 'no-preference' });
-    await tv.addInitScript(recordSlides);
+    await tv.addInitScript(fakeStreamAndRecordSlides);
     await tv.reload();
     const slidesOf = (tvView: TvView) =>
       tv.evaluate(async (shownView) => {
@@ -492,7 +490,6 @@ const FITS = {
 
 type Box = { left: number; top: number; right: number; bottom: number };
 
-/** The Timeline the host clicks: which Cards and Positions are whole in its box, and which are cut. */
 const hostTimelineOf = (tv: Page) =>
   tv.evaluate(() => {
     const boxOf = (element: Element): Box => {
@@ -744,7 +741,7 @@ const stealBy = (
 };
 
 test(
-  'the place of the thief is narrow, is whole beside a full row and moves no Card to another row at every screen size',
+  "the Thief's place is narrow, is whole beside a full row and moves no Card to another row at every screen size",
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
@@ -783,7 +780,7 @@ test(
 );
 
 test(
-  'the place of the thief pulses until the confirmation, not with reduced motion, and keeps a wide name inside',
+  "the Thief's place pulses until the confirmation, not with reduced motion, and keeps a wide name inside",
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
@@ -1686,10 +1683,11 @@ test(
     for (const lang of ['pl', 'en']) {
       await tv.evaluate((value) => localStorage.setItem('music-party-tv-lang', value), lang);
 
-      // A row of a 1024 px screen has no room for a chip next to the buttons and a two-digit count
       for (const size of [...SIZES, { width: 1024, height: 768 }]) {
+        const hasRoomForChipAndButtons = size.width > 1024;
+
         for (const [step, steal] of Object.entries(steals)) {
-          await showTurn(tv, withAllChips(steal, size.width > 1024), size);
+          await showTurn(tv, withAllChips(steal, hasRoomForChipAndButtons), size);
           await expect(tv.getByTestId('tv-steal-tag')).toBeVisible();
           const covering = await tv.getByTestId('tv-player').evaluateAll((rows) =>
             rows.flatMap((row) => {

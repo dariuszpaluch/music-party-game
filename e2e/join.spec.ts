@@ -9,14 +9,18 @@ const joinAs = async (phone: Page, name: string): Promise<void> => {
 
 const boxOf = async (target: Locator) => (await target.boundingBox())!;
 
-/** The name field and its error text stand between the top of the screen and the bar of the button. */
-const expectNameInView = async (page: Page, part: Locator): Promise<void> =>
+const expectAboveJoinBar = async (page: Page, part: Locator): Promise<void> =>
   expect(async () => {
     const box = await boxOf(part);
     const bar = await boxOf(page.getByTestId('join-bar'));
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
   }).toPass({ timeout: 5_000 });
+
+const fakeVisualViewport = (): void => {
+  const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+  Object.defineProperty(window, 'visualViewport', { value: viewport });
+};
 
 const chips = (screen: Page) => screen.getByTestId('player-chip');
 
@@ -268,8 +272,8 @@ for (const { width, height } of [
 
       await button.click();
       await expect(page.getByRole('alert')).toHaveText('Wpisz swoje imię.');
-      await expectNameInView(page, page.getByRole('alert'));
-      await expectNameInView(page, page.getByTestId('name-input'));
+      await expectAboveJoinBar(page, page.getByRole('alert'));
+      await expectAboveJoinBar(page, page.getByTestId('name-input'));
       await expectAtBottom();
     },
   );
@@ -375,7 +379,7 @@ test(
     await page.setViewportSize({ width: 320, height: 300 });
 
     await expect(page.getByTestId('join-button')).toBeInViewport({ ratio: 1 });
-    await expectNameInView(page, page.getByTestId('name-input'));
+    await expectAboveJoinBar(page, page.getByTestId('name-input'));
   },
 );
 
@@ -383,11 +387,7 @@ test(
   'the join button and the name field stay above a keyboard that covers the page, as in iOS Safari',
   { tag: ['@phone-only', '@ios'] },
   async ({ page, party: _game }) => {
-    // Playwright has no on-screen keyboard: this visual viewport gets lower and the page keeps its height
-    await page.addInitScript(() => {
-      const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
-      Object.defineProperty(window, 'visualViewport', { value: viewport });
-    });
+    await page.addInitScript(fakeVisualViewport);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
     await page.getByTestId('name-input').focus();
@@ -409,7 +409,7 @@ test(
 
     await moveViewport('resize', { height: 300 });
     await expect.poll(barBottom).toBe(300);
-    await expectNameInView(page, page.getByTestId('name-input'));
+    await expectAboveJoinBar(page, page.getByTestId('name-input'));
 
     await moveViewport('scroll', { offsetTop: 100 });
     await expect.poll(barBottom).toBe(400);

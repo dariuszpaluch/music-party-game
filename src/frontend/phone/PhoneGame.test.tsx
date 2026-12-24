@@ -633,7 +633,7 @@ describe('PhoneGame frame', () => {
         jest.useFakeTimers();
         tap('position-0', 'position-1');
         await act(async () => jest.advanceTimersByTime(3_999));
-        expect(sent()).toHaveLength(1);
+        expect(sent()).toEqual([{ name: 'select', position: 0 }]);
 
         await act(async () => jest.advanceTimersByTime(1));
         expect(sent().slice(1)).toEqual([{ name: 'select', position: 1 }]);
@@ -662,7 +662,7 @@ describe('PhoneGame frame', () => {
         change();
         await answer(0);
 
-        expect(sent()).toHaveLength(1);
+        expect(sent()).toEqual([{ name: 'select', position: 0 }]);
         expect(selected()).toBeUndefined();
       });
 

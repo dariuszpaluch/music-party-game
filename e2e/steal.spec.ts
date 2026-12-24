@@ -165,7 +165,7 @@ test.describe('at a table with a Phoneless player', () => {
   test.use({ seed: PARTY_SEED });
 
   test(
-    'the TV shows each tap of the thief in a narrow place, a reload of the phone keeps the Selection, and the window goes on after the confirmation',
+    "the TV shows each tap of the thief in the Thief's place, a reload of the phone keeps the Selection, and the window goes on after the confirmation",
     { tag: '@phone-only' },
     async ({ page, party }) => {
       const { tv, phones } = await setUpTable(party, page, true);

@@ -75,9 +75,10 @@ describe('a Timeline with two Cards of the same year', () => {
           await refusedThief(route).run({}, sim);
         }
 
-        expect((await sim.game()).table?.turn.thief?.selecting).toBe(true);
+        const thief = (await sim.game()).table?.turn.thief;
+        expect(thief?.selecting).toBe(true);
         await thiefConfirmsSelection(true).run({}, sim);
-        expect((await sim.game()).table?.turn.steals).toHaveLength(1);
+        expect((await sim.game()).table?.turn.steals.map(({ playerId }) => playerId)).toEqual([thief?.playerId]);
       } finally {
         await sim.stop();
       }

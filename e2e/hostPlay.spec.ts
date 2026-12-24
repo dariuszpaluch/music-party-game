@@ -4,8 +4,7 @@ import { giveAnswer, prepare } from './partyTable';
 import { expect, OPEN_STEAL_MS, startGame, test, type Party } from './support';
 import { activePhones, setUpTable } from './table';
 
-/** The first Turn goes to a phone, not to the Phoneless player who joined last. */
-const PHONE_FIRST_SEED = 1;
+const SEED_WITH_A_PHONE_IN_THE_FIRST_TURN = 1;
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
@@ -152,7 +151,7 @@ test('the host steals and trades for a player from the player list', { tag: '@de
 });
 
 test.describe('with a phone in the first Turn', () => {
-  test.use({ seed: PHONE_FIRST_SEED });
+  test.use({ seed: SEED_WITH_A_PHONE_IN_THE_FIRST_TURN });
 
   test(
     'on the turn of a player with a phone the host steals for a guest without one and selects the position on the TV',

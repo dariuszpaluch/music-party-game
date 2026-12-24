@@ -97,7 +97,7 @@ test.describe('with motion', () => {
     'the notice of a trade shows over the show, clear of the sign, and under the cover of a pause',
     { tag: '@phone-only' },
     async ({ page, party }) => {
-      const { tv, active, right } = await startThree(page, party, true);
+      const { tv, active, right } = await startThree(page, party, { deck: 'big' });
       const { title, artist } = (await (await page.request.get('/__e2e/turn-card')).json()) as {
         title: string;
         artist: string;

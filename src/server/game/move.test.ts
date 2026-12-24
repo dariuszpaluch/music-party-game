@@ -65,7 +65,7 @@ describe('playMove: the Answer', () => {
       answer: { title: 'Song 3', verdict: 'pending' },
       stealWindow: { endsAt: NOW + 1_000 + STEAL_MS },
     });
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
     expect(after.undo.at(-1)).toMatchObject({ move: 'answer', player: 'Ola' });
     expect(turnOf(undoLast(after, NOW + 2_000))).toMatchObject({ step: 'placing', answer: null });
   });
@@ -202,7 +202,7 @@ describe('playMove: a Trade in the Steal window', () => {
       step: 'revealed',
       stealWindow: null,
     });
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
     expect(after.undo.at(-1)).toMatchObject({
       move: 'trade',
       player: 'Kasia',
@@ -400,7 +400,7 @@ describe('playMove: the undo step of each Move', () => {
       return;
     }
 
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
     expect(after.undo.at(-1)).toMatchObject({ move: undo, player });
     expect(undoLast(after, NOW).table?.turn.id).toBe(before.table?.turn.id);
   });
@@ -410,6 +410,6 @@ describe('playMove: the undo step of each Move', () => {
     const after = playMove(before, { kind: 'pass', playerId: 'p1' }, NOW);
 
     expect(turnOf(after).step).toBe('revealed');
-    expect(after.undo.length).toBe(before.undo.length + 1);
+    expect(after.undo.slice(0, -1)).toEqual(before.undo);
   });
 });
