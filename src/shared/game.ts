@@ -358,7 +358,7 @@ export type PlayingPlayerView = PlayerEveryPhase & {
   phase: 'playing';
   table: TableView;
   standings: null;
-  /** My own turn only. Never on the TV. */
+  /** My own turn only. */
   selection: number | null;
   /** Set only on the phone of the Phone host: what its Host sheet needs. */
   phoneHost: HostSheetView | null;

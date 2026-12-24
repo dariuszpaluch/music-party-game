@@ -6,8 +6,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 
 **What is possible now** (the TV and the Host sheet)
 - When an action is blocked for a moment, its button is locked and stays in its place. When an action makes no sense in this step of the Turn, its button is not there. Two buttons stay in every step: "Następny" is locked before the Reveal, and "Cofnij ruch" is locked with nothing to take back.
-- A Pause blocks "Spróbuj ponownie", "Następny", "Cofnij ruch", "Wyłącz piosenkę", "Powtórz turę", "+15 s", "Zagraj od nowa" and what the host plays for a Phoneless player. These still work: "Wznów", the Verdict on the TV, the stop of the Auto-advance, the settings, "Zakończ grę" and the Players window.
-- During a Pause some buttons are not there: "Kradnij za <gracz>" in the panel that plays for a Phoneless player, and the Steal and Trade buttons in the player rows. The view shows them by `canSteal` and `canTrade`, and both are false during a Pause.
+- A Pause blocks "Spróbuj ponownie", "Następny", "Cofnij ruch", "Wyłącz piosenkę", "Powtórz turę", "+15 s", "Zagraj od nowa" and what the host plays for a Phoneless player. These still work: "Wznów", the stop of the Auto-advance, the settings, "Zakończ grę" and the Players window.
 - With no Card left to draw, "Wyłącz piosenkę" and "Powtórz turę" are locked. With nobody left to play, "Spróbuj ponownie", "Zagraj od nowa" and "+15 s" are locked. "Następny" is locked too, but not when no Card is left to draw: it ends the game then.
 - A refusal is still possible when the game changed just before the click, or when Spotify fails. Then the screen shows the reason.
 

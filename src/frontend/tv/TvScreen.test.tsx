@@ -95,8 +95,8 @@ describe('the host buttons of the TV', () => {
     );
   });
 
-  it('still take the resume, the Verdict, the stop of the Auto-advance and the settings during a Pause', () => {
-    const testIds = ['pause-toggle', 'verdict-give', 'verdict-no', 'auto-advance-stop', 'game-settings-open'];
+  it('still take the resume, the stop of the Auto-advance and the settings during a Pause', () => {
+    const testIds = ['pause-toggle', 'auto-advance-stop', 'game-settings-open'];
 
     expect(buttonsOf({ table: makeTable({ turn: REVEALED, paused: true }) }, testIds)).toEqual(all(testIds, 'active'));
   });

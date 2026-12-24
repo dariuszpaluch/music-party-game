@@ -13,7 +13,7 @@
   - With no thief: every other player has passed or has no token. A Phoneless player with a token keeps the window open for its full time, because the host has no pass button. A Phoneless player with no token does not.
   - After a thief is done: only when every other player has a phone. With a Phoneless player at the table, with or without a token, the window runs its full time.
   - A thief who is still selecting keeps the window open.
-- These changes can end the window: a pass, the end of the thief's Selection, a trade that spends the last token for a steal, and a removal. When the host removes a thief who is still selecting, the thief counts as done.
+- These changes can end the window: a pass, the end of the thief's Selection, a trade that spends the last token for a steal, and a removal. When the host removes a thief who is still selecting, nobody else can steal in that window. When a Phoneless player stays at the table, the window goes on after the clock of the thief's Selection ends.
 - A removal in a paused game does not reveal the card. The window ends at "Wznów", if nobody can steal then.
 - With nobody who can steal, the window does not open: the reveal comes at once.
 - Reveal: when the active Position is wrong, the card goes to the thief if the thief's Position is right (same-year rule). The card is inserted into the thief's timeline and counts as a steal. Otherwise it is a Dropped card.
