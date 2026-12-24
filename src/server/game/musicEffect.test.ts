@@ -219,6 +219,7 @@ describe('music effect of a change (fake speaker)', () => {
       changeWithNextCard: changeGame,
       speaker,
       cover: async () => null,
+      onSongPlay: () => undefined,
     });
     const saved = before();
     await game.set({ ...saved, table: saved.table && { ...saved.table, paused: false } });

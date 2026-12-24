@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import { constants } from 'http2';
 
@@ -12,6 +13,8 @@ export type Viewer = { kind: 'tv' } | { kind: 'player'; playerId: string };
 export type Hub = {
   open: (req: Request, res: Response, viewer: Viewer, state: GameState) => void;
   publish: (state: GameState) => void;
+  /** Tells the TVs that the song of the Turn plays from its Song start now. */
+  showNewSongPlay: () => void;
   hasTv: () => boolean;
 };
 
@@ -44,11 +47,12 @@ export const createHub = ({
   const away = new Set<string>();
   /** The game of the last `open` or `publish`: a timeout has no other game to show. */
   let latest: GameState | undefined;
+  let songPlayId: string | null = null;
 
   const send = (res: Response, viewer: Viewer, state: GameState): void => {
     const view =
       viewer.kind === 'tv'
-        ? tvView(state, now(), (playerId) => away.has(playerId))
+        ? tvView(state, now(), { isAway: (playerId) => away.has(playerId), songPlayId })
         : playerView(state, viewer.playerId, now());
 
     if (!view) {
@@ -67,6 +71,12 @@ export const createHub = ({
       }
     });
 
+  const sendTvsLatest = (): void => {
+    if (latest) {
+      sendTvs(latest);
+    }
+  };
+
   const hasTv = (): boolean => [...clients.values()].some(({ kind }) => kind === 'tv');
 
   const hasStream = (playerId: string): boolean =>
@@ -76,10 +86,7 @@ export const createHub = ({
     const timeout = setTimeout(() => {
       leaving.delete(playerId);
       away.add(playerId);
-
-      if (latest) {
-        sendTvs(latest);
-      }
+      sendTvsLatest();
     }, awayAfterMs);
     // The process must not wait for this timeout at shutdown.
     leaving.set(playerId, timeout.unref());
@@ -149,6 +156,10 @@ export const createHub = ({
     publish: (state) => {
       followPlayers(state);
       clients.forEach((viewer, res) => send(res, viewer, state));
+    },
+    showNewSongPlay: () => {
+      songPlayId = randomUUID();
+      sendTvsLatest();
     },
     hasTv,
   };

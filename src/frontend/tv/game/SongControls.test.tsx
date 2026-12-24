@@ -15,6 +15,7 @@ const base: Props = {
   setQuietVolume: async () => undefined,
   paused: false,
   songId: 'song-1',
+  songPlayId: 'play-1',
   startMs: 0,
   durationMs: null,
   revealed: false,
@@ -73,6 +74,49 @@ describe('SongControls', () => {
     });
     expect(status()).toBe('0:18');
     jest.useRealTimers();
+  });
+
+  it.each<[string, Partial<Props>, string]>([
+    ['starts again when the same song plays from its start', { songPlayId: 'play-2' }, '0:30'],
+    ['starts again with a new song', { songId: 'song-2' }, '0:30'],
+    ['goes on when nothing new plays', {}, '1:20'],
+    ['goes on when the server started again and does not know the play', { songPlayId: null }, '1:20'],
+  ])('the song time %s', (_case, change, shown) => {
+    jest.useFakeTimers();
+    const props = { ...base, startMs: 30_000 };
+    const { byTestId, rerender } = mount(<SongControls {...props} />);
+    act(() => jest.advanceTimersByTime(50_000));
+
+    rerender(<SongControls {...props} {...change} />);
+
+    expect(byTestId('song-status')?.textContent).toBe(shown);
+    jest.useRealTimers();
+  });
+
+  it('starts the time of a new song again when its play comes after the song', () => {
+    jest.useFakeTimers();
+    const { byTestId, rerender } = mount(<SongControls {...base} />);
+    rerender(<SongControls {...base} songId="song-2" />);
+    act(() => jest.advanceTimersByTime(5_000));
+    expect(byTestId('song-status')?.textContent).toBe('0:05');
+
+    rerender(<SongControls {...base} songId="song-2" songPlayId="play-2" />);
+    act(() => jest.advanceTimersByTime(2_000));
+
+    expect(byTestId('song-status')?.textContent).toBe('0:02');
+    jest.useRealTimers();
+  });
+
+  it('adds "+15 s" to the new play when the seek waited for it', async () => {
+    let answerSeek = (): void => undefined;
+    const onSeek = () => new Promise<void>((resolve) => (answerSeek = resolve));
+    const { byTestId, rerender } = mount(<SongControls {...base} onSeek={onSeek} />);
+    act(() => byTestId('seek-forward')?.click());
+    rerender(<SongControls {...base} onSeek={onSeek} songPlayId="play-2" />);
+
+    await act(async () => answerSeek());
+
+    expect(byTestId('song-status')?.textContent).toBe('0:15');
   });
 
   it('calls the actions of the buttons', async () => {

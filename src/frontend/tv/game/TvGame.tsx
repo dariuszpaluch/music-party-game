@@ -291,6 +291,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
           paused={paused}
           pauseToggleRef={pauseToggle}
           songId={view.turnId}
+          songPlayId={view.songPlayId}
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}
           revealed={revealed}

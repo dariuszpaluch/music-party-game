@@ -83,6 +83,7 @@ const tvEnded = (count: number, places: number[] = PLACES, name?: string): TvVie
   turnId: null,
   problem: null,
   songDurationMs: null,
+  songPlayId: null,
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,

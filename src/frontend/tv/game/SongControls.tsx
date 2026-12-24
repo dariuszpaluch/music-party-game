@@ -18,6 +18,7 @@ export const SongControls = ({
   paused,
   pauseToggleRef,
   songId,
+  songPlayId,
   startMs,
   durationMs,
   revealed,
@@ -36,8 +37,10 @@ export const SongControls = ({
   setQuietVolume: (percent: number) => Promise<void>;
   paused: boolean;
   pauseToggleRef?: Ref<HTMLButtonElement>;
-  /** A new song restarts the shown time at `startMs`. */
+  /** A new song or a new `songPlayId` restarts the shown time at `startMs`. */
   songId: string | null;
+  /** Null when the server does not know the play: the shown time then goes on. */
+  songPlayId: string | null;
   startMs: number;
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
@@ -54,7 +57,7 @@ export const SongControls = ({
   onOmitSong: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const song = useSongTime(songId, paused, startMs);
+  const song = useSongTime({ songId, songPlayId, startMs, paused });
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;

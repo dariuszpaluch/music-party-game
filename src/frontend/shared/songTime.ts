@@ -14,29 +14,43 @@ export const formatSongProgress = (elapsedMs: number, durationMs: number | null)
     ? formatSongTime(elapsedMs)
     : `${formatSongTime(Math.min(elapsedMs, durationMs))} / ${formatSongTime(durationMs)}`;
 
-/** The position of the song on the speaker, counted on the TV (the server does not know it). `add` moves it by the host's "+15 s". */
-export const useSongTime = (
-  songId: string | null,
-  paused: boolean,
-  startMs: number,
-): { elapsedMs: number; add: (ms: number) => void } => {
-  const [counted, setCounted] = useState({ songId, ms: startMs });
+type SongPlay = { songId: string | null; songPlayId: string | null; startMs: number };
+type Counted = Pick<SongPlay, 'songId' | 'songPlayId'> & { ms: number };
+
+const countedOf = (last: Counted, { songId, songPlayId, startMs }: SongPlay): Counted => {
+  const isNewPlay = songPlayId !== null && songPlayId !== last.songPlayId;
+
+  return isNewPlay || songId !== last.songId ? { songId, songPlayId, ms: startMs } : last;
+};
+
+/**
+ * The position of the song on the speaker, counted on the TV (the server does not know it). It starts again at
+ * `startMs` with a new `songId` or a new `songPlayId`; a null `songPlayId` is unknown and changes nothing. `add` moves
+ * it by the host's "+15 s".
+ */
+export const useSongTime = ({
+  songId,
+  songPlayId,
+  startMs,
+  paused,
+}: SongPlay & { paused: boolean }): { elapsedMs: number; add: (ms: number) => void } => {
+  const [last, setLast] = useState<Counted>({ songId, songPlayId, ms: startMs });
+  const counted = countedOf(last, { songId, songPlayId, startMs });
+
+  if (counted !== last) {
+    setLast(counted);
+  }
+
+  const add = (ms: number): void => setLast((current) => ({ ...current, ms: current.ms + ms }));
   useEffect(() => {
     if (paused) {
       return undefined;
     }
 
-    const timer = setInterval(
-      () => setCounted((last) => ({ songId, ms: (last.songId === songId ? last.ms : startMs) + SECOND_MS })),
-      SECOND_MS,
-    );
+    const timer = setInterval(() => add(SECOND_MS), SECOND_MS);
 
     return () => clearInterval(timer);
-  }, [songId, paused, startMs]);
-  const elapsedMs = counted.songId === songId ? counted.ms : startMs;
+  }, [songId, songPlayId, paused]);
 
-  return {
-    elapsedMs,
-    add: (ms) => setCounted({ songId, ms: elapsedMs + ms }),
-  };
+  return { elapsedMs: counted.ms, add };
 };

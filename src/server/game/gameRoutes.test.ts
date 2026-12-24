@@ -186,6 +186,62 @@ describe('game routes (start, Answer, next)', () => {
     expect(music.calls.at(-1)).toMatchObject({ action: 'play', deviceId: 'sonos-kuchnia' });
   });
 
+  describe('the id of the play of the song', () => {
+    const playId = async () => (await party.tvView()).songPlayId;
+
+    const host = async (...actions: string[]) => {
+      for (const action of actions) {
+        expect((await party.send(`/api/host/game/${action}`)).status).toBe(204);
+      }
+    };
+
+    it('is null after a failed start, and the retry gives one', async () => {
+      await ready();
+      await party.send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' });
+      await host('start');
+      expect(await playId()).toBeNull();
+
+      await party.send('/api/host/music/speaker', { deviceId: 'sonos-kuchnia' });
+      await host('retry');
+
+      expect(await playId()).toEqual(expect.any(String));
+    });
+
+    it.each([['retry'], ['replay-song']])('is new after "%s" of a song that plays', async (action) => {
+      await started();
+      const before = await playId();
+
+      await host(action);
+
+      expect(await playId()).not.toBe(before);
+    });
+
+    it('stays when "Resume" only resumes, and is new when "Resume" plays the song from its start', async () => {
+      await started();
+      const before = await playId();
+
+      await host('pause', 'resume');
+      expect(await playId()).toBe(before);
+
+      music.loseLogin();
+      await host('pause');
+      await party.loginToSpotify();
+      await host('resume');
+      expect(await playId()).not.toBe(before);
+    });
+
+    it('stays after an Undo in the same song', async () => {
+      const { ola } = await started();
+      const before = await playId();
+      expect((await party.send('/api/player/answer', { position: 1 }, ola)).status).toBe(204);
+
+      const { undo } = await party.tvView();
+      expect((await party.send('/api/host/game/undo', undo)).status).toBe(204);
+
+      expect(await playId()).toBe(before);
+    });
+  });
+
   describe('the typed answer and the tokens', () => {
     const tokensOf = (view: TvView, id: string) => view.players.find((p) => p.id === id)!.tokens;
 

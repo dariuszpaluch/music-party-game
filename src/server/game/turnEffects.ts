@@ -17,6 +17,8 @@ type TurnEffectsOptions = {
   changeWithNextCard: ChangeGame;
   speaker: Pick<Speaker, 'playTurnMusic' | 'backgroundMusic'>;
   cover: (spotifyId: string) => Promise<string | null>;
+  /** Runs each time the song of the Turn plays from its Song start. */
+  onSongPlay: () => void;
 };
 
 type FindDevice = Parameters<Parameters<Speaker['playTurnMusic']>[0]>[0];
@@ -32,7 +34,14 @@ const problemOf = (error: unknown): MusicProblem => {
 };
 
 /** The speaker calls of the game. They run in the queue of the `speaker`. */
-export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speaker, cover }: TurnEffectsOptions) => {
+export const createTurnEffects = ({
+  game,
+  changeGame,
+  changeWithNextCard,
+  speaker,
+  cover,
+  onSongPlay,
+}: TurnEffectsOptions) => {
   let startedSpotifyId: string | undefined;
 
   const playableTurn = async (): Promise<Turn | undefined> => {
@@ -70,6 +79,7 @@ export const createTurnEffects = ({ game, changeGame, changeWithNextCard, speake
         const { settings } = await game.get();
         const durationMs = await device.play(`spotify:track:${spotifyId}`, settings.songStart * MS_PER_S);
         startedSpotifyId = spotifyId;
+        onSongPlay();
 
         if (turn.problem || turn.durationMs !== durationMs) {
           await changeGame((state) => setDuration(setProblem(state, spotifyId, null), spotifyId, durationMs));

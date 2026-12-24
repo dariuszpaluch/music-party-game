@@ -108,11 +108,17 @@ const nextView = (state: GameState): NextView | null => {
   return coming.kind === 'turn' ? { kind: 'turn', playerId: coming.playerId } : { kind: coming.kind };
 };
 
-/** `isAway` says which players are Away players now: the hub knows it, the saved game does not. */
+type UnsavedData = {
+  /** Says which players are Away players now. */
+  isAway: (playerId: string) => boolean;
+  songPlayId: string | null;
+};
+
+/** `unsaved`: what the hub knows and the saved game does not. */
 export const tvView = (
   state: GameState,
   nowMs: number = Date.now(),
-  isAway: (playerId: string) => boolean = () => false,
+  { isAway, songPlayId }: UnsavedData = { isAway: () => false, songPlayId: null },
 ): TvView => ({
   phase: state.phase,
   undo: nextUndo(state),
@@ -121,6 +127,7 @@ export const tvView = (
   turnId: state.table ? state.table.turn.id : null,
   problem: state.table?.turn.problem ?? null,
   songDurationMs: state.table?.turn.durationMs ?? null,
+  songPlayId,
   revealedSpotifyId: state.table?.turn.step === 'revealed' ? state.table.turn.card.spotifyId : null,
   target: state.target,
   settings: state.settings,

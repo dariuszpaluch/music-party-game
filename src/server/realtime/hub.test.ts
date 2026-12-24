@@ -215,6 +215,23 @@ describe('hub', () => {
     });
   });
 
+  it('sends a new play of the song to the TV at once, with no change of the game, and nothing to the phones', () => {
+    const hub = createHub();
+    const game = gameOf(player('ania'));
+    const tv = openStream(hub, { kind: 'tv' }, game);
+    const phone = openStream(hub, phoneOf('ania'), game);
+
+    hub.showNewSongPlay();
+    hub.showNewSongPlay();
+
+    const playIds = viewsOf(tv).map(({ songPlayId }) => songPlayId);
+    expect(playIds).toEqual([null, expect.any(String), expect.any(String)]);
+    expect(new Set(playIds).size).toBe(3);
+    expect(viewsOf(phone)).toHaveLength(1);
+    tv.sent.closed();
+    phone.sent.closed();
+  });
+
   it('says when the last TV leaves, not when a phone or one of two TVs leaves', () => {
     let lastTvLeft = 0;
     const hub = createHub({ onLastTvLeft: () => lastTvLeft++ });

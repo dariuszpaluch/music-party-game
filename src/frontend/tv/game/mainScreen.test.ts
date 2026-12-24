@@ -18,6 +18,7 @@ const view = (turn: TurnView, next: NextView | null = null): GameView => ({
   turnId: 'turn-1',
   problem: null,
   songDurationMs: null,
+  songPlayId: null,
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,

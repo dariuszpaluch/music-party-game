@@ -102,6 +102,7 @@ export const createGameRuntime = ({
     changeWithNextCard: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
     speaker,
     cover: covers,
+    onSongPlay: hub.showNewSongPlay,
   });
   const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
   const changeWithoutCard = withMusic(changeAtOnce, effects);

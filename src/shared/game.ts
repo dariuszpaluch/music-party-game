@@ -258,6 +258,8 @@ export type TvView = {
   problem: MusicProblem | null;
   /** As the speaker reported it; null when unknown. */
   songDurationMs: number | null;
+  /** New each time the song of the Turn plays from its Song start. Null when nothing played since the server started. */
+  songPlayId: string | null;
   /** Only after the reveal. */
   revealedSpotifyId: string | null;
   target: number;

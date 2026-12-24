@@ -61,6 +61,7 @@ describe('turn effects (fake speaker)', () => {
 
         return `https://i.scdn.co/image/${spotifyId}`;
       },
+      onSongPlay: () => undefined,
     });
   };
 
