@@ -1,11 +1,32 @@
 import { createContext, useContext } from 'react';
 
+import type { PlayingTvView, TableView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
-import type { HostSender, PhoneHostAction } from './hostActions';
 
-export type HostControls = { t: Dictionary; sender: HostSender<PhoneHostAction> };
+/** Only a game that runs: a screen gives null in the lobby and after the end. */
+export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'> & {
+  paused: boolean;
+  /** `next` does not always say it: with no Card to draw it ends the game, also with nobody left. */
+  isNobodyLeft: boolean;
+};
 
-/** Each screen that shows host controls provides its texts and who sends: the TV or the Phone host. */
+export const hostedGameOf = (
+  { turnId, next, canChangeSong }: Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'>,
+  { paused, order, turnSkip }: TableView,
+): HostedGame => ({
+  turnId,
+  next,
+  canChangeSong,
+  paused,
+  isNobodyLeft: !order.length && !turnSkip.length,
+});
+
+type ScreenOfHost = { t: Dictionary; game: HostedGame | null };
+
+export type TvControls = ScreenOfHost & { sender: 'tv' };
+export type HostControls = TvControls | (ScreenOfHost & { sender: 'phoneHost'; playerKey: string });
+
+/** The TV and the phone of the Phone host each provide it once. Null: this screen may not send host actions. */
 export const HostControlsContext = createContext<HostControls | null>(null);
 
 /** @throws when no screen above provides the `HostControlsContext`. */

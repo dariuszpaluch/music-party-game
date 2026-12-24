@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'util';
 
 import { nextDeadline } from '../server/game/clock';
 import type { GameState } from '../server/game/state';
+import { tvView } from '../server/game/views';
 import { toPlacing } from './endMoves';
 import { checkInvariants, switchedOffCount, move, queueIds, type Sent, type Sim, type SimCommand } from './harness';
 import { probePaused, resetRefusalCounts } from './pauseProbes';
@@ -13,6 +14,7 @@ import { answerAsk, positionChange, positionOf, mayChoosePosition, sendPosition 
 export const resetHostCounts = (): void => {
   resetPauseCounts();
   resetRefusalCounts();
+  Object.assign(songChangeCounts, { allowed: 0, forbidden: 0 });
 };
 
 const passPart = async (sim: Sim, state: GameState, quarters: number): Promise<boolean> => {
@@ -197,6 +199,19 @@ const newSongChange =
     }
   };
 
+/** What `canChangeSong` said before an Omit song or a Repeat turn of the simulator. */
+export const songChangeCounts = { allowed: 0, forbidden: 0 };
+
+const viewAgreesOnSongChange = (state: GameState, isAccepted: boolean, nowMs: number): void => {
+  const { canChangeSong } = tvView(state, nowMs);
+
+  if (canChangeSong !== isAccepted) {
+    throw new Error(`canChangeSong is ${canChangeSong}, but the server ${isAccepted ? 'took' : 'refused'} the change`);
+  }
+
+  songChangeCounts[canChangeSong ? 'allowed' : 'forbidden'] += 1;
+};
+
 const newSongMove = (label: string, apiPath: string, disables: boolean) =>
   fc
     .record({ stale: fc.constantFrom(false, false, false, true), ready: fc.boolean() })
@@ -206,6 +221,11 @@ const newSongMove = (label: string, apiPath: string, disables: boolean) =>
         const [nowMs, before] = [sim.now(), await switchedOffCount(sim)];
         const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
         const may = !!table && !table.paused && table.turn.step === 'placing' && table.deck.length > 0 && !stale;
+
+        if (!stale) {
+          viewAgreesOnSongChange(state, res.ok, nowMs);
+        }
+
         const want = before + (may && disables ? 1 : 0);
 
         if ((await switchedOffCount(sim)) !== want) {

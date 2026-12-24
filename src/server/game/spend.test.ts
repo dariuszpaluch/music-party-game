@@ -1,14 +1,15 @@
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { setPaused } from './hostActions';
+import { playMove } from './move';
 import { skip, trade } from './spend';
-import { newGame, type Card, type GameState, type Player } from './state';
+import { newGame, type Card, type PlayingGame, type Player } from './state';
 import { giveAnswer, reveal, select } from './turn';
 
 const DECK = [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018), card(5, 1990), card(6, 1975)];
 
-const playing = (cards: Card[] = DECK): GameState => runningGame(lobby('Kasia', 'Ola'), cards);
+const playing = (cards: Card[] = DECK): PlayingGame => runningGame(lobby('Kasia', 'Ola'), cards);
 
-const playerOf = (state: GameState, id: string): Player => state.players.find((player) => player.id === id)!;
+const playerOf = (state: PlayingGame, id: string): Player => state.players.find((player) => player.id === id)!;
 
 describe('skip', () => {
   it('costs 1 token, drops the card and gives the same player the next card', () => {
@@ -18,23 +19,23 @@ describe('skip', () => {
 
     expect(playerOf(after, 'p2').tokens).toBe(1);
     const { table } = after;
-    expect(table!.droppedCards).toEqual([card(3, 1992)]);
-    expect(table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
-    expect(table!.turn).toMatchObject({
+    expect(table.droppedCards).toEqual([card(3, 1992)]);
+    expect(table.deck).toEqual([card(5, 1990), card(6, 1975)]);
+    expect(table.turn).toMatchObject({
       playerId: 'p2',
       card: card(4, 2018),
       step: 'placing',
       position: null,
       answer: null,
     });
-    expect(table!.turnIndex).toBe(before.table!.turnIndex);
+    expect(table.turnIndex).toBe(before.table.turnIndex);
   });
 
   it('can be repeated until the tokens are gone', () => {
     const twice = skip(skip(playing(), 'p2'), 'p2');
 
     expect(playerOf(twice, 'p2').tokens).toBe(0);
-    expect(twice.table!.turn.card).toEqual(card(5, 1990));
+    expect(twice.table.turn.card).toEqual(card(5, 1990));
     expect(refusal(() => skip(twice, 'p2'))).toBe('no-tokens');
   });
 
@@ -65,18 +66,18 @@ describe('skip', () => {
 });
 
 describe('trade', () => {
-  const kasia = (tokens: number, years: number[] = [1983]): GameState =>
+  const kasia = (tokens: number, years: number[] = [1983]): PlayingGame =>
     withPlayer(playing(), 'p1', { tokens, timeline: years.map((year, i) => card(10 + i, year)) });
-  const yearsOf = (state: GameState, id: string): number[] => playerOf(state, id).timeline.map(({ year }) => year);
+  const yearsOf = (state: PlayingGame, id: string): number[] => playerOf(state, id).timeline.map(({ year }) => year);
 
   it('costs 3 tokens and puts the top card of the deck on the timeline, on any turn', () => {
     const after = trade(kasia(3), 'p1');
 
     expect(playerOf(after, 'p1').tokens).toBe(0);
     expect(yearsOf(after, 'p1')).toEqual([1983, 2018]);
-    expect(after.table!.deck).toEqual([card(5, 1990), card(6, 1975)]);
-    expect(after.table!.turn.card).toEqual(card(3, 1992));
-    expect(after.table!.droppedCards).toEqual([]);
+    expect(after.table.deck).toEqual([card(5, 1990), card(6, 1975)]);
+    expect(after.table.turn.card).toEqual(card(3, 1992));
+    expect(after.table.droppedCards).toEqual([]);
   });
 
   it('keeps the other tokens', () => {
@@ -107,8 +108,8 @@ describe('trade', () => {
     const once = trade(kasia(6), 'p1');
     const twice = trade(once, 'p1');
 
-    expect(once.table!.lastTrade).toEqual({ id: 1, playerId: 'p1', card: card(4, 2018) });
-    expect(twice.table!.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
+    expect(once.table.lastTrade).toEqual({ id: 1, playerId: 'p1', card: card(4, 2018) });
+    expect(twice.table.lastTrade).toEqual({ id: 2, playerId: 'p1', card: card(5, 1990) });
   });
 
   it('is refused for the active player before the Reveal, and the Turn stays as it was', () => {
@@ -125,7 +126,7 @@ describe('trade', () => {
 
     expect(playerOf(revealed, 'p2').timeline).toEqual([card(1, 1977)]);
     expect(playerOf(after, 'p2')).toMatchObject({ tokens: 0, timeline: [card(1, 1977), card(4, 2018)] });
-    expect(after.table!.turn).toEqual(revealed.table!.turn);
+    expect(after.table.turn).toEqual(revealed.table.turn);
   });
 
   it('is refused with 2 tokens and costs nothing then', () => {
@@ -140,13 +141,13 @@ describe('trade', () => {
   });
 
   it('is refused with an empty deck', () => {
-    const empty = { ...kasia(3), table: { ...kasia(3).table!, deck: [] } };
+    const empty = { ...kasia(3), table: { ...kasia(3).table, deck: [] } };
 
     expect(refusal(() => trade(empty, 'p1'))).toBe('deck-empty');
   });
 
   it('is refused in the lobby', () => {
-    expect(refusal(() => trade(newGame(), 'p1'))).toBe('not-playing');
+    expect(refusal(() => playMove(newGame(), { kind: 'trade', playerId: 'p1', by: 'player' }, 0))).toBe('not-playing');
   });
 
   it('is refused for an unknown player', () => {

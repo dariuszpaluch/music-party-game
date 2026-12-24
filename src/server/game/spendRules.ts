@@ -47,12 +47,13 @@ const stealRefusal = (
   me: Player | undefined,
   request: SpendRequest & { spend: 'steal' },
 ): GameError | null => {
-  const { turn } = table;
-  const checked = checkStealWindow(turn, me, request.nowMs);
+  const checked = checkStealWindow(table.turn, me, request.nowMs);
 
   if (!checked.ok) {
     return checked.error;
   }
+
+  const { turn, player } = checked;
 
   if (turn.passed.includes(request.playerId)) {
     return 'already-passed';
@@ -62,7 +63,7 @@ const stealRefusal = (
     return 'steal-taken';
   }
 
-  return checked.player.tokens < STEAL_COST ? 'no-tokens' : null;
+  return player.tokens < STEAL_COST ? 'no-tokens' : null;
 };
 
 /**
@@ -70,11 +71,11 @@ const stealRefusal = (
  * The rules refuse the Move with it, and the views show it, so the screens never work it out again.
  */
 export const spendRefusal = (state: GameState, request: SpendRequest): GameError | null => {
-  const { table } = state;
-
-  if (state.phase !== 'playing' || !table) {
+  if (state.phase !== 'playing') {
     return 'not-playing';
   }
+
+  const { table } = state;
 
   if (table.paused) {
     return 'paused';

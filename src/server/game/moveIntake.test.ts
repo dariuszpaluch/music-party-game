@@ -1,5 +1,6 @@
 import type { JoinedPlayer } from '../../shared/game';
 import { KvDocument } from '../core';
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import type { GameState } from './state';
 
@@ -13,13 +14,13 @@ describe('the Moves of a Phone', () => {
   beforeEach(async () => {
     party = await startTestParty({ stealMs: STEAL_WINDOW_MS });
     const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'] });
-    const { playerId } = (await party.game()).table!.turn;
+    const { playerId } = startedGame(await party.game()).table.turn;
     active = joinedPlayers.find((player) => player.playerId === playerId)!;
     others = joinedPlayers.filter((player) => player !== active);
   });
   afterEach(() => party.stop());
 
-  const turnOf = ({ table }: GameState) => table!.turn;
+  const turnOf = (state: GameState) => startedGame(state).table.turn;
 
   it.each([
     ['select', { position: 0 }],
@@ -80,16 +81,16 @@ describe('the Moves of a Phone', () => {
     await party.send('/api/player/answer', { position: 0 }, active);
 
     expect((await party.send('/api/player/steal/claim', sender, others[0])).status).toBe(204);
-    expect(turnOf(await party.game()).thief).toMatchObject({ playerId: others[0].playerId });
+    expect(turnOf(await party.game())).toMatchObject({ thief: { playerId: others[0].playerId } });
     expect((await party.send('/api/player/steal', { ...sender, position: 1 }, others[0])).status).toBe(204);
-    expect(turnOf(await party.game()).steals).toEqual([{ playerId: others[0].playerId, position: 1 }]);
+    expect(turnOf(await party.game())).toMatchObject({ steals: [{ playerId: others[0].playerId, position: 1 }] });
   });
 
   it('counts a pass for the owner of the Player key, not for the player in the body', async () => {
     await party.send('/api/player/answer', { position: 0 }, active);
 
     expect((await party.send('/api/player/steal/pass', { playerId: others[1].playerId }, others[0])).status).toBe(204);
-    expect(turnOf(await party.game()).passed).toEqual([others[0].playerId]);
+    expect(turnOf(await party.game())).toMatchObject({ passed: [others[0].playerId] });
   });
 
   it('takes a Move that carries no data with any JSON body', async () => {
@@ -125,7 +126,7 @@ describe('the Moves of the Host', () => {
     await party.stop();
   });
 
-  const turnId = async (): Promise<string> => (await party.game()).table!.turn.id;
+  const turnId = async (): Promise<string> => startedGame(await party.game()).table.turn.id;
   const switchedOffSongs = async () => (await party.store.get<string[]>('switchedOffSongs'))?.value ?? [];
 
   const reveal = async (): Promise<void> => {

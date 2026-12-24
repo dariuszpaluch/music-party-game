@@ -1,0 +1,16 @@
+import type { ReactNode } from 'react';
+
+import type { PublicCard } from '../../shared/game';
+import { YearFill } from '../ui/SongCard';
+import styles from './CardRow.module.css';
+
+export const CardRow = ({ card, fresh = false }: { card: PublicCard; fresh?: boolean }): ReactNode => (
+  <div className={fresh ? `${styles.card} ${styles.fresh}` : styles.card} data-testid="phone-card">
+    <span className={styles.year}>{card.year}</span>
+    <span className={styles.song}>
+      <span className={styles.title}>{card.title}</span>
+      <span className={styles.artist}>{card.artist}</span>
+    </span>
+    <YearFill year={card.year} radius={12} className={styles.yearFill} />
+  </div>
+);

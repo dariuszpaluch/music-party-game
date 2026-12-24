@@ -22,9 +22,9 @@ import { plain } from '../text/normalize';
 export const MAX_SONGS_LIMIT = 10_000;
 export const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 
-const shownCards = ({ players, table }: GameState): Card[] => [
-  ...players.flatMap(({ timeline }) => timeline),
-  ...(table?.turn.step === 'revealed' ? [table.turn.card] : []),
+const shownCards = (state: GameState): Card[] => [
+  ...state.players.flatMap(({ timeline }) => timeline),
+  ...(state.phase !== 'lobby' && state.table.turn.step === 'revealed' ? [state.table.turn.card] : []),
 ];
 
 /** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
@@ -32,9 +32,11 @@ export const listedRow = (
   row: CollectionFileRow,
   state: GameState,
 ): (CollectionFileRow & { year: number }) | undefined => {
-  const { phase, table } = state;
-
-  if (phase === 'playing' && table?.turn.step !== 'revealed' && table?.turn.card.spotifyId === row.spotifyId) {
+  if (
+    state.phase === 'playing' &&
+    state.table.turn.step !== 'revealed' &&
+    state.table.turn.card.spotifyId === row.spotifyId
+  ) {
     return undefined;
   }
 

@@ -2,15 +2,16 @@ import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { endGame } from './ending';
 import { next } from './nextTurn';
 import { setSettings, clockSettingMs } from './settings';
-import { gameSchema, newGame, type GameState } from './state';
+import { newGame, type PlayingGame } from './state';
 import { finishSteal, startSteal } from './steal';
+import { playingGame } from './table';
 import { giveAnswer } from './turn';
 
 const NOW = 1_000_000;
 
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
-const playing = (): GameState => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
+const playing = (): PlayingGame => runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
 describe('game settings', () => {
   it('start with the default times and the typed answer', () => {
@@ -23,25 +24,6 @@ describe('game settings', () => {
     });
     expect(clockSettingMs(game, 'selection')).toBe(60_000);
     expect(clockSettingMs(game, 'autoAdvance')).toBe(20_000);
-  });
-
-  it('read a game saved before the settings existed with the defaults', () => {
-    const old: Partial<GameState> = newGame();
-    delete old.settings;
-    expect(gameSchema.parse(old).settings).toEqual(newGame().settings);
-  });
-
-  it('read a game saved with the old single `title` clock with both Answer step times at their defaults', () => {
-    const saved = {
-      ...newGame(),
-      settings: { times: { selection: 90, title: 45 }, answerMode: 'voice', songStart: 0 },
-    };
-    expect(gameSchema.parse(saved).settings).toEqual({
-      times: { selection: 90, answerVoice: 10, answerType: 20, steal: 10, thiefSelection: 10, autoAdvance: 20 },
-      answerMode: 'voice',
-      songStart: 0,
-      phoneHost: null,
-    });
   });
 
   it('change only the given times, the answer mode and the song start, in the lobby and during a game', () => {
@@ -63,15 +45,15 @@ describe('game settings', () => {
 
   it('give the steal window its time; a change during the window applies from the next window', () => {
     const open = startSteal(giveAnswer(setSettings(playing(), { times: { steal: 15 } }), 'p2', 1), NOW);
-    expect(open.table!.turn).toMatchObject({ step: 'stealing', stealWindow: { ms: 15_000, endsAt: NOW + 15_000 } });
+    expect(open.table.turn).toMatchObject({ step: 'stealing', stealWindow: { ms: 15_000, endsAt: NOW + 15_000 } });
 
     const changed = setSettings(open, { times: { steal: 40 } });
-    expect(changed.table!.turn).toMatchObject({ stealWindow: { ms: 15_000, endsAt: NOW + 15_000 } });
-    expect(finishSteal(changed, NOW + 15_000).table!.turn.step).toBe('revealed');
+    expect(changed.table.turn).toMatchObject({ stealWindow: { ms: 15_000, endsAt: NOW + 15_000 } });
+    expect(finishSteal(changed, NOW + 15_000).table.turn.step).toBe('revealed');
 
     const later = NOW + 60_000;
-    const nextWindow = startSteal(giveAnswer(next(finishSteal(changed, NOW + 15_000)), 'p3', 0), later);
-    expect(nextWindow.table!.turn).toMatchObject({
+    const nextWindow = startSteal(giveAnswer(playingGame(next(finishSteal(changed, NOW + 15_000))), 'p3', 0), later);
+    expect(nextWindow.table.turn).toMatchObject({
       step: 'stealing',
       stealWindow: { ms: 40_000, endsAt: later + 40_000 },
     });

@@ -1,5 +1,7 @@
 import type { TvView } from '../../shared/game';
+import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { stealingTurnOf } from './table';
 import { placementIsRight } from './timeline';
 
 const WINDOW_MS = 400;
@@ -18,11 +20,13 @@ describe('steal routes (a real window of 400 ms)', () => {
   const started = async (phoneless: string[] = []) => {
     const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'], phoneless });
     const state = await party.game();
-    const active = joinedPlayers.find(({ playerId }) => playerId === state.table!.turn.playerId)!;
+    const active = joinedPlayers.find(({ playerId }) => playerId === startedGame(state).table.turn.playerId)!;
     const others = joinedPlayers.filter((joinedPlayer) => joinedPlayer !== active);
     const timeline = state.players.find(({ id }) => id === active.playerId)!.timeline;
     const positions = [0, 1];
-    const right = positions.filter((position) => placementIsRight(timeline, position, state.table!.turn.card.year));
+    const right = positions.filter((position) =>
+      placementIsRight(timeline, position, startedGame(state).table.turn.card.year),
+    );
     const wrong = positions.filter((position) => !right.includes(position));
 
     return { active, others, right, wrong };
@@ -184,12 +188,12 @@ describe('steal routes (a real window of 400 ms)', () => {
       const { active, others, wrong } = await started();
       await party.send('/api/host/game/settings', { times: { steal: 15 } });
       await party.send('/api/player/answer', { position: wrong[0] }, active);
-      const before = (await party.game()).table!.turn;
+      const before = stealingTurnOf(startedGame(await party.game()).table);
       expect(before).toMatchObject({ step: 'stealing', stealWindow: { ms: 15_000 } });
 
       expect((await party.send('/api/host/game/settings', { times: { steal: 60 } })).status).toBe(204);
-      expect((await party.game()).table!.turn).toMatchObject({
-        stealWindow: { ms: 15_000, endsAt: before.stealWindow!.endsAt },
+      expect(startedGame(await party.game()).table.turn).toMatchObject({
+        stealWindow: { ms: 15_000, endsAt: before.stealWindow.endsAt },
       });
       expect((await party.phoneView(others[0])).table!.turn.steal).toMatchObject({ durationMs: 15_000 });
     });

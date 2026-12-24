@@ -1,11 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 
+import {
+  makeReveal,
+  makeRevealedTurn,
+  makeStealingTurn,
+  makeTurn,
+  makeUnansweredReveal,
+} from '../src/frontend/testing/viewFixtures';
 import { AVATARS } from '../src/shared/avatars';
 import type {
-  AnswerView,
+  AnsweredRevealView,
   AskStep,
   ClockView,
-  TvView,
+  PlacingClock,
+  PlayingTvView,
   PublicCard,
   RevealView,
   StealWindow,
@@ -58,11 +66,11 @@ const view = ({
   activeCards?: number;
   confirmedSelection?: number | null;
   steal?: StealWindow | null;
-  clock?: ClockView | null;
+  clock?: ClockView<PlacingClock> | null;
   ask?: AskStep | null;
   paused?: boolean;
   activePhone?: boolean;
-}): TvView => {
+}): PlayingTvView => {
   const list = players(activeCards, activePhone);
   const playerAfterKasia = list[list.findIndex(({ id }) => id === 'kasia') + 1].id;
   const table: TableView = {
@@ -72,18 +80,9 @@ const view = ({
     target: 10,
     order: list.map(({ id }) => id),
     collections: [],
-    turn: {
-      playerId: 'kasia',
-      cardKey: 'card-1',
-      step: steal ? 'stealing' : 'placing',
-      position: steal ? 2 : null,
-      confirmedSelection,
-      selection: null,
-      steal,
-      clock,
-      ask,
-      reveal: null,
-    },
+    turn: steal
+      ? makeStealingTurn({ playerId: 'kasia', position: 2, steal, ask })
+      : makeTurn({ playerId: 'kasia', confirmedSelection, clock, ask }),
     trade: null,
     lastRound: false,
     tieBreak: null,
@@ -102,10 +101,11 @@ const view = ({
     settings: DEFAULT_SETTINGS,
     standings: null,
     next: { kind: 'turn', playerId: playerAfterKasia },
+    canChangeSong: true,
   };
 };
 
-const showTurn = async (tv: Page, tvView: TvView, size = { width: 1440, height: 810 }): Promise<void> => {
+const showTurn = async (tv: Page, tvView: PlayingTvView, size = { width: 1440, height: 810 }): Promise<void> => {
   await tv.setViewportSize(size);
   await tv.route('**/api/host/events', (route) =>
     route.fulfill({
@@ -127,7 +127,7 @@ const STEAL_WINDOW: StealWindow = {
   passed: [],
 };
 
-const clockOf = (name: ClockView['name'], remaining: number, duration: number): ClockView => ({
+const clockOf = (name: PlacingClock, remaining: number, duration: number): ClockView<PlacingClock> => ({
   name,
   remainingMs: remaining,
   frozen: false,
@@ -338,31 +338,27 @@ const revealView = ({
   activeCards: number;
   layout: RevealLayout;
   answer: { title: string; artist: string };
-}): TvView => {
-  const tvView = view({ activeCards, activePhone: false, confirmedSelection: REVEAL_POSITION });
+}): PlayingTvView => {
+  const tvView = view({ activeCards, activePhone: false });
 
   return {
     ...tvView,
-    table: tvView.table && {
+    table: {
       ...tvView.table,
-      turn: {
-        ...tvView.table.turn,
-        step: 'revealed',
+      turn: makeRevealedTurn({
+        playerId: 'kasia',
         position: REVEAL_POSITION,
-        reveal: {
-          turnId: 'x',
+        reveal: makeReveal({
           card: {
             title: "(I Can't Get No) Satisfaction - Mono Version",
             artist: 'Earth, Wind & Fire feat. The Emotions',
             year: 1960,
           },
-          cover: null,
           outcome: 'wrong',
           answer: { ...answer, mode: 'type', verdict: 'pending', tokenGranted: false },
           steals: layout === 'tightReveal' ? [{ playerId: 'tomek', position: 5 }] : [],
-          stolenBy: null,
-        },
-      },
+        }),
+      }),
     },
   };
 };
@@ -535,20 +531,20 @@ const TYPED_ANSWER = {
   mode: 'type',
 } as const;
 
-const revealOf = ({
-  outcome,
-  answer,
-  stolenBy = null,
-  activeCards = 3,
-  position = REVEAL_POSITION,
-}: {
-  outcome: RevealView['outcome'];
-  answer: AnswerView | null;
-  stolenBy?: string | null;
-  activeCards?: number;
-  position?: number;
-}): TvView => {
-  const tvView = view({ activeCards, confirmedSelection: position });
+const revealOf = (
+  {
+    activeCards = 3,
+    position = REVEAL_POSITION,
+    ...changes
+  }: Partial<AnsweredRevealView> & { activeCards?: number; position?: number },
+  reveal: RevealView = makeReveal({
+    card: REVEALED_CARD,
+    steals: changes.stolenBy ? [{ playerId: changes.stolenBy, position }] : [],
+    ...changes,
+  }),
+): PlayingTvView => {
+  const { outcome, stolenBy } = reveal;
+  const tvView = view({ activeCards });
   const ownerTimelineAfterReveal = [
     ...cards(activeCards).slice(0, position),
     REVEALED_CARD,
@@ -563,22 +559,9 @@ const revealOf = ({
   return {
     ...tvView,
     players: playersOfReveal,
-    table: tvView.table && {
+    table: {
       ...tvView.table,
-      turn: {
-        ...tvView.table.turn,
-        step: 'revealed',
-        position,
-        reveal: {
-          turnId: 'x',
-          card: REVEALED_CARD,
-          cover: null,
-          outcome,
-          answer,
-          steals: stolenBy ? [{ playerId: stolenBy, position }] : [],
-          stolenBy,
-        },
-      },
+      turn: makeRevealedTurn({ playerId: 'kasia', position, reveal }),
     },
   };
 };
@@ -616,14 +599,14 @@ const REVEAL_KINDS = [
   },
   {
     kind: 'a Stolen card',
-    tvView: revealOf({ outcome: 'wrong', answer: null, stolenBy: 'tomek' }),
+    tvView: revealOf({ outcome: 'wrong', stolenBy: 'tomek' }),
     outcomeText: 'złe miejsce',
     mark: 'reveal-card-flying',
     result: 'reveal-steal',
   },
   {
     kind: 'a Dropped card after the time is up',
-    tvView: revealOf({ outcome: 'timeout', answer: null }),
+    tvView: revealOf({}, makeUnansweredReveal({ card: REVEALED_CARD })),
     outcomeText: 'czas minął',
     mark: 'tv-card',
     result: 'reveal-outcome',
@@ -706,7 +689,7 @@ for (const size of SIZES) {
   );
 }
 
-const withActiveName = (tvView: TvView, name: string, phone: boolean): TvView => ({
+const withActiveName = (tvView: PlayingTvView, name: string, phone: boolean): PlayingTvView => ({
   ...tvView,
   players: tvView.players.map((player) => (player.id === 'kasia' ? { ...player, name, phone } : player)),
 });
@@ -734,7 +717,7 @@ for (const { player, phone, name } of [
             { outcome: 'right', outcomeText: 'dobre miejsce' },
             { outcome: 'wrong', outcomeText: 'złe miejsce' },
           ] as const) {
-            await showTurn(tv, withActiveName(revealOf({ outcome, answer: null }), name, phone), size);
+            await showTurn(tv, withActiveName(revealOf({ outcome }), name, phone), size);
             await expect(tab.getByTestId('active-player')).toHaveText(name);
             await expect(tab.getByText('Teraz gra')).toBeVisible();
             await expect(tab.getByTestId('reveal-outcome')).toHaveText(outcomeText);
@@ -830,7 +813,7 @@ test(
       },
       {
         kind: 'a Stolen card',
-        tvView: revealOf({ outcome: 'wrong', answer: null, stolenBy: 'tomek', ...LONG_TIMELINE }),
+        tvView: revealOf({ outcome: 'wrong', stolenBy: 'tomek', ...LONG_TIMELINE }),
         mark: 'reveal-card-flying',
       },
     ]) {

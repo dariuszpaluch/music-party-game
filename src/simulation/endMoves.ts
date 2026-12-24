@@ -26,11 +26,12 @@ const fairAct =
   (typist: Typist) =>
   async (sim: Sim, state: GameState): Promise<Sent | null> => {
     const kind = goOn(state);
-    const { table } = state;
 
-    if (!table || state.phase !== 'playing' || !kind) {
+    if (state.phase !== 'playing' || !kind) {
       return null;
     }
+
+    const { table } = state;
 
     if (kind === 'resume') {
       const res = await sim.send('/host/game/resume');
@@ -105,7 +106,7 @@ export const toPlacing: SimCommand = {
     for (let i = 0; i < MAX_ADVANCE_STEPS; i += 1) {
       const { phase, table } = await latestGame(sim);
 
-      if (phase !== 'playing' || !table || table.paused || table.turn.step === 'placing') {
+      if (phase !== 'playing' || table.paused || table.turn.step === 'placing') {
         return;
       }
 
@@ -197,7 +198,7 @@ const startNextGameMove = move('startNextGame', async (sim, state) => {
     changes: (before, { phase, table, players }) => {
       const fresh = players.every(({ tokens, timeline }) => tokens === START_TOKENS && timeline.length === 1);
 
-      if (phase !== 'playing' || !table || !fresh || table.round !== 1 || table.tieBreak || table.droppedCards.length) {
+      if (phase !== 'playing' || !fresh || table.round !== 1 || table.tieBreak || table.droppedCards.length) {
         throw new Error('the new game is not a fresh game');
       }
 

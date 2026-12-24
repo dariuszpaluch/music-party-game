@@ -13,7 +13,7 @@ import { playerView } from '../game/views';
 import type { Hub } from '../realtime/hub';
 import { MAX_JOINS_PER_MINUTE, MINUTE_MS } from '../security/limits';
 import { createWindowLimit } from '../security/windowLimit';
-import type { HostActionRoutes, HostActionSender } from './hostActionRoutes';
+import type { HostActionRequest, HostActionRoutes } from './hostActionRoutes';
 import { playerIdIncludingRemoved, playerKeyCookieOf, playerKeyOf, setPlayerKeyCookie } from './playerKey';
 
 const PLAYER_KEY_BYTES = 24;
@@ -32,7 +32,7 @@ export const createPlayerRoutes = ({ game, hostActions, hub, changeGame, now }: 
 
   const addPlayer = async (
     { name, phone, avatar }: { name: string; phone: boolean; avatar?: string },
-    guard: HostActionSender['guard'] = (change) => change,
+    guard: HostActionRequest['guard'] = (change) => change,
   ): Promise<JoinedPlayer> => {
     const joinedPlayer: JoinedPlayer = {
       playerId: randomUUID(),
@@ -93,14 +93,14 @@ export const createPlayerRoutes = ({ game, hostActions, hub, changeGame, now }: 
     );
   });
 
-  hostActions.add('post', '/players', async (req, res, { guard }) => {
+  hostActions.add('addPlayer', async (req, res, { guard }) => {
     const { name } = parseWith(joinSchema, req.body);
     await addPlayer({ name, phone: false }, guard);
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  hostActions.add('delete', '/players/:id', async (req, res, { guard }) => {
-    const id = String(req.params.id);
-    await changeGame(guard((state) => removePlayer(state, id)));
+  hostActions.add('removePlayer', async (req, res, { guard }) => {
+    const playerId = String(req.params.playerId);
+    await changeGame(guard((state) => removePlayer(state, playerId)));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 

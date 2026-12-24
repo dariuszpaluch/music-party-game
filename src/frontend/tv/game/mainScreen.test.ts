@@ -1,6 +1,14 @@
-import { DEFAULT_SETTINGS, type NextView, type TurnView } from '../../../shared/game';
-import { makeReveal, makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../testing/viewFixtures';
-import { mainScreen, type GameView } from './mainScreen';
+import { DEFAULT_SETTINGS, type PlayingTvView, type TurnView } from '../../../shared/game';
+import {
+  makeReveal,
+  makeRevealedTurn,
+  makeTable,
+  makeTimeline,
+  makeTurn,
+  makeTvPlayer,
+  makeUnansweredReveal,
+} from '../../testing/viewFixtures';
+import { mainScreen } from './mainScreen';
 
 const PLACING = makeTurn({ playerId: 'Kasia', step: 'placing' });
 const REVEAL = makeReveal({
@@ -8,9 +16,9 @@ const REVEAL = makeReveal({
   card: { title: 'Baśka', artist: 'Wilki', year: 1992 },
   outcome: 'right',
 });
-const REVEALED: TurnView = { ...PLACING, step: 'revealed', position: 1, reveal: REVEAL };
+const REVEALED = makeRevealedTurn({ playerId: 'Kasia', reveal: REVEAL });
 
-const view = (turn: TurnView, next: NextView | null = null): GameView => ({
+const view = (turn: TurnView): PlayingTvView => ({
   phase: 'playing',
   undo: null,
   players: [makeTvPlayer({ id: 'Kasia', timeline: makeTimeline([1980, 1992, 2000]) }), makeTvPlayer({ id: 'Ola' })],
@@ -22,7 +30,8 @@ const view = (turn: TurnView, next: NextView | null = null): GameView => ({
   target: 10,
   settings: DEFAULT_SETTINGS,
   standings: null,
-  next,
+  next: { kind: 'turn', playerId: 'Ola' },
+  canChangeSong: false,
 });
 
 describe('mainScreen', () => {
@@ -47,7 +56,7 @@ describe('mainScreen', () => {
   });
 
   it('shows the Thief in the animation of a Steal', () => {
-    const stolen = { ...REVEALED, reveal: { ...REVEAL, outcome: 'wrong' as const, stolenBy: 'Ola' } };
+    const stolen = makeRevealedTurn({ reveal: { ...REVEAL, outcome: 'wrong', stolenBy: 'Ola' } });
 
     expect(mainScreen(view(stolen), null)).toMatchObject({
       kind: 'revealAnimation',
@@ -57,8 +66,8 @@ describe('mainScreen', () => {
     });
   });
 
-  it('shows a Turn that ended with no card placed with no animation', () => {
-    const ended = { ...REVEALED, position: null, reveal: { ...REVEAL, outcome: 'timeout' as const } };
+  it.each(['timeout', 'ended'] as const)('shows a Turn with the outcome %s with no animation', (outcome) => {
+    const ended = makeRevealedTurn({ reveal: makeUnansweredReveal({ outcome }) });
 
     expect(mainScreen(view(ended), null)).toMatchObject({ kind: 'reveal' });
   });

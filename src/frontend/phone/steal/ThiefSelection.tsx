@@ -1,0 +1,121 @@
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+
+import type { ClockView, PublicPlayer, StealingClock, StealWindow } from '../../../shared/game';
+import type { Dictionary } from '../../shared/i18n';
+import { positionBounds } from '../../shared/timeline';
+import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
+import { PositionButton } from '../../ui/PositionButton';
+import { CardRow } from '../CardRow';
+import { usePlayerActions } from '../usePlayerActions';
+import { ThiefRing } from './ThiefRing';
+import styles from './ThiefSelection.module.css';
+
+export const ThiefSelection = ({
+  t,
+  active,
+  activeConfirmedSelection,
+  steal,
+  clock,
+  position,
+  onPosition,
+}: {
+  t: Dictionary;
+  active: PublicPlayer;
+  activeConfirmedSelection: number;
+  steal: StealWindow;
+  clock: ClockView<StealingClock> | null;
+  /** My Selection, kept by the parent so a pause (which unmounts this screen) does not lose it. */
+  position: number | null;
+  onPosition: (position: number | null) => void;
+}): ReactNode => {
+  const { actions, sending, problem } = usePlayerActions();
+  const listRef = useRef<HTMLDivElement>(null);
+  const { timeline } = active;
+  useEffect(() => {
+    if (position === null) {
+      listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, []);
+
+  const confirm = (): void => {
+    if (position === null) {
+      return;
+    }
+
+    void actions.confirmSteal({ position }).then((result) => {
+      if (result === 'accepted') {
+        onPosition(null);
+      }
+    });
+  };
+
+  const positionRow = (index: number): ReactNode => {
+    const bounds = positionBounds(timeline, index);
+
+    if (index === activeConfirmedSelection) {
+      return (
+        <div className={styles.confirmed} data-testid="steal-position-confirmed">
+          <Icon name="lock" size={18} strokeWidth={2.2} />
+          <span className={styles.rowText}>{t.activeConfirmedSelection(t.positionShort(bounds))}</span>
+        </div>
+      );
+    }
+
+    const isSelection = position === index;
+
+    return (
+      <PositionButton
+        dir="h"
+        state={isSelection ? 'stealing' : 'steal'}
+        fill
+        aria-label={t.positionLabel(bounds)}
+        data-testid={`steal-position-${index}`}
+        disabled={sending}
+        onClick={() => onPosition(index)}
+      >
+        {isSelection ? t.positionSelection(bounds) : t.positionHere}
+      </PositionButton>
+    );
+  };
+
+  return (
+    <>
+      <div className={styles.head} data-testid="steal-ring">
+        <div className={styles.text}>
+          <h1 className={styles.title}>{t.thiefSelectionTitle}</h1>
+          <span className={styles.sub}>{t.thiefSelectionSub(active.name)}</span>
+        </div>
+        <ThiefRing clock={clock ?? steal} />
+      </div>
+      <div role="group" ref={listRef} aria-label={t.stealGroup(active.name)} className={styles.list}>
+        {timeline.map((card, i) => (
+          <Fragment key={i}>
+            {positionRow(i)}
+            <CardRow card={card} />
+          </Fragment>
+        ))}
+        {positionRow(timeline.length)}
+      </div>
+      <div className={styles.actions}>
+        {problem && (
+          <p className={styles.problem} role="alert" data-testid="steal-problem">
+            {t.gameErrors[problem]}
+          </p>
+        )}
+        <Button
+          variant="steal"
+          size="xl"
+          icon="check"
+          full
+          data-testid="steal-confirm"
+          disabled={position === null || sending}
+          onClick={confirm}
+        >
+          {t.confirmSelectionShort}
+        </Button>
+      </div>
+    </>
+  );
+};

@@ -16,6 +16,7 @@
 - A Song that the host switches off in the Song list does not come back into the Deck with an Undo, also when the host switched it on again before the Undo. When it was the Card of the undone Turn, it comes back into that Turn.
 - Undoing Omit song brings its Card back into the Turn and switches the Song on again.
 - Music after an undo: the restored song plays from the start (the Quiet volume in the placing or the stealing step, the Reveal volume when revealed). With the same song, a Turn that is no longer revealed goes back to the Quiet volume. `musicEffect.ts` chooses this, as for every change.
+- With the same song, the Music problem and the song length stay as they are now: a problem that a retry fixed does not come back.
 - The host sends `depth` with the move (guard: `../architecture.md`, Invariants).
 
 ## Design
@@ -31,7 +32,6 @@ Board: `UI-SongControls`.
 ## Decisions and limits
 
 - The stack is in the kv document `game`, so a server restart keeps it. A snapshot leaves out the Deck: an undo step holds only the cards the move drew, so the document stays small.
-- A game saved with the old move names loads with the new ones: `answer` for a Verdict, `disable` and `repeat` become `verdict`, `omit-song` and `repeat-turn` (step 6 of the old-data reader), and the old name of the Answer move becomes `answer` (step 9).
 - When the game swapped a Song that Spotify could not play after the move, the undo puts back both Cards: the one that did not play and the one that replaced it (`keepDrawn`).
 - After an undo of an Answer, every screen already knows the song. The turn opens again with the same song.
 - A restored turn leaves `upcoming` as it is now: the deck loader moved those ids on since the snapshot, and the old list would load them twice.

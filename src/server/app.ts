@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { constants } from 'http2';
 import path from 'path';
 
+import { HOST_SENDER_PATHS } from '../shared/hostActions';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
 import { writeConfirmedYear } from './collections/confirmedYear';
@@ -194,11 +195,11 @@ export const createApp = ({
   api.use(requestLog(log, async (token) => (token ? findPlayerByKey(await game.get(), token)?.name : undefined)));
   api.use(createHostKeyRoutes(hostKey));
   api.use(
-    '/host',
+    HOST_SENDER_PATHS.tv,
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(constants.HTTP_STATUS_NO_CONTENT).end()),
     createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
-    hostActions.host,
+    hostActions.routers.tv,
     musicRoutes.host,
     collections.host,
     songRoutes.host,
@@ -207,7 +208,7 @@ export const createApp = ({
   );
   api.get('/spotify/callback', musicRoutes.callback);
   api.use(playerRoutes, gameRoutes.player);
-  api.use('/player/phone-host', hostActions.phoneHost);
+  api.use(HOST_SENDER_PATHS.phoneHost, hostActions.routers.phoneHost);
   api.use((_req, res) => void res.status(constants.HTTP_STATUS_NOT_FOUND).json({ error: 'not-found' }));
   app.use('/api', api);
 

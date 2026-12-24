@@ -14,16 +14,18 @@ const base: Props = {
   setRevealVolume: async () => undefined,
   setQuietVolume: async () => undefined,
   paused: false,
+  hasProblem: false,
   songId: 'song-1',
   startMs: 0,
   durationMs: null,
   revealed: false,
+  isPlacing: true,
   canSeek: true,
   canRepeat: true,
   canOmitSong: true,
   disabled: false,
   onTogglePause: () => undefined,
-  onSeek: async () => undefined,
+  onSeek: async () => 'accepted',
   onRepeat: () => undefined,
   onOmitSong: () => undefined,
 };
@@ -75,8 +77,27 @@ describe('SongControls', () => {
     jest.useRealTimers();
   });
 
+  it('starts the time again when a Music problem goes away, but not when a Pause clears it', () => {
+    jest.useFakeTimers();
+    const { byTestId, rerender } = render({ startMs: 30_000, hasProblem: true });
+    const status = (): string | undefined => byTestId('song-status')?.textContent ?? undefined;
+    const show = (props: Partial<Props>): void => rerender(<SongControls {...base} startMs={30_000} {...props} />);
+    act(() => jest.advanceTimersByTime(5_000));
+    expect(status()).toBe('0:35');
+
+    show({});
+    expect(status()).toBe('0:30');
+
+    act(() => jest.advanceTimersByTime(5_000));
+    show({ hasProblem: true });
+    show({ hasProblem: true, paused: true });
+    show({ paused: true });
+    expect(status()).toBe('0:35');
+    jest.useRealTimers();
+  });
+
   it('calls the actions of the buttons', async () => {
-    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue(undefined), jest.fn()];
+    const [onTogglePause, onSeek, onOmitSong] = [jest.fn(), jest.fn().mockResolvedValue('accepted'), jest.fn()];
     const { byTestId } = render({ onTogglePause, onSeek, onOmitSong });
     act(() => byTestId('pause-toggle')?.click());
     await act(async () => byTestId('seek-forward')?.click());
@@ -84,14 +105,11 @@ describe('SongControls', () => {
     expect([onTogglePause, onSeek, onOmitSong].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
-  it('omits the song with a sub-line, and only when the song can be omitted', () => {
+  it('has the Omit song button with a sub-line, and Repeat turn, only in the placing step', () => {
     expect(render({}).byTestId('omit-song')?.textContent).toBe('Wyłącz piosenkęna stałe');
-    expect(render({ canOmitSong: false }).byTestId('omit-song')).toBeNull();
-  });
 
-  it('hides "+15 s" and "Powtórz turę" when the game does not allow them', () => {
-    const { byTestId } = render({ canSeek: false, canRepeat: false });
-    expect(byTestId('seek-forward')).toBeNull();
+    const { byTestId } = render({ isPlacing: false });
+    expect(byTestId('omit-song')).toBeNull();
     expect(byTestId('repeat-turn')).toBeNull();
   });
 });

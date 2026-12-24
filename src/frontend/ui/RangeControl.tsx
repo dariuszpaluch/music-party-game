@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 
+import { useDebounce } from '../shared/useDebounce';
 import { Slider } from './Slider';
 
 const SLIDER_DEBOUNCE_MS = 300;
@@ -17,39 +18,7 @@ type RangeControlProps = {
   onChange: (value: number) => void;
 };
 
-const useSlider = (saved: number, onChange: (value: number) => void) => {
-  const [value, setValue] = useState(saved);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const pending = useRef<number>(undefined);
-  useEffect(() => setValue(saved), [saved]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const flush = (): void => {
-    clearTimeout(timer.current);
-
-    if (pending.current === undefined) {
-      return;
-    }
-
-    onChange(pending.current);
-    pending.current = undefined;
-  };
-
-  return {
-    value,
-    onPointerUp: flush,
-    onKeyUp: flush,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      const next = Number(event.target.value);
-      setValue(next);
-      pending.current = next;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(flush, SLIDER_DEBOUNCE_MS);
-    },
-  };
-};
-
-/** Shows a new value at once, and calls `onChange` 300 ms after the last move or on release. */
+/** Shows a new value at once, and calls `onChange` 300 ms after the last move, on release, or when it goes away. */
 export const RangeControl = ({
   id,
   label,
@@ -62,7 +31,15 @@ export const RangeControl = ({
   ticks = false,
   onChange,
 }: RangeControlProps): ReactNode => {
-  const inputProps = useSlider(saved, onChange);
+  const [value, setValue] = useState(saved);
+  const { sendLater, sendNow } = useDebounce(onChange, SLIDER_DEBOUNCE_MS);
+  useEffect(() => setValue(saved), [saved]);
+
+  const moveTo = (event: ChangeEvent<HTMLInputElement>): void => {
+    const next = Number(event.target.value);
+    setValue(next);
+    sendLater(next);
+  };
 
   return (
     <Slider
@@ -76,7 +53,10 @@ export const RangeControl = ({
       disabled={disabled}
       data-testid={id}
       valueTestId={`${id}-value`}
-      {...inputProps}
+      value={value}
+      onChange={moveTo}
+      onPointerUp={sendNow}
+      onKeyUp={sendNow}
     />
   );
 };

@@ -168,9 +168,9 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   { words: GLOSSARY_WORDS, files: /^src\/server\/core\/kv\/fixtures\/before-glossary-sync\// },
   {
-    words: ['edition', 'decks', 'track id', 'disabled', 'pending', 'discard', 'gap', 'lock in'],
+    words: ['decks', 'disabled'],
     files: /^src\/server\/core\/kv\/beforeGlossarySync\.test\.ts$/,
-    text: /\b(pending|editions|discard|gap|trackId): |\boldGame\.[\w.]+|\(\{ (trackId|gap) \}\)|: trackId\b|=> gap\b|'(decks|disabledSongs)'|\(Verdict\) and lock-in\b/g,
+    text: /'(decks|disabledSongs)'/g,
   },
 
   { words: ['gap'], files: /\.css$/, text: /(?<![\w-])(row-|column-)?gap\s*:/g },
@@ -187,7 +187,11 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['disabled'], files: /\.test\.tsx$/, text: /\.disabled\)/g },
   { words: ['disabled'], files: /\.css$/, text: /(?<![\w.-])disabled(?![\w-])/gi },
   { words: ['enabled'], files: /(Segmented|SpendActions)\.tsx$/, text: /\benabled\b/g },
-  { words: ['enabled'], files: /PhoneGame\.tsx$/, text: /\b(skip|spend)\.enabled\b|\{ enabled: (?=boolean|spend\.)/g },
+  {
+    words: ['enabled'],
+    files: /(PhoneGame|SelectionTimeline)\.tsx$/,
+    text: /\b(skip|spend)\.enabled\b|\{ enabled: (?=boolean|spend\.)/g,
+  },
   { words: ['enabled'], files: /^docs\/features\/ui\.md$/, text: /\benabled (option|one)\b/g },
   { words: ['enabled'], text: /\bfullscreenEnabled\b/g },
   {
@@ -213,13 +217,13 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['decks'], text: /\bDECKS_DIR\b/g },
   { words: ['decks'], files: /^\.dockerignore$/, text: /^decks$/g },
   {
-    words: ['decks', 'edition', 'pending', 'discard', 'disabled'],
-    text: /\bold (kv )?key `(decks|table\.editions|table\.pending|table\.discard|disabledSongs)`/g,
+    words: ['decks', 'disabled'],
+    text: /\bold (kv )?key `(decks|disabledSongs)`/g,
   },
   {
-    words: ['decks', 'edition'],
-    files: /^src\/server\/(core\/kv\/savedData|collections\/collectionRoutes\.test|game\/state\.test)\.ts$/,
-    text: /'decks'|'table\.editions'|\beditions: collections\b/g,
+    words: ['decks'],
+    files: /^src\/server\/(core\/kv\/savedData|collections\/collectionRoutes\.test)\.ts$/,
+    text: /'decks'/g,
   },
   { words: ['edition'], text: /\b2nd edition\b/g },
   { words: ['pick'], text: /\bPick</g },
@@ -229,27 +233,27 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   { words: ['pick'], files: /^src\/server\/collections\/collectionRoutes\.ts$/, text: /\bpickSchema\b/g },
   {
     words: ['pick'],
-    files: /^src\/frontend\/tv\/(useCollections\.ts|CollectionPicker(\.test)?\.tsx)$/,
+    files: /^src\/frontend\/tv\/lobby\/(useCollections\.ts|CollectionPicker(\.test)?\.tsx)$/,
     text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(|\bpick: jest\.fn\(/g,
   },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
   {
     words: ['pending'],
-    files: /(SettingsDialog|RangeControl|NeonSign(\.test)?)\.tsx$|NeonSign\.module\.css$/,
+    files: /NeonSign(\.test)?\.tsx$|NeonSign\.module\.css$/,
     text: /\bpending(\.current\b| = useRef\b)|\bstyles\.pending\b|'\.pending'|^\.pending\b/g,
   },
   { words: ['late'], text: /\btoo late\b|\ba late click\b/gi },
   { words: ['seat', 'player token'], text: /\bmp_seat\b|\bmusic-party-seat\b|\bX-Player-Token\b/g },
   {
     words: ['pending'],
-    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
+    files: /^src\/server\/core\/kv\/savedData\.test\.ts$/,
     text: /'table\.pending'|\bpending: \[|\brename pending to\b/g,
   },
   {
-    words: ['guess', 'guessing', 'title voice', 'title type', 'discard'],
-    files: /^src\/server\/(core\/kv\/savedData|game\/state\.test|music\/musicRoutes\.test)\.ts$/,
-    text: /'guessing'|\b(guessVolume|titleVoice|titleType)\b|'table\.discard'|\bdiscard: dropped\b/g,
+    words: ['guess'],
+    files: /^src\/server\/(core\/kv\/savedData|music\/musicRoutes\.test)\.ts$/,
+    text: /\bguessVolume\b/g,
   },
   {
     words: ['restart'],
@@ -257,15 +261,9 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
   },
   { words: ['restart'], files: /^docker-compose\.yml$/, text: /^\s*restart: unless-stopped$/g },
   {
-    words: ["move 'disable'", "move 'repeat'", 'auto next'],
-    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
-    text: /'disable'|'repeat'|\bautoNext(Stopped)?\b/g,
-  },
-  {
-    words: ['track id', 'track', 'disabled', 'csv year', 'mb year', 'later than csv'],
-    files:
-      /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test|years\/yearRoutes\.test|songs\/switchedOffSongs\.test)\.ts$/,
-    text: /\btrackId\b|'track-unavailable'|"track-unavailable"|'disabledSongs'|`disabledSongs`|\b(csvYear|mbYear)\b|'later-than-csv'/g,
+    words: ['disabled', 'csv year', 'mb year', 'later than csv'],
+    files: /^src\/server\/(core\/kv\/savedData(\.test)?|years\/yearRoutes\.test|songs\/switchedOffSongs\.test)\.ts$/,
+    text: /'disabledSongs'|`disabledSongs`|\b(csvYear|mbYear)\b|'later-than-csv'/g,
   },
   {
     words: ['disabled'],
@@ -279,24 +277,9 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\b(set|clear)(Timeout|Interval)\b|\b\w*FakeTimers\b|\b\w*Timers\w*\b|\bconst timer = set\w+|\(timer\)|\b\w*(clockTimer|ClockTimer)\w*\b|\bclock timer\b/g,
   },
   { words: ['timer'], text: /\brole="timer"|\bgetByRole\('timer'\)/g },
-  { words: ['timer'], files: /RangeControl\.tsx$/, text: /\btimer(\.current\b| = useRef\b)/g },
   { words: ['timer'], files: /^e2e\/speaker\.spec\.ts$/, text: /\bthe pause timer\b/g },
   { words: ['host end'], text: /\bhost-end-steal\b/g },
-  {
-    words: ['gap pick', 'lock in', 'picked gap'],
-    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
-    text: /\bgapPick\b|'lock-in'|\bpickedGap: null\b/g,
-  },
-  {
-    words: ['pick', 'picking'],
-    files: /^src\/server\/(core\/kv\/savedData(\.test)?|game\/state\.test)\.ts$/,
-    text: /\bthiefPick\b|'table\.turn\.thief\.picking'|\bpicking: true\b/g,
-  },
-  {
-    words: ['gap'],
-    files: /^src\/server\/(core\/kv\/savedData|game\/state\.test)\.ts$/,
-    text: /'table\.turn\.(steals\.\*\.)?gap'|\bold key `gap`|'gap'|\bgap: \d\b/g,
-  },
+  { words: ['lock in'], files: /^src\/server\/core\/kv\/savedData\.test\.ts$/, text: /'lock-in'/g },
   { words: ['gap'], files: /^src\/server\/years\/musicBrainz\.ts$/, text: /\bMIN_GAP_MS\b/g },
   { words: ['gap'], files: /\.(tsx|css)$/, text: /\b(ringGap|gapWidth)\b|--(ring-gap|gap-w)\b/g },
   { words: ['slot'], files: /^src\/server\/game\/timeline\.ts$/, text: /`slotFits`/g },

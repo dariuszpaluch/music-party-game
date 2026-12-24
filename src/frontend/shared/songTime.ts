@@ -14,13 +14,32 @@ export const formatSongProgress = (elapsedMs: number, durationMs: number | null)
     ? formatSongTime(elapsedMs)
     : `${formatSongTime(Math.min(elapsedMs, durationMs))} / ${formatSongTime(durationMs)}`;
 
-/** The position of the song on the speaker, counted on the TV (the server does not know it). `add` moves it by the host's "+15 s". */
-export const useSongTime = (
-  songId: string | null,
-  paused: boolean,
-  startMs: number,
-): { elapsedMs: number; add: (ms: number) => void } => {
+/**
+ * The position of the song on the speaker, counted on the TV (the server does not know it). It starts again at `startMs`
+ * when a Music problem goes away outside a Pause: the retry played the Song again. `add` moves it by the host's "+15 s".
+ */
+export const useSongTime = ({
+  songId,
+  paused,
+  startMs,
+  hasProblem,
+}: {
+  songId: string;
+  paused: boolean;
+  startMs: number;
+  hasProblem: boolean;
+}): { elapsedMs: number; add: (ms: number) => void } => {
   const [counted, setCounted] = useState({ songId, ms: startMs });
+  const [hadProblem, setHadProblem] = useState(hasProblem);
+
+  if (hadProblem !== hasProblem) {
+    setHadProblem(hasProblem);
+
+    if (hadProblem && !paused) {
+      setCounted({ songId, ms: startMs });
+    }
+  }
+
   useEffect(() => {
     if (paused) {
       return undefined;

@@ -92,12 +92,12 @@ export const joinLobby = (
     timeline: [],
     stats: { steals: 0, right: 0 },
   };
-  const { table } = state;
 
-  if (!table || state.phase === 'ended') {
+  if (state.phase !== 'playing') {
     return { ok: true, state: { ...state, players: [...state.players, player], undo: [] }, player };
   }
 
+  const { table } = state;
   const drawn = drawCard(table.deck);
 
   if (!drawn) {

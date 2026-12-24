@@ -3,8 +3,9 @@ import { answerAsk } from './ask';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
 import { spendRefusal, spendsOf } from './spendRules';
-import { newGame, type GameState } from './state';
+import { newGame, type PlayingGame } from './state';
 import { claimSteal, passSteal } from './steal';
+import { playingGame, stealingTurnOf } from './table';
 import { confirmSelection, reveal, select } from './turn';
 
 const NOW = 1_000_000;
@@ -12,23 +13,25 @@ const NOW = 1_000_000;
 const DECK = [card(1, 1980), card(2, 1970), card(3, 2000), card(4, 1990), card(5, 1960), card(6, 2010)];
 
 /** p2 is the Active player. Everybody has 3 tokens. */
-const playing = (): GameState => {
+const playing = (): PlayingGame => {
   const started = runningGame(lobby('Kasia', 'Ola', 'Tomek'), DECK);
 
   return ['p1', 'p2', 'p3'].reduce((state, id) => withPlayer(state, id, { tokens: 3 }), started);
 };
 
-const stealWindow = (state = playing()): GameState =>
-  playMove(
-    state,
-    { kind: 'answer', playerId: 'p2', position: 1, answer: { title: '', artist: '' }, by: 'player' },
-    NOW,
+const stealWindow = (state = playing()): PlayingGame =>
+  playingGame(
+    playMove(
+      state,
+      { kind: 'answer', playerId: 'p2', position: 1, answer: { title: '', artist: '' }, by: 'player' },
+      NOW,
+    ),
   );
 
-const withTurnSkip = (state: GameState): GameState => ({
+const withTurnSkip = (state: PlayingGame): PlayingGame => ({
   ...state,
   players: [...state.players, { ...state.players[0], id: 'p9', playerKey: 't9' }],
-  table: { ...state.table!, turnSkip: ['p9'] },
+  table: { ...state.table, turnSkip: ['p9'] },
 });
 
 describe('spendRefusal', () => {
@@ -49,11 +52,11 @@ describe('spendRefusal', () => {
     const placing = withPlayer(playing(), 'p2', { phone });
     const confirmed = confirmSelection(placing, 'p2', 1);
     const open = stealWindow(placing);
-    const beforeReveal: [string, GameState][] = [
+    const beforeReveal: [string, PlayingGame][] = [
       ['no Selection yet', placing],
       ['a Selection', select(placing, 'p2', 1)],
       ['a Confirmed selection', confirmed],
-      ...(phone ? [['the Answer step after TAK', answerAsk(confirmed, 'p2', true, NOW)] as [string, GameState]] : []),
+      ...(phone ? [['the Answer step after TAK', answerAsk(confirmed, 'p2', true, NOW)] as [string, PlayingGame]] : []),
       ['the Steal window', open],
       ['a Thief who selects', claimSteal(open, 'p3', NOW + 1)],
     ];
@@ -84,7 +87,7 @@ describe('spendRefusal', () => {
     expect(spendRefusal(withTurnSkip(open), steal('p9'))).toBeNull();
     expect(spendRefusal(open, steal('p2'))).toBe('own-turn');
     expect(spendRefusal(playing(), steal('p1'))).toBe('not-stealing');
-    expect(spendRefusal(open, steal('p1', open.table!.turn.stealWindow!.endsAt!))).toBe('not-stealing');
+    expect(spendRefusal(open, steal('p1', stealingTurnOf(open.table).stealWindow.endsAt!))).toBe('not-stealing');
     expect(spendRefusal(passSteal(open, 'p1', NOW + 1), steal('p1'))).toBe('already-passed');
     expect(spendRefusal(claimSteal(open, 'p3', NOW + 1), steal('p1'))).toBe('steal-taken');
     expect(spendRefusal(withPlayer(open, 'p1', { tokens: 0 }), steal('p1'))).toBe('no-tokens');
@@ -92,7 +95,7 @@ describe('spendRefusal', () => {
 
   it('refuses every spend in a paused game, in the lobby and with an empty deck', () => {
     const paused = setPaused(playing(), true, NOW);
-    const empty: GameState = { ...playing(), table: { ...playing().table!, deck: [], upcoming: [] } };
+    const empty: PlayingGame = { ...playing(), table: { ...playing().table, deck: [], upcoming: [] } };
 
     expect(spendRefusal(paused, { spend: 'trade', playerId: 'p1' })).toBe('paused');
     expect(spendRefusal(paused, { spend: 'skip', playerId: 'p2' })).toBe('paused');
@@ -116,7 +119,7 @@ describe('spendsOf', () => {
   });
 
   it('allows Skip and Trade while the Deck is empty but cards still wait to load', () => {
-    const loading: GameState = { ...playing(), table: { ...playing().table!, deck: [], upcoming: ['song-9'] } };
+    const loading: PlayingGame = { ...playing(), table: { ...playing().table, deck: [], upcoming: ['song-9'] } };
 
     expect(spendsOf(loading, 'p2', NOW)).toEqual({ canSkipSong: true, canTrade: false, canSteal: false });
     expect(spendsOf(loading, 'p1', NOW)).toEqual({ canSkipSong: false, canTrade: true, canSteal: false });

@@ -9,9 +9,11 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 - A phone holds a stream only while its page is on the screen. It opens a new stream when the page shows again, and when the stream was silent for 10 s. A new stream starts with the view of now.
 - The TV marks an **Away player** ("nie odpowiada" in the player list of the game): a player whose phone has held no stream for a minute. The mark goes away when the phone opens a stream.
 - Every byte a browser gets about the game goes through `views.ts`. What a view may hold: Invariants in [../architecture.md](../architecture.md). The typed answer is in no view before the reveal, the steal window and the TV view included.
-- Old saved games read with defaults: missing settings, clocks, avatars (a player with no avatar or an unknown one gets a free one, and the undo steps are cleared), new player colours, old answer `correct` flag (`true` = verdict `given`, `false` = `none`).
-- Old field names and shapes go through the old-data reader (`SAVED_RENAMES` in `savedData.ts`): one step per change, also in the undo steps. A `to` with a dot moves a field into an object next to it: step 11 of `game` moves the Steal window fields of a Turn into `stealWindow`. A game saved with only some of these fields reads the missing ones with their old defaults (`endsAt` and `leftMs` null, `ms` the default Steal time). A `to` with more than one dot is refused.
-- A server restart arms the clock timer again from the saved deadline. A game saved before clocks gets its clock at the first change.
+- A saved game that fits this version of the app is read at every start, also in the middle of a Turn. A server restart, or an update that keeps the shape of the saved game, never resets it.
+- A saved game that does not fit opens an empty lobby with default settings, and the players join again. A phone with a Player key of the lost game gets the join form. Only the game is reset: song edits, Switched-off songs, the picked Collections, the speaker, the volumes and the Spotify login stay.
+- The log and the error tracker get the reason of a reset: the field names that do not fit, or the version. They never get a value from the saved game, because it holds Player keys, names and Songs.
+- A store that cannot be read is an error, not a reset. Another document that does not fit is an error too: it is never replaced by an empty one.
+- A server restart arms the clock timer again from the saved deadline.
 
 ## Code
 
@@ -22,8 +24,9 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 
 ## Decisions and limits
 
+- The server start saves the empty lobby, so the old game is gone from `store.sqlite` at once. Only a nightly backup from before the update still has it. How to change the shape of the saved game: [../code-names.md](../code-names.md#the-game).
 - Picked speaker and volume reach the TV through `GET /api/host/music`, not the SSE view.
-- Access: see Invariants in `../architecture.md`. The Phone host is the one Player key that may send host actions (the Host sheet, `host-controls.md`). Only its phone view has `phoneHost`: the turn id, the Undo, the Next and the settings that the Host sheet needs; other phones get null. The TV view has the choice in `settings.phoneHost`.
+- Access: see Invariants in `../architecture.md`. The Phone host is the one Player key that may send host actions (the Host sheet, `host-controls.md`). Only its phone view has `phoneHost`: the turn id, the Undo, the Next, `canChangeSong` and the settings that the Host sheet needs; other phones get null. In the lobby and after the end it is null too, because no screen has the Host sheet then. The TV view has the choice in `settings.phoneHost`.
 - The hub sends a `ping` event every 5 s (`PING_MS`): it keeps the connection open through proxies and tells the page that the stream is alive. It is an event with data and not a comment line: a browser gives the page no comment line and no event without data. `retry: 2000` is the reconnect delay of the browser. When a view is `undefined` (the player left the game), the hub ends that stream. The hub gets `now` in ms for the steal countdown in the views.
 - `useViewStream` opens a new stream when no event came for two ping times (`SILENT_MS`). A phone that wakes up can hold a stream that is open, gets nothing and reports no error (seen on iOS Safari), and the browser's own retry does not see it. A new stream keeps the last view on the screen until its first view comes.
 - A phone closes its stream when the page is hidden (`closeWhenHidden`), because a phone freezes a hidden page. Then no stream outlives a locked screen, and "no stream" tells the server that the player does not see the game. The TV keeps its stream when hidden: a browser tab that is cast to a TV counts as hidden.

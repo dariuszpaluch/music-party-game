@@ -47,7 +47,7 @@ const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
     upcoming: [],
     queue: queueIds(state.table),
     paused: false,
-    turn: { ...state.table.turn, clock: null, stealWindow: null },
+    turn: { ...state.table.turn, clock: null, ...(state.table.turn.step === 'stealing' && { stealWindow: null }) },
   },
 });
 
@@ -80,8 +80,12 @@ const undoRestores =
       throw new Error(`the clock is ${JSON.stringify(turn.clock)}, not ${JSON.stringify(clock)} (a full time)`);
     }
 
-    const open = was.step === 'stealing' && !was.thief?.selecting && was.stealWindow;
-    const window = open ? { endsAt: nowMs + open.ms, leftMs: null, ms: open.ms } : was.stealWindow;
+    if (was.step !== 'stealing' || turn.step !== 'stealing') {
+      return;
+    }
+
+    const { ms } = was.stealWindow;
+    const window = was.thief?.selecting ? was.stealWindow : { endsAt: nowMs + ms, leftMs: null, ms };
 
     if (!isDeepStrictEqual(turn.stealWindow, window)) {
       throw new Error(`the steal window is ${JSON.stringify(turn.stealWindow)}, not ${JSON.stringify(window)}`);

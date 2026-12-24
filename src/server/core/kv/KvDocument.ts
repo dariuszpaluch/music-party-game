@@ -1,11 +1,34 @@
+import { ZodError } from 'zod';
+
+import { captureError } from '../errorTracking';
 import type { Kv } from './KvStore';
 import { readSavedData, SAVED_RENAMES, toSavedData, type DocumentRenames, type KvDocumentKey } from './savedData';
 
 export type KvSchema<T> = { parse(raw: unknown): T };
 
+const misfitReason = (error: unknown): string => {
+  if (error instanceof ZodError) {
+    const issues = error.issues.map(
+      ({ path, code }) => `${path.map((key) => (typeof key === 'number' ? '*' : String(key))).join('.')}: ${code}`,
+    );
+
+    return [...new Set(issues)].join('; ');
+  }
+
+  return error instanceof Error ? error.message : String(error);
+};
+
+const reportReset = (key: KvDocumentKey, error: unknown): void => {
+  const message = `The saved ${key} does not fit this version of the app and starts empty: ${misfitReason(error)}`;
+  console.error(`[kv] ${message}`);
+  captureError(new Error(message));
+};
+
 /**
  * One validated, cached document with reads and writes serialized in call order. It reads old saved data with the
- * renames of `SAVED_RENAMES`.
+ * renames of `SAVED_RENAMES`. A stored value that does not fit throws. Only a document with an `oldestVersion` there
+ * starts from its defaults instead: the reason is logged and reported with no stored value in it, and the next write
+ * replaces the stored value.
  */
 export class KvDocument<T> {
   private cached: { value: T } | undefined;
@@ -77,7 +100,12 @@ export class KvDocument<T> {
       try {
         value = this.schema.parse(readSavedData(entry.value, renames));
       } catch (error) {
-        throw new Error(`${this.key} is invalid: ${error instanceof Error ? error.message : String(error)}`);
+        if (renames.oldestVersion === undefined) {
+          throw new Error(`${this.key} is invalid: ${error instanceof Error ? error.message : String(error)}`);
+        }
+
+        reportReset(this.key, error);
+        value = this.defaults();
       }
     }
 

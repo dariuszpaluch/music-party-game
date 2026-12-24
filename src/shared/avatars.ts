@@ -1,4 +1,4 @@
-/** The pictures are `src/public/avatars/<id>.svg`. A missing number is a removed avatar: do not use it again, old saved games can hold it. */
+/** The pictures are `src/public/avatars/<id>.svg`. A missing number is a removed avatar: do not use it again. A saved game with a removed avatar does not fit and starts as an empty lobby. */
 export const AVATARS = [
   'avatar-1',
   'avatar-2',

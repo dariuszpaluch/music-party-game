@@ -4,9 +4,9 @@ import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { next } from './nextTurn';
 import { removePlayer } from './removal';
-import type { GameState } from './state';
-import { withTurn } from './table';
-import { judgeAnswer, giveAnswer, reveal } from './turn';
+import type { PlayingGame } from './state';
+import { playingGame } from './table';
+import { judgeAnswer, giveAnswer, reveal, confirmSelection } from './turn';
 
 const DECK = [
   card(1, 1977),
@@ -19,7 +19,7 @@ const DECK = [
   card(8, 1969),
 ];
 
-const playing = (...names: string[]): GameState => runningGame(lobby(...names), DECK);
+const playing = (...names: string[]): PlayingGame => runningGame(lobby(...names), DECK);
 
 describe('removePlayer', () => {
   it('takes a player out of the lobby and remembers the Player key', () => {
@@ -91,7 +91,8 @@ describe('removePlayer', () => {
   });
 
   it('closes the ask step when the active player is removed and nobody can play', () => {
-    const asking = withTurn(playing('Kasia'), { ask: 'open' });
+    const asking = confirmSelection(playing('Kasia'), 'p1', 0);
+    expect(asking.table.turn).toMatchObject({ ask: 'open' });
     const after = removePlayer(asking, 'p1');
 
     expect(after.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended', ask: null, clock: null });
@@ -104,7 +105,7 @@ describe('removePlayer', () => {
     expect(after.players).toEqual([]);
     expect(after.table).toMatchObject({ order: [] });
     expect(after.table?.turn).toMatchObject({ step: 'revealed', outcome: 'ended' });
-    expect(refusal(() => next(after))).toBe('no-players');
+    expect(refusal(() => next(playingGame(after)))).toBe('no-players');
   });
 
   it('leaves no clock when the last player is removed, also from a paused game', () => {
@@ -124,7 +125,7 @@ describe('removePlayer', () => {
 
   it('lets "Next" go on with a player with a Turn skip after the last player was removed', () => {
     const empty = removePlayer(playing('Kasia'), 'p1');
-    const after = next(join(empty, 'Ola', 2));
+    const after = next(playingGame(join(empty, 'Ola', 2)));
 
     expect(after.table).toMatchObject({ order: ['p2'], turnSkip: [], round: 2 });
     expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'placing' });

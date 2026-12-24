@@ -31,6 +31,14 @@ const openPlayers = async (tv: Page): Promise<void> => {
   await expect(tv.getByTestId('players-dialog')).toBeVisible();
 };
 
+const pickSpeaker = async (tv: Page, label: string): Promise<void> => {
+  await tv.getByTestId('game-settings-open').click();
+  const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+  await tv.getByTestId('speaker').selectOption({ label });
+  await picked;
+  await tv.getByTestId('settings-close').click();
+};
+
 const removeByHost = async (tv: Page, name: string): Promise<void> => {
   await openPlayers(tv);
   await tv.getByTestId('dialog-player').filter({ hasText: name }).getByTestId('remove-player').click();
@@ -153,5 +161,33 @@ test(
     await expect(tv.getByTestId('settings')).toBeVisible();
     await expect(tv.getByTestId('tv-game')).toBeHidden();
     await expect(page.getByTestId('phone-lobby')).toBeVisible();
+  },
+);
+
+test(
+  '"Spróbuj ponownie" is locked during a Pause and plays the Song after it',
+  { tag: '@desktop-only' },
+  async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
+    await pickSpeaker(tv, 'Sonos Łazienka');
+    await tv.getByTestId('repeat-turn').click();
+    const problem = tv.getByTestId('game-music-problem');
+    const retry = tv.getByTestId('retry-music');
+    await expect(problem).toContainText('Nie widzę tego głośnika');
+    await expect(retry).toBeEnabled();
+
+    await tv.getByTestId('pause-toggle').click();
+    await expect(tv.getByTestId('paused-banner')).toBeVisible();
+    await expect(retry).toBeDisabled();
+
+    await tv.getByTestId('pause-toggle').click();
+    await expect(tv.getByTestId('paused-banner')).toBeHidden();
+    await pickSpeaker(tv, 'Sonos Salon');
+    await expect(problem).toBeVisible();
+    await retry.click();
+
+    await expect(problem).toBeHidden();
+    expect((await party.speakerCalls()).at(-1)).toMatchObject({ action: 'play', deviceId: 'sonos-salon' });
   },
 );

@@ -17,8 +17,8 @@ const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Ca
   year,
 });
 
-const canLoadUpTo = ({ phase, table }: GameState, min: number): boolean =>
-  phase === 'playing' && !!table && table.deck.length < min && table.upcoming.length > 0;
+const canLoadUpTo = (state: GameState, min: number): boolean =>
+  state.phase === 'playing' && state.table.deck.length < min && state.table.upcoming.length > 0;
 
 class CardStillLoads extends Error {}
 
@@ -78,7 +78,7 @@ export const createDeckLoader = ({
     for (;;) {
       const state = await game.get();
 
-      if (!state.table || !canLoadUpTo(state, min)) {
+      if (state.phase !== 'playing' || !canLoadUpTo(state, min)) {
         return 'done';
       }
 
