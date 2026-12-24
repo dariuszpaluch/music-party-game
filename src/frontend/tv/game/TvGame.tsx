@@ -78,9 +78,13 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
   const action: typeof otherAction = {
     ...otherAction,
     run: (request) => {
-      judging.clear();
+      const sent = otherAction.run(request);
 
-      return otherAction.run(request);
+      if (sent) {
+        judging.clear();
+      }
+
+      return sent;
     },
   };
   const { sending } = action;
