@@ -1,6 +1,19 @@
+import type { Locator } from '@playwright/test';
+
 import { giveAnswer } from './partyTable';
-import { expect, knowTitle, OPEN_STEAL_MS, test } from './support';
+import { expect, expectTokens, knowTitle, OPEN_STEAL_MS, test } from './support';
 import { startThree } from './table';
+
+const TV_CLOCK_STOPS_IN_MS = 2_000;
+
+const centerOf = async (target: Locator): Promise<{ x: number; y: number }> => {
+  const { x, y, width, height } = (await target.boundingBox())!;
+
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
+const topAt = ({ x, y }: { x: number; y: number }): string | undefined =>
+  document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-testid]')?.dataset.testid;
 
 test.use({ stealMs: OPEN_STEAL_MS });
 
@@ -77,6 +90,43 @@ test.describe('with motion', () => {
       await tv.getByTestId('pause-toggle').click();
       await expect(tv.getByTestId('paused-cover')).toHaveCount(0);
       await expect(tv.getByTestId('reveal-animation')).toBeVisible();
+    },
+  );
+
+  test(
+    'the notice of a trade shows over the show, clear of the sign, and under the cover of a pause',
+    { tag: '@phone-only' },
+    async ({ page, party }) => {
+      const { tv, active, right } = await startThree(page, party, true);
+      const { title, artist } = (await (await page.request.get('/__e2e/turn-card')).json()) as {
+        title: string;
+        artist: string;
+      };
+      await active.getByTestId(`position-${right}`).click();
+      await active.getByTestId('confirm-selection').click();
+      await knowTitle(active);
+      await active.getByTestId('answer-title').fill(title);
+      await active.getByTestId('answer-artist').fill(artist);
+      await giveAnswer(active);
+      await tv.clock.install();
+      await tv.clock.pauseAt(Date.now() + TV_CLOCK_STOPS_IN_MS);
+      await party.endStealWindow();
+      await expectTokens(active, 3);
+      await active.getByTestId('trade').click();
+      await active.getByTestId('ask-yes').click();
+
+      const notice = tv.getByTestId('trade-notice');
+      await expect(notice).toBeVisible();
+      await expect(tv.getByTestId('reveal-animation')).toBeVisible();
+      expect(await tv.evaluate(topAt, await centerOf(notice))).toBe('trade-notice');
+      const noticeBox = (await notice.boundingBox())!;
+      const signBox = (await tv.getByRole('img', { name: 'TRAFIONE!' }).boundingBox())!;
+      expect(noticeBox.y + noticeBox.height).toBeLessThan(signBox.y);
+
+      expect((await page.request.post('/api/host/game/pause', { data: {} })).status()).toBe(204);
+      await expect(tv.getByTestId('paused-cover')).toBeVisible();
+      await expect(notice).toBeAttached();
+      expect(await tv.evaluate(topAt, await centerOf(notice))).toBe('paused-cover');
     },
   );
 

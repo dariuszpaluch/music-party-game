@@ -79,8 +79,8 @@ export const activePhones = async (tv: Page, phones: Record<string, Page>) => {
   return { name, active: phones[name], otherName, other: phones[otherName] };
 };
 
-export const startThree = async (page: Page, party: Party) => {
-  const { tv, phones } = await setUpTable(party, page);
+export const startThree = async (page: Page, party: Party, bigDeck = false) => {
+  const { tv, phones } = await setUpTable(party, page, bigDeck);
   const tomek = await party.openPhone();
   await joinAs(tomek, 'Tomek');
   const all: Record<string, Page> = { ...phones, Tomek: tomek };

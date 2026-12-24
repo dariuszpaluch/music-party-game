@@ -84,6 +84,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  width: max-content;
   max-width: min(1100px, calc(100vw - 72px));
   padding: 14px 24px;
   border: 2px solid var(--yellow);

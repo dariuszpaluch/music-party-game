@@ -10,7 +10,7 @@
   - Trade ("Wymień", 3): any player of a running game (not paused). The active player can trade only after the reveal of their Turn, the others in every step. The top card of the Deck goes into the right Position on the timeline. No Position to choose and no answer.
   - Steal (1): other players, in the steal window (`steal.md`).
 - A refused action costs nothing.
-- A trade shows a notice on the TV for 7 s.
+- A trade shows a notice on the TV for 7 s, also over the reveal show when the trade ended the steal window.
 - A skip clears the Selection and the typed answer.
 - A trade by the active player before the reveal is refused (`not-revealed`): the new card would shift the Position on their timeline. A trade never changes the Turn, with one exception: a trade that leaves nobody who can steal ends the steal window (`steal.md`).
 - A trade that reaches the target counts at the end of the round (see `game-end.md`).

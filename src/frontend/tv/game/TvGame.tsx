@@ -245,8 +245,6 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
       </header>
 
       <div ref={playArea} className={styles.playArea} inert={paused}>
-        <TradeNotice trade={table.trade} players={players} />
-
         {view.problem && (
           <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
             <span>{t.musicProblems[view.problem]}</span>
@@ -265,6 +263,8 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
         )}
 
         {main()}
+
+        <TradeNotice trade={table.trade} players={players} />
       </div>
 
       {paused && <PauseCover />}
