@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import { mount, type Mounted } from '../testing/mount';
+import { useCountdown, type Running } from './useCountdown';
 import { useViewStream, type ViewStreamOptions } from './useViewStream';
 
 type View = { round: number };
@@ -90,6 +91,23 @@ describe('useViewStream', () => {
 
     expect(view()).toEqual({ round: 2 });
     expect(FakeSource.opened.map(({ url }) => url)).toEqual(['/events']);
+  });
+
+  it('counts a clock from the moment its view came, also on a countdown that opens later', () => {
+    const Countdown = ({ clock }: { clock: Running }) => <b>{useCountdown(clock)}</b>;
+
+    const Screen = ({ isOpen }: { isOpen: boolean }) => {
+      const view = useViewStream<{ clock: Running }>('/events');
+
+      return isOpen && view ? <Countdown clock={view.clock} /> : null;
+    };
+
+    const { container, rerender } = mount(<Screen isOpen={false} />);
+    lastStream().emit('view', '{"clock":{"remainingMs":10000,"frozen":false}}');
+    pass(4_000);
+    rerender(<Screen isOpen />);
+
+    expect(container.textContent).toBe('6');
   });
 
   it('clears the view of the old stream when the address changes or goes away', () => {
