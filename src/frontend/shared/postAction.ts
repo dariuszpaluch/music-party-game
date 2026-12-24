@@ -43,4 +43,5 @@ export const postAction = (
   url: string,
   body: unknown = {},
   headers: Record<string, string> = {},
-): Promise<GameProblem | null> => sendRequest(url, jsonPost(body, headers), GAME_ERRORS);
+  signal?: AbortSignal,
+): Promise<GameProblem | null> => sendRequest(url, { ...jsonPost(body, headers), signal }, GAME_ERRORS);

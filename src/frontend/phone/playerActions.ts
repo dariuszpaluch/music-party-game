@@ -10,6 +10,10 @@ const ADDRESSES: Record<PlayerAction['name'], string> = {
   verdict: `/player/phone-host${HOST_MOVE_ADDRESSES.verdict}`,
 };
 
-/** Resolves to the refusal code of the server, `failed` when offline, or null when the server took the action. */
-export const sendPlayerAction = (playerKey: string, { name, ...body }: PlayerAction): Promise<GameProblem | null> =>
-  postAction(`/api${ADDRESSES[name]}`, body, { [PLAYER_KEY_HEADER]: playerKey });
+/** Resolves to the refusal code of the server, `failed` when offline or aborted, or null when the server took the action. */
+export const sendPlayerAction = (
+  playerKey: string,
+  { name, ...body }: PlayerAction,
+  signal?: AbortSignal,
+): Promise<GameProblem | null> =>
+  postAction(`/api${ADDRESSES[name]}`, body, { [PLAYER_KEY_HEADER]: playerKey }, signal);

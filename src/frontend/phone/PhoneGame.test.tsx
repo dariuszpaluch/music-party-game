@@ -572,29 +572,125 @@ describe('PhoneGame frame', () => {
       act(() => byId('confirm-selection')?.click());
       act(() => byId('confirm-selection')?.click());
 
-      expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([['x', { name: 'confirm', position: 1 }]]);
+      expect(jest.mocked(sendPlayerAction).mock.calls.map(([, action]) => action)).toEqual([
+        { name: 'confirm', position: 1 },
+      ]);
     });
 
-    it('sends fast taps one at a time and only the last one that waits, and the confirm after them', async () => {
-      const answers: (() => void)[] = [];
-      const unanswered = () => new Promise<null>((resolve) => answers.push(() => resolve(null)));
-      jest
-        .mocked(sendPlayerAction)
-        .mockImplementationOnce(unanswered)
-        .mockImplementationOnce(unanswered)
-        .mockResolvedValueOnce(null);
+    describe('while a request is on its way', () => {
+      type Answer = Awaited<ReturnType<typeof sendPlayerAction>>;
+      let answers: ((answer: Answer) => void)[];
       const sent = () => jest.mocked(sendPlayerAction).mock.calls.map(([, action]) => action);
-      show(gameView(mine, SKIP));
-      ['position-0', 'position-1', 'position-0', 'position-1', 'confirm-selection'].forEach((id) =>
-        act(() => byId(id)?.click()),
-      );
-      expect(sent()).toEqual([{ name: 'select', position: 0 }]);
+      const tap = (...ids: string[]) => ids.forEach((id) => act(() => byId(id)?.click()));
+      const answer = (index: number, problem: Answer = null) => act(async () => answers[index](problem));
+      const selected = () => screen.container.querySelector<HTMLElement>('[aria-pressed="true"]')?.dataset.testid;
+      const viewWith = (selection: number | null, turn: TurnView = mine) => ({ ...gameView(turn, SKIP), selection });
 
-      await act(async () => answers[0]());
-      expect(sent().slice(1)).toEqual([{ name: 'select', position: 1 }]);
+      beforeEach(() => {
+        answers = [];
+        jest.mocked(sendPlayerAction).mockImplementation(
+          (_playerKey, _action, signal) =>
+            new Promise((resolve) => {
+              answers.push(resolve);
+              signal?.addEventListener('abort', () => resolve('failed'));
+            }),
+        );
+        show(viewWith(null));
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+        jest.mocked(sendPlayerAction).mockImplementation(async () => null);
+      });
 
-      await act(async () => answers[1]());
-      expect(sent().slice(2)).toEqual([{ name: 'confirm', position: 1 }]);
+      it('sends fast taps one at a time, and only the last one that waits', async () => {
+        tap('position-0', 'position-1', 'position-0', 'position-1');
+        expect(sent()).toEqual([{ name: 'select', position: 0 }]);
+
+        await answer(0);
+        await answer(1);
+        expect(sent().slice(1)).toEqual([{ name: 'select', position: 1 }]);
+        expect(selected()).toBe('position-1');
+      });
+
+      it('sends "Zatwierdź" at once: it drops the tap that waits and shows no problem of the tap before it', async () => {
+        tap('position-0', 'position-1', 'confirm-selection');
+        await act(async () => undefined);
+
+        expect(sent()).toEqual([
+          { name: 'select', position: 0 },
+          { name: 'confirm', position: 1 },
+        ]);
+        expect(selected()).toBe('position-1');
+        expect(byId('confirm-selection-problem')).toBeNull();
+      });
+
+      it('has the Positions off until "Zatwierdź" has its answer', async () => {
+        show(viewWith(1));
+        tap('confirm-selection');
+        const isOff = () => byId('position-0')?.hasAttribute('disabled');
+        expect(isOff()).toBe(true);
+
+        await answer(0, 'failed');
+        expect(isOff()).toBe(false);
+      });
+
+      it('gives up a tap with no answer after 4 s and sends the tap that waits', async () => {
+        jest.useFakeTimers();
+        tap('position-0', 'position-1');
+        await act(async () => jest.advanceTimersByTime(3_999));
+        expect(sent()).toHaveLength(1);
+
+        await act(async () => jest.advanceTimersByTime(1));
+        expect(sent().slice(1)).toEqual([{ name: 'select', position: 1 }]);
+        expect(byId('confirm-selection-problem')).toBeNull();
+      });
+
+      it('shows no problem for a tap that comes after the Confirmed selection', async () => {
+        tap('position-0');
+        await answer(0, 'not-your-turn');
+
+        expect(byId('confirm-selection-problem')).toBeNull();
+      });
+
+      it.each([
+        ['the next song', () => show(viewWith(null, { ...mine, cardKey: 'card-2' }))],
+        ['another screen', () => show(gameView({ ...mine, playerId: 'Kasia' }))],
+      ])('does not send the tap that waits when %s comes', async (_name, change) => {
+        tap('position-0', 'position-1');
+        change();
+        await answer(0);
+
+        expect(sent()).toHaveLength(1);
+        expect(selected()).toBeUndefined();
+      });
+
+      it('shows the Selection of a view that came during the tap (an undo) once the tap has its answer', async () => {
+        tap('position-0');
+        show(viewWith(0));
+        show(viewWith(null));
+        expect(selected()).toBe('position-0');
+
+        await answer(0);
+        expect(selected()).toBeUndefined();
+      });
+
+      it('shows the Selection of the last view after a failed tap', async () => {
+        show(viewWith(1));
+        tap('position-0');
+        await answer(0, 'failed');
+
+        expect(selected()).toBe('position-1');
+        expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors.failed);
+      });
+
+      it('keeps an accepted tap until the next view, which can come after the answer', async () => {
+        tap('position-0');
+        await answer(0);
+        expect(selected()).toBe('position-0');
+
+        show(viewWith(null));
+        expect(selected()).toBeUndefined();
+      });
     });
 
     it('shows the problem of my latest tap: a new Selection clears a confirm refusal, and its own refusal shows', async () => {

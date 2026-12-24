@@ -375,6 +375,20 @@ test(
   },
 );
 
+test('"Zatwierdź" does not wait for a tap that gets no answer', { tag: '@phone-only' }, async ({ page, party }) => {
+  const { tv, phones } = await setUpTable(party, page);
+  await startGame(tv);
+  const { active } = await activePhones(tv, phones);
+  await active.route('**/api/player/select', () => undefined);
+
+  await active.getByTestId('position-0').click();
+  await active.getByTestId('position-1').click();
+  await active.getByTestId('confirm-selection').click();
+
+  await expect(askStep(active)).toBeVisible();
+  await expect(tv.getByTestId('tv-timeline').getByTestId('mystery-card')).toHaveAttribute('data-state', 'confirmed');
+});
+
 test(
   'a confirmed position asks "Znasz tytuł i wykonawcę?", TAK opens the typing screen and the Answer step clock; when it runs out the position is sent with no answer',
   { tag: '@phone-only' },

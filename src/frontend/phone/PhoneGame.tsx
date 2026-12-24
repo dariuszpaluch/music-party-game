@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { SKIP_COST, type ClockView, type PublicPlayer } from '../../shared/game';
+import { SKIP_COST, type ClockView } from '../../shared/game';
 import { positionsOf } from '../../shared/positions';
-import type { Dictionary, GameProblem } from '../shared/i18n';
+import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
@@ -19,7 +19,6 @@ import { InfoScreen } from './InfoScreen';
 import { MeBar } from './MeBar';
 import styles from './PhoneGame.module.css';
 import { PhoneHostSheet } from './PhoneHostSheet';
-import { sendPlayerAction } from './playerActions';
 import { ResultScreen } from './ResultScreen';
 import { useSpend } from './SpendActions';
 import { StealDone, OtherSteals, OwnSteal, StealPassed } from './StealInfo';
@@ -27,6 +26,7 @@ import { StealOffer } from './StealOffer';
 import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
+import { useSelection } from './useSelection';
 import { VerdictScreen } from './VerdictScreen';
 import { WaitScreen } from './WaitScreen';
 
@@ -46,66 +46,20 @@ const SelectionHead = ({ t, clock }: { t: Dictionary; clock: ClockView | null })
 
 const SelectionTimeline = ({
   t,
-  me,
+  view,
   playerKey,
-  selection,
   clock,
   skip,
 }: {
   t: Dictionary;
-  me: PublicPlayer;
+  view: PhoneGameView;
   playerKey: string;
-  selection: number | null;
   clock: ClockView | null;
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
-  const { timeline } = me;
+  const { timeline } = view.me;
   const positions = positionsOf(timeline);
-  const [mySelection, setMySelection] = useState(selection);
-  const waitingTap = useRef<number | null>(null);
-  const sendingTaps = useRef<Promise<void> | null>(null);
-  const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
-  const confirming = useAction();
-  const problem = confirming.problem ?? selectProblem;
-
-  useEffect(() => {
-    if (!sendingTaps.current) {
-      setMySelection(selection);
-    }
-  }, [selection]);
-
-  const sendTaps = async (): Promise<void> => {
-    while (waitingTap.current !== null) {
-      const position = waitingTap.current;
-      waitingTap.current = null;
-      setSelectProblem(await sendPlayerAction(playerKey, { name: 'select', position }));
-    }
-
-    sendingTaps.current = null;
-  };
-
-  const select = (next: number): void => {
-    setMySelection(next);
-    setSelectProblem(null);
-    confirming.clear();
-    waitingTap.current = next;
-    sendingTaps.current ??= sendTaps();
-  };
-
-  const confirm = (): void => {
-    if (mySelection === null) {
-      return;
-    }
-
-    setSelectProblem(null);
-    void confirming.run(async () => {
-      if (sendingTaps.current) {
-        await sendingTaps.current;
-      }
-
-      return sendPlayerAction(playerKey, { name: 'confirm', position: mySelection });
-    });
-  };
+  const selection = useSelection(view, playerKey);
 
   const positionButton = (index: number): ReactNode => {
     if (!positions.includes(index)) {
@@ -113,7 +67,7 @@ const SelectionTimeline = ({
     }
 
     const bounds = positionBounds(timeline, index);
-    const isSelection = mySelection === index;
+    const isSelection = selection.position === index;
 
     return (
       <PositionButton
@@ -122,7 +76,8 @@ const SelectionTimeline = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`position-${index}`}
-        onClick={() => select(index)}
+        disabled={selection.confirming}
+        onClick={() => selection.select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
       </PositionButton>
@@ -142,9 +97,9 @@ const SelectionTimeline = ({
         {positionButton(timeline.length)}
       </div>
       <div className={styles.actions}>
-        {problem && (
+        {selection.problem && (
           <p className={styles.problem} role="alert" data-testid="confirm-selection-problem">
-            {t.gameErrors[problem]}
+            {t.gameErrors[selection.problem]}
           </p>
         )}
         {skip.problem}
@@ -169,8 +124,8 @@ const SelectionTimeline = ({
             size="xl"
             full
             data-testid="confirm-selection"
-            disabled={mySelection === null || confirming.sending}
-            onClick={confirm}
+            disabled={selection.position === null || selection.confirming}
+            onClick={selection.confirm}
           >
             {t.confirmSelectionShort}
           </Button>
@@ -317,10 +272,10 @@ export const PhoneGame = ({
       case 'selection':
         return (
           <SelectionTimeline
+            key={turn.cardKey}
             t={t}
-            me={me}
+            view={view}
             playerKey={playerKey}
-            selection={view.selection}
             clock={screen.clock}
             skip={{ enabled: spend.enabled.skip, onAsk: () => spend.ask('skip'), problem: spend.problem }}
           />
