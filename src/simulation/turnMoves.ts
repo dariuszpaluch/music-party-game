@@ -120,7 +120,6 @@ export const positionOf = (state: GameState, choice: PositionChoice): number => 
   return timeline.filter((card) => card.year <= year).length;
 };
 
-/** Whether the turn takes an Answer at `position`: also between two Cards of the same year, unlike a Selection. */
 const mayAnswerAt = (state: GameState, position: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
 

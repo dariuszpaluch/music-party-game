@@ -44,12 +44,16 @@ const checkPlacing = (state: GameState, playerId: string, nowMs?: number): void 
   }
 };
 
-const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
-  checkPlacing(state, playerId, nowMs);
-
+/** Refused with `bad-position` when the Timeline of the Active player has no such Position. */
+export const checkPosition = (state: GameState, position: number): void => {
   if (!positionsOf(activePlayer(state)?.timeline ?? []).includes(position)) {
     refuse('bad-position');
   }
+};
+
+const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
+  checkPlacing(state, playerId, nowMs);
+  checkPosition(state, position);
 };
 
 export const select = (state: GameState, playerId: string, position: number, nowMs?: number): GameState => {

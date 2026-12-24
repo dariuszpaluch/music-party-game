@@ -154,8 +154,11 @@ const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
       return { state: claimSteal(state, playerId, nowMs), undo: 'steal', playerId };
     }
 
-    case 'select-steal':
-      return { state: selectSteal(state, move.playerId, move.position, nowMs), undo: null, playerId: move.playerId };
+    case 'select-steal': {
+      const { playerId, position } = move;
+
+      return { state: selectSteal(state, { playerId, position, nowMs }), undo: null, playerId };
+    }
 
     case 'steal': {
       const playerId = forPhoneless(state, move);

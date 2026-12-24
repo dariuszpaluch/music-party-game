@@ -10,7 +10,7 @@ import { isReadOnlyError } from '../collections/confirmedYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
-import { refuseWhileGameRuns } from '../game/refusal';
+import { playOutsideGame, refuseWhileGameRuns } from '../music/musicOutsideGame';
 import type { Speaker } from '../music/speaker';
 import type { SongEditsStore } from './songEdits';
 import { buildSongsPage, listedRow, MAX_SONGS_LIMIT, songListQuerySchema, spotifyIdText } from './songsPage';
@@ -157,8 +157,7 @@ export const createSongRoutes = ({
   host.post('/songs/:spotifyId/preview', async (req, res) => {
     const { spotifyId } = parseWith(spotifyIdSchema, req.params);
 
-    await refuseWhileGameRuns(game);
-    await speaker.playOverBackground(`spotify:track:${spotifyId}`, () => refuseWhileGameRuns(game));
+    await playOutsideGame({ game, speaker }, `spotify:track:${spotifyId}`);
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 

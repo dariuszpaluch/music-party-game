@@ -87,7 +87,6 @@ const MOVE_OF_THIEF = {
   { route: PlayerRoute; changes: (who: string, position: number) => NonNullable<Sent['changes']> }
 >;
 
-/** The server takes a tap of the thief exactly when it takes the Confirmed selection. The host has no tap to send. */
 const thiefMove = (name: keyof typeof MOVE_OF_THIEF): fc.Arbitrary<SimCommand> =>
   fc
     .record({
@@ -186,7 +185,6 @@ export const thiefConfirmsSelection = (right: boolean) =>
     return { res, expect: 'ok', changes: stealIsOn(position) } satisfies Sent;
   });
 
-/** The thief taps the first free Position before the Confirmed selection. A Phoneless thief has no taps. */
 const thiefTapsFirst = move('thiefSelection', async (sim, state) => {
   const turn = windowOf(state);
   const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;

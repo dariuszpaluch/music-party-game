@@ -1,14 +1,13 @@
 import { STEAL_COST } from '../../shared/game';
-import { positionsOf } from '../../shared/positions';
 import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
-import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
+import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
 import { checkStealWindow } from './stealWindow';
 import { tableOf, unpausedTableOf, withTurn } from './table';
-import { reveal } from './turn';
+import { checkPosition, reveal } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
 
@@ -102,7 +101,9 @@ const resumeWindow = (state: GameState, nowMs: number): GameState => {
   });
 };
 
-const checkThiefPosition = (state: GameState, playerId: string, position: number, nowMs: number): void => {
+type ThiefPosition = { playerId: string; position: number; nowMs: number };
+
+const checkThiefPosition = (state: GameState, { playerId, position, nowMs }: ThiefPosition): void => {
   const { turn } = unpausedTableOf(state);
 
   if (turn.step !== 'stealing') {
@@ -121,9 +122,7 @@ const checkThiefPosition = (state: GameState, playerId: string, position: number
     refuse('time-over');
   }
 
-  if (!positionsOf(activePlayer(state)?.timeline ?? []).includes(position)) {
-    refuse('bad-position');
-  }
+  checkPosition(state, position);
 
   if (position === turn.position) {
     refuse('position-taken');
@@ -131,15 +130,16 @@ const checkThiefPosition = (state: GameState, playerId: string, position: number
 };
 
 /** A tap of the Thief: only a Selection, so it never counts as a Steal. Refused in the same cases as `steal`. */
-export const selectSteal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
-  checkThiefPosition(state, playerId, position, nowMs);
+export const selectSteal = (state: GameState, tap: ThiefPosition): GameState => {
+  checkThiefPosition(state, tap);
+  const { playerId, position } = tap;
 
   return withTurn(state, { thief: { playerId, selecting: true, selection: position } });
 };
 
 /** The Confirmed selection of the Thief. */
 export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
-  checkThiefPosition(state, playerId, position, nowMs);
+  checkThiefPosition(state, { playerId, position, nowMs });
   const { turn } = tableOf(state);
 
   return endIfAllPassed(resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, position }] }), nowMs));

@@ -108,8 +108,8 @@ const thiefFields = { ...turnFields, playerId: z.string() };
 type HostMoveIntake<N extends HostMoveName> = {
   fields: Fields<HostMoveData<N>>;
   toMove: (data: HostMoveData<N>) => MoveInput;
-  /** Default: `mayDraw`, the Move waits while the Deck is empty and its next Card still loads. */
-  card?: 'mayDraw' | 'neverDraws';
+  /** Without it, the Move waits while the Deck is empty and its next Card still loads. */
+  card?: 'neverDraws';
   /** Runs after the change is saved, with the game before it. */
   afterMove?: (before: GameState, switchedOffSongs: SwitchedOffSongs) => Promise<void>;
 };
@@ -175,7 +175,7 @@ export const addHostMoves = ({
   const phoneHostMoves: readonly HostMoveName[] = PHONE_HOST_MOVES;
 
   const add = <N extends HostMoveName>(name: N): void => {
-    const { fields, toMove, card = 'mayDraw', afterMove }: HostMoveIntake<N> = HOST_MOVES[name];
+    const { fields, toMove, card, afterMove }: HostMoveIntake<N> = HOST_MOVES[name];
     const read = readerOf(fields);
     const change = card === 'neverDraws' ? changeWithoutCard : changeGame;
     const addRoute = phoneHostMoves.includes(name) ? hostActions.add : hostActions.addForTv;
