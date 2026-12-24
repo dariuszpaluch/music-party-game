@@ -94,7 +94,7 @@ describe('useScreenAwake', () => {
   });
 
   it('gives back a lock that comes after the stop', async () => {
-    const wakeLock = installWakeLock({ answers: 'manual' });
+    const wakeLock = installWakeLock({ answers: 'on-demand' });
     const probe = await show(true);
     await stop(probe);
     await wakeLock.requests[0].answer();
@@ -103,7 +103,7 @@ describe('useScreenAwake', () => {
   });
 
   it('holds one lock when the page hides and comes back before the first answer', async () => {
-    const wakeLock = installWakeLock({ answers: 'manual' });
+    const wakeLock = installWakeLock({ answers: 'on-demand' });
     await show(true);
     await showPage('hidden');
     await showPage('visible');
@@ -125,7 +125,7 @@ describe('useScreenAwake', () => {
   });
 
   it('stays quiet after a refusal, and asks again when the page comes back', async () => {
-    const wakeLock = installWakeLock({ answers: 'manual' });
+    const wakeLock = installWakeLock({ answers: 'on-demand' });
     await show(true);
     await wakeLock.requests[0].refuse();
     expect(wakeLock.requests).toHaveLength(1);

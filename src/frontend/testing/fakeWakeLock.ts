@@ -3,7 +3,7 @@ import { act } from 'react';
 type Request = { type: string; answer: () => Promise<void>; refuse: () => Promise<void> };
 
 export type FakeWakeLock = {
-  /** Every request so far, oldest first. With `manual`, a request waits for its `answer` or `refuse`. */
+  /** Every request so far, oldest first. With `on-demand`, a request waits for its `answer` or `refuse`. */
   requests: Request[];
   /** How many locks keep the screen on now. */
   held: () => number;
@@ -21,7 +21,7 @@ export const removeWakeLock = (): void => {
 };
 
 /** Puts a Screen Wake Lock API into `navigator`. As in a browser, a hidden page loses its locks and gets no new one. */
-export const installWakeLock = ({ answers = 'at-once' }: { answers?: 'at-once' | 'manual' } = {}): FakeWakeLock => {
+export const installWakeLock = ({ answers = 'at-once' }: { answers?: 'at-once' | 'on-demand' } = {}): FakeWakeLock => {
   const requests: Request[] = [];
   const locks = new Set<object>();
   const isHidden = (): boolean => document.visibilityState === 'hidden';
