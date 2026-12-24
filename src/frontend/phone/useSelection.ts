@@ -20,7 +20,7 @@ export const TURN_MOVES: SelectionMoves = {
   select: (position) => ({ name: 'select', position }),
   confirm: (position) => ({ name: 'confirm', position }),
   selectionOf: (view) => view.selection,
-  afterConfirm: ['not-your-turn'],
+  afterConfirm: ['already-confirmed'],
 };
 
 /** The Thief selects for the Steal. */

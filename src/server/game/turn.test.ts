@@ -62,7 +62,8 @@ describe('a full turn: Answer, reveal, next', () => {
   it('refuses a Selection after the Confirmed selection, and takes one again after an undo of it', () => {
     const recorded = recordUndo(started, 'trade', 'p2', confirmSelection(started, 'p2', 0));
 
-    expect(refusal(() => select(recorded, 'p2', 1))).toBe('not-your-turn');
+    expect(refusal(() => select(recorded, 'p2', 1))).toBe('already-confirmed');
+    expect(refusal(() => select(recorded, 'p1', 1))).toBe('not-your-turn');
     expect(select(undoLast(recorded, 0), 'p2', 1).table!.turn).toMatchObject({ position: null, selection: 1 });
   });
 

@@ -642,9 +642,16 @@ describe('PhoneGame frame', () => {
 
       it('shows no problem for a tap that comes after the Confirmed selection', async () => {
         tap('position-0');
-        await answer(0, 'not-your-turn');
+        await answer(0, 'already-confirmed');
 
         expect(byId('confirm-selection-problem')).toBeNull();
+      });
+
+      it('shows the problem of a tap that comes when it is not my turn', async () => {
+        tap('position-0');
+        await answer(0, 'not-your-turn');
+
+        expect(byId('confirm-selection-problem')?.textContent).toBe(t.gameErrors['not-your-turn']);
       });
 
       it.each([

@@ -296,6 +296,7 @@ export const GAME_ERRORS = [
   'not-playing',
   'already-started',
   'not-your-turn',
+  'already-confirmed',
   'bad-position',
   'not-revealed',
   'no-answer',

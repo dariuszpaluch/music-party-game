@@ -56,7 +56,7 @@ export const select = (state: GameState, playerId: string, position: number, now
   checkPositionChoice(state, playerId, position, nowMs);
 
   if (tableOf(state).turn.position !== null) {
-    refuse('not-your-turn');
+    refuse('already-confirmed');
   }
 
   return withTurn(state, { selection: position });
