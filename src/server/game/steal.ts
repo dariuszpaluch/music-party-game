@@ -1,4 +1,5 @@
 import { STEAL_COST } from '../../shared/game';
+import { positionsOf } from '../../shared/positions';
 import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
 import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
@@ -7,7 +8,6 @@ import { checkSpend } from './spendRules';
 import type { GameState, Player } from './state';
 import { checkStealWindow } from './stealWindow';
 import { tableOf, unpausedTableOf, withTurn } from './table';
-import { isPosition } from './timeline';
 import { reveal } from './turn';
 
 const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
@@ -121,7 +121,7 @@ export const steal = (state: GameState, playerId: string, position: number, nowM
     return refuse('time-over');
   }
 
-  if (!isPosition(activePlayer(state)?.timeline ?? [], position)) {
+  if (!positionsOf(activePlayer(state)?.timeline ?? []).includes(position)) {
     return refuse('bad-position');
   }
 

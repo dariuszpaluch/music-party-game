@@ -3,7 +3,7 @@ import { STEAL_COST } from '../shared/game';
 import type { Invariant, Sent } from './harness';
 import { noOneLeftAfterThief, revealGivesCardOnce, windowMustEnd } from './reveals';
 import { tokensOf } from './tokenRules';
-import { activeTimeline } from './turnMoves';
+import { activeTimeline, isBetweenEqualYears } from './turnMoves';
 
 export const passCounts = { early: 0, afterThief: 0 };
 
@@ -172,6 +172,7 @@ export const mayConfirmSteal = (state: GameState, playerId: string, position: nu
     open.thief.playerId === playerId &&
     state.players.some(({ id }) => id === playerId) &&
     position <= activeTimeline(state).length &&
+    !isBetweenEqualYears(activeTimeline(state), position) &&
     position !== open.position
   );
 };

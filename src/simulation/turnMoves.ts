@@ -109,11 +109,18 @@ export const positionOf = (state: GameState, choice: PositionChoice): number => 
   return timeline.filter((card) => card.year <= year).length;
 };
 
-export const mayChoosePosition = (state: GameState, position: number): boolean => {
+/** Whether the turn takes an Answer at `position`: also between two Cards of the same year, unlike a Selection. */
+const mayAnswerAt = (state: GameState, position: number): boolean => {
   const table = state.phase === 'playing' ? state.table : null;
 
   return !!table && !table.paused && table.turn.step === 'placing' && position <= activeTimeline(state).length;
 };
+
+export const isBetweenEqualYears = (timeline: readonly { year: number }[], position: number): boolean =>
+  position > 0 && position < timeline.length && timeline[position - 1].year === timeline[position].year;
+
+export const mayChoosePosition = (state: GameState, position: number): boolean =>
+  mayAnswerAt(state, position) && !isBetweenEqualYears(activeTimeline(state), position);
 
 export const answerOf = (state: GameState, choice: AnswerChoice): { title?: string; artist?: string } => {
   const card = state.table?.turn.card;
@@ -166,7 +173,7 @@ const positionMove = fc
 
       return {
         res,
-        expect: mayChoosePosition(state, position) ? 'ok' : 'refused',
+        expect: (action === 'answer' ? mayAnswerAt : mayChoosePosition)(state, position) ? 'ok' : 'refused',
         changes: positionChange(action, position),
       } satisfies Sent;
     }),

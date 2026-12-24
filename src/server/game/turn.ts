@@ -1,13 +1,14 @@
 import { randomUUID } from 'crypto';
 
 import { MAX_TOKENS, type AnswerMode, type Verdict } from '../../shared/game';
+import { positionsOf } from '../../shared/positions';
 import { checkAnswer, type Answer } from './answer';
 import { isOver } from './deadline';
 import { activePlayer, addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import type { Card, GameState, Player, Turn } from './state';
 import { tableOf, unpausedTableOf, withTurn } from './table';
-import { insertAt, insertSorted, isPosition, placementIsRight } from './timeline';
+import { insertAt, insertSorted, isOnTimeline, placementIsRight } from './timeline';
 
 export const newTurn = (playerId: string, card: Card): Turn => ({
   id: randomUUID(),
@@ -31,7 +32,7 @@ export const newTurn = (playerId: string, card: Card): Turn => ({
   clock: null,
 });
 
-const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
+const checkPlacing = (state: GameState, playerId: string, nowMs?: number): void => {
   const { turn } = unpausedTableOf(state);
 
   if (turn.playerId !== playerId || turn.step !== 'placing') {
@@ -41,8 +42,12 @@ const checkPositionChoice = (state: GameState, playerId: string, position: numbe
   if (nowMs !== undefined && turn.clock && isOver(turn.clock, nowMs)) {
     refuse('time-over');
   }
+};
 
-  if (!isPosition(activePlayer(state)?.timeline ?? [], position)) {
+const checkPositionChoice = (state: GameState, playerId: string, position: number, nowMs?: number): void => {
+  checkPlacing(state, playerId, nowMs);
+
+  if (!positionsOf(activePlayer(state)?.timeline ?? []).includes(position)) {
     refuse('bad-position');
   }
 };
@@ -73,7 +78,10 @@ export const confirmSelection = (state: GameState, playerId: string, position: n
 /** `mode: 'voice'` carries no text. */
 export type GivenAnswer = Answer & { mode?: AnswerMode };
 
-/** Counts as TAK when the ask step is open. The verdict stays open; the reveal follows. */
+/**
+ * Counts as TAK when the ask step is open. The verdict stays open; the reveal follows. Takes also the place between
+ * two Cards of the same year: a game saved by an older version can have it as its Confirmed selection.
+ */
 export const giveAnswer = (
   state: GameState,
   playerId: string,
@@ -81,7 +89,12 @@ export const giveAnswer = (
   typed: GivenAnswer = { title: '', artist: '' },
   nowMs?: number,
 ): GameState => {
-  checkPositionChoice(state, playerId, position, nowMs);
+  checkPlacing(state, playerId, nowMs);
+
+  if (!isOnTimeline(activePlayer(state)?.timeline ?? [], position)) {
+    refuse('bad-position');
+  }
+
   const mode = typed.mode ?? 'type';
   const title = mode === 'voice' ? '' : typed.title.trim();
   const artist = mode === 'voice' ? '' : typed.artist.trim();

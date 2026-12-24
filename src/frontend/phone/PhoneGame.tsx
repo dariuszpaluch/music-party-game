@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { SKIP_COST, type ClockView, type PublicPlayer } from '../../shared/game';
+import { positionsOf } from '../../shared/positions';
 import type { Dictionary, GameProblem } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
@@ -57,6 +58,7 @@ const SelectionTimeline = ({
   skip: { enabled: boolean; onAsk: () => void; problem: ReactNode };
 }): ReactNode => {
   const { timeline } = me;
+  const positions = positionsOf(timeline);
   const [mySelection, setMySelection] = useState(selection);
   const selecting = useRef(0);
   const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
@@ -90,6 +92,10 @@ const SelectionTimeline = ({
   };
 
   const positionButton = (index: number): ReactNode => {
+    if (!positions.includes(index)) {
+      return null;
+    }
+
     const bounds = positionBounds(timeline, index);
     const isSelection = mySelection === index;
 

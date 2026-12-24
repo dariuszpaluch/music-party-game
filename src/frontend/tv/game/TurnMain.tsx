@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 import type { AnswerMode, AskStep, PlayerWithSpends, PublicPlayer, TableView, TvPlayer } from '../../../shared/game';
+import { positionsOf } from '../../../shared/positions';
 import type { Dictionary } from '../../shared/i18n';
 import { positionBounds } from '../../shared/timeline';
 import { PositionButton } from '../../ui/PositionButton';
@@ -76,6 +77,7 @@ export const TurnMain = ({
   const t = useTvText();
   const { position, confirmedSelection, steal, clock, ask } = table.turn;
   const { timeline } = active;
+  const positions = positionsOf(timeline);
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const tall = useMediaQuery(TALL_SCREEN);
   const low = useMediaQuery(LOW_SCREEN);
@@ -126,6 +128,10 @@ export const TurnMain = ({
 
     if (thiefHere) {
       return <StealCard thief={thiefHere} className={styles.inPosition} />;
+    }
+
+    if (!positions.includes(index)) {
+      return null;
     }
 
     const isSelection = hostSelects && index === shownPosition;

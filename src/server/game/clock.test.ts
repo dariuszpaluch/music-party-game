@@ -1,4 +1,4 @@
-import { card, lobby, runningGame } from '../testing/gameFixtures';
+import { card, lobby, runningGame, withPlayer } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
 import { finishClocks, nextDeadline, settleClock, stopAutoAdvance } from './clock';
 import { setPaused } from './hostActions';
@@ -6,6 +6,7 @@ import { playMove } from './move';
 import { next } from './nextTurn';
 import { setSettings } from './settings';
 import { newGame, type GameState } from './state';
+import { withTurn } from './table';
 import { judgeAnswer, giveAnswer, confirmSelection, select } from './turn';
 import { undoLast } from './undo';
 import { tvView, playerView } from './views';
@@ -82,6 +83,17 @@ describe('the Selection clock', () => {
       ms: 10_000,
     });
     expect(title.table!.droppedCards).toEqual([]);
+  });
+
+  it('takes an old saved Selection between two Cards of the same year through every clock to the Reveal', () => {
+    const sameYear = withPlayer(noWindow(placing()), 'p2', { timeline: [card(11, 1990), card(12, 1990)] });
+    const saved = withTurn(sameYear, { selection: 1 });
+    const asked = settleClock(tick(saved, NOW + SELECTION_MS), NOW + SELECTION_MS);
+    expect(turnOf(asked)).toMatchObject({ position: 1, ask: 'open' });
+
+    expect(turnOf(tick(asked, NOW + SELECTION_MS + 10_000))).toMatchObject({ step: 'revealed', outcome: 'right' });
+    const answering = settleClock(answerAsk(asked, 'p2', true, NOW + SELECTION_MS), NOW + SELECTION_MS);
+    expect(turnOf(tick(answering, NOW + 2 * SELECTION_MS))).toMatchObject({ step: 'revealed', outcome: 'right' });
   });
 
   it('refuses a selection after the deadline, from another player and while paused', () => {

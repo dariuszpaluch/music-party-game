@@ -428,6 +428,19 @@ describe('PhoneGame frame', () => {
       expect(byId('skip')?.hasAttribute('disabled')).toBe(false);
     });
 
+    it('has no Position between two Cards of the same year, and keeps the others in order with their numbers', () => {
+      const view = gameView(mine);
+      show({ ...view, me: { ...view.me, timeline: makeTimeline([1987, 1988, 1988, 2008]) } });
+      const buttons = [...(byId('selection-timeline')?.querySelectorAll('button') ?? [])];
+
+      expect(buttons.map((button) => [button.dataset.testid, button.getAttribute('aria-label')])).toEqual([
+        ['position-0', 'Przed 1987'],
+        ['position-1', 'Między 1987 a 1988'],
+        ['position-3', 'Między 1988 a 2008'],
+        ['position-4', 'Po 2008'],
+      ]);
+    });
+
     it.each([
       ['pl', 'Pomiń', 'Pomiń piosenkę za 1 żeton', '1 z 1 żetonów'],
       ['en', 'Skip', 'Skip the song for 1 token', '1 of 1 tokens'],

@@ -205,7 +205,7 @@ _Avoid_: out of game, sitting out, skipped turn
 _PL_: runda bez tury
 
 **Position**:
-A place on a **Timeline** where a **Card** can go: before the first card, between two cards or after the last card.
+A place on a **Timeline** where a **Card** can go: before the first card, between two cards or after the last card. Two cards of the same year have no Position between them.
 _Avoid_: gap, slot, spot
 _PL_: miejsce
 

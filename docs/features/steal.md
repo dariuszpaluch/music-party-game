@@ -5,7 +5,7 @@
 - After the Answer, the other players get a steal window (default 10 s, setting "Okno kradzieży"). A player with a token presses "Kradnę!".
 - The first player who presses is the thief of this window. There is one thief per window, no queue (a second press is `steal-taken`). The token is paid at once and stays paid.
 - The steal clock stops for everyone while the thief selects a Position (the clock `thiefSelection`, setting "Złodziej na wybór miejsca", 10 s). The TV says "Czas stoi...". When the thief confirms, the steal clock runs on with the time it had left.
-- The thief selects a free Position of the active player's timeline and confirms it ("Zatwierdź miejsce"). The active player's Position counts as taken. A tap alone is only a Selection, not a Confirmed selection.
+- The thief selects a free Position of the active player's timeline and confirms it ("Zatwierdź miejsce"). The active player's Position counts as taken. Two Cards of the same year have no Position between them (`turn.md`), so at least one Position is always free. A tap alone is only a Selection, not a Confirmed selection.
 - A thief who runs out of time has no Confirmed selection. The token is lost and the window runs on.
 - "Nie kradnę" is a final pass in this window. A player with 0 tokens counts as passed.
 - The window ends early (reveal at once) when nobody can steal any more:

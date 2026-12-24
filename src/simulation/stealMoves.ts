@@ -15,7 +15,15 @@ import {
   thiefClockChange,
   windowOf,
 } from './stealRules';
-import { activeTimeline, actorsOf, positionChange, mayChoosePosition, sendAs, sendPosition } from './turnMoves';
+import {
+  activeTimeline,
+  actorsOf,
+  isBetweenEqualYears,
+  mayChoosePosition,
+  positionChange,
+  sendAs,
+  sendPosition,
+} from './turnMoves';
 
 /** `able`: looks for a player who may press, so most presses are accepted. The others are raw. */
 export const claim = (player: number, able: boolean): SimCommand =>
@@ -59,6 +67,14 @@ export const pass = (player: number, able: boolean): SimCommand =>
   });
 const passMove = fc.record({ player: fc.nat(), able: fc.boolean() }).map(({ player, able }) => pass(player, able));
 
+const choosablePositions = (state: GameState): number[] => {
+  const timeline = activeTimeline(state);
+
+  return Array.from({ length: timeline.length + 1 }, (_, position) => position).filter(
+    (position) => !isBetweenEqualYears(timeline, position),
+  );
+};
+
 const thiefConfirmedSelectionMove = fc
   .record({
     player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
@@ -84,15 +100,9 @@ const thiefConfirmedSelectionMove = fc
         const who = player === undefined ? (thiefId ?? actors[0].playerId) : actors[player % actors.length].playerId;
         const year = state.table?.turn.card.year ?? 0;
         const rightPosition = timeline.filter((card) => card.year <= year).length;
-        let position = choice === 'right' ? rightPosition : choice % (timeline.length + 2);
-
-        if (valid && position > timeline.length) {
-          position = 0;
-        }
-
-        if (valid && position === turn?.position) {
-          position = (position + 1) % (timeline.length + 1);
-        }
+        const chosen = choice === 'right' ? rightPosition : choice % (timeline.length + 2);
+        const free = choosablePositions(state).filter((other) => other !== turn?.position);
+        const position = valid ? (free.find((other) => other >= chosen) ?? free[0]) : chosen;
 
         const res = await sendAs(sim, state, who, 'steal', { position });
 
@@ -120,9 +130,7 @@ const wrongPositions = (state: GameState): number[] => {
   const timeline = activeTimeline(state);
   const year = state.table?.turn.card.year ?? 0;
 
-  return Array.from({ length: timeline.length + 1 }, (_, position) => position).filter(
-    (position) => !fits(timeline, position, year),
-  );
+  return choosablePositions(state).filter((position) => !fits(timeline, position, year));
 };
 
 /** `min`: the wrong positions the timeline must have (2: a thief could select another wrong one). */
@@ -145,9 +153,7 @@ export const thiefConfirmsSelection = (right: boolean) =>
     const thief = state.players.find(({ id }) => id === turn?.thief?.playerId);
     const timeline = activeTimeline(state);
     const positions = right
-      ? Array.from({ length: timeline.length + 1 }, (_, position) => position).filter((position) =>
-          fits(timeline, position, turn?.card.year ?? 0),
-        )
+      ? choosablePositions(state).filter((position) => fits(timeline, position, turn?.card.year ?? 0))
       : wrongPositions(state);
     const position = positions.find((other) => other !== turn?.position);
 

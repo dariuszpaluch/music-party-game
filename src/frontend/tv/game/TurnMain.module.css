@@ -33,10 +33,14 @@
   overflow-y: auto;
 }
 
-/* A Position and the card after it wrap together, so each row starts with a Position */
+/* A Position and the card after it wrap together. A card of the same year as the card before it has no Position */
 .pair {
   display: flex;
   align-items: stretch;
+}
+
+.pair:has(> :only-child) {
+  margin-left: 8px;
 }
 
 /* A Position is as tall as the cards next to it */

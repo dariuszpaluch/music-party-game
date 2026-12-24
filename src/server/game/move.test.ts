@@ -291,6 +291,28 @@ describe('playMove: a host click that names a Turn', () => {
   });
 });
 
+describe('playMove: a Position between two Cards of the same year', () => {
+  const sameYear = { timeline: [card(11, 1990), card(12, 1990)] };
+
+  it('is refused when the host confirms it for a Phoneless player', () => {
+    const state = withPlayer(placingPhoneless(), 'p2', sameYear);
+    const confirm = (position: number) =>
+      playMove(state, { kind: 'confirm', position, by: 'host', turnId: turnOf(state).id }, NOW);
+
+    expect(() => confirm(1)).toThrow('bad-position');
+    expect(turnOf(confirm(2)).position).toBe(2);
+  });
+
+  it('is refused when the host steals with it for a Phoneless player', () => {
+    const state = withPlayer(phonelessThief(), 'p2', sameYear);
+    const confirmSteal = (position: number) =>
+      playMove(state, { kind: 'steal', playerId: 'p1', position, by: 'host', turnId: turnOf(state).id }, NOW);
+
+    expect(() => confirmSteal(1)).toThrow('bad-position');
+    expect(turnOf(confirmSteal(2)).steals).toEqual([{ playerId: 'p1', position: 2 }]);
+  });
+});
+
 describe('playMove: the undo step of each Move', () => {
   const turnIdOf = (state: GameState) => turnOf(state).id;
   const rich = (): GameState => withPlayer(placing(), 'p1', { tokens: 3 });

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import type { Clock } from '../src/server/game/state';
 import { MIN_TARGET } from '../src/shared/game';
+import { positionsOf } from '../src/shared/positions';
 import { expect, knowTitle, type Party, startGame, askStep, answerStep } from './support';
 import { joinAs } from './table';
 
@@ -70,7 +71,7 @@ export const expectHidden = (
   });
 };
 
-/** A card of the same year fits on either side. */
+/** A card of the same year fits on either side. Between two cards of the same year there is no Position. */
 export const positionsFor = async (phone: Page, year: number): Promise<{ right: number[]; wrong: number[] }> => {
   await expect(phone.getByTestId('selection-timeline')).toBeVisible();
   const years = (
@@ -81,7 +82,7 @@ export const positionsFor = async (phone: Page, year: number): Promise<{ right: 
   const right: number[] = [];
   const wrong: number[] = [];
 
-  for (let position = 0; position <= years.length; position += 1) {
+  for (const position of positionsOf(years.map((shown) => ({ year: shown })))) {
     const fits =
       (position === 0 || years[position - 1] <= year) && (position === years.length || year <= years[position]);
     (fits ? right : wrong).push(position);

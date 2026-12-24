@@ -116,14 +116,14 @@ describe('StealPassed', () => {
   });
 });
 
-const ThiefSelectionHolder = () => {
+const ThiefSelectionHolder = ({ active = ACTIVE }: { active?: PublicPlayer }) => {
   const [position, setPosition] = useState<number | null>(null);
 
   return (
     <ThiefSelection
       t={t}
       playerKey="x"
-      active={ACTIVE}
+      active={active}
       activeConfirmedSelection={2}
       steal={WINDOW}
       clock={null}
@@ -142,6 +142,18 @@ describe('ThiefSelection', () => {
     expect(byTestId('steal-clock')).not.toBeNull();
     expect(byTestId('steal-position-confirmed')?.textContent).toBe(t.activeConfirmedSelection('1983 - 1992'));
     expect(byTestId('steal-position-2')).toBeNull();
+  });
+
+  it('has no Position between Cards of the same year', () => {
+    const active = { ...ACTIVE, timeline: makeTimeline([1977, 1983, 1988, 1988, 1988]) };
+    const { container } = mount(<ThiefSelectionHolder active={active} />);
+    const labels = [...container.querySelectorAll('[data-testid^="steal-position-"][aria-label]')];
+
+    expect(labels.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Przed 1977',
+      'Między 1977 a 1983',
+      'Po 1988',
+    ]);
   });
 
   it('keeps "Zatwierdź" off until a free position is the Selection', () => {

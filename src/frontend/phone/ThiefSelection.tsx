@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 
 import type { ClockView, PublicPlayer, StealWindow } from '../../shared/game';
+import { positionsOf } from '../../shared/positions';
 import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
 import { useAction } from '../shared/useAction';
@@ -35,6 +36,7 @@ export const ThiefSelection = ({
   const { sending, problem, run } = useAction();
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
+  const positions = positionsOf(timeline);
   useEffect(() => {
     if (position === null) {
       listRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
@@ -64,6 +66,10 @@ export const ThiefSelection = ({
           <span className={styles.rowText}>{t.activeConfirmedSelection(t.positionShort(bounds))}</span>
         </div>
       );
+    }
+
+    if (!positions.includes(index)) {
+      return null;
     }
 
     const isSelection = position === index;

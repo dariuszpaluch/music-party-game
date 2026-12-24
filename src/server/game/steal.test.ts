@@ -108,6 +108,17 @@ describe('steal', () => {
     expect(refusal(() => steal(setPaused(open, true, NOW), 'p3', 0))).toBe('paused');
   });
 
+  it('refuses a Position between two Cards of the same year and takes the ones around them', () => {
+    const sameYear = withPlayer(playing(), 'p2', { timeline: [card(7, 1988), card(8, 1988), card(9, 2008)] });
+    const open = window(3, sameYear);
+
+    expect(refusal(() => steal(open, 'p3', 1))).toBe('bad-position');
+    expect([0, 2].map((position) => turnOf(steal(open, 'p3', position)).steals)).toEqual([
+      [{ playerId: 'p3', position: 0 }],
+      [{ playerId: 'p3', position: 2 }],
+    ]);
+  });
+
   it('refuses a trade by the active player, but not by others', () => {
     const open = window(1);
     const rich = withPlayer(withPlayer(open, 'p2', { tokens: 3 }), 'p3', { tokens: 3 });
