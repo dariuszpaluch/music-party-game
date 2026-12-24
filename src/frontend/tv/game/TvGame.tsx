@@ -260,7 +260,7 @@ export const TvGame = ({ view }: { view: GameView }): ReactNode => {
               ) : (
                 <Button
                   variant="secondary"
-                  icon="refresh-cw"
+                  icon="rotate-ccw"
                   data-testid="retry-music"
                   disabled={sending}
                   onClick={() => void send({ name: 'retry' })}
