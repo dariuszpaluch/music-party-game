@@ -13,28 +13,40 @@ const STEAL_AVATAR_SIZE = 48;
 
 const NOTE_CORNERS = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as const;
 
-/** The Confirmed selection of the Active player, in the player's colour. */
-export const MysteryCard = ({ player, className }: { player: PublicPlayer; className?: string }): ReactNode => {
+/** The choice of the Active player, in the player's colour: a Selection or the Confirmed selection. */
+export const MysteryCard = ({
+  player,
+  state = 'confirmed',
+  className,
+}: {
+  player: PublicPlayer;
+  state?: 'selection' | 'confirmed';
+  className?: string;
+}): ReactNode => {
   const t = useTvText();
 
   return (
     <div
-      className={[styles.mark, styles.mystery, className].filter(Boolean).join(' ')}
+      className={[styles.choice, className].filter(Boolean).join(' ')}
       style={{ '--player': player.color } as CSSProperties}
       data-testid="mystery-card"
       data-flip="mystery"
+      data-state={state}
     >
       <span className={styles.player} data-testid="mystery-player">
         <PlayerAvatar avatar={player.avatar} className={styles.playerAvatar} />
         <span className={styles.playerName}>{player.name}</span>
+        {state === 'selection' && <span> {t.selectsTv}</span>}
       </span>
-      {NOTE_CORNERS.map((corner) => (
-        <span key={corner} className={`${styles.note} ${styles[corner]}`}>
-          <Icon name="music" />
-        </span>
-      ))}
-      <span className={styles.q}>?</span>
-      <span className={styles.sub}>{t.playingNowCard}</span>
+      <div className={`${styles.mark} ${styles.mystery}`} data-testid="mystery-face">
+        {NOTE_CORNERS.map((corner) => (
+          <span key={corner} className={`${styles.note} ${styles[corner]}`}>
+            <Icon name="music" />
+          </span>
+        ))}
+        <span className={styles.q}>?</span>
+        <span className={styles.sub}>{t.playingNowCard}</span>
+      </div>
     </div>
   );
 };

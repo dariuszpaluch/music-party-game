@@ -575,6 +575,28 @@ describe('PhoneGame frame', () => {
       expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([['x', { name: 'confirm', position: 1 }]]);
     });
 
+    it('sends fast taps one at a time and only the last one that waits, and the confirm after them', async () => {
+      const answers: (() => void)[] = [];
+      const unanswered = () => new Promise<null>((resolve) => answers.push(() => resolve(null)));
+      jest
+        .mocked(sendPlayerAction)
+        .mockImplementationOnce(unanswered)
+        .mockImplementationOnce(unanswered)
+        .mockResolvedValueOnce(null);
+      const sent = () => jest.mocked(sendPlayerAction).mock.calls.map(([, action]) => action);
+      show(gameView(mine, SKIP));
+      ['position-0', 'position-1', 'position-0', 'position-1', 'confirm-selection'].forEach((id) =>
+        act(() => byId(id)?.click()),
+      );
+      expect(sent()).toEqual([{ name: 'select', position: 0 }]);
+
+      await act(async () => answers[0]());
+      expect(sent().slice(1)).toEqual([{ name: 'select', position: 1 }]);
+
+      await act(async () => answers[1]());
+      expect(sent().slice(2)).toEqual([{ name: 'confirm', position: 1 }]);
+    });
+
     it('shows the problem of my latest tap: a new Selection clears a confirm refusal, and its own refusal shows', async () => {
       jest.mocked(sendPlayerAction).mockResolvedValueOnce('time-over').mockResolvedValueOnce(null);
       show({ ...gameView(mine, SKIP), selection: 1 });

@@ -256,6 +256,23 @@ describe('views', () => {
     expect(tvView(revealed).table?.turn).toMatchObject({ position: 1, selection: null });
   });
 
+  it('gives no hint in a Selection if its Position is right: the views of two Positions differ only in its number', () => {
+    const [right, wrong] = [0, 1].map((position) => select(playing, 'p2', position));
+
+    const turnWithoutSelection = (state: GameState) => {
+      const { selection: _selection, ...turn } = tvView(state).table!.turn;
+
+      return turn;
+    };
+
+    expect(turnWithoutSelection(right)).toEqual(turnWithoutSelection(wrong));
+    expect(tvView(right).table?.turn.reveal).toBeNull();
+    [right, wrong].forEach((state) => {
+      expectNoSecret(tvView(state));
+      expectNoSecret(playerView(state, 'p1'));
+    });
+  });
+
   it('gives only the TV the id of the turn, also before the reveal, and the id does not hold the song', () => {
     const { turnId } = tvView(playing);
     expect(turnId).toBe(playing.table?.turn.id);

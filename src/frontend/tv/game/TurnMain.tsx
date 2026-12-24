@@ -65,7 +65,7 @@ export const TurnMain = ({
   onPodiumEntered?: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const { position, confirmedSelection, steal, clock, ask } = table.turn;
+  const { position, confirmedSelection, selection, steal, clock, ask } = table.turn;
   const { timeline } = active;
   const [hostSelection, setHostSelection] = useState<number | null>(null);
   const low = useMediaQuery(LOW_SCREEN);
@@ -77,8 +77,9 @@ export const TurnMain = ({
   const thief = steal?.thief;
   const hostSelectsForThief =
     step === 'steal' && thief?.selecting && players.find(({ id }) => id === thief.playerId)?.phone === false;
-  const shownPosition = position ?? confirmedSelection ?? (turnStep === 'place' ? hostSelection : null);
-  const mysteryPosition = hostSelects ? null : (position ?? confirmedSelection);
+  const confirmedPosition = position ?? confirmedSelection;
+  const shownPosition = confirmedPosition ?? (turnStep === 'place' ? hostSelection : null);
+  const mysteryPosition = hostSelects ? null : (confirmedPosition ?? selection);
 
   const clickPosition = (index: number): void => {
     if (!hostPlay) {
@@ -99,7 +100,7 @@ export const TurnMain = ({
   const confirmedSelections = steal?.confirmedSelections ?? [];
 
   const thiefAt = (index: number) => {
-    const confirmed = confirmedSelections.find((selection) => selection.position === index);
+    const confirmed = confirmedSelections.find((choice) => choice.position === index);
 
     return confirmed && players.find((player) => player.id === confirmed.playerId);
   };
@@ -107,7 +108,9 @@ export const TurnMain = ({
   const left = useRef<HTMLElement>(null);
   useFlip(left);
 
-  const mysteryPlace: TimelinePlace = (className) => <MysteryCard player={active} className={className} />;
+  const mysteryPlace: TimelinePlace = (className) => (
+    <MysteryCard player={active} state={confirmedPosition === null ? 'selection' : 'confirmed'} className={className} />
+  );
 
   const markAt = (index: number): TimelinePlace[] => {
     if (index === mysteryPosition) {

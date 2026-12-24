@@ -189,7 +189,7 @@ export type TurnView = {
   position: number | null;
   /** The Confirmed selection before the Answer (the Answer step). */
   confirmedSelection: number | null;
-  /** A tapped Position that is not confirmed; the TV shows it. */
+  /** The last tapped Position, not confirmed yet. The TV shows it to the whole room, so it never says if it is right. */
   selection: number | null;
   steal: StealWindow | null;
   clock: ClockView | null;

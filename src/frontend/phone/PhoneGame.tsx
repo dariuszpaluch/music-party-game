@@ -62,26 +62,34 @@ const SelectionTimeline = ({
   const { timeline } = me;
   const positions = positionsOf(timeline);
   const [mySelection, setMySelection] = useState(selection);
-  const selecting = useRef(0);
+  const waitingTap = useRef<number | null>(null);
+  const sendingTaps = useRef<Promise<void> | null>(null);
   const [selectProblem, setSelectProblem] = useState<GameProblem | null>(null);
   const confirming = useAction();
   const problem = confirming.problem ?? selectProblem;
 
   useEffect(() => {
-    if (!selecting.current) {
+    if (!sendingTaps.current) {
       setMySelection(selection);
     }
   }, [selection]);
+
+  const sendTaps = async (): Promise<void> => {
+    while (waitingTap.current !== null) {
+      const position = waitingTap.current;
+      waitingTap.current = null;
+      setSelectProblem(await sendPlayerAction(playerKey, { name: 'select', position }));
+    }
+
+    sendingTaps.current = null;
+  };
 
   const select = (next: number): void => {
     setMySelection(next);
     setSelectProblem(null);
     confirming.clear();
-    selecting.current += 1;
-    void sendPlayerAction(playerKey, { name: 'select', position: next }).then((refused) => {
-      selecting.current -= 1;
-      setSelectProblem(refused);
-    });
+    waitingTap.current = next;
+    sendingTaps.current ??= sendTaps();
   };
 
   const confirm = (): void => {
@@ -90,7 +98,13 @@ const SelectionTimeline = ({
     }
 
     setSelectProblem(null);
-    void confirming.run(() => sendPlayerAction(playerKey, { name: 'confirm', position: mySelection }));
+    void confirming.run(async () => {
+      if (sendingTaps.current) {
+        await sendingTaps.current;
+      }
+
+      return sendPlayerAction(playerKey, { name: 'confirm', position: mySelection });
+    });
   };
 
   const positionButton = (index: number): ReactNode => {

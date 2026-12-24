@@ -49,6 +49,7 @@ const players = (activeCards: number, activePhone = true): TvPlayer[] =>
 const view = ({
   activeCards = 3,
   confirmedSelection = null,
+  selection = null,
   steal = null,
   clock = null,
   ask = null,
@@ -57,6 +58,7 @@ const view = ({
 }: {
   activeCards?: number;
   confirmedSelection?: number | null;
+  selection?: number | null;
   steal?: StealWindow | null;
   clock?: ClockView | null;
   ask?: AskStep | null;
@@ -78,7 +80,7 @@ const view = ({
       step: steal ? 'stealing' : 'placing',
       position: steal ? 2 : null,
       confirmedSelection,
-      selection: null,
+      selection,
       steal,
       clock,
       ask,
@@ -245,13 +247,18 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
 
-    for (const name of ['Kasia', 'Wmmmmmmmmm']) {
-      await test.step(name, async () => {
-        await showTurn(tv, withActiveName(view({ confirmedSelection: 0 }), name, true));
+    for (const { name, turn, text } of [
+      { name: 'Kasia', turn: { selection: 0 }, text: 'Kasia wybiera' },
+      { name: 'Aleksandra', turn: { selection: 0 }, text: 'Aleksandra wybiera' },
+      { name: 'Kasia', turn: { confirmedSelection: 0 }, text: 'Kasia' },
+      { name: 'Wmmmmmmmmm', turn: { confirmedSelection: 0 }, text: 'Wmmmmmmmmm' },
+    ]) {
+      await test.step(text, async () => {
+        await showTurn(tv, withActiveName(view(turn), name, true));
         const card = tv.getByTestId('mystery-card');
         await expect(card).toContainText('gra teraz');
         const chip = card.getByTestId('mystery-player');
-        await expect(chip).toHaveText(name);
+        await expect(chip).toHaveText(text);
         const [cardBox, chipBox, avatarBox] = [
           (await card.boundingBox())!,
           (await chip.boundingBox())!,
@@ -260,8 +267,9 @@ test(
         expect({ width: avatarBox.width, height: avatarBox.height }).toEqual({ width: 24, height: 24 });
         expect(chipBox.y < cardBox.y && chipBox.y + chipBox.height > cardBox.y).toBe(true);
         expect(await isWholeInTimelineWindow(tv, 'mystery-player')).toBe(true);
+        await tv.screenshot({ path: test.info().outputPath(`chip-${text}.png`) });
         const isNameWhole = await chip
-          .getByText(name)
+          .getByText(name, { exact: true })
           .evaluate((element) => element.scrollWidth <= element.clientWidth);
         expect(isNameWhole, 'the name is in full').toBe(true);
       });
@@ -334,7 +342,7 @@ test(
 );
 
 test(
-  'after a Confirmed selection the timeline scrolls so that the row of the "?" card is on top, in 0.7 s or at once with reduced motion',
+  'after a Selection and a Confirmed selection the timeline scrolls so that the row of the "?" card is on top, in 0.7 s or at once with reduced motion',
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
@@ -345,9 +353,14 @@ test(
     await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 1-2 z 4');
     expect(await shownYears()).toEqual(yearsOf(0, 10));
 
-    await showTurn(tv, view({ activeCards: 19, confirmedSelection: 7, clock: clockOf('ask', 8_000, 10_000) }));
-    await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 2-3 z 4');
-    expect(await shownYears()).toEqual([...yearsOf(5, 2), '?', ...yearsOf(7, 7)]);
+    for (const turn of [
+      { selection: 7, clock: clockOf('selection', 41_000, 60_000) },
+      { confirmedSelection: 7, clock: clockOf('ask', 8_000, 10_000) },
+    ]) {
+      await showTurn(tv, view({ activeCards: 19, ...turn }));
+      await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 2-3 z 4');
+      expect(await shownYears()).toEqual([...yearsOf(5, 2), '?', ...yearsOf(7, 7)]);
+    }
 
     await showTurn(tv, view({ activeCards: 19, confirmedSelection: 19, clock: clockOf('ask', 8_000, 10_000) }));
     await expect(timeline.getByRole('img')).toHaveAccessibleName('Widać rzędy 3-4 z 4');
