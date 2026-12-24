@@ -383,6 +383,7 @@ test(
   },
 );
 
+const MIN_LABEL_SPACE_PX = 6;
 const BAR_SPACING_PX = 3;
 const BAR_WIDTHS: { target: number; cards: number; barAt: Record<number, number> }[] = [
   { target: 5, cards: 5, barAt: { 320: 19, 360: 23, 390: 26 } },
@@ -439,6 +440,34 @@ test('the card bars stay inside the tile with twice the target', { tag: '@phone-
   expect(widths).toEqual(Array(40).fill(1));
   expect(spaces).toEqual(Array(39).fill(1));
   expect(free).toBeGreaterThanOrEqual(0);
+});
+
+test('the label of each tile stands clear of its count at 320 px', { tag: '@phone-only' }, async ({ party }) => {
+  const page = await party.openPhone();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openEnded(page, []);
+
+  for (const lang of ['pl', 'en'] as const) {
+    for (const cards of [20, 23, 40]) {
+      await test.step(`${cards} / 20, ${lang}`, async () => {
+        await showEnded(page, [], { target: 20, cards, lang });
+        await expect(page.getByTestId('cards-value')).toHaveText(`${cards} / 20`);
+        await page.evaluate(() => document.fonts.ready);
+
+        for (const value of ['tokens-value', 'cards-value']) {
+          const space = await page.getByTestId(value).evaluate((el) => {
+            const text = document.createRange();
+            text.selectNodeContents(el.previousElementSibling!);
+
+            return el.getBoundingClientRect().left - text.getBoundingClientRect().right;
+          });
+          const tile = page.getByTestId(value).locator('xpath=ancestor::*[@data-testid][1]');
+          expect(space, value).toBeGreaterThanOrEqual(MIN_LABEL_SPACE_PX);
+          expect(await right(page.getByTestId(value))).toBeLessThanOrEqual(await right(tile));
+        }
+      });
+    }
+  }
 });
 
 test('the phone shows the end screen lit and still with reduced motion', { tag: '@phone-only' }, async ({ party }) => {

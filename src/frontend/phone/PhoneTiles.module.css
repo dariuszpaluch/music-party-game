@@ -46,6 +46,16 @@
   color: var(--text-3);
 }
 
+@media (width < 360px) {
+  .value {
+    font-size: 24px;
+  }
+
+  .max {
+    font-size: 13px;
+  }
+}
+
 .bars {
   display: flex;
   gap: 3px;
