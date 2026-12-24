@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import type { TurnView } from '../../../shared/game';
+import type { StealWindow, TurnView } from '../../../shared/game';
 import { mount } from '../../testing/mount';
 import { makeTable, makeTimeline, makeTurn, makeTvPlayer } from '../../testing/viewFixtures';
 import { TurnMain } from './TurnMain';
@@ -51,6 +51,95 @@ describe('the "?" card of a player with a phone', () => {
   });
 });
 
+describe('the place of the Thief', () => {
+  const kasia = makeTvPlayer({ id: 'Kasia', timeline: makeTimeline([1987, 1988, 2008]) });
+  const babcia = makeTvPlayer({ ...kasia, phone: false });
+  const ola = makeTvPlayer({ id: 'Ola', color: '#ffa43a' });
+  const selecting = { playerId: ola.id, selecting: true, selection: null };
+  const done = { playerId: ola.id, selecting: false, selection: null };
+
+  const shown = (steal: Partial<StealWindow>, { player = kasia, isThiefHere = true } = {}) => {
+    const isSelecting = steal.thief?.selecting ?? false;
+    const window: StealWindow = {
+      remainingMs: 5_000,
+      frozen: isSelecting,
+      durationMs: 10_000,
+      confirmedSelections: [],
+      thief: null,
+      passed: [],
+      ...steal,
+    };
+    const clock = { name: 'thiefSelection' as const, remainingMs: 9_000, frozen: false, durationMs: 10_000 };
+    const turn = makeTurn({
+      playerId: player.id,
+      step: 'stealing',
+      position: 1,
+      steal: window,
+      clock: isSelecting ? clock : null,
+    });
+    const { container, byTestId } = mount(
+      <TurnMain
+        active={player}
+        players={isThiefHere ? [player, ola] : [player]}
+        table={makeTable({ turn })}
+        nextId={ola.id}
+        hostTurn={!player.phone}
+        hostPlay={{ act: () => undefined, busy: false }}
+      />,
+    );
+    const places = container.querySelectorAll<HTMLElement>(
+      '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-position"]',
+    );
+    const place = byTestId('steal-position');
+
+    return {
+      places: [...places].map((element) => element.textContent?.match(/T(\d+)/)?.[1] ?? element.dataset.testid),
+      state: place?.dataset.state,
+      text: place?.textContent,
+      color: place?.style.getPropertyValue('--player'),
+      call: byTestId(isSelecting ? 'thief-countdown' : 'steal-countdown')?.textContent,
+    };
+  };
+
+  it('is not there before the first tap, and the call says that the time stands still', () => {
+    const { places, call } = shown({ thief: selecting });
+
+    expect(places).toEqual(['1987', 'mystery-card', '1988', '2008']);
+    expect(call).toContain('Czas stoi…');
+  });
+
+  it.each([
+    [0, ['steal-position', '1987', 'mystery-card', '1988', '2008']],
+    [2, ['1987', 'mystery-card', '1988', 'steal-position', '2008']],
+    [3, ['1987', 'mystery-card', '1988', '2008', 'steal-position']],
+  ])('shows a tap on Position %i there, in the colour of the Thief', (selection, places) => {
+    const steal = { thief: { ...selecting, selection } };
+    const place = { places, state: 'selection', text: 'Olakradnie', color: ola.color };
+
+    expect(shown(steal)).toMatchObject({ ...place, call: expect.stringContaining('Czas stoi…') });
+    expect(shown(steal, { player: babcia })).toMatchObject(place);
+  });
+
+  it('shows the confirmed Steal, and the call names the Thief', () => {
+    const steal = { thief: done, confirmedSelections: [{ playerId: ola.id, position: 2 }] };
+
+    for (const player of [kasia, babcia]) {
+      expect(shown(steal, { player })).toMatchObject({
+        places: ['1987', 'mystery-card', '1988', 'steal-position', '2008'],
+        state: 'confirmed',
+        call: expect.stringContaining('Ola kradnie'),
+      });
+    }
+  });
+
+  it('goes away when the time of the Thief ends, and when the host removes the Thief', () => {
+    const withoutPlace = ['1987', 'mystery-card', '1988', '2008'];
+
+    expect(shown({ thief: done })).toMatchObject({ places: withoutPlace, call: expect.stringContaining('Kradnę!') });
+    expect(shown({ thief: { ...selecting, selection: 2 } }, { isThiefHere: false }).places).toEqual(withoutPlace);
+  });
+});
+
 describe('the Timeline of a Phoneless player', () => {
   const positionsAt = (turn: Partial<TurnView>): (string | undefined)[] => {
     const { container } = mount(
@@ -79,7 +168,7 @@ describe('the Timeline of a Phoneless player', () => {
       frozen: true,
       durationMs: 10_000,
       confirmedSelections: [],
-      thief: { playerId: thief.id, selecting: true },
+      thief: { playerId: thief.id, selecting: true, selection: null },
       passed: [],
     };
 

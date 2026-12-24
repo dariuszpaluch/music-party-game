@@ -38,7 +38,14 @@ const checksCoverage = isDefaultSeed && path === undefined && replayPath === und
 
 const games = { played: 0, ended: 0, deckRanOut: 0 };
 const BASIC_MOVES = ['select', 'confirm', 'askYes', 'askNo', 'answer', 'next', 'clockRunsOut'];
-const STEAL_MOVES = ['claim', 'pass', 'thiefConfirmedSelection', 'stealWindowEnds', 'thiefClockRunsOut'];
+const STEAL_MOVES = [
+  'claim',
+  'pass',
+  'thiefSelection',
+  'thiefConfirmedSelection',
+  'stealWindowEnds',
+  'thiefClockRunsOut',
+];
 const TOKEN_MOVES = ['skip', 'trade', 'verdict', 'playOn'];
 const END_MOVES = ['fairStep'];
 const END_GAME_MOVES = ['endGame', 'startNextGame'];

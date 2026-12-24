@@ -394,7 +394,7 @@ describe('PhoneGame frame', () => {
   describe('as the thief', () => {
     const THIEF_SELECTING: TurnView = {
       ...STEAL_OPEN,
-      steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', selecting: true } },
+      steal: { ...STEAL_OPEN.steal!, thief: { playerId: 'Ola', selecting: true, selection: null } },
     };
 
     it('does not let "me" open the timeline over "Kradnę!" or my Selection as the thief', () => {
@@ -407,84 +407,79 @@ describe('PhoneGame frame', () => {
       }
     });
 
-    it('keeps my Selection across a pause', () => {
+    const selected = (selection: number | null, turn: Partial<TurnView> = {}): TurnView => ({
+      ...THIEF_SELECTING,
+      steal: { ...THIEF_SELECTING.steal!, thief: { playerId: 'Ola', selecting: true, selection } },
+      ...turn,
+    });
+    const sent = () => jest.mocked(sendPlayerAction).mock.calls.map(([, action]) => action);
+    const isPressed = (id: string) => byId(id)?.getAttribute('aria-pressed') === 'true';
+    const canConfirm = () => !byId('steal-confirm')?.hasAttribute('disabled');
+
+    it('sends each tap and shows it at once', async () => {
       show(gameView(THIEF_SELECTING));
+      expect(canConfirm()).toBe(false);
       act(() => byId('steal-position-0')?.click());
-      show(gameView(THIEF_SELECTING, {}, { paused: true }));
+
+      expect(isPressed('steal-position-0')).toBe(true);
+      expect(canConfirm()).toBe(true);
+      expect(sent()).toEqual([{ name: 'selectSteal', position: 0 }]);
+      await act(async () => undefined);
+    });
+
+    it('shows my Selection of the view after a reload and after a pause, and confirms it', async () => {
+      show(gameView(selected(0)));
+      expect(isPressed('steal-position-0')).toBe(true);
+      show(gameView(selected(0), {}, { paused: true }));
       expect(byId('steal-position-0')).toBeNull();
 
-      show(gameView(THIEF_SELECTING));
+      show(gameView(selected(0)));
+      expect(isPressed('steal-position-0')).toBe(true);
+      await act(async () => byId('steal-confirm')?.click());
 
-      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
-      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(false);
+      expect(sent()).toEqual([{ name: 'confirmSteal', position: 0 }]);
     });
 
     it.each(['failed', 'paused'] as const)(
       'keeps my Selection and shows the problem after "%s", and I can confirm it again',
       async (problem) => {
         jest.mocked(sendPlayerAction).mockResolvedValueOnce(problem);
-        show(gameView(THIEF_SELECTING));
-        act(() => byId('steal-position-0')?.click());
+        show(gameView(selected(0)));
         await act(async () => byId('steal-confirm')?.click());
 
-        expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('true');
+        expect(isPressed('steal-position-0')).toBe(true);
         expect(byId('steal-problem')?.textContent).toBe(t.gameErrors[problem]);
 
         await act(async () => byId('steal-confirm')?.click());
 
-        const confirmSteal = ['x', { name: 'confirmSteal', position: 0 }];
-        expect(jest.mocked(sendPlayerAction).mock.calls).toEqual([confirmSteal, confirmSteal]);
+        const confirmSteal = { name: 'confirmSteal', position: 0 };
+        expect(sent()).toEqual([confirmSteal, confirmSteal]);
         expect(byId('steal-problem')).toBeNull();
       },
     );
 
-    it('has no Selection after an accepted Steal, also when an Undo brings the same Steal back', async () => {
+    it.each(['already-stole', 'not-stealing'] as const)(
+      'shows no problem for a tap that comes after my Confirmed selection ("%s")',
+      async (problem) => {
+        jest.mocked(sendPlayerAction).mockResolvedValueOnce(problem);
+        show(gameView(THIEF_SELECTING));
+        await act(async () => byId('steal-position-0')?.click());
+
+        expect(byId('steal-problem')).toBeNull();
+      },
+    );
+
+    it.each([
+      ['with another Card', { cardKey: 'card-2' }],
+      ['with another Confirmed selection of the active player', { position: 0 }],
+    ])('forgets my last tap in a Steal %s', async (_case, turn) => {
       show(gameView(THIEF_SELECTING));
-      act(() => byId('steal-position-0')?.click());
-      await act(async () => byId('steal-confirm')?.click());
-      show(gameView(SELECTING));
-      show(gameView(THIEF_SELECTING));
+      await act(async () => byId('steal-position-0')?.click());
+      expect(isPressed('steal-position-0')).toBe(true);
+      show(gameView(selected(null, turn)));
 
-      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
-      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
-    });
-
-    const MY_STEAL = [{ playerId: 'Ola', position: 0 }];
-
-    it.each<[string, TurnView]>([
-      ['the Steal window', { ...STEAL_OPEN, steal: { ...STEAL_OPEN.steal!, confirmedSelections: MY_STEAL } }],
-      ['the Reveal', { ...SELECTING, step: 'revealed', position: 1, reveal: makeReveal({ steals: MY_STEAL }) }],
-    ])('has no Selection after an Undo when only %s showed that my Steal was accepted', async (_place, accepted) => {
-      jest.mocked(sendPlayerAction).mockResolvedValueOnce('failed');
-      show(gameView(THIEF_SELECTING));
-      act(() => byId('steal-position-0')?.click());
-      await act(async () => byId('steal-confirm')?.click());
-      show(gameView(accepted));
-      show(gameView(THIEF_SELECTING));
-
-      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
-      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
-    });
-
-    it('starts with no Selection when the same player has another Card in the same Round', () => {
-      show(gameView(THIEF_SELECTING));
-      act(() => byId('steal-position-0')?.click());
-      show(gameView({ ...SELECTING, cardKey: 'card-2' }));
-      show(gameView({ ...THIEF_SELECTING, cardKey: 'card-2' }));
-
-      expect(byId('steal-position-0')?.getAttribute('aria-pressed')).toBe('false');
-      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
-    });
-
-    it('drops my Selection when the active player confirms that Position after an Undo', () => {
-      show(gameView(THIEF_SELECTING));
-      act(() => byId('steal-position-0')?.click());
-      show(gameView(SELECTING));
-      show(gameView({ ...THIEF_SELECTING, position: 0 }));
-
-      expect(byId('steal-position-confirmed')).not.toBeNull();
-      expect(byId('steal-position-1')?.getAttribute('aria-pressed')).toBe('false');
-      expect(byId('steal-confirm')?.hasAttribute('disabled')).toBe(true);
+      expect(screen.container.querySelector('[aria-pressed="true"]')).toBeNull();
+      expect(canConfirm()).toBe(false);
     });
   });
 

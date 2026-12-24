@@ -442,7 +442,7 @@ describe('the saved game document', () => {
     for (const read of [game.table?.turn, game.undo[0].snapshot.table?.turn]) {
       expect(read).toMatchObject({
         step: 'stealing',
-        thief: { playerId: 'p2', selecting: true },
+        thief: { playerId: 'p2', selecting: true, selection: null },
         clock: { name: 'thiefSelection' },
       });
     }

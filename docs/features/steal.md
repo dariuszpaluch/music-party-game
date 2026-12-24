@@ -6,7 +6,8 @@
 - The first player who presses is the thief of this window. There is one thief per window, no queue (a second press is `steal-taken`). The token is paid at once and stays paid.
 - The steal clock stops for everyone while the thief selects a Position (the clock `thiefSelection`, setting "Złodziej na wybór miejsca", 10 s). The TV says "Czas stoi...". When the thief confirms, the steal clock runs on with the time it had left.
 - The thief selects a free Position of the active player's timeline and confirms it ("Zatwierdź miejsce"). The active player's Position counts as taken. Two Cards of the same year have no Position between them (`turn.md`), so at least one Position is always free. A tap alone is only a Selection, not a Confirmed selection.
-- A thief who runs out of time has no Confirmed selection. The token is lost and the window runs on.
+- Each tap of the thief shows on the TV at once: a narrow place in the thief's colour stands in the tapped Position, with the avatar, the name and "kradnie". Before the first tap there is none. Its border is dashed and pulses until the thief confirms. Then it is solid and steady, and the TV says "Tomek kradnie" next to the steal clock.
+- A thief who runs out of time has no Confirmed selection. The token is lost, the narrow place goes away and the window runs on.
 - "Nie kradnę" is a final pass in this window. A player with 0 tokens counts as passed.
 - The window ends early (reveal at once) when nobody can steal any more:
   - With no thief: every other player has passed or has no token. A Phoneless player with a token keeps the window open for its full time, because the host has no pass button. A Phoneless player with no token does not.
@@ -25,15 +26,23 @@
 
 Design notes:
 - The steal button is lime (`steal` variant), not gold: lime is only for steals. One exception: the TV Reveal shows the new card of a right Position with a lime frame and a lime chip, as the board does (`turn.md`).
+- The narrow place has the colour of the thief, not lime: it says who steals. The call and the clock stay lime. With reduced motion it does not pulse, and only the border tells the two states apart.
+- The narrow place counts as no Card in a row, so no Card changes its row because of it. It stands beside a full row, and the row grows to both sides. On a narrow screen the space between the places shrinks instead. Between two rows it stands at the start of the lower row.
+- When the thief taps a Position in a row off screen, the TV Timeline scrolls only as far as it must to show that row (`turn.md`).
+- A name that is too wide for the narrow place or for the call is cut with "...". The player list has it in full.
+- For a Phoneless thief the narrow place shows only after the host's click, because that click confirms at once.
 - The thief's Selection screen (`ThiefSelection`) has no "Wróć" button: a thief cannot back out, the clock runs.
 - The TV reveal of a Stolen card keeps the Active player in the Player tab ("złe miejsce"). The Timeline box shows the thief's Timeline with a lime frame, and the steal result under the cards names the thief.
 
 ## Code
 
-- `src/server/game/steal.ts` - `claimSteal`, `steal` (the Thief's Confirmed selection), `allPassed` (when the window may end early).
+- `src/server/game/steal.ts` - `claimSteal`, `selectSteal` (a tap of the Thief), `steal` (the Thief's Confirmed selection; both refuse in the same cases), `allPassed` (when the window may end early).
 - `src/server/game/deadline.ts` - the Steal window is a Deadline (`table.turn.stealWindow`), as a Clock is. "Kradnę!" freezes it, and the Thief's Confirmed selection or timeout resumes it.
 - `src/server/game/stealWindow.ts` - `checkStealWindow`: whether the window is open for this player. A Steal and a pass both start with it. After it they differ on purpose: a player may pass while another one is the thief.
 - `src/server/game/spendRules.ts` - `spendRefusal`: who may claim a Steal now. The view's `canSteal` comes from it, so the phone's "Kradnę!" and the host's "Kradnij za" never differ from the rule.
+
+- `src/frontend/phone/useSelection.ts` - sends the taps of the thief as it sends those of the active player (`turn.md`): `STEAL_MOVES` and `TURN_MOVES` name the Moves.
+- `src/frontend/tv/game/TimelineMarks.tsx` - `StealPlace`, the narrow place. `TvTimeline` puts it between the Cards (`thief`).
 
 ## Decisions and limits
 
@@ -41,7 +50,8 @@ Design notes:
 - `stats.steals` counts only cards taken from another player's turn. A wrong steal costs a token and counts nothing.
 - A press or a Confirmed selection after the deadline is refused (`not-stealing`, `time-over`): the `ClockTimer` fires a little after the deadline.
 - A pass or a trade and the reveal it causes are one undo step (`endIfAllPassed`): when undone, the last player can still steal. A removal clears the undo steps, so its reveal cannot be undone.
-- The phone keeps the thief's Selection in `PhoneGame` (`thiefSelection`), because a pause unmounts the task area and the Selection must survive it. Its key is the Card and the active player's Confirmed selection. After an Undo, an old Selection never shows for another Card, and it is never on the Position that the active player confirmed. A refusal or a network problem keeps the Selection, so the thief can try again. An accepted Steal clears it, also when the answer of the server was lost and only the view shows the Steal. `ThiefSelection` moves the focus to the first free Position on mount, because "Kradnę!" removed the button that had it; it does not do it when a Position is already selected (after a pause the focus must not jump away).
-- Only a Confirmed selection counts as a steal: a Selection that is not sent when the time runs out is not one (the token is paid at "Kradnę!"). A thief whose time ran out without a Confirmed selection gets its own message (`StealDone`) and no check, and `OtherSteals` does not show them as stealing. While the thief selects, the window stands still; once the Confirmed selection is sent it runs on. The pass ("Nie kradnę") is final. `gameScreen` gives `stealDone` also for a Thief's Selection that ran out of time.
+- The server keeps the thief's Selection (`turn.thief.selection`), so it survives a reload of the phone and a pause. It is in every view, as the Selection of the active player is: only the number of the Position, never if it is right. A tap makes no undo step and changes neither the Token, the clocks nor the music. A tap that comes after the Confirmed selection is refused (`already-stole`), and the phone shows nothing for it. After an Undo of the Confirmed selection or of the timeout, the last Selection is back.
+- `ThiefSelection` moves the focus to the first free Position on mount, because "Kradnę!" removed the button that had it. It does not do it when a Position is already selected (after a pause the focus must not jump away).
+- Only a Confirmed selection counts as a steal: a Selection that is not confirmed when the time runs out is not one (the token is paid at "Kradnę!"). A thief whose time ran out without a Confirmed selection gets its own message (`StealDone`) and no check, and `OtherSteals` does not show them as stealing. While the thief selects, the window stands still; once the Confirmed selection is sent it runs on. The pass ("Nie kradnę") is final. `gameScreen` gives `stealDone` also for a Thief's Selection that ran out of time.
 - `DrainButton` ("Kradnę!"): the lime layer and the lit frame follow the real window, not a fixed loop: they start from the time left in the view and stand still while it is frozen. They are CSS animations (`transform`, `opacity`) that the browser runs at full frame rate; a React value set 10 times a second made them jump. They follow the clock as the rings do (`ui.md`). Only the seconds come from `useCountdown`.
-- The game saves the thief as `table.turn.thief` (`selecting` while the clock `thiefSelection` runs) and the Thief's Confirmed selection as `table.turn.steals`. A game saved in a steal window under the old names still loads: the old-data reader maps them (step 10 of `game`). The old fields `stealEndsAt`, `stealRemaining` and `stealMs` of a Turn load as `stealWindow` (`endsAt`, `leftMs`, `ms`), also in the undo steps (step 11 of `game`).
+- The game saves the thief as `table.turn.thief` (`selecting` while the clock `thiefSelection` runs, `selection` for the last tap) and the Thief's Confirmed selection as `table.turn.steals`. A game saved without `selection` loads with no Selection. A game saved in a steal window under the old names still loads: the old-data reader maps them (step 10 of `game`). The old fields `stealEndsAt`, `stealRemaining` and `stealMs` of a Turn load as `stealWindow` (`endsAt`, `leftMs`, `ms`), also in the undo steps (step 11 of `game`).

@@ -1,5 +1,5 @@
-/* Cards of the Timeline that are not a song yet: the black "?" card and the steal card. Their lengths are in the
-   design pixels of the Timeline around them (--u), so they are as big as its song cards. */
+/* The places of the Timeline that are not a song yet: the black "?" card and the narrow place of the thief. Their lengths
+   are in the design pixels of the Timeline around them (--u), so they are as high as its song cards. */
 .mark {
   position: relative;
   display: flex;
@@ -35,7 +35,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .choice[data-state='selection'] .mystery {
+  .choice[data-state='selection'] .mystery,
+  .steal[data-state='selection'] {
     animation: pulse 1s ease-in-out infinite alternate;
   }
 }
@@ -142,40 +143,44 @@
   line-height: 1.2;
 }
 
-/* The chip "Kradzież" on the top edge of the steal card */
-.chip {
-  position: absolute;
-  top: calc(-12 * var(--u) + 1px);
-  display: flex;
-  max-width: 100%;
-}
-
-.chip > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* A confirmed steal: the thief has paid the token, the card goes into this Position. Lime is the steal colour. */
+/* Narrow, so it stands beside a full row. The glow is the thief's colour: lime is only for the call and the clock */
 .steal {
-  gap: 6px;
-  border: 2px dashed var(--steal);
-  background: var(--steal-label);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+  box-sizing: border-box;
+  height: calc(162 * var(--u));
+  padding: 0 calc(3 * var(--u));
+  border: calc(3 * var(--u)) solid var(--player);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--player) 14%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--player) 45%, transparent);
+}
+
+.steal[data-state='selection'] {
+  border-style: dashed;
+}
+
+.stealAvatar {
+  width: calc(48 * var(--u));
+  height: calc(48 * var(--u));
+  border-radius: 30%;
 }
 
 .stealName {
   max-width: 100%;
-  padding: 0 6px;
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 700;
+  color: var(--player);
+  font-size: calc(15 * var(--u));
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cost {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.stealVerb {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
 }

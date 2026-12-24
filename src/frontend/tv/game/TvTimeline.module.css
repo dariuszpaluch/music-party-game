@@ -6,6 +6,7 @@
   --u: min(100vh / 810, (100cqi - 6px) / 772);
   --space: calc(12 * var(--u));
   --card-height: calc(162 * var(--u));
+  --row-overhang: 12px;
 }
 
 .timeline {
@@ -40,6 +41,9 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  /* Into the padding of the box: room for a full row with the place of a thief */
+  margin-inline: calc(-1 * var(--row-overhang));
+  padding-inline: var(--row-overhang);
   overflow: hidden;
   /* A rounded pixel of the row above never shows */
   clip-path: inset(1px 0 0);
@@ -58,11 +62,31 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(var(--per-row), calc(140 * var(--u)));
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: var(--space);
   padding-block: var(--space);
   transform: translateY(calc(var(--top-row) * -1 * (var(--card-height) + var(--space))));
+}
+
+.row {
+  --row-width: calc(var(--per-row) * (140 * var(--u) + var(--space)) - var(--space));
+
+  display: flex;
+  gap: var(--space);
+  width: var(--row-width);
+}
+
+/* The place of a thief stands beside a full row: the row grows to both sides, and on a narrow screen the space between the places shrinks */
+.fullWithThief {
+  gap: calc(4 * var(--u));
+  justify-content: space-between;
+  width: min(var(--row-width) + 76 * var(--u) + var(--space), 100% + 2 * var(--row-overhang));
+}
+
+.thief {
+  flex: 0 1 calc(76 * var(--u));
+  min-width: 0;
 }
 
 .bar {

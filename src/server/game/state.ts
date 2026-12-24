@@ -97,8 +97,14 @@ export const turnSchema = z.object({
   steals: z.array(z.object({ playerId: z.string(), position: z.number().int() })).default([]),
   /** Null outside the stealing step. Frozen while paused and while the thief selects. */
   stealWindow: deadlineSchema.nullable().default(null),
-  /** The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. */
-  thief: z.object({ playerId: z.string(), selecting: z.boolean() }).nullable().default(null),
+  /**
+   * The one thief of the window. `selecting`: the thiefSelection clock runs and the steal window is frozen. `selection`:
+   * the last tapped Position, null before the first tap and when the thief is done.
+   */
+  thief: z
+    .object({ playerId: z.string(), selecting: z.boolean(), selection: z.number().int().nullable().default(null) })
+    .nullable()
+    .default(null),
   passed: z.array(z.string()).default([]),
   stolenBy: z.string().nullable().default(null),
   autoAdvanceStopped: z.boolean().default(false),

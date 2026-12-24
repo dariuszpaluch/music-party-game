@@ -9,10 +9,10 @@ import { HostPlayPanel, hostStepOf, type HostPlay } from './HostPlayPanel';
 import { HostTimeline } from './HostTimeline';
 import { PlayerBoard, PlayerTab } from './PlayerBoard';
 import { PlayerList, type RowActionProps } from './PlayerList';
-import { MysteryCard, StealCard } from './TimelineMarks';
+import { MysteryCard, StealPlace } from './TimelineMarks';
 import { TurnSong } from './TurnClock';
 import styles from './TurnMain.module.css';
-import { TvTimeline, type TimelinePlace } from './TvTimeline';
+import { TvTimeline, type ThiefPlace, type TimelinePlace } from './TvTimeline';
 import { useFlip } from './useFlip';
 
 const MS_PER_S = 1_000;
@@ -97,13 +97,9 @@ export const TurnMain = ({
 
   const positionClickable = hostSelects || hostSelectsForThief;
   const hasHostPanel = !!(hostPlay && turnStep);
-  const confirmedSelections = steal?.confirmedSelections ?? [];
-
-  const thiefAt = (index: number) => {
-    const confirmed = confirmedSelections.find((choice) => choice.position === index);
-
-    return confirmed && players.find((player) => player.id === confirmed.playerId);
-  };
+  const thiefPlayer = players.find(({ id }) => id === thief?.playerId);
+  const confirmedSteal = steal?.confirmedSelections.find(({ playerId }) => playerId === thief?.playerId);
+  const stealPosition = confirmedSteal?.position ?? thief?.selection ?? null;
 
   const left = useRef<HTMLElement>(null);
   useFlip(left);
@@ -112,23 +108,21 @@ export const TurnMain = ({
     <MysteryCard player={active} state={confirmedPosition === null ? 'selection' : 'confirmed'} className={className} />
   );
 
-  const markAt = (index: number): TimelinePlace[] => {
-    if (index === mysteryPosition) {
-      return [mysteryPlace];
-    }
-
-    const thiefHere = thiefAt(index);
-
-    return thiefHere ? [(className) => <StealCard thief={thiefHere} className={className} />] : [];
-  };
-
-  const turnPlaces: TimelinePlace[] = [
-    ...timeline.flatMap((card, i): TimelinePlace[] => [
-      ...markAt(i),
-      (className) => <SongCard card={card} className={className} data-testid="tv-card" data-flip={`card-${i}`} />,
-    ]),
-    ...markAt(timeline.length),
-  ];
+  const cardPlaces = timeline.map((card, i): TimelinePlace => (className) => (
+    <SongCard card={card} className={className} data-testid="tv-card" data-flip={`card-${i}`} />
+  ));
+  const turnPlaces =
+    mysteryPosition === null
+      ? cardPlaces
+      : [...cardPlaces.slice(0, mysteryPosition), mysteryPlace, ...cardPlaces.slice(mysteryPosition)];
+  const isMysteryBeforeThief = mysteryPosition !== null && stealPosition !== null && mysteryPosition < stealPosition;
+  const thiefPlace: ThiefPlace | undefined =
+    thiefPlayer && stealPosition !== null
+      ? {
+          before: stealPosition + (isMysteryBeforeThief ? 1 : 0),
+          content: <StealPlace thief={thiefPlayer} state={confirmedSteal ? 'confirmed' : 'selection'} />,
+        }
+      : undefined;
 
   return (
     <main className={styles.main}>
@@ -140,6 +134,7 @@ export const TurnMain = ({
               hostStep={turnStep}
               clock={clock}
               steal={steal}
+              thiefName={confirmedSteal && thiefPlayer?.name}
               answerMode={answerMode}
               size={low ? 'md' : 'lg'}
             />
@@ -154,14 +149,7 @@ export const TurnMain = ({
               onSelect={clickPosition}
             />
           ) : (
-            <TvTimeline
-              places={turnPlaces}
-              focusPlace={mysteryPosition === null ? null : turnPlaces.indexOf(mysteryPlace)}
-              reveal={
-                mysteryPosition === null ? undefined : { places: timeline.length + 1, focusPlace: mysteryPosition }
-              }
-              data-testid="tv-timeline"
-            />
+            <TvTimeline places={turnPlaces} focusPlace={mysteryPosition} thief={thiefPlace} data-testid="tv-timeline" />
           )}
         </PlayerBoard>
         {hasHostPanel && (

@@ -23,12 +23,13 @@ const refusedAction = (action: PositionAction) =>
     return { res, expect: 'refused' } satisfies Sent;
   });
 
-const refusedSteal = move('steal(between equal years)', async (sim, state) => {
-  const thiefId = state.table?.turn.thief?.playerId ?? '';
-  const res = await sendAs(sim, state, thiefId, 'steal', { position: betweenEqualYears(state) });
+const refusedThief = (route: 'selectSteal' | 'steal') =>
+  move(`${route}(between equal years)`, async (sim, state) => {
+    const thiefId = state.table?.turn.thief?.playerId ?? '';
+    const res = await sendAs(sim, state, thiefId, route, { position: betweenEqualYears(state) });
 
-  return { res, expect: 'refused' } satisfies Sent;
-});
+    return { res, expect: 'refused' } satisfies Sent;
+  });
 
 describe('a Timeline with two Cards of the same year', () => {
   let collectionsDir: string;
@@ -38,35 +39,48 @@ describe('a Timeline with two Cards of the same year', () => {
   afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
 
   it.each([
-    { who: 'phones', players: 2, phoneless: 0, actions: ['select', 'confirm'] as const },
-    { who: 'the host', players: 0, phoneless: 2, actions: ['confirm'] as const },
-  ])('has no Position between them for $who, and a Steal around them goes on', async ({ actions, ...setup }) => {
-    const sim = await startSim(
-      { ...setup, target: 20, collections: ['sim-big-1'], stealWindow: true, appSeed: 1 },
-      collectionsDir,
-      allInvariants,
-    );
+    {
+      who: 'phones',
+      players: 2,
+      phoneless: 0,
+      actions: ['select', 'confirm'] as const,
+      thiefRoutes: ['selectSteal', 'steal'] as const,
+    },
+    { who: 'the host', players: 0, phoneless: 2, actions: ['confirm'] as const, thiefRoutes: ['steal'] as const },
+  ])(
+    'has no Position between them for $who, and a Steal around them goes on',
+    async ({ actions, thiefRoutes, ...setup }) => {
+      const sim = await startSim(
+        { ...setup, target: 20, collections: ['sim-big-1'], stealWindow: true, appSeed: 1 },
+        collectionsDir,
+        allInvariants,
+      );
 
-    try {
-      for (let step = 0; step < MAX_STEPS && betweenEqualYears(await sim.game()) < 0; step += 1) {
-        await fairStep('none', true).run({}, sim);
-        await toPlacing.run({}, sim);
+      try {
+        for (let step = 0; step < MAX_STEPS && betweenEqualYears(await sim.game()) < 0; step += 1) {
+          await fairStep('none', true).run({}, sim);
+          await toPlacing.run({}, sim);
+        }
+
+        expect(betweenEqualYears(await sim.game())).toBeGreaterThan(0);
+
+        for (const action of actions) {
+          await refusedAction(action).run({}, sim);
+        }
+
+        await wrongAnswer(1).run({}, sim);
+        await claim(0, true).run({}, sim);
+
+        for (const route of thiefRoutes) {
+          await refusedThief(route).run({}, sim);
+        }
+
+        expect((await sim.game()).table?.turn.thief?.selecting).toBe(true);
+        await thiefConfirmsSelection(true).run({}, sim);
+        expect((await sim.game()).table?.turn.steals).toHaveLength(1);
+      } finally {
+        await sim.stop();
       }
-
-      expect(betweenEqualYears(await sim.game())).toBeGreaterThan(0);
-
-      for (const action of actions) {
-        await refusedAction(action).run({}, sim);
-      }
-
-      await wrongAnswer(1).run({}, sim);
-      await claim(0, true).run({}, sim);
-      await refusedSteal.run({}, sim);
-      expect((await sim.game()).table?.turn.thief?.selecting).toBe(true);
-      await thiefConfirmsSelection(true).run({}, sim);
-      expect((await sim.game()).table?.turn.steals).toHaveLength(1);
-    } finally {
-      await sim.stop();
-    }
-  });
+    },
+  );
 });

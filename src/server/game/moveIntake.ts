@@ -63,6 +63,10 @@ const PLAYER_MOVES: { [N in PlayerMoveName]: PlayerMoveIntake<N> } = {
     toMove: (playerId, { position, ...answer }) => ({ kind: 'answer', by: 'player', playerId, position, answer }),
   },
   claimSteal: { fields: null, toMove: (playerId) => ({ kind: 'claim-steal', by: 'player', playerId }) },
+  selectSteal: {
+    fields: { position: positionField },
+    toMove: (playerId, { position }) => ({ kind: 'select-steal', playerId, position }),
+  },
   confirmSteal: {
     fields: { position: positionField },
     toMove: (playerId, { position }) => ({ kind: 'steal', by: 'player', playerId, position }),

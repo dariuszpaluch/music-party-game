@@ -36,7 +36,7 @@ export const claimSteal = (state: GameState, playerId: string, nowMs: number): G
   const paid = changePlayer(state, playerId, (player) => addTokens(player, -STEAL_COST));
 
   return withTurn(paid, {
-    thief: { playerId, selecting: true },
+    thief: { playerId, selecting: true, selection: null },
     stealWindow: turn.stealWindow && freezeDeadline(turn.stealWindow, nowMs),
   });
 };
@@ -97,37 +97,50 @@ const resumeWindow = (state: GameState, nowMs: number): GameState => {
   const { thief, stealWindow } = tableOf(state).turn;
 
   return withTurn(state, {
-    thief: { ...(thief ?? { playerId: '' }), selecting: false },
+    thief: { playerId: thief?.playerId ?? '', selecting: false, selection: null },
     stealWindow: stealWindow && resumeDeadline(stealWindow, nowMs),
   });
 };
 
-export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
+const checkThiefPosition = (state: GameState, playerId: string, position: number, nowMs: number): void => {
   const { turn } = unpausedTableOf(state);
 
   if (turn.step !== 'stealing') {
-    return refuse('not-stealing');
+    refuse('not-stealing');
   }
 
   if (turn.thief?.playerId !== playerId) {
-    return refuse('not-thief');
+    refuse('not-thief');
   }
 
-  if (!turn.thief.selecting) {
-    return refuse(turn.steals.some((confirmed) => confirmed.playerId === playerId) ? 'already-stole' : 'time-over');
+  if (!turn.thief?.selecting) {
+    refuse(turn.steals.some((confirmed) => confirmed.playerId === playerId) ? 'already-stole' : 'time-over');
   }
 
   if (turn.clock && isOver(turn.clock, nowMs)) {
-    return refuse('time-over');
+    refuse('time-over');
   }
 
   if (!positionsOf(activePlayer(state)?.timeline ?? []).includes(position)) {
-    return refuse('bad-position');
+    refuse('bad-position');
   }
 
   if (position === turn.position) {
-    return refuse('position-taken');
+    refuse('position-taken');
   }
+};
+
+/** A tap of the Thief: only a Selection, so it never counts as a Steal. Refused in the same cases as `steal`. */
+export const selectSteal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
+  checkThiefPosition(state, playerId, position, nowMs);
+
+  return withTurn(state, { thief: { playerId, selecting: true, selection: position } });
+};
+
+/** The Confirmed selection of the Thief. */
+export const steal = (state: GameState, playerId: string, position: number, nowMs: number): GameState => {
+  checkThiefPosition(state, playerId, position, nowMs);
+  const { turn } = tableOf(state);
 
   return endIfAllPassed(resumeWindow(withTurn(state, { steals: [...turn.steals, { playerId, position }] }), nowMs));
 };

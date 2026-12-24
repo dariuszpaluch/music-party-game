@@ -28,6 +28,7 @@ describe('sendPlayerAction', () => {
     ],
     [{ name: 'claimSteal' }, '/api/player/steal/claim', {}],
     [{ name: 'pass' }, '/api/player/steal/pass', {}],
+    [{ name: 'selectSteal', position: 3 }, '/api/player/steal/select', { position: 3 }],
     [{ name: 'confirmSteal', position: 3 }, '/api/player/steal', { position: 3 }],
     [{ name: 'skip' }, '/api/player/skip', {}],
     [{ name: 'trade' }, '/api/player/trade', {}],

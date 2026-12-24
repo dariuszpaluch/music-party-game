@@ -220,7 +220,7 @@ describe('the window and other changes', () => {
       frozen: false,
       durationMs: 10_000,
       confirmedSelections: [{ playerId: 'p3', position: 1 }],
-      thief: { playerId: 'p3', selecting: false },
+      thief: { playerId: 'p3', selecting: false, selection: null },
       passed: [],
     });
 
@@ -351,6 +351,63 @@ describe('"Kradnę!": the steal that stops the clock', () => {
   });
 });
 
+describe('a tap of the Thief', () => {
+  const T = NOW + 4_000;
+  const claimed = (): GameState => claim(window(0, offline()), 'p3', T);
+  const tap = (state: GameState, position: number, playerId = 'p3', at = T + 1_000): GameState =>
+    playMove(state, { kind: 'select-steal', playerId, position }, at);
+
+  it('keeps the last tapped Position and changes nothing else: no undo step, no Steal, no token, no clock', () => {
+    const before = claimed();
+    const tapped = tap(tap(before, 1), 1);
+
+    expect(turnOf(before).thief).toEqual({ playerId: 'p3', selecting: true, selection: null });
+    expect(tapped).toEqual(withTurn(before, { thief: { playerId: 'p3', selecting: true, selection: 1 } }));
+  });
+
+  const longTimeline = { timeline: [card(7, 1970), card(8, 1988), card(9, 1988)] };
+
+  it.each<[string, () => GameState, number, string, number, string]>([
+    ['with no game', () => lobby('Kasia'), 1, 'p3', T, 'not-playing'],
+    ['in a pause', () => setPaused(claimed(), true, T), 1, 'p3', T, 'paused'],
+    ['before the window', playing, 1, 'p3', T, 'not-stealing'],
+    ['after the Reveal', () => endSteal(window(0)), 1, 'p3', T, 'not-stealing'],
+    ['with no Thief', () => window(0), 1, 'p3', T, 'not-thief'],
+    ['for another player', claimed, 1, 'p1', T, 'not-thief'],
+    ['for the active player', claimed, 1, 'p2', T, 'not-thief'],
+    ['after the Confirmed selection', () => thiefConfirms(claimed(), 'p3', 1, T), 1, 'p3', T, 'already-stole'],
+    ['after the timeout', () => thiefTimeout(claimed(), T), 1, 'p3', T, 'time-over'],
+    ['after the deadline, before the ClockTimer fires', claimed, 1, 'p3', T + 10_000, 'time-over'],
+    ['outside the Timeline', claimed, 2, 'p3', T, 'bad-position'],
+    ['between two Cards of the same year', () => withPlayer(claimed(), 'p2', longTimeline), 2, 'p3', T, 'bad-position'],
+    ['on the Position of the active player', claimed, 0, 'p3', T, 'position-taken'],
+  ])('is refused %s, as a Steal is', (_case, state, position, playerId, at, code) => {
+    expect(refusal(() => tap(state(), position, playerId, at))).toBe(code);
+    expect(refusal(() => thiefConfirms(state(), playerId, position, at))).toBe(code);
+  });
+
+  it('is no Steal when the time runs out: the Token is lost and the Selection goes away', () => {
+    const after = playMove(tap(claimed(), 1), { kind: 'clock-end' }, T + 10_000);
+
+    expect(turnOf(after)).toMatchObject({ steals: [], thief: { selecting: false, selection: null } });
+    expect(playerOf(after, 'p3').tokens).toBe(1);
+  });
+
+  it('gives way to the Confirmed selection, which has its own Position, and comes back with an Undo', () => {
+    const long = withPlayer(claimed(), 'p2', longTimeline);
+    const confirmed = playMove(tap(long, 1), { kind: 'steal', by: 'player', playerId: 'p3', position: 3 }, T + 2_000);
+
+    expect(turnOf(confirmed)).toMatchObject({
+      steals: [{ playerId: 'p3', position: 3 }],
+      thief: { selecting: false, selection: null },
+    });
+    expect(turnOf(undoLast(confirmed, T + 3_000))).toMatchObject({
+      steals: [],
+      thief: { selecting: true, selection: 1 },
+    });
+  });
+});
+
 describe('endSteal', () => {
   it('reveals the open window now, and refuses outside it or while a thief selects', () => {
     const open = window(1);
@@ -453,11 +510,13 @@ describe('passSteal ("Nie kradnę")', () => {
     const passed = passSteal(claimed, 'p1', NOW + 2_000);
 
     expect(allPassed(passed)).toBe(false);
-    expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', selecting: false } }))).toBe(true);
+    expect(allPassed(withTurn(passed, { thief: { playerId: 'p3', selecting: false, selection: null } }))).toBe(true);
   });
 
   it('ends the window after the Confirmed selection of the thief or time-out although another player did not pass (one thief per window)', () => {
-    const confirmed = withTurn(claim(window(1), 'p3'), { thief: { playerId: 'p3', selecting: false } });
+    const confirmed = withTurn(claim(window(1), 'p3'), {
+      thief: { playerId: 'p3', selecting: false, selection: null },
+    });
 
     expect(allPassed(confirmed)).toBe(true);
     expect(turnOf(thiefConfirms(claim(window(1), 'p3'), 'p3', 0, NOW + 3_000)).step).toBe('revealed');

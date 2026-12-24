@@ -69,7 +69,7 @@ const removeMove = fc
     }),
   );
 
-const REMOVED_ROUTES: PlayerRoute[] = ['select', 'confirm', 'answer', 'claim', 'steal', 'skip', 'trade'];
+const REMOVED_ROUTES: PlayerRoute[] = ['select', 'confirm', 'answer', 'claim', 'selectSteal', 'steal', 'skip', 'trade'];
 
 const removedPhoneMove = fc.constantFrom(...REMOVED_ROUTES).map((route) =>
   move(`removedPhone(${route})`, async (sim, state) => {

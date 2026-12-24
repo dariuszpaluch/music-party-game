@@ -118,9 +118,9 @@ describe('clock timer: the steal window', () => {
     await restarted.sync();
 
     await advance(9_999);
-    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: true });
+    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: true, selection: null });
     await advance(1);
-    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: false });
+    expect((await turn()).thief).toEqual({ playerId: 'p1', selecting: false, selection: null });
     expect((await turn()).steals).toEqual([]);
     expect((await game.get()).undo.at(-1)?.move).toBe('steal');
     await advance(5_999);

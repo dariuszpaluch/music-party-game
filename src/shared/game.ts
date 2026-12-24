@@ -153,8 +153,11 @@ export type StealWindow = {
   frozen: boolean;
   durationMs: number;
   confirmedSelections: ConfirmedSelection[];
-  /** `selecting`: the thief selects a Position and the window waits. */
-  thief: { playerId: string; selecting: boolean } | null;
+  /**
+   * `selecting`: the thief selects a Position and the window waits. `selection`: the last tapped Position, not confirmed
+   * yet. The TV shows it to the whole room, so it never says if it is right.
+   */
+  thief: { playerId: string; selecting: boolean; selection: number | null } | null;
   passed: string[];
 };
 

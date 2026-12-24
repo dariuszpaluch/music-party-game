@@ -4,36 +4,33 @@ import type { ClockView, PublicPlayer, StealWindow } from '../../shared/game';
 import { positionsOf } from '../../shared/positions';
 import type { Dictionary } from '../shared/i18n';
 import { positionBounds } from '../shared/timeline';
-import { useAction } from '../shared/useAction';
 import { Button } from '../ui/Button';
 import { ClockRing } from '../ui/ClockRing';
 import { Icon } from '../ui/Icon';
 import { PositionButton } from '../ui/PositionButton';
-import { sendPlayerAction } from './playerActions';
+import type { GameView } from './gameScreen';
 import styles from './ThiefSelection.module.css';
 import { CardRow } from './Timeline';
+import { STEAL_MOVES, useSelection } from './useSelection';
 
 export const ThiefSelection = ({
   t,
+  view,
   playerKey,
   active,
   activeConfirmedSelection,
   steal,
   clock,
-  position,
-  onPosition,
 }: {
   t: Dictionary;
+  view: GameView;
   playerKey: string;
   active: PublicPlayer;
   activeConfirmedSelection: number;
   steal: StealWindow;
   clock: ClockView | null;
-  /** My Selection, kept by the parent so a pause (which unmounts this screen) does not lose it. */
-  position: number | null;
-  onPosition: (position: number | null) => void;
 }): ReactNode => {
-  const { sending, problem, run } = useAction();
+  const { position, problem, confirming, select, confirm } = useSelection(view, playerKey, STEAL_MOVES);
   const listRef = useRef<HTMLDivElement>(null);
   const { timeline } = active;
   const positions = positionsOf(timeline);
@@ -43,18 +40,6 @@ export const ThiefSelection = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, []);
-
-  const confirm = (): void => {
-    if (position === null) {
-      return;
-    }
-
-    void run(() => sendPlayerAction(playerKey, { name: 'confirmSteal', position }))?.then((refused) => {
-      if (!refused) {
-        onPosition(null);
-      }
-    });
-  };
 
   const positionRow = (index: number): ReactNode => {
     const bounds = positionBounds(timeline, index);
@@ -81,8 +66,8 @@ export const ThiefSelection = ({
         fill
         aria-label={t.positionLabel(bounds)}
         data-testid={`steal-position-${index}`}
-        disabled={sending}
-        onClick={() => onPosition(index)}
+        disabled={confirming}
+        onClick={() => select(index)}
       >
         {isSelection ? t.positionSelection(bounds) : t.positionHere}
       </PositionButton>
@@ -124,7 +109,7 @@ export const ThiefSelection = ({
           icon="check"
           full
           data-testid="steal-confirm"
-          disabled={position === null || sending}
+          disabled={position === null || confirming}
           onClick={confirm}
         >
           {t.confirmSelectionShort}

@@ -114,6 +114,7 @@ const ROWS: Row[] = [
   ['Answer, the Steal window opens', typing, move(answer()), none],
   ['Answer, nobody can steal', () => withPlayer(typing(), 'p1', { tokens: 0 }), move(answer()), reveal],
   ['claim a Steal', windowOpen, move({ kind: 'claim-steal', playerId: 'p1', by: 'player' }), none],
+  ['a tap of the Thief', claimed, move({ kind: 'select-steal', playerId: 'p1', position: 0 }), none],
   ['Steal, the last one', claimed, move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' }), reveal],
   ['pass, the last one', windowOpen, move({ kind: 'pass', playerId: 'p1' }), reveal],
   ['the host closes the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],

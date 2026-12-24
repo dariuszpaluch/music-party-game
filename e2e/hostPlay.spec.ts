@@ -89,10 +89,10 @@ test(
     await expect(tv.getByTestId('host-play')).toContainText(`${other} kradnie`);
     await expectPanelOnScreen(tv);
     await tv.getByTestId(`host-position-${1 - right}`).click();
-    const stealCard = tv.getByTestId('tv-timeline').getByTestId('steal-position');
-    await expect(stealCard).toContainText(other);
-    await expect(stealCard).toContainText('Kradzież');
-    await expect(stealCard).toContainText('−1 żeton');
+    const thiefPlace = tv.getByTestId('tv-timeline').getByTestId('steal-position');
+    await expect(thiefPlace).toHaveText(`${other}kradnie`);
+    await expect(thiefPlace).toHaveAttribute('data-state', 'confirmed');
+    await expect(song.getByTestId('steal-countdown')).toContainText(`${other} kradnie`);
     await expect(tv.getByTestId('tv-steal-tag')).toHaveCount(1);
     await expect(row(tv, other).getByTestId('tv-steal-tag')).toHaveText(
       `kradnie ${right === 1 ? 'przed' : 'po'} ${startYear}`,

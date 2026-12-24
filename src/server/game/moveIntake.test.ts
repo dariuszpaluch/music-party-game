@@ -28,6 +28,7 @@ describe('the Moves of a Phone', () => {
     ['answer', { position: 0 }],
     ['steal/claim', {}],
     ['steal/pass', {}],
+    ['steal/select', { position: 0 }],
     ['steal', { position: 0 }],
     ['skip', {}],
     ['trade', {}],
@@ -48,6 +49,7 @@ describe('the Moves of a Phone', () => {
     ['confirm', { position: 'x' }, 'position: Invalid input: expected number, received string'],
     ['ask', { knows: 'yes' }, 'knows: Invalid input: expected boolean, received string'],
     ['answer', { position: 0, title: 5 }, 'title: Invalid input: expected string, received number'],
+    ['steal/select', {}, 'position: Invalid input: expected number, received undefined'],
     ['steal', {}, 'position: Invalid input: expected number, received undefined'],
   ])('refuses %s with a bad body before it reads the Player key', async (address, body, error) => {
     expect(await errorOf(await party.send(`/api/player/${address}`, body, { playerKey: 'nope' }))).toEqual({

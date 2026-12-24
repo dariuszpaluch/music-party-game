@@ -13,6 +13,7 @@ const PHONE_KINDS = [
   'answer',
   'claim',
   'pass',
+  'selectSteal',
   'steal',
   'skip',
   'trade',
@@ -48,6 +49,8 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
   const via = (playerId: string, route: PhoneKind, body: object = {}) =>
     canSendAs(sim, playerId, route) ? () => sendAs(sim, state, playerId, route, body) : false;
   const positionNextToConfirmed = turn.position === 0 ? 1 : 0;
+  const thiefAsks = (route: 'selectSteal' | 'steal') =>
+    !!turn.thief?.selecting && !!thief && via(thief.id, route, { position: positionNextToConfirmed });
   const requests: Record<PhoneKind, (() => Promise<Response>) | false | undefined> = {
     select: placing && via(active, 'select', { position }),
     confirm: placing && via(active, 'confirm', { position }),
@@ -55,7 +58,8 @@ const phoneRequest = (sim: Sim, state: GameState, kind: PhoneKind): (() => Promi
     answer: placing && via(active, 'answer', { position, ...answer }),
     claim: turn.step === 'stealing' && !turn.thief && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'claim'),
     pass: turn.step === 'stealing' && !!playerWhoCanSteal && via(playerWhoCanSteal.playerId, 'pass'),
-    steal: !!turn.thief?.selecting && !!thief && via(thief.id, 'steal', { position: positionNextToConfirmed }),
+    selectSteal: thiefAsks('selectSteal'),
+    steal: thiefAsks('steal'),
     skip: placing && tokensOf(state, active) >= SKIP_COST && table.deck.length > 0 && via(active, 'skip'),
     trade: table.deck.length > 0 && !!trader && via(trader.playerId, 'trade'),
   };

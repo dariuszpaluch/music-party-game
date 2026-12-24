@@ -131,7 +131,7 @@ const STEAL_WINDOW: StealWindow = {
   frozen: false,
   durationMs: 10_000,
   confirmedSelections: [],
-  thief: { playerId: 'tomek', selecting: false },
+  thief: { playerId: 'tomek', selecting: false, selection: null },
   passed: [],
 };
 
@@ -175,6 +175,17 @@ const SIZES = [
   { width: 1440, height: 810 },
   { width: 1280, height: 720 },
 ];
+
+const placesOverlap = (tv: Page) =>
+  tv.evaluate(() => {
+    const boxes = [
+      ...document.querySelectorAll(
+        '[data-testid="tv-card"], [data-testid="mystery-card"], [data-testid="steal-position"]',
+      ),
+    ].map((place) => place.getBoundingClientRect());
+
+    return boxes.some((box, i) => i > 0 && boxes[i - 1].top === box.top && boxes[i - 1].right > box.left);
+  });
 
 const sizeName = ({ width, height }: { width: number; height: number }) => `${width}x${height}`;
 
@@ -594,7 +605,7 @@ test(
     const tv = await party.openTv();
     const thief = {
       ...STEAL_WINDOW,
-      thief: { playerId: 'tomek', selecting: true },
+      thief: { playerId: 'tomek', selecting: true, selection: null },
     };
 
     for (const size of SIZES) {
@@ -683,6 +694,114 @@ test(
             expect(new Set(boxes.map(({ y }) => y)).size, 'one height').toBe(1);
           }
         });
+      }
+    }
+  },
+);
+
+const stealBy = (
+  name: string,
+  turn: { activeCards: number; mystery: number; thiefAt: number; confirmed?: boolean },
+) => {
+  const { activeCards, mystery, thiefAt, confirmed = false } = turn;
+  const tvView = view({
+    activeCards,
+    steal: {
+      ...STEAL_WINDOW,
+      confirmedSelections: confirmed ? [{ playerId: 'tomek', position: thiefAt }] : [],
+      thief: { playerId: 'tomek', selecting: !confirmed, selection: confirmed ? null : thiefAt },
+    },
+    clock: confirmed ? null : clockOf('thiefSelection', 8_000, 10_000),
+  });
+  const table = tvView.table!;
+
+  return {
+    ...tvView,
+    players: tvView.players.map((player) => (player.id === 'tomek' ? { ...player, name } : player)),
+    table: { ...table, turn: { ...table.turn, position: mystery } },
+  };
+};
+
+test(
+  'the place of the thief is narrow, is whole beside a full row and moves no Card to another row at every screen size',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const place = tv.getByTestId('steal-position');
+
+    for (const size of [...SIZES, { width: 1024, height: 768 }]) {
+      for (const { activeCards, thiefAt } of [
+        { activeCards: 4, thiefAt: 0 },
+        { activeCards: 4, thiefAt: 4 },
+        { activeCards: 8, thiefAt: 3 },
+      ]) {
+        await test.step(`${activeCards} cards, position ${thiefAt} at ${sizeName(size)}`, async () => {
+          const turn = { activeCards, mystery: 1, thiefAt };
+          const without = view({ activeCards, confirmedSelection: 1 });
+          await showTurn(tv, without, size);
+          const rowsWithout = (await cardBoxesOf(tv)).map(({ y }) => y);
+
+          await showTurn(tv, stealBy('Tomek', turn), size);
+          await expect(place).toHaveAttribute('data-state', 'selection');
+          await tv.screenshot({
+            path: test.info().outputPath(`thief-${activeCards}-${thiefAt}-${sizeName(size)}.png`),
+          });
+          expect((await cardBoxesOf(tv)).map(({ y }) => y)).toEqual(rowsWithout);
+          expect(await isWholeInTimelineWindow(tv, 'steal-position')).toBe(true);
+          expect((await timelineLayoutOf(tv)).onScreen).toBe(true);
+          expect(await placesOverlap(tv)).toBe(false);
+
+          if (size.width === 1440) {
+            const { width, height } = (await place.boundingBox())!;
+            expect({ width: Math.round(width), height: Math.round(height) }).toEqual({ width: 76, height: 162 });
+          }
+        });
+      }
+    }
+  },
+);
+
+test(
+  'the place of the thief pulses until the confirmation, not with reduced motion, and keeps a wide name inside',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const face = tv.getByTestId('steal-position').locator('> div');
+    const turn = { activeCards: 3, mystery: 1, thiefAt: 3 };
+
+    await showTurn(tv, stealBy('Tomek', turn));
+    await expect(face).toHaveCSS('border-style', 'dashed');
+    await expect(face).toHaveCSS('animation-name', 'none');
+    await tv.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(face).not.toHaveCSS('animation-name', 'none');
+    await showTurn(tv, stealBy('Tomek', { ...turn, confirmed: true }));
+    await expect(face).toHaveCSS('border-style', 'solid');
+    await expect(face).toHaveCSS('animation-name', 'none');
+
+    for (const name of ['Aleksandra', 'Wmmmmmmmmm']) {
+      await showTurn(tv, stealBy(name, { ...turn, confirmed: true }));
+      await tv.screenshot({ path: test.info().outputPath(`thief-${name}.png`) });
+      expect(await face.evaluate(({ scrollWidth, clientWidth }) => scrollWidth <= clientWidth), name).toBe(true);
+      const call = tv.getByTestId('steal-countdown').getByText(`${name} kradnie`);
+      expect((await call.boundingBox())!.width, 'the call leaves room for the active player').toBeLessThanOrEqual(240);
+    }
+  },
+);
+
+test(
+  'a long Timeline scrolls to the row that the thief taps, also far from the "?" card and in the turn of a Phoneless player',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+
+    for (const phone of [true, false]) {
+      for (const thiefAt of [0, 7, 12, 19]) {
+        const tvView = stealBy('Tomek', { activeCards: 19, mystery: 8, thiefAt });
+        await showTurn(tv, withActiveName(tvView, 'Kasia', phone));
+        await tv.screenshot({
+          path: test.info().outputPath(`thief-long-${thiefAt}-${phone ? 'phone' : 'phoneless'}.png`),
+        });
+        expect(await isWholeInTimelineWindow(tv, 'steal-position'), `position ${thiefAt}`).toBe(true);
       }
     }
   },

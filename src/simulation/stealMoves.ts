@@ -13,17 +13,21 @@ import {
   passChange,
   stealIsOn,
   thiefClockChange,
+  thiefSelectionChange,
   windowOf,
 } from './stealRules';
 import {
   activeTimeline,
   actorsOf,
+  canSendAs,
   isBetweenEqualYears,
   mayChoosePosition,
   positionChange,
   sendAs,
   sendPosition,
+  type PlayerRoute,
 } from './turnMoves';
+import { undoAfter } from './undoMoves';
 
 /** `able`: looks for a player who may press, so most presses are accepted. The others are raw. */
 export const claim = (player: number, able: boolean): SimCommand =>
@@ -75,45 +79,61 @@ const choosablePositions = (state: GameState): number[] => {
   );
 };
 
-const thiefConfirmedSelectionMove = fc
-  .record({
-    player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
-    position: fc.oneof(
-      { arbitrary: fc.constant('right' as const), weight: 1 },
-      { arbitrary: fc.nat({ max: 20 }), weight: 2 },
-    ),
-    valid: fc.boolean(),
-  })
-  .map(({ player, position: choice, valid }) =>
-    move(
-      `thiefConfirmedSelection(${player === undefined ? 'thief' : `player=${player}`}, position=${choice}${valid ? ', valid' : ''})`,
-      async (sim, state) => {
-        const turn = windowOf(state);
-        const timeline = activeTimeline(state);
-        const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;
+const MOVE_OF_THIEF = {
+  thiefSelection: { route: 'selectSteal', changes: (_who, position) => thiefSelectionChange(position) },
+  thiefConfirmedSelection: { route: 'steal', changes: confirmedStealChange },
+} satisfies Record<
+  string,
+  { route: PlayerRoute; changes: (who: string, position: number) => NonNullable<Sent['changes']> }
+>;
 
-        if (valid && !(turn?.thief?.selecting && thiefId)) {
-          return null;
-        }
+/** The server takes a tap of the thief exactly when it takes the Confirmed selection. The host has no tap to send. */
+const thiefMove = (name: keyof typeof MOVE_OF_THIEF): fc.Arbitrary<SimCommand> =>
+  fc
+    .record({
+      player: fc.oneof({ arbitrary: fc.constant(undefined), weight: 3 }, { arbitrary: fc.nat(), weight: 1 }),
+      position: fc.oneof(
+        { arbitrary: fc.constant('right' as const), weight: 1 },
+        { arbitrary: fc.nat({ max: 20 }), weight: 2 },
+      ),
+      valid: fc.boolean(),
+    })
+    .map(({ player, position: choice, valid }) =>
+      move(
+        `${name}(${player === undefined ? 'thief' : `player=${player}`}, position=${choice}${valid ? ', valid' : ''})`,
+        async (sim, state) => {
+          const { route, changes } = MOVE_OF_THIEF[name];
+          const turn = windowOf(state);
+          const timeline = activeTimeline(state);
+          const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;
 
-        const actors = actorsOf(sim, state);
-        const who = player === undefined ? (thiefId ?? actors[0].playerId) : actors[player % actors.length].playerId;
-        const year = state.table?.turn.card.year ?? 0;
-        const rightPosition = timeline.filter((card) => card.year <= year).length;
-        const chosen = choice === 'right' ? rightPosition : choice % (timeline.length + 2);
-        const free = choosablePositions(state).filter((other) => other !== turn?.position);
-        const position = valid ? (free.find((other) => other >= chosen) ?? free[0]) : chosen;
+          if (valid && !(turn?.thief?.selecting && thiefId)) {
+            return null;
+          }
 
-        const res = await sendAs(sim, state, who, 'steal', { position });
+          const actors = actorsOf(sim, state);
+          const who = player === undefined ? (thiefId ?? actors[0].playerId) : actors[player % actors.length].playerId;
 
-        return {
-          res,
-          expect: mayConfirmSteal(state, who, position) ? 'ok' : 'refused',
-          changes: confirmedStealChange(who, position),
-        } satisfies Sent;
-      },
-    ),
-  );
+          if (!canSendAs(sim, who, route)) {
+            return null;
+          }
+
+          const year = state.table?.turn.card.year ?? 0;
+          const rightPosition = timeline.filter((card) => card.year <= year).length;
+          const chosen = choice === 'right' ? rightPosition : choice % (timeline.length + 2);
+          const free = choosablePositions(state).filter((other) => other !== turn?.position);
+          const position = valid ? (free.find((other) => other >= chosen) ?? free[0]) : chosen;
+
+          const res = await sendAs(sim, state, who, route, { position });
+
+          return {
+            res,
+            expect: mayConfirmSteal(state, who, position) ? 'ok' : 'refused',
+            changes: changes(who, position),
+          } satisfies Sent;
+        },
+      ),
+    );
 
 export const windowEnds = move('stealWindowEnds', async (sim, state) => {
   const turn = windowOf(state);
@@ -166,6 +186,21 @@ export const thiefConfirmsSelection = (right: boolean) =>
     return { res, expect: 'ok', changes: stealIsOn(position) } satisfies Sent;
   });
 
+/** The thief taps the first free Position before the Confirmed selection. A Phoneless thief has no taps. */
+const thiefTapsFirst = move('thiefSelection', async (sim, state) => {
+  const turn = windowOf(state);
+  const thiefId = state.players.find(({ id }) => id === turn?.thief?.playerId)?.id;
+  const position = choosablePositions(state).find((other) => other !== turn?.position);
+
+  if (!turn?.thief?.selecting || !thiefId || position === undefined || !canSendAs(sim, thiefId, 'selectSteal')) {
+    return null;
+  }
+
+  const res = await sendAs(sim, state, thiefId, 'selectSteal', { position });
+
+  return { res, expect: 'ok', changes: thiefSelectionChange(position) } satisfies Sent;
+});
+
 const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
   fc.constant({
     check: () => true,
@@ -174,6 +209,7 @@ const thiefRun = (right: boolean): fc.Arbitrary<SimCommand> =>
         toPlacing,
         wrongAnswer(right ? 1 : 2),
         claim(0, true),
+        thiefTapsFirst,
         thiefConfirmsSelection(right),
         windowEnds,
       ]) {
@@ -191,6 +227,16 @@ const passRun = fc.constant({
     }
   },
   toString: () => 'passRun',
+} satisfies SimCommand);
+
+const undonePassRun = fc.constant({
+  check: () => true,
+  run: async (model, sim) => {
+    for (const part of [toPlacing, wrongAnswer(1), undoAfter(pass(0, true))]) {
+      await part.run(model, sim);
+    }
+  },
+  toString: () => 'undonePassRun',
 } satisfies SimCommand);
 
 const passDuringThiefSelectionRun = fc.constant({
@@ -219,13 +265,15 @@ export const stealMoves: fc.Arbitrary<SimCommand>[] = [
   claimMove,
   claimMove,
   passMove,
-  thiefConfirmedSelectionMove,
-  thiefConfirmedSelectionMove,
+  thiefMove('thiefSelection'),
+  thiefMove('thiefConfirmedSelection'),
+  thiefMove('thiefConfirmedSelection'),
   fc.oneof(
     { arbitrary: windowEndsMove, weight: 3 },
     { arbitrary: thiefRun(false), weight: 1 },
     { arbitrary: thiefRun(true), weight: 1 },
     { arbitrary: passRun, weight: 1 },
+    { arbitrary: undonePassRun, weight: 1 },
     { arbitrary: passDuringThiefSelectionRun, weight: 1 },
   ),
   thiefClockMove,

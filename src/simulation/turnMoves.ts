@@ -15,7 +15,17 @@ const answerArb = fc.constantFrom<AnswerChoice>('right', 'wrong', 'empty');
 const actionArb = fc.constantFrom<PositionAction>('select', 'confirm', 'answer', 'answer');
 const WRONG_ANSWER = { title: 'Zła piosenka', artist: 'Nikt' };
 
-export type PlayerRoute = 'select' | 'confirm' | 'answer' | 'ask' | 'claim' | 'pass' | 'steal' | 'skip' | 'trade';
+export type PlayerRoute =
+  | 'select'
+  | 'confirm'
+  | 'answer'
+  | 'ask'
+  | 'claim'
+  | 'pass'
+  | 'selectSteal'
+  | 'steal'
+  | 'skip'
+  | 'trade';
 
 const PHONE_ROUTES: Record<PlayerRoute, string> = {
   select: '/player/select',
@@ -24,6 +34,7 @@ const PHONE_ROUTES: Record<PlayerRoute, string> = {
   ask: '/player/ask',
   claim: '/player/steal/claim',
   pass: '/player/steal/pass',
+  selectSteal: '/player/steal/select',
   steal: '/player/steal',
   skip: '/player/skip',
   trade: '/player/trade',

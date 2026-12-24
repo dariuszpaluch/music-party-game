@@ -48,12 +48,15 @@ export const TurnClock = ({
   stealWindow,
   size = 'lg',
   answerMode = 'type',
+  thiefName,
 }: {
   kind: ClockKind;
   clock: TimedClock;
   size?: 'md' | 'lg';
   stealWindow?: Running;
   answerMode?: AnswerMode;
+  /** The thief of a confirmed Steal. */
+  thiefName?: string;
 }): ReactNode => {
   const t = useTvText();
 
@@ -65,7 +68,9 @@ export const TurnClock = ({
       data-frozen={clock.frozen}
     >
       <div className={styles.text}>
-        <span className={`${styles.call} ${CALL_COLORS[kind]}`}>{callOf(t, kind, answerMode)}</span>
+        <span className={[styles.call, CALL_COLORS[kind], thiefName && styles.withName].filter(Boolean).join(' ')}>
+          {thiefName === undefined ? callOf(t, kind, answerMode) : t.stealingName(thiefName)}
+        </span>
         {kind === 'thief' && stealWindow && (
           <Chip tone="steal" size="sm" icon="pause" className={styles.blink} data-testid="steal-stands">
             {t.stealClockStands(secondsLeft(stealWindow.remainingMs))}
@@ -122,12 +127,15 @@ export const TurnSong = ({
   hostStep,
   clock,
   steal,
+  thiefName,
   answerMode,
   size,
 }: {
   hostStep: HostStep | undefined;
   clock: ClockView | null;
   steal: StealWindow | null;
+  /** The thief of a confirmed Steal. */
+  thiefName: string | undefined;
   answerMode: AnswerMode;
   size: 'md' | 'lg';
 }): ReactNode => {
@@ -140,7 +148,7 @@ export const TurnSong = ({
   }
 
   if (steal) {
-    return <TurnClock kind="steal" clock={steal} size={size} />;
+    return <TurnClock kind="steal" clock={steal} size={size} thiefName={thiefName} />;
   }
 
   const kind = clock && CLOCK_KINDS[clock.name];

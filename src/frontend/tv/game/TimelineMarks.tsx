@@ -2,14 +2,9 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { PublicPlayer } from '../../../shared/game';
 import { PlayerAvatar } from '../../shared/PlayerAvatar';
-import { Avatar } from '../../ui/Avatar';
-import { Chip } from '../../ui/Chip';
 import { Icon } from '../../ui/Icon';
-import { Tokens } from '../../ui/Tokens';
 import { useTvText } from '../tvLang';
 import styles from './TimelineMarks.module.css';
-
-const STEAL_AVATAR_SIZE = 48;
 
 const NOTE_CORNERS = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as const;
 
@@ -51,31 +46,22 @@ export const MysteryCard = ({
   );
 };
 
-export const StealCard = ({ thief, className }: { thief: PublicPlayer; className?: string }): ReactNode => {
+/** The narrow place of the thief, in the thief's colour: a Selection (dashed) or the Confirmed selection. */
+export const StealPlace = ({ thief, state }: { thief: PublicPlayer; state: 'selection' | 'confirmed' }): ReactNode => {
   const t = useTvText();
 
   return (
-    <div className={[styles.mark, styles.steal, className].filter(Boolean).join(' ')} data-testid="steal-position">
-      <span className={styles.chip}>
-        <Chip tone="steal" solid size="sm" icon="arrow-down">
-          {t.stealCardLabel}
-        </Chip>
-      </span>
-      <Avatar
-        avatar={thief.avatar}
-        name={thief.name}
-        color={thief.color}
-        size={STEAL_AVATAR_SIZE}
-        ring="steal"
-        ringGap="var(--steal-label)"
-        ringWidth={2}
-        gapWidth={3}
-      />
-      <span className={styles.stealName}>{thief.name}</span>
-      <span className={styles.cost}>
-        <Tokens count={1} max={1} size="sm" lang={t.lang} />
-        {t.oneTokenLost}
-      </span>
+    <div
+      style={{ '--player': thief.color } as CSSProperties}
+      data-testid="steal-position"
+      data-flip="thief"
+      data-state={state}
+    >
+      <div className={styles.steal} data-state={state}>
+        <PlayerAvatar avatar={thief.avatar} className={styles.stealAvatar} />
+        <span className={styles.stealName}>{thief.name}</span>
+        <span className={styles.stealVerb}>{t.stealsTv}</span>
+      </div>
     </div>
   );
 };

@@ -26,7 +26,7 @@ import { StealOffer } from './StealOffer';
 import { ThiefSelection } from './ThiefSelection';
 import { CardRow } from './Timeline';
 import { TimelineSheet } from './TimelineSheet';
-import { useSelection } from './useSelection';
+import { TURN_MOVES, useSelection } from './useSelection';
 import { VerdictScreen } from './VerdictScreen';
 import { WaitScreen } from './WaitScreen';
 
@@ -59,7 +59,7 @@ const SelectionTimeline = ({
 }): ReactNode => {
   const { timeline } = view.me;
   const positions = positionsOf(timeline);
-  const selection = useSelection(view, playerKey);
+  const selection = useSelection(view, playerKey, TURN_MOVES);
 
   const positionButton = (index: number): ReactNode => {
     if (!positions.includes(index)) {
@@ -165,19 +165,6 @@ export const PhoneGame = ({
 
   if (isPhoneHostSheetOpen && !view.phoneHost) {
     setIsPhoneHostSheetOpen(false);
-  }
-
-  const stealKey = `${turn.cardKey}-${turn.position}`;
-  const [thiefSelection, setThiefSelection] = useState<{ key: string; position: number | null }>({
-    key: stealKey,
-    position: null,
-  });
-  const stealPosition = thiefSelection.key === stealKey ? thiefSelection.position : null;
-  const acceptedSteals = turn.steal?.confirmedSelections ?? turn.reveal?.steals ?? [];
-  const isMyStealAccepted = acceptedSteals.some(({ playerId }) => playerId === me.id);
-
-  if (isMyStealAccepted && stealPosition !== null) {
-    setThiefSelection({ key: stealKey, position: null });
   }
 
   useEffect(() => {
@@ -323,14 +310,14 @@ export const PhoneGame = ({
       case 'thiefSelection':
         return (
           <ThiefSelection
+            key={`${turn.cardKey}-${turn.position}`}
             t={t}
+            view={view}
             playerKey={playerKey}
             active={screen.active}
             activeConfirmedSelection={screen.activeConfirmedSelection}
             steal={screen.steal}
             clock={screen.clock}
-            position={stealPosition}
-            onPosition={(position) => setThiefSelection({ key: stealKey, position })}
           />
         );
       case 'stealDone':

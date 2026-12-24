@@ -273,6 +273,38 @@ describe('views', () => {
     });
   });
 
+  it('shows each tap of the Thief to the whole table, with no hint if its Position is right', () => {
+    const NOW_MS = 1_000;
+    const play = (state: GameState, move: Parameters<typeof playMove>[1]): GameState => playMove(state, move, NOW_MS);
+    const claimed = play(
+      withTurn(playing, { step: 'stealing', position: 2, stealWindow: startDeadline(10_000, NOW_MS) }),
+      { kind: 'claim-steal', playerId: 'p1', by: 'player' },
+    );
+    const tapped = [0, 1].map((position) => play(claimed, { kind: 'select-steal', playerId: 'p1', position }));
+    const viewsOf = (state: GameState) => [
+      tvView(state, NOW_MS),
+      playerView(state, 'p1', NOW_MS) as PlayerView,
+      playerView(state, 'p2', NOW_MS) as PlayerView,
+    ];
+    const thiefIn = ({ table }: Pick<PlayerView, 'table'>) => table?.turn.steal?.thief;
+
+    expect(viewsOf(claimed).map(thiefIn)).toEqual(
+      Array.from({ length: 3 }, () => ({ playerId: 'p1', selecting: true, selection: null })),
+    );
+
+    tapped.forEach((state, selection) =>
+      viewsOf(state).forEach((view, i) => {
+        const thief = { playerId: 'p1', selecting: true, selection };
+        const [before, { table }] = [viewsOf(claimed)[i], view];
+        const steal = { ...before.table!.turn.steal!, thief };
+
+        expect(view).toEqual({ ...before, table: { ...table, turn: { ...before.table!.turn, steal } } });
+        expect(table!.turn.reveal).toBeNull();
+        expectNoSecret(view);
+      }),
+    );
+  });
+
   it('gives only the TV the id of the turn, also before the reveal, and the id does not hold the song', () => {
     const { turnId } = tvView(playing);
     expect(turnId).toBe(playing.table?.turn.id);

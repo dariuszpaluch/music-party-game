@@ -1,7 +1,10 @@
 export type ScreenSize = { width: number; height: number };
 
-/** The places of the TV Timeline in rows, of which `VISIBLE_ROWS` show from `topRow` (0 = the first row). */
-export type TimelineRows = { perRow: number; rowCount: number; topRow: number };
+/**
+ * The places of the TV Timeline in rows, of which `VISIBLE_ROWS` show from `topRow` (0 = the first row). `thiefRow` is
+ * the row of the thief's place, null while there is none.
+ */
+export type TimelineRows = { perRow: number; rowCount: number; topRow: number; thiefRow: number | null };
 
 export const VISIBLE_ROWS = 2;
 
@@ -24,38 +27,35 @@ const perRowOf = ({ width, height }: ScreenSize): number => {
   );
 };
 
-/** The Timeline that the Reveal of the Turn will show: the Cards with the new card at `focusPlace`, no steal cards. */
-export type RevealPlaces = { places: number; focusPlace: number };
-
 /**
- * `places` counts the Cards, the "?" card and the steal cards. `focusPlace` is the index of the "?" card among them
- * (null while there is none): its row becomes the upper visible row, and the last row never leaves a row empty.
- * With `reveal`, the Turn shows the top row that the Reveal will show, so the Reveal does not scroll; only when the
- * steal cards before the "?" card push it out of those two rows does the Turn scroll down to it.
+ * `places` counts the Cards and the "?" card. `focusPlace` is the index of the "?" card among them (null while there is
+ * none): its row becomes the upper visible row, and the last row never leaves a row empty. `thiefPlace` is the index of
+ * the place after the thief's place (`places` after the last one, null while there is none). It takes no place in a row,
+ * and the visible rows move just enough to show it.
  */
 export const timelineRowsOf = ({
   places,
   screen,
   focusPlace,
-  reveal,
+  thiefPlace = null,
 }: {
   places: number;
   screen: ScreenSize;
   focusPlace: number | null;
-  reveal?: RevealPlaces;
+  thiefPlace?: number | null;
 }): TimelineRows => {
   const perRow = perRowOf(screen);
   const rowCount = Math.ceil(places / perRow);
-  const lastTopRow = Math.max(0, rowCount - VISIBLE_ROWS);
+  const topRow =
+    focusPlace === null ? 0 : Math.min(Math.floor(focusPlace / perRow), Math.max(0, rowCount - VISIBLE_ROWS));
 
-  if (focusPlace === null) {
-    return { perRow, rowCount, topRow: 0 };
+  if (thiefPlace === null) {
+    return { perRow, rowCount, topRow, thiefRow: null };
   }
 
-  const focusRow = Math.floor(focusPlace / perRow);
-  const topRow = reveal
-    ? Math.max(timelineRowsOf({ ...reveal, screen }).topRow, focusRow - VISIBLE_ROWS + 1)
-    : Math.min(focusRow, lastTopRow);
+  const thiefRow = Math.floor(Math.min(thiefPlace, places - 1) / perRow);
 
-  return { perRow, rowCount, topRow };
+  const shownTopRow = Math.min(thiefRow, Math.max(topRow, thiefRow - VISIBLE_ROWS + 1));
+
+  return { perRow, rowCount, topRow: shownTopRow, thiefRow };
 };

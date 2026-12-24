@@ -6,7 +6,7 @@ import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
 import type { GameState } from './state';
-import { claimSteal, endIfAllPassed, endSteal, passSteal, startSteal, steal } from './steal';
+import { claimSteal, endIfAllPassed, endSteal, passSteal, selectSteal, startSteal, steal } from './steal';
 import { tableOf } from './table';
 import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, select } from './turn';
 import { recordUndo } from './undo';
@@ -25,6 +25,7 @@ export type MoveInput =
   | ({ kind: 'answer'; position: number; answer: GivenAnswer } & ({ by: 'player'; playerId: string } | ByHost))
   | { kind: 'ask'; playerId: string; knows: boolean }
   | ({ kind: 'claim-steal'; playerId: string } & ({ by: 'player' } | ByHost))
+  | { kind: 'select-steal'; playerId: string; position: number }
   | ({ kind: 'steal'; playerId: string; position: number } & ({ by: 'player' } | ByHost))
   | { kind: 'pass'; playerId: string }
   | { kind: 'skip'; playerId: string }
@@ -152,6 +153,9 @@ const playRule = (state: GameState, move: MoveInput, nowMs: number): Played => {
 
       return { state: claimSteal(state, playerId, nowMs), undo: 'steal', playerId };
     }
+
+    case 'select-steal':
+      return { state: selectSteal(state, move.playerId, move.position, nowMs), undo: null, playerId: move.playerId };
 
     case 'steal': {
       const playerId = forPhoneless(state, move);

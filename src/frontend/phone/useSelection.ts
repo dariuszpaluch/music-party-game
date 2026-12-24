@@ -7,6 +7,30 @@ import { sendPlayerAction, type PlayerAction } from './playerActions';
 
 const REQUEST_LIMIT_MS = 4_000;
 
+type SelectionMoves = {
+  select: (position: number) => PlayerAction;
+  confirm: (position: number) => PlayerAction;
+  selectionOf: (view: GameView) => number | null;
+  /** The refusals of a tap that comes after the Confirmed selection: its view is on its way, so they show no problem. */
+  afterConfirm: readonly GameProblem[];
+};
+
+/** The Active player selects for the Turn. */
+export const TURN_MOVES: SelectionMoves = {
+  select: (position) => ({ name: 'select', position }),
+  confirm: (position) => ({ name: 'confirm', position }),
+  selectionOf: (view) => view.selection,
+  afterConfirm: ['not-your-turn'],
+};
+
+/** The Thief selects for the Steal. */
+export const STEAL_MOVES: SelectionMoves = {
+  select: (position) => ({ name: 'selectSteal', position }),
+  confirm: (position) => ({ name: 'confirmSteal', position }),
+  selectionOf: (view) => view.table.turn.steal?.thief?.selection ?? null,
+  afterConfirm: ['already-stole', 'not-stealing'],
+};
+
 /**
  * My Selection and its Confirmed selection. The taps go one at a time, and a newer tap replaces the one that waits.
  * `confirm` carries its own Position, so it drops the taps and goes at once. `position` is the last tap until the server
@@ -16,6 +40,7 @@ const REQUEST_LIMIT_MS = 4_000;
 export const useSelection = (
   view: GameView,
   playerKey: string,
+  moves: SelectionMoves,
 ): {
   position: number | null;
   problem: GameProblem | null;
@@ -29,7 +54,7 @@ export const useSelection = (
   const waitingTap = useRef<number | null>(null);
   const request = useRef<AbortController | null>(null);
   const lastView = useRef(view);
-  const position = tap ?? view.selection;
+  const position = tap ?? moves.selectionOf(view);
 
   useEffect(() => {
     lastView.current = view;
@@ -65,7 +90,7 @@ export const useSelection = (
     if (next !== null) {
       waitingTap.current = null;
 
-      return send({ name: 'select', position: next });
+      return send(moves.select(next));
     }
 
     // With no new view yet, the view of this request still comes: the old one would hide the tap for a moment
@@ -87,9 +112,8 @@ export const useSelection = (
       return;
     }
 
-    // `not-your-turn`: the Position is confirmed already, and the view of it is on its way
-    void send({ name: 'select', position: next }).then((problem) =>
-      setTapProblem(problem === 'not-your-turn' ? null : problem),
+    void send(moves.select(next)).then((problem) =>
+      setTapProblem(problem !== null && moves.afterConfirm.includes(problem) ? null : problem),
     );
   };
 
@@ -104,7 +128,7 @@ export const useSelection = (
       setTap(position);
       setTapProblem(null);
 
-      return send({ name: 'confirm', position });
+      return send(moves.confirm(position));
     });
   };
 

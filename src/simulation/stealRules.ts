@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'util';
+
 import type { GameState, Turn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
 import type { Invariant, Sent } from './harness';
@@ -37,6 +39,10 @@ export const oneThiefPerWindow: Invariant = ({ table }) => {
 
   if (turn.thief?.playerId === turn.playerId) {
     throw new Error('the active player is the thief');
+  }
+
+  if (!turn.thief?.selecting && (turn.thief?.selection ?? null) !== null) {
+    throw new Error(`the thief is done, but the Selection ${turn.thief?.selection} is still there`);
   }
 };
 
@@ -176,6 +182,19 @@ export const mayConfirmSteal = (state: GameState, playerId: string, position: nu
     position !== open.position
   );
 };
+
+/** A tap of the thief changes only the Selection: no token, no clock, no step. */
+export const thiefSelectionChange =
+  (position: number): NonNullable<Sent['changes']> =>
+  (before, after) => {
+    const turn = before.table?.turn;
+    const thief = turn?.thief && { ...turn.thief, selection: position };
+    const expected = { ...before, table: before.table && { ...before.table, turn: { ...turn, thief } } };
+
+    if (!isDeepStrictEqual(after, expected)) {
+      throw new Error(`the tap on ${position} changed more than the Selection: ${JSON.stringify(after.table?.turn)}`);
+    }
+  };
 
 const windowEndsAfterThief = (state: GameState): boolean => {
   const open = windowOf(state);
