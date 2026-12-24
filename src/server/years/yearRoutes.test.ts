@@ -158,7 +158,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(musicBrainz.asked).toEqual(ALL_ASKED);
   });
 
-  it('checks only the listed songs, and again one that has a result ("Ponów")', async () => {
+  it('checks only the listed songs, and again one that has a result', async () => {
     await runCheck(['NEWER']);
     expect(musicBrainz.asked).toEqual(['Newer Song|Newer']);
     expect((await years()).job).toMatchObject({ done: 1, unsure: 1 });
@@ -382,7 +382,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(await row('UNKNOWN')).toMatchObject({ year: 2011, source: 'confirmed' });
   });
 
-  it('a queued "Ponów" of a song whose MusicBrainz year the host chooses meanwhile is dropped', async () => {
+  it('a queued second check of a song whose MusicBrainz year the host chooses meanwhile is dropped', async () => {
     await runCheck(['NEWER']);
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
