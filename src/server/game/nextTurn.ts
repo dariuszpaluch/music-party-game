@@ -1,7 +1,7 @@
 import { deckIsEmpty, drawCard } from './deck';
 import { finishGame, leadersOf, targetReached } from './ending';
 import { refuse } from './refusal';
-import type { Card, PlayingGame, StartedGame, Table } from './state';
+import type { PlayingGame, StartedGame, Table } from './state';
 import { unpausedTableOf } from './table';
 import { newTurn } from './turn';
 
@@ -63,34 +63,20 @@ export const whoComesNext = (state: PlayingGame, table: Table, index: number): W
   return playerId ? { kind: 'turn', table: moved, playerId } : { kind: 'nobody' };
 };
 
-type WhatComesNext =
-  | Exclude<WhoComesNext, { kind: 'turn' }>
-  | { kind: 'turn'; table: Table; playerId: string; card: Card };
-
-const whatComesNext = (state: PlayingGame, table: Table, index: number): WhatComesNext => {
-  const drawn = drawCard(table.deck);
-
-  if (!drawn) {
-    return { kind: 'end', shared: leadersOfUnfinishedTieBreak(table, index) };
-  }
-
-  const coming = whoComesNext(state, table, index);
-
-  return coming.kind === 'turn'
-    ? { ...coming, table: { ...coming.table, deck: drawn.deck }, card: drawn.card }
-    : coming;
-};
-
 /**
  * Starts the Turn of the player that `whoComesNext` gives, or ends the game with `table`. Refused when nobody can play.
- * Load an upcoming Card before the call: with no loaded Card in the Deck the game ends.
+ * Draws a Card only for a new Turn.
  */
 export const startNextTurn = (state: PlayingGame, table: Table, index: number): StartedGame => {
-  const coming = whatComesNext(state, table, index);
+  const coming = whoComesNext(state, table, index);
 
   switch (coming.kind) {
-    case 'turn':
-      return { ...state, table: { ...coming.table, turn: newTurn(coming.playerId, coming.card) } };
+    case 'turn': {
+      const { card, deck } = drawCard(coming.table) ?? refuse('deck-empty');
+
+      return { ...state, table: { ...coming.table, deck, turn: newTurn(coming.playerId, card) } };
+    }
+
     case 'end':
       return finishGame({ ...state, table }, coming.shared);
     case 'nobody':

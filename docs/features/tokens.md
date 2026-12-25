@@ -32,5 +32,5 @@ On the phone, Skip and "Zatwierdź" share one row: Skip takes 30% on the left, "
 
 - Phoneless players trade and steal through the host (see `phoneless-players.md`).
 - The phone shows "Wymień" whenever the view says `canTrade`. The active player sees it under the result of their Turn, also while the Answer waits for a Verdict.
-- With an empty Deck the view allows no Skip and no Trade. A card that still loads (`upcoming`) counts as a card of the Deck: the app loads it before the Skip or Trade (`deckIsEmpty`).
+- With an empty Deck the view allows no Skip and no Trade. A card that still loads (`upcoming`) counts as a card of the Deck: the Skip or Trade waits until the app loads it (`deckIsEmpty`). When Spotify keeps failing, it is refused with `spotify-failed` and costs no Token.
 - The last trade is saved as `table.lastTrade` (a face-up card carries no Spotify id).

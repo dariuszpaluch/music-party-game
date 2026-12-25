@@ -120,8 +120,6 @@ describe('deck loader', () => {
     return {
       loader,
       changeGame: loader.keepCardsReady(saveChange),
-      changeAtOnce: loader.keepCardsReady(saveChange, { emptyDeck: 'accept' }),
-      changeWithNextCard: loader.keepCardsReady(saveChange, { emptyDeck: 'wait-or-accept' }),
     };
   };
 
@@ -284,11 +282,11 @@ describe('deck loader', () => {
   });
 
   it('drops a queued card that left the deck (switched off) or whose fetch fails', async () => {
-    const { loader, changeAtOnce } = setUp();
+    const { loader, changeGame } = setUp();
     deck = ['B', 'C'].map(linkOnly);
     failing.add('B');
     await game.set(playing([], ['A', 'B', 'C']));
-    await changeAtOnce(unchanged);
+    await changeGame(unchanged);
     await loader.idle();
     const table = startedGame(await game.get()).table;
     expect(idsIn(table.deck)).toEqual(['C']);
@@ -296,21 +294,21 @@ describe('deck loader', () => {
   });
 
   it('reads the collection files once for a fill, not once per card', async () => {
-    const { loader, changeAtOnce } = setUp();
+    const { loader, changeGame } = setUp();
     deck = ['A', 'B', 'C'].map(linkOnly);
     await game.set(playing([], ['A', 'B', 'C']));
-    await changeAtOnce(unchanged);
+    await changeGame(unchanged);
     await loader.idle();
     expect(idsIn(startedGame(await game.get()).table.deck)).toEqual(['A', 'B']);
     expect(deckReads).toBe(1);
   });
 
   it('drops all queued Songs that left the Collections in one saved change, after one read of the files', async () => {
-    const { loader, changeAtOnce } = setUp();
+    const { loader, changeGame } = setUp();
     deck = ['C', 'E'].map(linkOnly);
     await game.set(playing([], ['A', 'B', 'C', 'D', 'E', 'F']));
     const update = jest.spyOn(game, 'update');
-    await changeAtOnce(unchanged);
+    await changeGame(unchanged);
     await loader.idle();
     const table = startedGame(await game.get()).table;
     expect({ deck: idsIn(table.deck), upcoming: table.upcoming }).toEqual({ deck: ['C', 'E'], upcoming: [] });
@@ -318,17 +316,17 @@ describe('deck loader', () => {
   });
 
   it('gives a queued Song the edit that the host makes while the Card before it loads', async () => {
-    const { loader, changeAtOnce } = setUp();
+    const { loader, changeGame } = setUp();
     const edited = { ...full('B', 1999), title: 'New title' };
     deck = [linkOnly('A'), full('B', 1980)];
 
     whileLoading.A = async () => {
       deck = [linkOnly('A'), edited];
-      await changeAtOnce((state) => editCard(state, 'B', { title: edited.title, year: edited.year }));
+      await changeGame((state) => editCard(state, 'B', { title: edited.title, year: edited.year }));
     };
 
     await game.set(playing([], ['A', 'B']));
-    await changeAtOnce(unchanged);
+    await changeGame(unchanged);
     await loader.idle();
     expect(startedGame(await game.get()).table.deck[1]).toEqual({
       spotifyId: 'B',
@@ -339,17 +337,17 @@ describe('deck loader', () => {
   });
 
   it('loads the Songs of a new game with another Collection when the fill of the old game still runs', async () => {
-    const { loader, changeAtOnce } = setUp();
+    const { loader, changeGame } = setUp();
     deck = [linkOnly('OLD')];
 
     whileLoading.OLD = async () => {
       deck = ['A', 'B', 'C'].map(linkOnly);
       await game.set(playing([], ['A', 'B', 'C']));
-      await changeAtOnce(unchanged);
+      await changeGame(unchanged);
     };
 
     await game.set(playing([], ['OLD']));
-    await changeAtOnce(unchanged);
+    await changeGame(unchanged);
     await loader.idle();
     const table = startedGame(await game.get()).table;
     expect({ deck: idsIn(table.deck), upcoming: table.upcoming }).toEqual({ deck: ['A', 'B'], upcoming: ['C'] });
@@ -374,8 +372,8 @@ describe('deck loader', () => {
     ]);
   });
 
-  it('does not wait with an empty deck when the change accepts it', async () => {
-    const { loader, changeAtOnce } = setUp();
+  it('saves a change that draws no Card at once with an empty deck, and loads the next Card after it', async () => {
+    const { loader, changeGame } = setUp();
     deck = [linkOnly('A')];
     let release = (): void => undefined;
 
@@ -385,7 +383,7 @@ describe('deck loader', () => {
       });
 
     await game.set(playing([], ['A']));
-    const { after } = await changeAtOnce(paused);
+    const { after } = await changeGame(paused);
     expect(after.table).toMatchObject({ paused: true, deck: [], upcoming: ['A'] });
 
     while (!asked.length) {
@@ -401,27 +399,27 @@ describe('deck loader', () => {
     const forever = Infinity;
 
     it('keeps the card and tries it again: one failed request does not drop it', async () => {
-      const { loader, changeAtOnce } = setUp();
+      const { loader, changeGame } = setUp();
       deck = ['A', 'B'].map(linkOnly);
       outage.set('A', 1);
       await game.set(playing([], ['A', 'B']));
-      await changeAtOnce(unchanged);
+      await changeGame(unchanged);
       await loader.idle();
       expect(idsIn(startedGame(await game.get()).table.deck)).toEqual(['A', 'B']);
       expect(asked).toEqual(['A', 'A', 'B']);
     });
 
     it('stops the fill after 2 failures in a row, leaves the whole queue in place and loads it after a later change', async () => {
-      const { loader, changeAtOnce } = setUp();
+      const { loader, changeGame } = setUp();
       deck = ['A', 'B', 'C'].map(linkOnly);
       outage.set('A', forever);
       await game.set(playing([], ['A', 'B', 'C']));
-      await changeAtOnce(unchanged);
+      await changeGame(unchanged);
       await loader.idle();
       expect(asked).toEqual(['A', 'A']);
       expect(startedGame(await game.get()).table.upcoming).toEqual(['A', 'B', 'C']);
       outage.delete('A');
-      await changeAtOnce(unchanged);
+      await changeGame(unchanged);
       await loader.idle();
       expect(idsIn(startedGame(await game.get()).table.deck)).toEqual(['A', 'B']);
     });
@@ -447,17 +445,6 @@ describe('deck loader', () => {
       outage.set('A', forever);
       await game.set(revealed(playing([card('Z')], ['A'])));
       expect(startedGame((await changeGame(goOn)).after).table.turn.card.spotifyId).toBe('Z');
-    });
-
-    it('waits for a Card and then goes on without one when the change accepts an empty deck', async () => {
-      const { changeWithNextCard } = setUp();
-      deck = [linkOnly('A')];
-      outage.set('A', 1);
-      await game.set(playing([], ['A']));
-      expect(idsIn(startedGame((await changeWithNextCard(unchanged)).after).table.deck)).toEqual(['A']);
-      outage.set('A', forever);
-      await game.set(playing([], ['A']));
-      expect((await changeWithNextCard(paused)).after.table).toMatchObject({ paused: true, deck: [], upcoming: ['A'] });
     });
 
     it('refuses the start with "spotify-failed" and clears the progress', async () => {
@@ -753,7 +740,7 @@ describe('"Start gry" while Spotify is down', () => {
 
     await party.whenDeckIdle();
     const before = await party.game();
-    expect(await errorOf(await party.send('/api/player/skip', {}, active))).toEqual({
+    expect(await errorOf(await party.send('/api/host/game/repeat-turn', { turnId: before.table!.turn.id }))).toEqual({
       status: 400,
       error: 'spotify-failed',
     });

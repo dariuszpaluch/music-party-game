@@ -98,7 +98,7 @@ export const joinLobby = (
   }
 
   const { table } = state;
-  const drawn = drawCard(table.deck);
+  const drawn = drawCard(table);
 
   if (!drawn) {
     return { ok: false, error: 'no-cards' };

@@ -80,7 +80,7 @@ export const takeLoaded = (state: GameState, spotifyId: string, card: Card | nul
  */
 export const swapCard = (state: PlayingGame): PlayingGame | undefined => {
   const { table } = state;
-  const drawn = drawCard(table.deck);
+  const drawn = drawCard(table);
 
   if (!drawn) {
     return undefined;

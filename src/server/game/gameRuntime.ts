@@ -95,17 +95,15 @@ export const createGameRuntime = ({
   };
 
   const deckLoader = createDeckLoader({ game, saveChange, cards: pickedSongs, switchedOff, songData: music.track });
-  const changeAtOnce = deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' });
+  const changeWithoutMusic = deckLoader.keepCardsReady(changeWithClock);
   const effects = createTurnEffects({
     game,
-    changeGame: changeAtOnce,
-    changeWithNextCard: deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'wait-or-accept' }),
+    changeGame: changeWithoutMusic,
     speaker,
     cover: covers,
     onSongPlay: hub.showNewSongPlay,
   });
-  const changeGame = withMusic(deckLoader.keepCardsReady(changeWithClock), effects);
-  const changeWithoutCard = withMusic(changeAtOnce, effects);
+  const changeGame = withMusic(changeWithoutMusic, effects);
 
   const clockTimer = createClockTimer({ game, changeGame, now });
   onClockTimer?.(clockTimer);
@@ -113,7 +111,7 @@ export const createGameRuntime = ({
   const forgetSpotifyData = (): void => covers.clear?.();
 
   const endGameAndForget = async (): Promise<void> => {
-    await changeWithoutCard(endGame);
+    await changeGame(endGame);
     forgetSpotifyData();
   };
 
@@ -124,17 +122,18 @@ export const createGameRuntime = ({
     /** Only for the host's music commands: `changeGame` and `endGame` play the music of a change. */
     effects,
     deckLoader,
-    /** The one way to change the game. Waits for a Card that still loads, and resolves after the music of the change. */
+    /**
+     * The one way to change the game. Resolves after the music of the change. Only a change that draws a Card waits for
+     * one that still loads, and is refused with `spotify-failed` when Spotify keeps failing.
+     */
     changeGame,
-    /** `changeGame` for a change that draws no Card: it never waits for one, and a failing Spotify never refuses it. */
-    changeWithoutCard,
-    /** Goes back to the Lobby and forgets the Spotify data. Never waits for a Card. Refuses in the Lobby. */
+    /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. */
     endGame: endGameAndForget,
     /** Drops the cached covers of the last game. */
     forgetSpotifyData,
     /** Call once at start-up: the clocks of a saved game run again, and a game that has ended goes back to the Lobby. */
     startSavedGame: async (): Promise<void> => {
-      const { after } = await changeWithoutCard((state) => state);
+      const { after } = await changeGame((state) => state);
 
       if (after.phase === 'ended') {
         await endGameAndForget();

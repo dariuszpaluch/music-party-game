@@ -218,7 +218,6 @@ describe('music effect of a change (fake speaker)', () => {
     const effects = createTurnEffects({
       game,
       changeGame,
-      changeWithNextCard: changeGame,
       speaker,
       cover: async () => null,
       onSongPlay: () => undefined,
