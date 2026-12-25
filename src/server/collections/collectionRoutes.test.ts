@@ -131,6 +131,7 @@ describe('createCollections with a choice saved under an old code', () => {
         dir,
         switchedOff: async () => [],
         edits: async () => ({}),
+        chances: async () => () => 1,
       });
       expect((await collections.catalog()).picked).toEqual(['my-rock']);
     } finally {
@@ -146,6 +147,7 @@ describe('createCollections with a choice saved under the old kv key', () => {
       dir: FIXTURES,
       switchedOff: async () => [],
       edits: async () => ({}),
+      chances: async () => () => 1,
     });
 
   it('reads the choice saved under the old key `decks`', async () => {
@@ -162,6 +164,7 @@ describe('createCollections with the host edits', () => {
     dir: FIXTURES,
     switchedOff: async () => [],
     edits: async () => ({ AAAAAAAAAAAAAAAAAAAAA1: { title: 'Edited Title', artist: 'Edited Artist' } }),
+    chances: async () => () => 1,
   });
   const EDITED = {
     spotifyId: 'AAAAAAAAAAAAAAAAAAAAA1',

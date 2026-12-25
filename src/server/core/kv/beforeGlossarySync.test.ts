@@ -55,6 +55,7 @@ describe('kv data saved before the glossary sync', () => {
       dir: COLLECTIONS,
       switchedOff: async () => [],
       edits: async () => ({}),
+      chances: async () => () => 1,
     });
 
     expect((await collections.catalog()).picked).toEqual(fixture<{ picked: string[] }>('decks').picked);

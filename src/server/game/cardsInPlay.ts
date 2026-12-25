@@ -1,5 +1,5 @@
 import { drawCard } from './deck';
-import type { Card, GameState, PlayingGame, Table } from './state';
+import type { Card, GameState, PlayingGame, StartedGame, Table } from './state';
 import { newTurn } from './turn';
 
 export type CardEdit = Partial<Pick<Card, 'title' | 'artist' | 'year'>>;
@@ -54,10 +54,15 @@ export const removeFromDeck = (state: GameState, spotifyIds: readonly string[]):
   };
 };
 
-const isInGame = ({ table, players }: PlayingGame, spotifyId: string): boolean =>
-  [table.deck, table.droppedCards, [table.turn.card], ...players.map(({ timeline }) => timeline)].some((cards) =>
-    cards.some((card) => card.spotifyId === spotifyId),
-  );
+/** The Cards that left the Deck: the Card of the Turn, the Dropped cards and the Timelines. */
+export const drawnCards = ({ table, players }: StartedGame): Card[] => [
+  table.turn.card,
+  ...table.droppedCards,
+  ...players.flatMap(({ timeline }) => timeline),
+];
+
+const isInGame = (state: PlayingGame, spotifyId: string): boolean =>
+  [...state.table.deck, ...drawnCards(state)].some((card) => card.spotifyId === spotifyId);
 
 /**
  * Puts the loaded Card at the end of the Deck. `card` null drops the Song. Changes nothing when the Song is not the

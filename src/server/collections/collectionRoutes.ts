@@ -4,9 +4,11 @@ import { z } from 'zod';
 
 import type { Song, CollectionPickStatus, CollectionCode, CollectionStatus } from '../../shared/collections';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
+import type { PlayHistory } from '../songs/playHistory';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
+import { favourUnplayed } from './favourUnplayed';
 import { loadCollections, savedCodes, type LoadedCollection } from './loadCollections';
 import { isConfirmedYear } from './songYear';
 
@@ -28,12 +30,14 @@ export const createCollections = ({
   dir,
   switchedOff,
   edits,
+  chances,
   afterCollectionChoice = async () => undefined,
 }: {
   store: Kv;
   dir: string;
   switchedOff: () => Promise<string[]>;
   edits: () => Promise<SongEdits>;
+  chances: PlayHistory['chances'];
   /** Runs after the host saved the chosen Collections, before the answer. */
   afterCollectionChoice?: () => Promise<void>;
 }) => {
@@ -78,8 +82,11 @@ export const createCollections = ({
     const { collections, picked } = await current();
     const names = collections.filter(({ code }) => picked.includes(code)).map(({ name }) => name);
 
+    const { cards, skipped } = buildDeck(collections, picked, random, await switchedOff());
+
     return {
-      ...buildDeck(collections, picked, random, await switchedOff()),
+      cards: favourUnplayed(cards, await chances()),
+      skipped,
       picked,
       names,
     };

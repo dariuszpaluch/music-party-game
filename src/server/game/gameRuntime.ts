@@ -5,6 +5,8 @@ import type { MusicBackend } from '../music/musicPlayer';
 import type { MusicSettingsDocument } from '../music/musicSettings';
 import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
+import type { PlayHistory } from '../songs/playHistory';
+import { drawnCards } from './cardsInPlay';
 import { settleClock } from './clock';
 import { createClockTimer, type ClockTimer } from './clockTimer';
 import { endGame } from './ending';
@@ -25,6 +27,7 @@ export type GameRuntimeOptions = {
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
+  playHistory: Pick<PlayHistory, 'addSong' | 'finishGame'>;
   /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
   covers: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
   /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
@@ -50,6 +53,7 @@ export const createGameRuntime = ({
   musicSettings,
   pickedSongs,
   switchedOff,
+  playHistory,
   covers,
   stealMs,
   clockMs,
@@ -84,7 +88,20 @@ export const createGameRuntime = ({
     canPlayBackground: hub.hasTv,
   });
 
-  const saveChange = createChangeGame(game, hub, log);
+  const saveGame = createChangeGame(game, hub, log);
+
+  const saveChange: ChangeGame = async (change) => {
+    const played = await saveGame(change);
+    const { before, after } = played;
+
+    if (before.phase !== 'lobby' && after.phase === 'lobby') {
+      await playHistory
+        .finishGame(drawnCards(before).map(({ spotifyId }) => spotifyId))
+        .catch((error: unknown) => console.error('[music-party] saving the play history failed', error));
+    }
+
+    return played;
+  };
 
   const changeWithClock: ChangeGame = async (change) => {
     const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
@@ -94,7 +111,14 @@ export const createGameRuntime = ({
     return played;
   };
 
-  const deckLoader = createDeckLoader({ game, saveChange, cards: pickedSongs, switchedOff, songData: music.track });
+  const deckLoader = createDeckLoader({
+    game,
+    saveChange,
+    cards: pickedSongs,
+    switchedOff,
+    songData: music.track,
+    afterUnplayable: playHistory.addSong,
+  });
   const changeAtOnce = deckLoader.keepCardsReady(changeWithClock, { emptyDeck: 'accept' });
   const effects = createTurnEffects({
     game,

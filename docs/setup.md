@@ -76,12 +76,12 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 ## Data and backups
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), and the Switched-off songs. The app writes a CSV file only to save the result of a Year check or a year you confirmed.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), the Switched-off songs, and the last game of each played Song (its Spotify id and a game number). The app writes a CSV file only to save the result of a Year check or a year you confirmed.
 
 A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 
-An update can reset the game that is saved. When the new version cannot read the saved game, the app starts with an empty lobby and default settings, and the players join again. The log says why. So do not update during a party. The rest of the data stays: the Spotify login, the chosen Collections, the speaker and the volumes, your song edits and the Switched-off songs. A server restart does not reset the game, and neither does an update that can read it. The lost game is only in a nightly backup from before the update.
+An update can reset the game that is saved. When the new version cannot read the saved game, the app starts with an empty lobby and default settings, and the players join again. The log says why. So do not update during a party. The rest of the data stays: the Spotify login, the chosen Collections, the speaker and the volumes, your song edits, the Switched-off songs and the Play history. A server restart does not reset the game, and neither does an update that can read it. The lost game is only in a nightly backup from before the update.
 
 What the app deletes of the Spotify data, and when: [music-services/spotify.md](music-services/spotify.md#what-the-app-deletes). Details: [features/collections-and-songs.md](features/collections-and-songs.md).

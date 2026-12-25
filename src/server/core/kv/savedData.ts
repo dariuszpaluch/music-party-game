@@ -29,6 +29,7 @@ export const SAVED_RENAMES = {
   game: { oldestVersion: 12, steps: [] },
   collections: { formerKey: 'decks', steps: [] },
   songEdits: { steps: [] },
+  playHistory: { oldestVersion: 0, steps: [] },
   switchedOffSongs: { formerKey: 'disabledSongs', steps: [] },
   years: {
     steps: [

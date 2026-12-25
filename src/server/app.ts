@@ -21,6 +21,7 @@ import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHostKeyRoutes, requireHostKey } from './security/hostKey';
 import { requestGuards } from './security/requestGuards';
+import { createPlayHistory } from './songs/playHistory';
 import { createSongEdits } from './songs/songEdits';
 import { createSongRoutes } from './songs/songRoutes';
 import { createSwitchedOffSongs } from './songs/switchedOffSongs';
@@ -108,6 +109,7 @@ export const createApp = ({
 
   const songEdits = createSongEdits({ store });
   const switchedOffSongs = createSwitchedOffSongs({ store });
+  const playHistory = createPlayHistory({ store });
   const musicSettings = createMusicSettings(store);
 
   const tellMusicChoiceChanged = (): Promise<void> => speaker.backgroundMusic.startIfIdle();
@@ -116,6 +118,7 @@ export const createApp = ({
     dir: collectionsDir,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
+    chances: playHistory.chances,
     afterCollectionChoice: tellMusicChoiceChanged,
   });
 
@@ -139,6 +142,7 @@ export const createApp = ({
     musicSettings,
     pickedSongs: async () => (await collections.buildGameDeck()).cards,
     switchedOff: switchedOffSongs.list,
+    playHistory,
     covers,
     stealMs,
     clockMs,

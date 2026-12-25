@@ -39,12 +39,15 @@ export const createDeckLoader = ({
   cards,
   switchedOff,
   songData,
+  afterUnplayable,
 }: {
   game: GameDocument;
   saveChange: ChangeGame;
   cards: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   songData: MusicBackend['track'];
+  /** Runs when Spotify cannot play a Song, before the Song leaves the Deck. */
+  afterUnplayable: (spotifyId: string) => Promise<void>;
 }) => {
   let progress: { done: number; total: number } | null = null;
   let filling: Promise<'done' | 'stopped'> | undefined;
@@ -58,6 +61,8 @@ export const createDeckLoader = ({
     const data = await songData(card.spotifyId);
 
     if (!data) {
+      await afterUnplayable(card.spotifyId);
+
       return null;
     }
 
