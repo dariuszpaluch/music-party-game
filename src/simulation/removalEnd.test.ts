@@ -50,29 +50,27 @@ describe('a removal of the active player that ends the game', () => {
   });
   afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
 
-  it('ends it at the target when the round is over and one player leads, and ranks the players', async () => {
-    const results: (GameState | undefined)[] = [];
+  it.each([
+    { appSeed: 1, phase: 'ended' },
+    { appSeed: 2, phase: 'ended' },
+    { appSeed: 3, phase: 'playing' },
+    { appSeed: 4, phase: 'ended' },
+  ])('at the target, when the round is over, the game with seed $appSeed is $phase', async ({ appSeed, phase }) => {
+    const setup = {
+      players: 3,
+      phoneless: 0,
+      target: MIN_TARGET,
+      collections: ['sim-big-1' as const],
+      stealWindow: false,
+      appSeed,
+    };
+    const state = await removeWhen(collectionsDir, setup, 'first', ({ table, players }) => {
+      const last = table?.order.at(-1) === table?.turn.playerId;
 
-    for (const appSeed of SEEDS) {
-      const setup = {
-        players: 3,
-        phoneless: 0,
-        target: MIN_TARGET,
-        collections: ['sim-big-1' as const],
-        stealWindow: false,
-        appSeed,
-      };
-      results.push(
-        await removeWhen(collectionsDir, setup, 'first', ({ table, players }) => {
-          const last = table?.order.at(-1) === table?.turn.playerId;
+      return last && players.some(({ timeline }) => timeline.length >= MIN_TARGET);
+    });
 
-          return last && players.some(({ timeline }) => timeline.length >= MIN_TARGET);
-        }),
-      );
-    }
-
-    expect(results.every(Boolean)).toBe(true);
-    expect(results.filter((state) => state?.phase === 'ended').length).toBeGreaterThan(0);
+    expect(state?.phase).toBe(phase);
   });
 
   it('ends it when the deck is used up, and ranks the players', async () => {
