@@ -4,18 +4,17 @@ import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { stealingTurnOf } from './table';
 import { placementIsRight } from './timeline';
 
-const WINDOW_MS = 400;
+const WINDOW_MS = 10_000;
+const PARTY_START = new Date('2026-01-01T20:00:00Z');
 
-describe('steal routes (a real window of 400 ms)', () => {
+describe('steal routes', () => {
   let windowMs: number | undefined = WINDOW_MS;
   let party: TestParty;
 
   beforeEach(async () => {
-    party = await startTestParty({ stealMs: windowMs });
+    party = await startTestParty({ stealMs: windowMs, now: () => PARTY_START });
   });
   afterEach(() => party.stop());
-
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const started = async (phoneless: string[] = []) => {
     const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'], phoneless });
@@ -67,7 +66,7 @@ describe('steal routes (a real window of 400 ms)', () => {
       error: 'own-turn',
     });
 
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
     const revealed = await party.phoneView(others[1]);
     expect(revealed.table!.turn).toMatchObject({ step: 'revealed' });
     expect(revealed.table!.turn.reveal).toMatchObject({ outcome: 'wrong', stolenBy: others[0].playerId });
@@ -139,7 +138,7 @@ describe('steal routes (a real window of 400 ms)', () => {
     await party.send('/api/player/steal', { position: right[0] }, others[0]);
 
     expect((await party.phoneView(others[1])).table!.turn.step).toBe('stealing');
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
     expect((await party.phoneView(others[1])).table!.turn.step).toBe('revealed');
   });
 
@@ -158,7 +157,6 @@ describe('steal routes (a real window of 400 ms)', () => {
     });
     await party.send('/api/player/steal/claim', {}, others[0]);
     expect((await party.send('/api/player/steal', { position: 9 }, others[0])).status).toBe(400);
-    await wait(WINDOW_MS + 300);
   });
 
   it('freezes the window on pause and ends it after the resume', async () => {
@@ -166,13 +164,13 @@ describe('steal routes (a real window of 400 ms)', () => {
     await party.send('/api/player/answer', { position: wrong[0] }, active);
     await party.send('/api/host/game/pause');
 
-    await wait(WINDOW_MS + 300);
+    await party.passTime(WINDOW_MS + 300);
     const frozen = (await (await fetch(`${party.url}/api/host/view`)).json()) as TvView | null;
     expect((await party.phoneView(active)).table!.turn.step).toBe('stealing');
     expect(frozen).not.toBeNull();
 
     await party.send('/api/host/game/resume');
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
     expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
   });
 

@@ -7,6 +7,8 @@ import type { CollectionCode } from '../../shared/collections';
 import { PLAYER_KEY_HEADER, type JoinedPlayer, type PlayerView, type TvView } from '../../shared/game';
 import { createApp, stopApp, whenDeckIdle, type AppOptions } from '../app';
 import { KvStore } from '../core';
+import { nextDeadline } from '../game/clock';
+import type { ClockTimer } from '../game/clockTimer';
 import { createGameDocument } from '../game/gameStore';
 import type { GameState } from '../game/state';
 import { createFakeMusicBrainz } from './fakeMusicBrainz';
@@ -49,10 +51,19 @@ export type TestParty = {
   game: () => Promise<GameState>;
   tvView: () => Promise<TvView>;
   phoneView: (player: Sender) => Promise<PlayerView>;
+  /**
+   * Moves the clock of the app, in ms. When a deadline runs out on the way, resolves after the app saved its end: that
+   * end happens at the new time. A deadline in a Pause does not run out.
+   */
+  passTime: (ms: number) => Promise<void>;
+  /** Moves the clock to the end of the Steal window or the Clock, whichever is first. Throws when neither runs. */
+  endDeadline: () => Promise<void>;
   /** Resolves when the look-ahead of a Collection with only Spotify links has nothing left to load. */
   whenDeckIdle: () => Promise<void>;
   stop: () => Promise<void>;
 };
+
+const nextEventLoopTurn = (): Promise<unknown> => new Promise((resolve) => setImmediate(resolve));
 
 const keyHeader = (sender?: Sender): Record<string, string> =>
   sender ? { [PLAYER_KEY_HEADER]: sender.playerKey } : {};
@@ -74,11 +85,16 @@ export const errorOf = async (res: Response): Promise<{ status: number; error: s
 
 /**
  * Starts the whole app with an empty Lobby, a store in memory and the fixture Collections. `random` always gives 0.
- * `options` replace these defaults. The caller must `stop` the party, and close a `store` it gave: that store can start
+ * `options` replace these defaults. A `now` that always gives the same time stops the clock: then only `passTime` and
+ * `endDeadline` move it. The caller must `stop` the party, and close a `store` it gave: that store can start
  * the next party, as after a server restart.
  */
 export const startTestParty = async (options: TestPartyOptions = {}): Promise<TestParty> => {
-  const { store = new KvStore(':memory:') } = options;
+  const { store = new KvStore(':memory:'), now = () => new Date() } = options;
+  let passedMs = 0;
+  let clockTimer: ClockTimer | undefined;
+  let isStopped = false;
+  const nowMs = (): number => now().getTime() + passedMs;
   const app = createApp({
     rootDir: path.join(__dirname, '../..'),
     version: 'test',
@@ -88,6 +104,11 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     random: () => 0,
     ...options,
     store,
+    now: () => new Date(nowMs()),
+    onClockTimer: (armed) => {
+      clockTimer = armed;
+      options.onClockTimer?.(armed);
+    },
   });
   const server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
@@ -143,6 +164,23 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     return joinedPlayers;
   };
 
+  const game: TestParty['game'] = () => createGameDocument(store).get();
+
+  const passTime: TestParty['passTime'] = async (ms) => {
+    passedMs += ms;
+    await clockTimer?.sync();
+
+    const hasDueDeadline = async (): Promise<boolean> => {
+      const endsAt = nextDeadline(await game());
+
+      return endsAt !== null && endsAt <= nowMs();
+    };
+
+    while (!isStopped && (await hasDueDeadline())) {
+      await nextEventLoopTurn();
+    }
+  };
+
   return {
     url,
     store,
@@ -158,7 +196,7 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
 
       return joinedPlayers;
     },
-    game: () => createGameDocument(store).get(),
+    game,
     tvView: async () => {
       const abort = new AbortController();
       const res = await fetch(`${url}/api/host/events`, { signal: abort.signal });
@@ -175,8 +213,19 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     },
     phoneView: async (player) =>
       (await (await fetch(`${url}/api/player/view`, { headers: keyHeader(player) })).json()) as PlayerView,
+    passTime,
+    endDeadline: async () => {
+      const endsAt = nextDeadline(await game());
+
+      if (endsAt === null) {
+        throw new Error('the test party has no running deadline to end');
+      }
+
+      await passTime(Math.max(0, endsAt - nowMs()));
+    },
     whenDeckIdle: () => whenDeckIdle(app),
     stop: async () => {
+      isStopped = true;
       stopApp(app);
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
