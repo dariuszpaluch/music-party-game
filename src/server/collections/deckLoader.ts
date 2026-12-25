@@ -5,7 +5,7 @@ import { CardStillLoads } from '../game/deck';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
-import { MusicError, type MusicBackend } from '../music/musicPlayer';
+import { MusicError, type MusicBackend, type SpotifyTrack } from '../music/musicPlayer';
 import { isComplete } from './buildDeck';
 
 const LOOK_AHEAD = 2;
@@ -42,12 +42,12 @@ export const createDeckLoader = ({
   let filling: Promise<'done' | 'stopped'> | undefined;
   let changeCount = 0;
 
-  const loadCard = async (card: Song): Promise<Card | null> => {
+  const loadCard = async (card: Song, dataOf = songData): Promise<Card | null> => {
     if (isComplete(card)) {
       return toCard(card);
     }
 
-    const data = await songData(card.spotifyId);
+    const data = await dataOf(card.spotifyId);
 
     if (!data) {
       return null;
@@ -66,6 +66,15 @@ export const createDeckLoader = ({
     let failures = 0;
     let deck: Song[] = [];
     let changeCountOfDeck: number | undefined;
+    let lastData: { spotifyId: string; data: SpotifyTrack | null } | undefined;
+
+    const songDataOnce = async (spotifyId: string): Promise<SpotifyTrack | null> => {
+      if (lastData?.spotifyId !== spotifyId) {
+        lastData = { spotifyId, data: await songData(spotifyId) };
+      }
+
+      return lastData.data;
+    };
 
     for (;;) {
       const state = await game.get();
@@ -93,7 +102,7 @@ export const createDeckLoader = ({
       let loaded: Card | null = null;
 
       try {
-        loaded = await loadCard(song);
+        loaded = await loadCard(song, songDataOnce);
       } catch (error) {
         if (!(error instanceof MusicError)) {
           throw error;
@@ -109,7 +118,10 @@ export const createDeckLoader = ({
       }
 
       failures = 0;
-      await saveChange((current) => takeLoaded(current, song.spotifyId, loaded));
+      // After a change, the Song may have an edit that `deck` does not have: the next round reads it and builds the Card again.
+      await saveChange((current) =>
+        changeCountOfDeck === changeCount ? takeLoaded(current, song.spotifyId, loaded) : current,
+      );
     }
   };
 

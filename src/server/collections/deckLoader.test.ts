@@ -6,7 +6,7 @@ import type { Song } from '../../shared/collections';
 import { shuffle } from '../../shared/shuffle';
 import { KvStore } from '../core';
 import { editCard } from '../game/cardsInPlay';
-import { createChangeGame, createGameDocument, type GameDocument } from '../game/gameStore';
+import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from '../game/gameStore';
 import { setPaused } from '../game/hostActions';
 import { joinLobby } from '../game/lobby';
 import { next } from '../game/nextTurn';
@@ -90,6 +90,7 @@ describe('deck loader', () => {
   let deckReads: number;
   let switchedOff: string[];
   let whileLoading: Record<string, () => Promise<unknown>>;
+  let whileReading: Record<number, () => Promise<unknown>>;
 
   const setUp = () => {
     const saveChange = createChangeGame(game, createHub());
@@ -98,8 +99,10 @@ describe('deck loader', () => {
       saveChange,
       cards: async () => {
         deckReads += 1;
+        const read = deck;
+        await whileReading[deckReads]?.();
 
-        return deck;
+        return read;
       },
       switchedOff: async () => switchedOff,
       songData: async (spotifyId) => {
@@ -138,6 +141,7 @@ describe('deck loader', () => {
     deckReads = 0;
     switchedOff = [];
     whileLoading = {};
+    whileReading = {};
   });
   afterEach(() => store.close());
 
@@ -333,6 +337,41 @@ describe('deck loader', () => {
       title: 'New title',
       artist: 'Artist B',
       year: 1999,
+    });
+  });
+
+  describe('an edit of the Song that loads right now', () => {
+    const withYear = (year: number): Song => ({ ...linkOnly('A'), year });
+
+    const confirmYear = async (changeGame: ChangeGame, year: number): Promise<void> => {
+      deck = [withYear(year)];
+      await changeGame((state) => editCard(state, 'A', { year }));
+    };
+
+    it('gives its Card the new year, with one Spotify request', async () => {
+      const { loader, changeGame } = setUp();
+      deck = [withYear(1980)];
+      whileLoading.A = () => confirmYear(changeGame, 1999);
+      await game.set(playing([], ['A']));
+      await changeGame(unchanged);
+      await loader.idle();
+      expect(startedGame(await game.get()).table).toMatchObject({
+        deck: [{ spotifyId: 'A', title: 'Song A', artist: 'Band A', year: 1999 }],
+        upcoming: [],
+      });
+      expect(asked).toEqual(['A']);
+    });
+
+    it('also counts when it lands while the loader reads the Collections again', async () => {
+      const { loader, changeGame } = setUp();
+      deck = [withYear(1980)];
+      whileLoading.A = () => confirmYear(changeGame, 1999);
+      whileReading[2] = () => confirmYear(changeGame, 2001);
+      await game.set(playing([], ['A']));
+      await changeGame(unchanged);
+      await loader.idle();
+      expect(startedGame(await game.get()).table.deck).toMatchObject([{ spotifyId: 'A', year: 2001 }]);
+      expect({ asked, deckReads }).toEqual({ asked: ['A'], deckReads: 3 });
     });
   });
 
