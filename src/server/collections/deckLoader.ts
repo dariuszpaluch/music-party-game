@@ -10,6 +10,7 @@ import { isComplete } from './buildDeck';
 
 const LOOK_AHEAD = 2;
 const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
+const MAX_BUILDS_OF_A_CARD = 3;
 
 const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Card => ({
   spotifyId,
@@ -66,6 +67,7 @@ export const createDeckLoader = ({
     let failures = 0;
     let deck: Song[] = [];
     let changeCountOfDeck: number | undefined;
+    let builds = { spotifyId: '', count: 0 };
     let lastData: { spotifyId: string; data: SpotifyTrack | null } | undefined;
 
     const songDataOnce = async (spotifyId: string): Promise<SpotifyTrack | null> => {
@@ -118,10 +120,17 @@ export const createDeckLoader = ({
       }
 
       failures = 0;
-      // After a change, the Song may have an edit that `deck` does not have: the next round reads it and builds the Card again.
-      await saveChange((current) =>
-        changeCountOfDeck === changeCount ? takeLoaded(current, song.spotifyId, loaded) : current,
-      );
+      builds = {
+        spotifyId: song.spotifyId,
+        count: builds.spotifyId === song.spotifyId ? builds.count + 1 : 1,
+      };
+      const isLastBuild = builds.count >= MAX_BUILDS_OF_A_CARD;
+
+      await saveChange((current) => {
+        const hasLatestEdits = changeCountOfDeck === changeCount;
+
+        return hasLatestEdits || isLastBuild ? takeLoaded(current, song.spotifyId, loaded) : current;
+      });
     }
   };
 

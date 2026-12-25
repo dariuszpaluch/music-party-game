@@ -10,6 +10,7 @@ import { createChangeGame, createGameDocument, type ChangeGame, type GameDocumen
 import { setPaused } from '../game/hostActions';
 import { joinLobby } from '../game/lobby';
 import { next } from '../game/nextTurn';
+import { refuse } from '../game/refusal';
 import { start } from '../game/startGame';
 import { newGame, type Card, type GameState, type PlayingGame, type StartedGame } from '../game/state';
 import { playingGame } from '../game/table';
@@ -373,6 +374,22 @@ describe('deck loader', () => {
       expect(startedGame(await game.get()).table.deck).toMatchObject([{ spotifyId: 'A', year: 2001 }]);
       expect({ asked, deckReads }).toEqual({ asked: ['A'], deckReads: 3 });
     });
+  });
+
+  it('adds each Card after 3 reads of the Collections at most when a change comes during every read', async () => {
+    const { loader, changeGame } = setUp();
+    const changesInARow = 20;
+    deck = ['A', 'B'].map(linkOnly);
+
+    for (let read = 1; read <= changesInARow; read += 1) {
+      whileReading[read] = () => expect(changeGame(() => refuse('paused'))).rejects.toThrow('paused');
+    }
+
+    await game.set(playing([], ['A', 'B']));
+    await changeGame(unchanged);
+    await loader.idle();
+    expect(idsIn(startedGame(await game.get()).table.deck)).toEqual(['A', 'B']);
+    expect({ asked, deckReads }).toEqual({ asked: ['A', 'B'], deckReads: 6 });
   });
 
   it('loads the Songs of a new game with another Collection when the fill of the old game still runs', async () => {
