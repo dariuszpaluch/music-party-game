@@ -72,6 +72,34 @@ describe('undo routes', () => {
     expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
+  it('a pass or a Steal and the Reveal it causes are one step, and the last player can still steal after the undo', async () => {
+    const { active, others, wrong } = await started();
+    const [first, last] = others;
+    await party.send('/api/player/answer', { position: wrong }, active);
+    await party.send('/api/player/steal/pass', {}, first);
+    const open = await snapshotOf();
+
+    const undoReveal = async () => {
+      expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
+      expect((await host('undo')).status).toBe(204);
+    };
+
+    await party.send('/api/player/steal/pass', {}, last);
+
+    await undoReveal();
+    expect(await snapshotOf()).toEqual(open);
+
+    expect((await party.send('/api/player/steal/claim', {}, last)).status).toBe(204);
+    const selecting = await snapshotOf();
+    const confirmSteal = () => party.send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, last);
+
+    await confirmSteal();
+
+    await undoReveal();
+    expect(await snapshotOf()).toEqual(selecting);
+    expect((await confirmSteal()).status).toBe(204);
+  });
+
   it('"Next" then undo: the TV view names the move, the old song comes back', async () => {
     const { active, wrong } = await started();
     await party.send('/api/player/answer', { position: wrong }, active);

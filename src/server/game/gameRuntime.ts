@@ -5,7 +5,7 @@ import type { MusicBackend } from '../music/musicPlayer';
 import type { MusicSettingsDocument } from '../music/musicSettings';
 import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
-import { settleClock } from './clock';
+import { settleGame } from './clock';
 import { createClockTimer, type ClockTimer } from './clockTimer';
 import { endGame } from './ending';
 import type { Log } from './gameLog';
@@ -88,7 +88,7 @@ export const createGameRuntime = ({
 
   const changeWithClock: ChangeGame = async (change) => {
     const lengths = { stealMs: typeof stealMs === 'function' ? stealMs() : stealMs, clockMs };
-    const played = await saveChange((state) => withClockOverride(lengths, () => settleClock(change(state), now())));
+    const played = await saveChange((state) => withClockOverride(lengths, () => settleGame(change(state), now())));
     await clockTimer.sync();
 
     return played;

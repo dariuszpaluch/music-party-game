@@ -296,7 +296,7 @@ _PL_: cofnij ruch
 The game's answer that a **Move** is not allowed now, with the reason (for example no **Token**, or not your **Turn**). A refused move changes nothing.
 
 **Follow-on rule**:
-A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**, and the last **Pass**, or a **Trade** that leaves nobody who can steal, can end it.
+A rule that runs right after a **Move**, in the same **Undo** step: an **Answer** or a "no" in the **Ask step** opens the **Steal window**. The end of the window is not one: the game checks after every change if somebody can still steal.
 
 ### Tokens
 

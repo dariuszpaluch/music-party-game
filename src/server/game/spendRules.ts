@@ -1,9 +1,9 @@
-import { SKIP_COST, STEAL_COST, TRADE_COST, type GameError, type Spends } from '../../shared/game';
+import { SKIP_COST, TRADE_COST, type GameError, type Spends } from '../../shared/game';
 import { deckIsEmpty } from './deck';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
-import { checkStealWindow } from './stealWindow';
+import { cannotStealReason, checkStealWindow } from './stealWindow';
 
 /** `nowMs` (milliseconds since 1970) only matters for a Steal: the Steal window has a deadline. */
 export type SpendRequest =
@@ -53,17 +53,9 @@ const stealRefusal = (
     return checked.error;
   }
 
-  const { turn, player } = checked;
+  const reason = cannotStealReason(table, checked.player);
 
-  if (turn.passed.includes(request.playerId)) {
-    return 'already-passed';
-  }
-
-  if (turn.thief) {
-    return 'steal-taken';
-  }
-
-  return player.tokens < STEAL_COST ? 'no-tokens' : null;
+  return checked.turn.thief && (!reason || reason === 'no-tokens') ? 'steal-taken' : reason;
 };
 
 /**

@@ -105,6 +105,7 @@ const stealingTurnSchema = z.object({
   thief: z
     .object({ playerId: z.string(), selecting: z.boolean(), selection: z.number().int().nullable().default(null) })
     .nullable(),
+  /** Only real passes: `cannotStealReason` also counts the players outside a Tie-break as passed. */
   passed: z.array(z.string()),
   clock: clockSchemaOf(STEALING_CLOCKS),
 });
