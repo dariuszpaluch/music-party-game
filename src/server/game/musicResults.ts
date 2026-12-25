@@ -5,7 +5,8 @@ import { withTurn } from './table';
 
 /**
  * Only the placing step swaps the Card. In the other steps, and with no Card left, the Card stays and the host sees the
- * problem. Returns the same object when the turn moved on.
+ * problem. Returns the same object when the turn moved on. Throws `CardStillLoads` when the swap needs a Card that is
+ * not loaded yet.
  */
 export const skipUnavailable = (state: PlayingGame, spotifyId: string): PlayingGame => {
   const { turn } = state.table;

@@ -80,12 +80,12 @@ export const takeLoaded = (state: GameState, spotifyId: string, card: Card | nul
 };
 
 /**
- * The same Player gets the next Card in a new Turn, and the old Card becomes a Dropped card. Undefined when the Deck has
- * no Card to draw.
+ * The same Player gets the next Card in a new Turn, and the old Card becomes a Dropped card. Undefined when no Card is
+ * left. Throws `CardStillLoads` when the next Card is not loaded yet.
  */
 export const swapCard = (state: PlayingGame): PlayingGame | undefined => {
   const { table } = state;
-  const drawn = drawCard(table.deck);
+  const drawn = drawCard(table);
 
   if (!drawn) {
     return undefined;

@@ -1,14 +1,17 @@
 import type { Song } from '../../shared/collections';
 import { deckIsEnough } from '../../shared/game';
 import { removeFromDeck, takeLoaded } from '../game/cardsInPlay';
+import { CardStillLoads } from '../game/deck';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
-import { MusicError, type MusicBackend } from '../music/musicPlayer';
+import { MusicError, type MusicBackend, type SpotifyTrack } from '../music/musicPlayer';
 import { isComplete } from './buildDeck';
 
 const LOOK_AHEAD = 2;
 const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
+const MAX_BUILDS_OF_A_CARD = 3;
+const MAX_READS_OF_EDITS = 3;
 
 const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Card => ({
   spotifyId,
@@ -17,17 +20,23 @@ const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Ca
   year,
 });
 
+const withEditsOf = (songs: Song[], cards: Card[]): Card[] => {
+  const bySpotifyId = new Map(songs.map((song) => [song.spotifyId, song]));
+
+  return cards.map((card) => {
+    const song = bySpotifyId.get(card.spotifyId);
+
+    return {
+      ...card,
+      title: song?.title || card.title,
+      artist: song?.artist || card.artist,
+      year: song?.year ?? card.year,
+    };
+  });
+};
+
 const canLoadUpTo = (state: GameState, min: number): boolean =>
   state.phase === 'playing' && state.table.deck.length < min && state.table.upcoming.length > 0;
-
-class CardStillLoads extends Error {}
-
-/**
- * What a change does when the Deck is empty and its next Card still loads. `wait-or-refuse`: waits for the Card, and
- * refuses the change with `spotify-failed` when Spotify keeps failing. `wait-or-accept`: waits, then runs with the
- * empty Deck when Spotify keeps failing. `accept`: never waits.
- */
-type EmptyDeck = 'wait-or-refuse' | 'wait-or-accept' | 'accept';
 
 /**
  * A Song that Spotify cannot play leaves the Deck, so the rules only ever see complete Cards. A Song whose request
@@ -53,12 +62,12 @@ export const createDeckLoader = ({
   let filling: Promise<'done' | 'stopped'> | undefined;
   let changeCount = 0;
 
-  const loadCard = async (card: Song): Promise<Card | null> => {
+  const loadCard = async (card: Song, songDataOf: MusicBackend['track']): Promise<Card | null> => {
     if (isComplete(card)) {
       return toCard(card);
     }
 
-    const data = await songData(card.spotifyId);
+    const data = await songDataOf(card.spotifyId);
 
     if (!data) {
       await afterUnplayable(card.spotifyId);
@@ -79,6 +88,16 @@ export const createDeckLoader = ({
     let failures = 0;
     let deck: Song[] = [];
     let changeCountOfDeck: number | undefined;
+    let builds = { spotifyId: '', count: 0 };
+    let lastData: { spotifyId: string; data: SpotifyTrack | null } | undefined;
+
+    const songDataOnce = async (spotifyId: string): Promise<SpotifyTrack | null> => {
+      if (lastData?.spotifyId !== spotifyId) {
+        lastData = { spotifyId, data: await songData(spotifyId) };
+      }
+
+      return lastData.data;
+    };
 
     for (;;) {
       const state = await game.get();
@@ -106,7 +125,7 @@ export const createDeckLoader = ({
       let loaded: Card | null = null;
 
       try {
-        loaded = await loadCard(song);
+        loaded = await loadCard(song, songDataOnce);
       } catch (error) {
         if (!(error instanceof MusicError)) {
           throw error;
@@ -122,7 +141,17 @@ export const createDeckLoader = ({
       }
 
       failures = 0;
-      await saveChange((current) => takeLoaded(current, song.spotifyId, loaded));
+      builds = {
+        spotifyId: song.spotifyId,
+        count: builds.spotifyId === song.spotifyId ? builds.count + 1 : 1,
+      };
+      const isLastBuild = builds.count >= MAX_BUILDS_OF_A_CARD;
+
+      await saveChange((current) => {
+        const hasLatestEdits = changeCountOfDeck === changeCount;
+
+        return hasLatestEdits || isLastBuild ? takeLoaded(current, song.spotifyId, loaded) : current;
+      });
     }
   };
 
@@ -139,7 +168,7 @@ export const createDeckLoader = ({
      * The start of a game for the players who are in the Lobby when the loading ends: the loaded Cards, and the Spotify
      * ids of the Songs that still load. Has too few Cards only when the Deck does. When Spotify keeps failing, it
      * gives the loaded Cards if they are enough for the players and the first Turn, else it refuses with
-     * `spotify-failed`.
+     * `spotify-failed`. The loaded Cards have the edits that the host saved while they loaded.
      */
     deal: async (deck: Song[]): Promise<{ cards: Card[]; upcoming: string[] }> => {
       if (deck.every(isComplete)) {
@@ -149,6 +178,8 @@ export const createDeckLoader = ({
       let loaded: Card[] = [];
       let queue = deck;
       let failures = 0;
+      let readsOfEdits = 0;
+      let changeCountOfEdits: number | undefined;
 
       try {
         for (;;) {
@@ -165,13 +196,21 @@ export const createDeckLoader = ({
           }
 
           if (hasSpotifyFailed || loaded.length >= total || !queue.length) {
+            if (changeCountOfEdits !== changeCount && readsOfEdits < MAX_READS_OF_EDITS) {
+              readsOfEdits += 1;
+              changeCountOfEdits = changeCount;
+              loaded = withEditsOf(await cards(), loaded);
+
+              continue;
+            }
+
             return { cards: loaded, upcoming: queue.map(({ spotifyId }) => spotifyId) };
           }
 
           progress = { done: loaded.length, total };
 
           try {
-            const card = await loadCard(queue[0]);
+            const card = await loadCard(queue[0], songData);
             loaded = card ? [...loaded, card] : loaded;
             queue = queue.slice(1);
             failures = 0;
@@ -190,31 +229,24 @@ export const createDeckLoader = ({
     /** Null when no start is loading. */
     progress: () => progress,
     /**
-     * Gives a `changeGame` that runs each change with a Card in the Deck, and loads the next Cards after it without a
-     * wait for them.
+     * Gives a `changeGame` that loads the next Cards after each change without a wait for them. A change that draws a
+     * Card that still loads saves nothing: it waits for the Card and runs again on the game of that moment, so it can
+     * run many times. Refuses it with `spotify-failed` when Spotify keeps failing.
      */
     keepCardsReady:
-      (changeGame: ChangeGame, { emptyDeck = 'wait-or-refuse' }: { emptyDeck?: EmptyDeck } = {}): ChangeGame =>
+      (changeGame: ChangeGame): ChangeGame =>
       async (change) => {
-        let hasSpotifyFailed = false;
-
-        const changeWithCard = (state: GameState): GameState => {
+        const countedChange = (state: GameState): GameState => {
           changeCount += 1;
 
-          if (emptyDeck === 'accept' || !canLoadUpTo(state, 1)) {
-            return change(state);
-          }
-
-          if (!hasSpotifyFailed) {
-            throw new CardStillLoads();
-          }
-
-          return emptyDeck === 'wait-or-accept' ? change(state) : refuse('spotify-failed');
+          return change(state);
         };
+
+        let hasSpotifyFailed = false;
 
         for (;;) {
           try {
-            const played = await changeGame(changeWithCard);
+            const played = await changeGame(countedChange);
 
             if (canLoadUpTo(played.after, LOOK_AHEAD)) {
               fill(LOOK_AHEAD).catch((error: unknown) => console.error('[music-party] deck loading failed', error));
@@ -224,6 +256,10 @@ export const createDeckLoader = ({
           } catch (error) {
             if (!(error instanceof CardStillLoads)) {
               throw error;
+            }
+
+            if (hasSpotifyFailed) {
+              return refuse('spotify-failed');
             }
 
             hasSpotifyFailed = (await fill(1)) === 'stopped';

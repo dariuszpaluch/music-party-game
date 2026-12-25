@@ -40,10 +40,7 @@ const settingsSchema = z.object({
 const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 
-type GameRouteOptions = Pick<
-  GameRuntime,
-  'game' | 'changeGame' | 'changeWithoutCard' | 'endGame' | 'forgetSpotifyData' | 'effects'
-> & {
+type GameRouteOptions = Pick<GameRuntime, 'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'effects'> & {
   deckLoader: Pick<GameRuntime['deckLoader'], 'deal' | 'progress'>;
   music: MusicBackend;
   speakerPicked: () => Promise<boolean>;
@@ -61,7 +58,6 @@ type GameRouteOptions = Pick<
 export const createGameRoutes = ({
   game,
   changeGame,
-  changeWithoutCard,
   endGame,
   forgetSpotifyData,
   music,
@@ -74,7 +70,7 @@ export const createGameRoutes = ({
   random,
   hostActions,
 }: GameRouteOptions) => {
-  addHostMoves({ hostActions, changeGame, changeWithoutCard, switchedOffSongs, now });
+  addHostMoves({ hostActions, changeGame, switchedOffSongs, now });
 
   let starting = false;
   hostActions.add('startGame', async (_req, res) => {

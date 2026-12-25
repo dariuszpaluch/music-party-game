@@ -1,18 +1,16 @@
 import { startedGame } from '../testing/gameFixtures';
-import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { errorOf, startTestParty, stoppedClock, type TestParty } from '../testing/testParty';
 import { placementIsRight } from './timeline';
 
-const WINDOW_MS = 400;
+const WINDOW_MS = 10_000;
 
-describe('undo routes (a real window of 400 ms)', () => {
+describe('undo routes', () => {
   let party: TestParty;
 
   beforeEach(async () => {
-    party = await startTestParty({ stealMs: WINDOW_MS });
+    party = await startTestParty({ stealMs: WINDOW_MS, now: stoppedClock });
   });
   afterEach(() => party.stop());
-
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const started = async (phoneless: string[] = []) => {
     const joinedPlayers = await party.startGame({ players: ['Kasia', 'Ola', 'Tomek'], phoneless });
@@ -52,15 +50,13 @@ describe('undo routes (a real window of 400 ms)', () => {
     const answered = await snapshotOf();
     await party.send('/api/player/steal/claim', {}, others[0]);
     await party.send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, others[0]);
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
     expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
 
     expect((await host('undo')).status).toBe(204);
     expect((await party.phoneView(active)).table!.turn.step).toBe('stealing');
-    expect(((await party.phoneView(active)).table!.turn.steal ?? { remainingMs: 0 }).remainingMs).toBeGreaterThan(
-      WINDOW_MS - 100,
-    );
-    await wait(WINDOW_MS + 300);
+    expect((await party.phoneView(active)).table!.turn.steal).toMatchObject({ remainingMs: WINDOW_MS });
+    await party.endDeadline();
     expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
 
     await host('undo');
@@ -75,10 +71,38 @@ describe('undo routes (a real window of 400 ms)', () => {
     expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
+  it('a pass or a Steal and the Reveal it causes are one step, and the last player can still steal after the undo', async () => {
+    const { active, others, wrong } = await started();
+    const [first, last] = others;
+    await party.send('/api/player/answer', { position: wrong }, active);
+    await party.send('/api/player/steal/pass', {}, first);
+    const open = await snapshotOf();
+
+    const undoReveal = async () => {
+      expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
+      expect((await host('undo')).status).toBe(204);
+    };
+
+    await party.send('/api/player/steal/pass', {}, last);
+
+    await undoReveal();
+    expect(await snapshotOf()).toEqual(open);
+
+    expect((await party.send('/api/player/steal/claim', {}, last)).status).toBe(204);
+    const selecting = await snapshotOf();
+    const confirmSteal = () => party.send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, last);
+
+    await confirmSteal();
+
+    await undoReveal();
+    expect(await snapshotOf()).toEqual(selecting);
+    expect((await confirmSteal()).status).toBe(204);
+  });
+
   it('"Next" then undo: the TV view names the move, the old song comes back', async () => {
     const { active, wrong } = await started();
     await party.send('/api/player/answer', { position: wrong }, active);
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
     const revealed = await snapshotOf();
     await host('next');
     expect((await party.tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
@@ -93,7 +117,7 @@ describe('undo routes (a real window of 400 ms)', () => {
   it('removing a player clears the steps and the player stays removed', async () => {
     const { active, others, wrong } = await started();
     await party.send('/api/player/answer', { position: wrong }, active);
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
 
     const gone = await party.remove(`/api/host/players/${others[1].playerId}`);
     expect(gone.status).toBe(204);
@@ -107,7 +131,7 @@ describe('undo routes (a real window of 400 ms)', () => {
     await party.send('/api/player/answer', { position: wrong }, active);
     const asked = (await party.tvView()).undo;
     expect(asked).toMatchObject({ move: 'answer', depth: 1 });
-    await wait(WINDOW_MS + 300);
+    await party.endDeadline();
 
     expect(await errorOf(await party.send('/api/host/game/undo', asked))).toEqual({ status: 400, error: 'stale-undo' });
     expect((await party.phoneView(active)).table!.turn.step).toBe('revealed');
@@ -124,10 +148,10 @@ describe('undo routes (a real window of 400 ms)', () => {
   it('undo of the Answer stops the steal clock: no reveal and no new step after the old deadline', async () => {
     const { active, wrong } = await started();
     await party.send('/api/player/answer', { position: wrong }, active);
-    await wait(WINDOW_MS - 150);
+    await party.passTime(WINDOW_MS - 150);
 
     expect((await host('undo')).status).toBe(204);
-    await wait(300);
+    await party.passTime(300);
 
     expect((await party.phoneView(active)).table!.turn.step).toBe('placing');
     expect((await party.tvView()).undo).toBeNull();

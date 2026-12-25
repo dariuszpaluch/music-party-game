@@ -1,5 +1,5 @@
 import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
-import { nextDeadline, settleClock } from './clock';
+import { nextDeadline, settleClock, settleGame } from './clock';
 import { setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { playMove } from './move';
@@ -170,10 +170,10 @@ describe('removePlayer in the Steal window', () => {
     );
   const pass = (state: PlayingGame, playerId: string): PlayingGame =>
     playingGame(playMove(state, { kind: 'pass', playerId }, NOW));
-  const stepOf = (state: GameState) => state.table?.turn.step;
+  const stepOf = (state: GameState) => settleGame(state, NOW).table?.turn.step;
 
   it('ends the window when the last player who can steal is removed', () => {
-    const after = removePlayer(pass(window(), 'p1'), 'p3');
+    const after = settleGame(removePlayer(pass(window(), 'p1'), 'p3'), NOW);
 
     expect(after.table?.turn).toMatchObject({ playerId: 'p2', step: 'revealed', outcome: 'right' });
     expect(after.undo).toEqual([]);
@@ -210,13 +210,13 @@ describe('removePlayer in the Steal window', () => {
   });
 
   it('waits for the end of a pause: the window ends at the resume', () => {
-    const paused = removePlayer(setPaused(pass(window(), 'p1'), true, NOW), 'p3');
+    const paused = settleGame(removePlayer(setPaused(pass(window(), 'p1'), true, NOW), 'p3'), NOW);
 
     expect(paused.table).toMatchObject({
       paused: true,
       turn: { step: 'stealing' },
     });
-    expect(setPaused(paused, false, NOW).table).toMatchObject({
+    expect(settleGame(setPaused(paused, false, NOW), NOW).table).toMatchObject({
       paused: false,
       turn: { step: 'revealed' },
     });

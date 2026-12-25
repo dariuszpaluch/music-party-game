@@ -44,15 +44,15 @@ describe('favourUnplayed', () => {
     const random = seededRandom();
     const pool = songs('mixed', 200);
     const played = new Set(pool.slice(0, 100).map(({ spotifyId }) => spotifyId));
-    const DECKS = 200;
+    const SHUFFLES = 200;
     const FIRST_SONGS = 40;
     const playedShare =
-      Array.from({ length: DECKS }, () =>
+      Array.from({ length: SHUFFLES }, () =>
         favourUnplayed(shuffle(pool, random), (spotifyId) => (played.has(spotifyId) ? 0.18 : 1))
           .slice(0, FIRST_SONGS)
           .filter(({ spotifyId }) => played.has(spotifyId)),
       ).flat().length /
-      (DECKS * FIRST_SONGS);
+      (SHUFFLES * FIRST_SONGS);
 
     expect(playedShare).toBeGreaterThan(0.1);
     expect(playedShare).toBeLessThan(0.25);

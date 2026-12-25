@@ -3,7 +3,7 @@ import { KvStore } from '../core';
 import { createHub } from '../realtime/hub';
 import { card, lobby, runningGame } from '../testing/gameFixtures';
 import { answerAsk } from './ask';
-import { settleClock } from './clock';
+import { settleClock, settleGame } from './clock';
 import { createClockTimer, RETRY_MS } from './clockTimer';
 import { createChangeGame, createGameDocument, type ChangeGame, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
@@ -30,7 +30,7 @@ describe('clock timer: the steal window', () => {
         throw new Error('spotify-failed');
       }
 
-      return saved((state) => settleClock(change(state), clock));
+      return saved((state) => settleGame(change(state), clock));
     };
 
     return createClockTimer({ game, changeGame, now: () => clock });

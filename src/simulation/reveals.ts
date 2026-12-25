@@ -1,4 +1,4 @@
-import type { GameState, Turn } from '../server/game/state';
+import type { GameState, StealingTurn, Table, Turn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
 import { tokensOf } from './tokenRules';
 import { activeTimeline } from './turnMoves';
@@ -89,8 +89,12 @@ export const revealGivesCardOnce = (before: GameState, after: GameState): void =
 export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>
   state.players.every(({ id, phone }) => id === turn.playerId || phone);
 
+/** Whether the player passed, or is outside the tie-break: in a tie-break only the tied leaders may steal. */
+export const isCountedAsPassed = ({ tieBreak }: Table, { passed }: StealingTurn, id: string): boolean =>
+  passed.includes(id) || (!!tieBreak && !tieBreak.includes(id));
+
 /**
- * Whether the steal window must end now. With no thief: every other player passed or has no token, with or without a
+ * Whether the steal window must end now. With no thief: every other player counts as passed or has no token, with or without a
  * phone. With a thief who is done or removed: every other player has a phone. A paused game keeps its window.
  */
 export const windowMustEnd = ({ phase, table, players }: GameState): boolean => {
@@ -98,11 +102,12 @@ export const windowMustEnd = ({ phase, table, players }: GameState): boolean => 
     return false;
   }
 
-  const { playerId: activeId, thief, passed } = table.turn;
+  const { turn } = table;
+  const { playerId: activeId, thief } = turn;
   const others = players.filter(({ id }) => id !== activeId);
 
   if (!thief) {
-    return others.every(({ id, tokens }) => passed.includes(id) || tokens < STEAL_COST);
+    return others.every(({ id, tokens }) => isCountedAsPassed(table, turn, id) || tokens < STEAL_COST);
   }
 
   const isSelecting = thief.selecting && others.some(({ id }) => id === thief.playerId);

@@ -4,28 +4,21 @@ import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
-import type { PlayingGame, Player, StealingTurn } from './state';
-import { checkStealWindow } from './stealWindow';
+import type { GameState, PlayingGame, StealingTurn } from './state';
+import { playerStealRefusal, checkStealWindow } from './stealWindow';
 import { placingTurnOf, stealingTurnOf, unpausedTableOf, withTurn } from './table';
 import { checkPosition, forNextStep, reveal } from './turn';
 
-const canSteal = (player: Player, activeId: string): boolean => player.id !== activeId && player.tokens >= STEAL_COST;
+const canAnybodySteal = ({ table, players }: PlayingGame): boolean =>
+  players.some((player) => playerStealRefusal(table, player) === null);
 
-/**
- * Runs after the Answer. Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. In a
- * Tie-break only the tied leaders can steal: the others count as passed.
- */
+/** Runs after the Answer. Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. */
 export const startSteal = (state: PlayingGame, nowMs: number): PlayingGame => {
   const turn = placingTurnOf(state.table);
   const { position, ask, answer } = turn;
-  const { tieBreak } = state.table;
-  const passed = tieBreak ? state.players.map(({ id }) => id).filter((id) => !tieBreak.includes(id)) : [];
   const durationMs = clockSettingMs(state, 'steal');
 
-  if (
-    durationMs <= 0 ||
-    !state.players.some((player) => canSteal(player, turn.playerId) && !passed.includes(player.id))
-  ) {
+  if (durationMs <= 0 || !canAnybodySteal(state)) {
     return reveal(state);
   }
 
@@ -42,7 +35,7 @@ export const startSteal = (state: PlayingGame, nowMs: number): PlayingGame => {
     steals: [],
     stealWindow: startDeadline(durationMs, nowMs),
     thief: null,
-    passed,
+    passed: [],
   });
 };
 
@@ -60,7 +53,8 @@ export const claimSteal = (state: PlayingGame, playerId: string, nowMs: number):
 };
 
 export const passSteal = (state: PlayingGame, playerId: string, nowMs: number): PlayingGame => {
-  const checked = checkStealWindow(unpausedTableOf(state).turn, findPlayer(state, playerId), nowMs);
+  const table = unpausedTableOf(state);
+  const checked = checkStealWindow(table.turn, findPlayer(state, playerId), nowMs);
 
   if (!checked.ok) {
     return refuse(checked.error);
@@ -72,54 +66,46 @@ export const passSteal = (state: PlayingGame, playerId: string, nowMs: number): 
     return refuse('already-stole');
   }
 
-  if (turn.passed.includes(playerId)) {
-    return refuse('already-passed');
-  }
+  const reason = playerStealRefusal(table, player);
 
-  if (player.tokens < STEAL_COST) {
-    return refuse('no-tokens');
+  if (reason) {
+    return refuse(reason);
   }
 
   return withTurn(state, { ...turn, passed: [...turn.passed, playerId] });
 };
 
 /**
- * Whether the window ends early: nobody can steal any more. False while a Thief at the table selects, and in a paused
- * game. After a Thief, true only when every other player has a phone.
+ * False while a Thief at the table selects, and in a paused game. After a Thief, true only when every other player has a
+ * phone.
  */
-export const allPassed = (state: PlayingGame): boolean => {
+const isStealWindowOver = (state: PlayingGame): boolean => {
   const { paused, turn } = state.table;
 
   if (paused || turn.step !== 'stealing') {
     return false;
   }
 
-  const others = state.players.filter(({ id }) => id !== turn.playerId);
-
   if (!turn.thief) {
-    return others.every((player) => !canSteal(player, turn.playerId) || turn.passed.includes(player.id));
+    return !canAnybodySteal(state);
   }
 
   const isThiefSelecting = turn.thief.selecting && !!findPlayer(state, turn.thief.playerId);
 
-  return !isThiefSelecting && others.every(({ phone }) => phone);
+  return !isThiefSelecting && state.players.every(({ id, phone }) => id === turn.playerId || phone);
 };
 
-/**
- * Call it after a change that can leave nobody who can steal: a pass, a Trade, the end of a Thief's Selection, a
- * removal, a resume.
- */
-export const endIfAllPassed = (state: PlayingGame): PlayingGame => (allPassed(state) ? reveal(state) : state);
+/** Reveals when nobody can steal any more. `settleGame` runs it after every change, so a rule never calls it. */
+export const endStealWindow = <Game extends GameState>(state: Game): Game | PlayingGame =>
+  state.phase === 'playing' && isStealWindowOver(state) ? reveal(state) : state;
 
-/** The Selection of the Thief is over: the window runs again, or ends. */
+/** The Selection of the Thief is over: the window runs again. */
 const resumeWindow = (state: PlayingGame, turn: StealingTurn, nowMs: number): PlayingGame =>
-  endIfAllPassed(
-    withTurn(state, {
-      ...turn,
-      thief: turn.thief && { ...turn.thief, selecting: false, selection: null },
-      stealWindow: resumeDeadline(turn.stealWindow, nowMs),
-    }),
-  );
+  withTurn(state, {
+    ...turn,
+    thief: turn.thief && { ...turn.thief, selecting: false, selection: null },
+    stealWindow: resumeDeadline(turn.stealWindow, nowMs),
+  });
 
 type ThiefPosition = { playerId: string; position: number; nowMs: number };
 

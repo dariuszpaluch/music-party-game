@@ -4,7 +4,7 @@ import { createMusicSettings } from '../music/musicSettings';
 import { createSpeaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { card, lobby, runningGame, withPlayer, startedGame } from '../testing/gameFixtures';
-import { settleClock } from './clock';
+import { settleGame } from './clock';
 import { endGame, setTarget } from './ending';
 import { createChangeGame, createGameDocument, type GameDocument } from './gameStore';
 import { setPaused } from './hostActions';
@@ -30,7 +30,7 @@ const startGame = (state: GameState): GameState =>
 const move =
   (input: MoveInput, nowMs = NOW) =>
   (state: GameState) =>
-    settleClock(playMove(state, input, nowMs), nowMs);
+    settleGame(playMove(state, input, nowMs), nowMs);
 const onTurn =
   (input: (turnId: string) => MoveInput) =>
   (state: GameState): GameState =>
@@ -42,7 +42,7 @@ const noDeck = (state: GameState): GameState => {
   return { ...started, table: { ...started.table, deck: [], upcoming: [] } };
 };
 
-const placing = (): GameState => settleClock(startGame(kasiaAndOla()), NOW);
+const placing = (): GameState => settleGame(startGame(kasiaAndOla()), NOW);
 const asking = (): GameState => move({ kind: 'confirm', playerId: 'p2', position: 1, by: 'player' })(placing());
 const typing = (): GameState => move({ kind: 'ask', playerId: 'p2', knows: true })(asking());
 const answer = (): MoveInput => ({
@@ -218,7 +218,6 @@ describe('music effect of a change (fake speaker)', () => {
     const effects = createTurnEffects({
       game,
       changeGame,
-      changeWithNextCard: changeGame,
       speaker,
       cover: async () => null,
       onSongPlay: () => undefined,
@@ -229,7 +228,7 @@ describe('music effect of a change (fake speaker)', () => {
     music.calls.length = 0;
     await game.set(saved);
 
-    const { after } = await withMusic(changeGame, effects)(change, request);
+    const { after } = await withMusic(changeGame, effects)((state) => settleGame(change(state), NOW), request);
 
     expect(music.calls).toEqual(typeof calls === 'function' ? calls(after) : calls);
   });

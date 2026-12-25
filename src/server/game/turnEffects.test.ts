@@ -33,7 +33,6 @@ describe('turn effects (fake speaker)', () => {
   let chosenSpeaker: Speaker;
   let covers: string[];
   let tvOpen: boolean;
-  let waitsForNextCard: number;
 
   const setUp = async (cards: Card[]) => {
     await game.set(runningGame(lobby('Kasia'), cards));
@@ -50,16 +49,9 @@ describe('turn effects (fake speaker)', () => {
       canPlayBackground: () => tvOpen,
     });
 
-    const changeGame = createChangeGame(game, createHub());
-
     return createTurnEffects({
       game,
-      changeGame,
-      changeWithNextCard: (change) => {
-        waitsForNextCard += 1;
-
-        return changeGame(change);
-      },
+      changeGame: createChangeGame(game, createHub()),
       speaker: chosenSpeaker,
       cover: async (spotifyId) => {
         covers.push(spotifyId);
@@ -80,7 +72,6 @@ describe('turn effects (fake speaker)', () => {
     speaker = async () => SALON;
     covers = [];
     tvOpen = true;
-    waitsForNextCard = 0;
   });
   afterEach(() => store.close());
 
@@ -296,7 +287,7 @@ describe('turn effects (fake speaker)', () => {
     });
 
     it.each(steps.slice(1))(
-      'keeps the Card and waits for no Card when a Song cannot play in the step $step',
+      'keeps the Card and draws no Card when a Song cannot play in the step $step',
       async ({ step, inStep }) => {
         const effects = await withProblem(inStep);
         music.player.play = failWith('song-unavailable');
@@ -305,7 +296,6 @@ describe('turn effects (fake speaker)', () => {
 
         expect(await turn()).toMatchObject({ card: DECK[1], step, problem: 'song-unavailable' });
         expect(startedGame(await game.get()).table.deck).toEqual([DECK[2]]);
-        expect(waitsForNextCard).toBe(0);
       },
     );
 
