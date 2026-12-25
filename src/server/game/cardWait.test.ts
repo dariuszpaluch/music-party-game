@@ -1,21 +1,22 @@
+import type { JoinedPlayer } from '../../shared/game';
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { MusicError } from '../music/musicPlayer';
 import { card, lobby, runningGame, startedGame, withPlayer } from '../testing/gameFixtures';
 import { LINK_ONLY_GUESTS, LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
-import { errorOf, type TestParty } from '../testing/testParty';
+import { errorOf, nextEventLoopTurn, type TestParty } from '../testing/testParty';
 import { createGameDocument } from './gameStore';
 import { setPaused } from './hostActions';
 import { playMove } from './move';
 import { withClockOverride } from './settings';
-import type { GameState, PlayingGame } from './state';
+import type { Card, GameState, PlayingGame } from './state';
 import { playingGame } from './table';
 
 const NOW = Date.parse('2026-12-23T20:00:00Z');
 const NEXT_CARD_ID = LINK_ONLY_IDS[0];
 const ACTIVE = 'p2';
 const OTHER = 'p3';
-const RICH = 5;
+const TOKENS_FOR_TRADE = 5;
 
 const dealt = runningGame(lobby('Kasia', 'Ola', 'Tomek'), [card(1, 1977), card(2, 1983), card(3, 1992), card(4, 2018)]);
 const placing: PlayingGame = { ...dealt, table: { ...dealt.table, upcoming: LINK_ONLY_IDS.slice(0, 2) } };
@@ -77,7 +78,7 @@ describe('a change while the Deck is empty and its next Card still loads', () =>
 
   const nextEventLoopTurns = async (): Promise<void> => {
     for (let turns = 0; turns < 20; turns += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
+      await nextEventLoopTurn();
     }
   };
 
@@ -144,7 +145,7 @@ describe('a change while the Deck is empty and its next Card still loads', () =>
     ['a Skip', placing, byPhone(ACTIVE, '/skip'), { table: { turn: { playerId: ACTIVE, card: drawn } } }],
     [
       'a Trade',
-      withPlayer(placing, OTHER, { tokens: RICH }),
+      withPlayer(placing, OTHER, { tokens: TOKENS_FOR_TRADE }),
       byPhone(OTHER, '/trade'),
       { table: { lastTrade: { playerId: OTHER, card: drawn } } },
     ],
@@ -194,53 +195,80 @@ describe('a change while the Deck is empty and its next Card still loads', () =>
   });
 });
 
-describe('the swap of a Song that Spotify cannot play', () => {
-  it('waits for the next Card, and a Selection is saved in the meantime', async () => {
+describe('the swap of a Song that Spotify cannot play, while the next Card still loads', () => {
+  let music: FakeMusic;
+  let party: TestParty;
+  let active: JoinedPlayer;
+  let ready: Card;
+  let unavailable: Card;
+  let nextId: string;
+  let skip: Promise<Response>;
+  let release: () => void;
+
+  const untilTurnHas = async ({ spotifyId }: Card): Promise<void> => {
+    while (startedGame(await party.game()).table.turn.card.spotifyId !== spotifyId) {
+      await nextEventLoopTurn();
+    }
+  };
+
+  const playedSongs = (): string[] => music.calls.flatMap((call) => (call.action === 'play' ? [call.trackUri] : []));
+
+  beforeEach(async () => {
     let gate: Promise<void> | undefined;
-    let release = (): void => undefined;
-    const music = createFakeMusic({ trackGate: async () => gate });
-    const party = await startLinkOnlyApp({ music });
+    release = () => undefined;
+    music = createFakeMusic({ trackGate: async () => gate });
+    party = await startLinkOnlyApp({ music });
+    const joinedPlayers = await party.startGame(LINK_ONLY_GUESTS);
+    await party.whenDeckIdle();
+    gate = new Promise((resolve) => (release = resolve));
+    const { table } = startedGame(await party.game());
+    active = joinedPlayers.find(({ playerId }) => playerId === table.turn.playerId)!;
+    [ready, unavailable] = table.deck;
+    [nextId] = table.upcoming;
+    const play = music.player.play;
 
-    try {
-      const joinedPlayers = await party.startGame(LINK_ONLY_GUESTS);
-      await party.whenDeckIdle();
-      gate = new Promise((resolve) => (release = resolve));
-      const { table } = startedGame(await party.game());
-      const active = joinedPlayers.find(({ playerId }) => playerId === table.turn.playerId)!;
-      const [ready, unavailable] = table.deck;
-      const play = music.player.play;
-
-      music.player.play = async (trackUri, ...rest) => {
-        if (trackUri === `spotify:track:${unavailable.spotifyId}`) {
-          throw new MusicError('song-unavailable');
-        }
-
-        return play(trackUri, ...rest);
-      };
-
-      await party.send('/api/player/skip', {}, active);
-      expect((await party.game()).table).toMatchObject({ turn: { card: ready } });
-      const skip = party.send('/api/player/skip', {}, active);
-
-      while (startedGame(await party.game()).table.turn.card.spotifyId !== unavailable.spotifyId) {
-        await new Promise((resolve) => setImmediate(resolve));
+    music.player.play = async (trackUri, ...rest) => {
+      if (trackUri === `spotify:track:${unavailable.spotifyId}`) {
+        throw new MusicError('song-unavailable');
       }
 
-      expect((await party.send('/api/player/select', { position: 1 }, active)).status).toBe(204);
-      expect((await party.game()).table).toMatchObject({
-        deck: [],
-        turn: { card: unavailable, selection: 1, problem: null },
-      });
+      return play(trackUri, ...rest);
+    };
 
-      release();
-      expect((await skip).status).toBe(204);
-      expect((await party.game()).table).toMatchObject({
-        turn: { card: { spotifyId: table.upcoming[0] }, problem: null },
-      });
-    } finally {
-      release();
-      await party.whenDeckIdle();
-      await party.stop();
-    }
+    await party.send('/api/player/skip', {}, active);
+    expect((await party.game()).table).toMatchObject({ turn: { card: ready } });
+    skip = party.send('/api/player/skip', {}, active);
+    await untilTurnHas(unavailable);
+  });
+  afterEach(async () => {
+    release();
+    await skip;
+    await party.whenDeckIdle();
+    await party.stop();
+  });
+
+  it('waits for the Card, and a Selection is saved in the meantime', async () => {
+    expect((await party.send('/api/player/select', { position: 1 }, active)).status).toBe(204);
+    expect((await party.game()).table).toMatchObject({
+      deck: [],
+      turn: { card: unavailable, selection: 1, problem: null },
+    });
+
+    release();
+    expect((await skip).status).toBe(204);
+    expect((await party.game()).table).toMatchObject({ turn: { card: { spotifyId: nextId }, problem: null } });
+    expect(playedSongs().at(-1)).toBe(`spotify:track:${nextId}`);
+  });
+
+  it('plays the old Song once when an Undo comes first', async () => {
+    const playedBefore = playedSongs().length;
+    const undo = party.send('/api/host/game/undo', { move: 'skip', depth: 2 });
+    await untilTurnHas(ready);
+
+    release();
+    expect((await undo).status).toBe(204);
+    expect((await skip).status).toBe(204);
+    expect((await party.game()).table).toMatchObject({ turn: { card: ready } });
+    expect(playedSongs().slice(playedBefore)).toEqual([`spotify:track:${ready.spotifyId}`]);
   });
 });

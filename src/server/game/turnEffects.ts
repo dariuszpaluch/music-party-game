@@ -94,9 +94,10 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
           return;
         }
 
-        const { after } = await swapOrShowProblem(spotifyId);
+        const { before, after } = await swapOrShowProblem(spotifyId);
+        const hasSwapped = turnOf(before)?.card.spotifyId === spotifyId && turnOf(after)?.card.spotifyId !== spotifyId;
 
-        if (turnOf(after)?.card.spotifyId === spotifyId) {
+        if (!hasSwapped) {
           return;
         }
       }

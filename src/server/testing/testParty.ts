@@ -63,7 +63,10 @@ export type TestParty = {
   stop: () => Promise<void>;
 };
 
-const nextEventLoopTurn = (): Promise<unknown> => new Promise((resolve) => setImmediate(resolve));
+/** The `now` of a party where only `passTime` and `endDeadline` move the clock. */
+export const stoppedClock = (): Date => new Date('2026-01-01T20:00:00Z');
+
+export const nextEventLoopTurn = (): Promise<unknown> => new Promise((resolve) => setImmediate(resolve));
 
 const keyHeader = (sender?: Sender): Record<string, string> =>
   sender ? { [PLAYER_KEY_HEADER]: sender.playerKey } : {};
@@ -105,9 +108,9 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     ...options,
     store,
     now: () => new Date(nowMs()),
-    onClockTimer: (armed) => {
-      clockTimer = armed;
-      options.onClockTimer?.(armed);
+    onClockTimer: (created) => {
+      clockTimer = created;
+      options.onClockTimer?.(created);
     },
   });
   const server = await new Promise<Server>((resolve) => {
