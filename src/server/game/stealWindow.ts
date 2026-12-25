@@ -6,9 +6,9 @@ type StealWindowCheck = { ok: true; player: Player; turn: StealingTurn } | { ok:
 
 /**
  * The one rule of who can steal in this Turn: null when the player can. In a Tie-break only the tied leaders can: the
- * others count as passed. It does not look at the Thief of the window.
+ * others count as passed. It does not look at the Thief of the window: `spendRefusal` decides a Steal.
  */
-export const cannotStealReason = (
+export const playerStealRefusal = (
   { turn, tieBreak }: Table,
   { id, tokens }: Player,
 ): 'own-turn' | 'already-passed' | 'no-tokens' | null => {
@@ -25,6 +25,10 @@ export const cannotStealReason = (
 
   return tokens < STEAL_COST ? 'no-tokens' : null;
 };
+
+/** Whether the player passed, or counts as passed. */
+export const hasPassed = (table: Table, player: Player): boolean =>
+  playerStealRefusal(table, player) === 'already-passed';
 
 /**
  * Whether the Steal window is open: the first check of a Steal and of a pass. `player` is undefined for an unknown id.

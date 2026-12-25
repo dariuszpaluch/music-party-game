@@ -23,7 +23,7 @@ import { findPlayer } from './players';
 import { clockMs } from './settings';
 import { spendsOf } from './spendRules';
 import type { Card, GameState, Player, PlayingGame, RevealedTurn, StartedGame, StealingTurn, Turn } from './state';
-import { cannotStealReason } from './stealWindow';
+import { hasPassed } from './stealWindow';
 import { nextUndo } from './undo';
 
 const CARD_KEY_LENGTH = 16;
@@ -59,7 +59,7 @@ const stealView = (
   durationMs: stealWindow.ms,
   confirmedSelections: steals,
   thief,
-  passed: players.filter((player) => cannotStealReason(table, player) === 'already-passed').map(({ id }) => id),
+  passed: players.filter((player) => hasPassed(table, player)).map(({ id }) => id),
 });
 
 const revealedTurnView = (turn: RevealedTurn, nowMs: number): RevealedTurnView => {

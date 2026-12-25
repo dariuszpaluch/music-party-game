@@ -15,7 +15,7 @@ A map of the code, the rules it must keep and the parts every feature shares. It
   - `nextTurn.ts` - who plays next, or the end of the game. It hides the Turn order, a new Round, the Turn skips and the Tie-break. `startNextTurn` is the one way to the next Turn: it asks `whoComesNext` who it will be, and draws a Card only when somebody plays.
   - `removal.ts` - `removePlayer`, the removal of a Player in steps.
   - `spendRules.ts` - `spendRefusal`, the one rule of who may Skip, Trade or Steal now. The rules refuse with it, and the views show it (`spendsOf`).
-  - `stealWindow.ts` - `cannotStealReason`, the one rule of who can steal, and `checkStealWindow`, which says whether the Steal window is open (`features/steal.md`).
+  - `stealWindow.ts` - `playerStealRefusal`, the one rule of who can steal, and `checkStealWindow`, which says whether the Steal window is open (`features/steal.md`).
   - `table.ts` - from a `GameState` to a running game: `playingGame` refuses when no game runs, `unpausedTableOf` refuses a paused game, and `withTurn` changes the Turn.
   - `players.ts`, `timeline.ts`, `deck.ts` - the one way to find or change a Player and their Tokens, to check a Position and put a Card into a Timeline, and to draw a Card.
   - `cardsInPlay.ts` - the changes of the Cards that are not a step of the Turn: `editCard` and `removeFromDeck` (both also in the undo steps), `takeLoaded` (a Card that finished loading) and `swapCard` (the same Player gets the next Card).

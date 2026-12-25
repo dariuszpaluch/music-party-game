@@ -1,15 +1,14 @@
 import { startedGame } from '../testing/gameFixtures';
-import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { errorOf, startTestParty, stoppedClock, type TestParty } from '../testing/testParty';
 import { placementIsRight } from './timeline';
 
 const WINDOW_MS = 10_000;
-const PARTY_START = new Date('2026-01-01T20:00:00Z');
 
 describe('undo routes', () => {
   let party: TestParty;
 
   beforeEach(async () => {
-    party = await startTestParty({ stealMs: WINDOW_MS, now: () => PARTY_START });
+    party = await startTestParty({ stealMs: WINDOW_MS, now: stoppedClock });
   });
   afterEach(() => party.stop());
 

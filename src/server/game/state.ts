@@ -107,7 +107,7 @@ const stealingTurnSchema = z.object({
     .nullable(),
   /**
    * The players who passed. In a Tie-break, a game saved by an older version can also have the players outside it here:
-   * `cannotStealReason` counts them as passed in both cases.
+   * `playerStealRefusal` counts them as passed in both cases.
    */
   passed: z.array(z.string()),
   clock: clockSchemaOf(STEALING_CLOCKS),

@@ -1,18 +1,17 @@
 import type { TvView } from '../../shared/game';
 import { startedGame } from '../testing/gameFixtures';
-import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { errorOf, startTestParty, stoppedClock, type TestParty } from '../testing/testParty';
 import { stealingTurnOf } from './table';
 import { placementIsRight } from './timeline';
 
 const WINDOW_MS = 10_000;
-const PARTY_START = new Date('2026-01-01T20:00:00Z');
 
 describe('steal routes', () => {
   let windowMs: number | undefined = WINDOW_MS;
   let party: TestParty;
 
   beforeEach(async () => {
-    party = await startTestParty({ stealMs: windowMs, now: () => PARTY_START });
+    party = await startTestParty({ stealMs: windowMs, now: stoppedClock });
   });
   afterEach(() => party.stop());
 

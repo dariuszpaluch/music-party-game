@@ -5,12 +5,12 @@ import { refuse } from './refusal';
 import { clockSettingMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, PlayingGame, StealingTurn } from './state';
-import { cannotStealReason, checkStealWindow } from './stealWindow';
+import { playerStealRefusal, checkStealWindow } from './stealWindow';
 import { placingTurnOf, stealingTurnOf, unpausedTableOf, withTurn } from './table';
 import { checkPosition, forNextStep, reveal } from './turn';
 
 const canAnybodySteal = ({ table, players }: PlayingGame): boolean =>
-  players.some((player) => cannotStealReason(table, player) === null);
+  players.some((player) => playerStealRefusal(table, player) === null);
 
 /** Runs after the Answer. Reveals at once when nobody can steal. A Steal window length of 0 or less means no window. */
 export const startSteal = (state: PlayingGame, nowMs: number): PlayingGame => {
@@ -66,7 +66,7 @@ export const passSteal = (state: PlayingGame, playerId: string, nowMs: number): 
     return refuse('already-stole');
   }
 
-  const reason = cannotStealReason(table, player);
+  const reason = playerStealRefusal(table, player);
 
   if (reason) {
     return refuse(reason);

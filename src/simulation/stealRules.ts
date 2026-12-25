@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'util';
 import type { GameState, StealingTurn } from '../server/game/state';
 import { STEAL_COST } from '../shared/game';
 import type { Invariant, Sent } from './harness';
-import { countsAsPassed, noOneLeftAfterThief, revealGivesCardOnce, windowMustEnd } from './reveals';
+import { isCountedAsPassed, noOneLeftAfterThief, revealGivesCardOnce, windowMustEnd } from './reveals';
 import { tokensOf } from './tokenRules';
 import { activeTimeline, isBetweenEqualYears } from './turnMoves';
 
@@ -103,7 +103,7 @@ export const mayClaim = (state: GameState, playerId: string): boolean => {
     !!open &&
     playerId !== open.playerId &&
     !open.thief &&
-    !countsAsPassed(state.table!, open, playerId) &&
+    !isCountedAsPassed(state.table!, open, playerId) &&
     tokensOf(state, playerId) >= STEAL_COST
   );
 };
@@ -143,7 +143,7 @@ export const mayPass = (state: GameState, playerId: string): boolean => {
     !!open &&
     playerId !== open.playerId &&
     open.thief?.playerId !== playerId &&
-    !countsAsPassed(state.table!, open, playerId) &&
+    !isCountedAsPassed(state.table!, open, playerId) &&
     tokensOf(state, playerId) >= STEAL_COST
   );
 };

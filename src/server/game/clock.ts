@@ -76,10 +76,7 @@ export const settleClock = <Game extends GameState>(state: Game, nowMs: number):
   return settled === turn ? state : withTurn(state, settled);
 };
 
-/**
- * What every change of the game ends with: `endStealWindow`, then `settleClock`, so a Reveal gets its Clock. A test that
- * calls a rule or `playMove` directly gets the result of a whole change with it.
- */
+/** What every change of the game ends with: `endStealWindow`, then `settleClock`, so a Reveal gets its Clock. */
 export const settleGame = <Game extends GameState>(state: Game, nowMs: number): Game | PlayingGame =>
   settleClock(endStealWindow(state), nowMs);
 

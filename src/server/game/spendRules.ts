@@ -3,7 +3,7 @@ import { deckIsEmpty } from './deck';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState, Player, Table } from './state';
-import { cannotStealReason, checkStealWindow } from './stealWindow';
+import { playerStealRefusal, checkStealWindow } from './stealWindow';
 
 /** `nowMs` (milliseconds since 1970) only matters for a Steal: the Steal window has a deadline. */
 export type SpendRequest =
@@ -53,9 +53,13 @@ const stealRefusal = (
     return checked.error;
   }
 
-  const reason = cannotStealReason(table, checked.player);
+  const reason = playerStealRefusal(table, checked.player);
 
-  return checked.turn.thief && (!reason || reason === 'no-tokens') ? 'steal-taken' : reason;
+  if (reason && reason !== 'no-tokens') {
+    return reason;
+  }
+
+  return checked.turn.thief ? 'steal-taken' : reason;
 };
 
 /**

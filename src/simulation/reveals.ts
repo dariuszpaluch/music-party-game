@@ -90,7 +90,7 @@ export const noOneLeftAfterThief = (state: GameState, turn: Turn): boolean =>
   state.players.every(({ id, phone }) => id === turn.playerId || phone);
 
 /** Whether the player passed, or is outside the tie-break: in a tie-break only the tied leaders may steal. */
-export const countsAsPassed = ({ tieBreak }: Table, { passed }: StealingTurn, id: string): boolean =>
+export const isCountedAsPassed = ({ tieBreak }: Table, { passed }: StealingTurn, id: string): boolean =>
   passed.includes(id) || (!!tieBreak && !tieBreak.includes(id));
 
 /**
@@ -107,7 +107,7 @@ export const windowMustEnd = ({ phase, table, players }: GameState): boolean => 
   const others = players.filter(({ id }) => id !== activeId);
 
   if (!thief) {
-    return others.every(({ id, tokens }) => countsAsPassed(table, turn, id) || tokens < STEAL_COST);
+    return others.every(({ id, tokens }) => isCountedAsPassed(table, turn, id) || tokens < STEAL_COST);
   }
 
   const isSelecting = thief.selecting && others.some(({ id }) => id === thief.playerId);
