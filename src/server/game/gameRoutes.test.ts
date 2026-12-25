@@ -1134,6 +1134,8 @@ describe('game routes (start, Answer, next)', () => {
 
 describe('the clock of the app', () => {
   it('ends the Steal window by itself after an Answer', async () => {
+    const maxChecks = 200;
+    const msBetweenChecks = 10;
     const party = await startTestParty({ stealMs: 50 });
 
     try {
@@ -1144,8 +1146,8 @@ describe('the clock of the app', () => {
 
       expect((await party.send('/api/player/answer', { position: 0 }, active)).status).toBe(204);
 
-      for (let i = 0; i < 200 && (await step()) !== 'revealed'; i += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
+      for (let check = 0; check < maxChecks && (await step()) !== 'revealed'; check += 1) {
+        await new Promise((resolve) => setTimeout(resolve, msBetweenChecks));
       }
 
       expect(await step()).toBe('revealed');
