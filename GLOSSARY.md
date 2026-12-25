@@ -34,6 +34,9 @@ A **Song** that the host switched off. It is in no **Deck** of a later game unti
 _Avoid_: disabled song
 _PL_: wyłączona piosenka
 
+**Play history**:
+The last game of each **Song** whose **Card** left the **Deck**. A **Song** from a recent game has a lower chance to come early in the next **Deck**.
+
 **Song list**:
 The host's list of all **Songs** of the picked **Collections**, where the host can search, play, edit and switch off **Songs**.
 _PL_: lista piosenek

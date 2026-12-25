@@ -139,7 +139,7 @@ The tickets renamed these old names by hand:
 
 ## Old saved data
 
-`KvDocument` reads each kv document through its row in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`): `game`, `collections`, `songEdits`, `switchedOffSongs`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
+`KvDocument` reads each kv document through its row in `SAVED_RENAMES` (`src/server/core/kv/savedData.ts`): `game`, `collections`, `songEdits`, `switchedOffSongs`, `playHistory`, `years`, `music` and `spotify-auth`. A new kv document needs a row there: the key of `KvDocument` must be a key of `SAVED_RENAMES`.
 
 ### Every document except the game
 

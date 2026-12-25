@@ -90,6 +90,7 @@ describe('deck loader', () => {
   let deck: Song[];
   let deckReads: number;
   let switchedOff: string[];
+  let unplayable: string[];
   let whileLoading: Record<string, () => Promise<unknown>>;
   let whileReading: Record<number, () => Promise<unknown>>;
 
@@ -119,6 +120,7 @@ describe('deck loader', () => {
 
         return failing.has(spotifyId) ? null : spotify(spotifyId);
       },
+      afterUnplayable: async (spotifyId) => void unplayable.push(spotifyId),
     });
 
     return {
@@ -141,6 +143,7 @@ describe('deck loader', () => {
     deck = [];
     deckReads = 0;
     switchedOff = [];
+    unplayable = [];
     whileLoading = {};
     whileReading = {};
   });
@@ -179,6 +182,7 @@ describe('deck loader', () => {
     const { cards, upcoming } = await loader.deal(['A', 'B', 'C', 'D', 'E', 'F'].map(linkOnly));
     expect(cards.map(({ spotifyId }) => spotifyId)).toEqual(['A', 'C', 'D', 'E', 'F']);
     expect(upcoming).toEqual([]);
+    expect(unplayable).toEqual(['B']);
   });
 
   it('clears the progress and lets the next start through when a fetch throws', async () => {
@@ -190,6 +194,7 @@ describe('deck loader', () => {
       songData: async () => {
         throw new Error('boom');
       },
+      afterUnplayable: async () => undefined,
     });
     await game.set(lobby('Kasia'));
     await expect(loader.deal([linkOnly('A')])).rejects.toThrow('boom');

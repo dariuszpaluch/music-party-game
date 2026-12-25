@@ -76,6 +76,7 @@ describe('renames of each kv document', () => {
       'collections',
       'game',
       'music',
+      'playHistory',
       'songEdits',
       'spotify-auth',
       'switchedOffSongs',
