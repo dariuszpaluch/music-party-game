@@ -1,4 +1,4 @@
-import { card, join, lobby, refusal, runningGame } from '../testing/gameFixtures';
+import { card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { next, startNextTurn, whoComesNext } from './nextTurn';
 import type { GameState, StartedGame } from './state';
 import { playingGame } from './table';
@@ -39,6 +39,19 @@ describe('the next Turn', () => {
 
     expect(whoComesNext(revealed, nobody, 0)).toEqual({ kind: 'nobody' });
     expect(refusal(() => startNextTurn(revealed, nobody, 0))).toBe('no-players');
+  });
+
+  it('asks for no Card when nobody can play or the game ends at the target, although the next Card still loads', () => {
+    const loading = { ...revealed.table, deck: [], upcoming: ['song-9'] };
+    const atTarget = withPlayer({ ...revealed, table: { ...loading, target: 5 } }, 'p2', {
+      timeline: LONG_DECK.slice(0, 5),
+    });
+
+    expect(refusal(() => startNextTurn(revealed, { ...loading, order: [], turnSkip: [] }, 0))).toBe('no-players');
+    expect(startNextTurn(atTarget, loading, loading.order.length)).toMatchObject({
+      phase: 'ended',
+      table: { upcoming: ['song-9'] },
+    });
   });
 
   it('gives the next player a new card on "Next", and a new round after the last player', () => {

@@ -17,7 +17,7 @@ export const skip = (state: PlayingGame, playerId: string): PlayingGame => {
 export const trade = (state: PlayingGame, playerId: string): PlayingGame => {
   checkSpend(state, { spend: 'trade', playerId });
   const { table } = state;
-  const drawn = drawCard(table.deck) ?? refuse('deck-empty');
+  const drawn = drawCard(table) ?? refuse('deck-empty');
   const paid = changePlayer(state, playerId, (player) => ({
     ...addTokens(player, -TRADE_COST),
     timeline: insertSorted(player.timeline, drawn.card),

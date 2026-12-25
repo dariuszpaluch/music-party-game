@@ -5,7 +5,7 @@ import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { clockMs } from './settings';
 import type { GameState, PlacingTurn, PlayingGame, StartedGame, Turn } from './state';
-import { finishSteal, thiefTimeout } from './steal';
+import { endStealWindow, finishSteal, thiefTimeout } from './steal';
 import { withTurn } from './table';
 import { confirmedPosition, endedTurn, giveAnswer, toConfirmedSelection } from './turn';
 
@@ -75,6 +75,10 @@ export const settleClock = <Game extends GameState>(state: Game, nowMs: number):
 
   return settled === turn ? state : withTurn(state, settled);
 };
+
+/** What every change of the game ends with: `endStealWindow`, then `settleClock`, so a Reveal gets its Clock. */
+export const settleGame = <Game extends GameState>(state: Game, nowMs: number): Game | PlayingGame =>
+  settleClock(endStealWindow(state), nowMs);
 
 export const stopAutoAdvance = (state: PlayingGame): PlayingGame => {
   const { turn } = state.table;

@@ -1,8 +1,9 @@
 import type { MusicProblem } from '../../shared/music';
 import { MusicError } from '../music/musicPlayer';
 import type { Speaker } from '../music/speaker';
-import type { ChangeGame, GameDocument } from './gameStore';
+import type { ChangeGame, GameChange, GameDocument } from './gameStore';
 import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
+import { Refusal } from './refusal';
 import type { Turn } from './state';
 import { turnOf } from './table';
 import { keepDrawn } from './undo';
@@ -12,10 +13,8 @@ const MS_PER_S = 1_000;
 
 type TurnEffectsOptions = {
   game: GameDocument;
-  /** Saves what the speaker or Spotify said. The speaker queue waits for it, so it must not wait for a Card. */
+  /** Must play no music. The speaker queue waits for it, also while the swap of a Song waits for the next Card. */
   changeGame: ChangeGame;
-  /** Swaps a Song that Spotify cannot play, only in the placing step. It may wait for the next Card. */
-  changeWithNextCard: ChangeGame;
   speaker: Pick<Speaker, 'playTurnMusic' | 'backgroundMusic'>;
   cover: (spotifyId: string) => Promise<string | null>;
   /** Runs each time the song of the Turn plays from its Song start. */
@@ -35,14 +34,7 @@ const problemOf = (error: unknown): MusicProblem => {
 };
 
 /** The speaker calls of the game. They run in the queue of the `speaker`. */
-export const createTurnEffects = ({
-  game,
-  changeGame,
-  changeWithNextCard,
-  speaker,
-  cover,
-  onSongPlay,
-}: TurnEffectsOptions) => {
+export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay }: TurnEffectsOptions) => {
   let startedSpotifyId: string | undefined;
 
   /** The Turn whose song may play now: not in a Pause, and not when nobody is left at the table. */
@@ -51,6 +43,17 @@ export const createTurnEffects = ({
 
     return state.phase === 'playing' && !state.table.paused && state.table.order.length ? state.table.turn : null;
   };
+
+  const swapOrShowProblem = (spotifyId: string): Promise<GameChange> =>
+    changeGame((current) =>
+      current.phase === 'playing' ? keepDrawn(current, skipUnavailable(current, spotifyId)) : current,
+    ).catch((error: unknown) => {
+      if (!(error instanceof Refusal)) {
+        throw error;
+      }
+
+      return changeGame((current) => setProblem(current, spotifyId, 'song-unavailable'));
+    });
 
   const playNow = async (findDevice: FindDevice, anyStep = false): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
@@ -91,12 +94,10 @@ export const createTurnEffects = ({
           return;
         }
 
-        const canSwap = turnOf(await game.get())?.step === 'placing';
-        const { after } = await (canSwap ? changeWithNextCard : changeGame)((current) =>
-          current.phase === 'playing' ? keepDrawn(current, skipUnavailable(current, spotifyId)) : current,
-        );
+        const { before, after } = await swapOrShowProblem(spotifyId);
+        const hasSwapped = turnOf(before)?.card.spotifyId === spotifyId && turnOf(after)?.card.spotifyId !== spotifyId;
 
-        if (turnOf(after)?.card.spotifyId === spotifyId) {
+        if (!hasSwapped) {
           return;
         }
       }

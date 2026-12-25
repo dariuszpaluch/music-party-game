@@ -22,17 +22,8 @@ import { whoComesNext } from './nextTurn';
 import { findPlayer } from './players';
 import { clockMs } from './settings';
 import { spendsOf } from './spendRules';
-import type {
-  Card,
-  GameState,
-  Player,
-  PlayingGame,
-  RevealedTurn,
-  StartedGame,
-  StealingTurn,
-  Table,
-  Turn,
-} from './state';
+import type { Card, GameState, Player, PlayingGame, RevealedTurn, StartedGame, StealingTurn, Turn } from './state';
+import { hasPassed } from './stealWindow';
 import { nextUndo } from './undo';
 
 const CARD_KEY_LENGTH = 16;
@@ -59,16 +50,16 @@ const cardKeyOf = (turn: Turn): string =>
   createHash('sha256').update(turn.id).digest('base64url').slice(0, CARD_KEY_LENGTH);
 
 const stealView = (
-  { stealWindow, steals, thief, passed }: StealingTurn,
-  paused: boolean,
+  { table, players }: StartedGame,
+  { stealWindow, steals, thief }: StealingTurn,
   nowMs: number,
 ): StealWindow => ({
   remainingMs: timeLeft(stealWindow, nowMs),
-  frozen: paused || isFrozen(stealWindow),
+  frozen: table.paused || isFrozen(stealWindow),
   durationMs: stealWindow.ms,
   confirmedSelections: steals,
   thief,
-  passed,
+  passed: players.filter((player) => hasPassed(table, player)).map(({ id }) => id),
 });
 
 const revealedTurnView = (turn: RevealedTurn, nowMs: number): RevealedTurnView => {
@@ -99,7 +90,9 @@ const revealedTurnView = (turn: RevealedTurn, nowMs: number): RevealedTurnView =
   return { ...everyOutcome, position, reveal: { ...everyReveal, outcome, answer, steals, stolenBy, timedOutThief } };
 };
 
-const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {
+const turnView = (state: StartedGame, nowMs: number): TurnView => {
+  const { turn } = state.table;
+
   switch (turn.step) {
     case 'placing':
       return {
@@ -122,7 +115,7 @@ const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {
         position: turn.position,
         confirmedSelection: null,
         selection: null,
-        steal: stealView(turn, paused, nowMs),
+        steal: stealView(state, turn, nowMs),
         clock: clockView(turn.clock, nowMs),
         ask: turn.ask,
         reveal: null,
@@ -132,22 +125,22 @@ const turnView = (turn: Turn, paused: boolean, nowMs: number): TurnView => {
   }
 };
 
-const tableView = (
-  { paused, turnSkip, round, target, order, collections, turn, lastTrade, tieBreak }: Table,
-  nowMs: number,
-  lastRound: boolean,
-): TableView => ({
-  paused,
-  turnSkip,
-  round,
-  target,
-  order,
-  collections,
-  turn: turnView(turn, paused, nowMs),
-  trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
-  lastRound,
-  tieBreak,
-});
+const tableView = (state: StartedGame, nowMs: number, lastRound: boolean): TableView => {
+  const { paused, turnSkip, round, target, order, collections, lastTrade, tieBreak } = state.table;
+
+  return {
+    paused,
+    turnSkip,
+    round,
+    target,
+    order,
+    collections,
+    turn: turnView(state, nowMs),
+    trade: lastTrade && { id: lastTrade.id, playerId: lastTrade.playerId, card: publicCard(lastTrade.card) },
+    lastRound,
+    tieBreak,
+  };
+};
 
 const nextView = (state: PlayingGame): NextView => {
   const coming = whoComesNext(state, state.table, state.table.turnIndex + 1);
@@ -202,7 +195,7 @@ export const tvView = (
         ...tvTurn(state),
         songPlayId,
         phase: 'playing',
-        table: tableView(state.table, nowMs, targetReached(state)),
+        table: tableView(state, nowMs, targetReached(state)),
         standings: null,
         next: nextView(state),
         canChangeSong: canChangeSong(state),
@@ -213,7 +206,7 @@ export const tvView = (
         ...tvTurn(state),
         songPlayId,
         phase: 'ended',
-        table: tableView(state.table, nowMs, false),
+        table: tableView(state, nowMs, false),
         standings: state.result,
         next: null,
         canChangeSong: false,
@@ -260,7 +253,7 @@ export const playerView = (
       return {
         ...everyPhase,
         phase: 'playing',
-        table: tableView(state.table, nowMs, targetReached(state)),
+        table: tableView(state, nowMs, targetReached(state)),
         standings: null,
         selection: turn.playerId === playerId && turn.step === 'placing' ? turn.selection : null,
         phoneHost: state.settings.phoneHost === playerId ? hostSheetView(state) : null,
@@ -271,7 +264,7 @@ export const playerView = (
       return {
         ...everyPhase,
         phase: 'ended',
-        table: tableView(state.table, nowMs, false),
+        table: tableView(state, nowMs, false),
         standings: state.result,
         selection: null,
         phoneHost: null,

@@ -98,13 +98,12 @@ export const joinLobby = (
   }
 
   const { table } = state;
-  const drawn = drawCard(table.deck);
+  const drawn = drawCard(table);
 
   if (!drawn) {
     return { ok: false, error: 'no-cards' };
   }
 
-  const { turn } = table;
   const withStartingCard: Player = { ...player, timeline: [drawn.card] };
 
   return {
@@ -118,8 +117,6 @@ export const joinLobby = (
         ...table,
         deck: drawn.deck,
         turnSkip: [...table.turnSkip, id],
-        // In a Tie-break only the tied leaders can steal (`startSteal`).
-        turn: table.tieBreak && turn.step === 'stealing' ? { ...turn, passed: [...turn.passed, id] } : turn,
       },
     },
   };

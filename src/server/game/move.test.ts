@@ -1,6 +1,6 @@
 import { STEAL_MS, type GameError } from '../../shared/game';
 import { card, lobby, refusal, runningGame, withPlayer, startedGame } from '../testing/gameFixtures';
-import { settleClock } from './clock';
+import { settleGame } from './clock';
 import { playMove, STALE_TURN, type MoveInput } from './move';
 import { removePlayer } from './removal';
 import { setSettings } from './settings';
@@ -17,21 +17,21 @@ const AUTO_MS = 20_000;
 const placing = (): PlayingGame => {
   const cards = [card(1, 1980), card(2, 1970), card(3, 1990), card(4, 1960), card(5, 2000)];
 
-  return settleClock(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
+  return settleGame(runningGame(lobby('Kasia', 'Ola'), cards), NOW);
 };
 
 const turnOf = (state: GameState) => startedGame(state).table.turn;
-const asking = (): GameState => settleClock(confirmSelection(placing(), 'p2', 1, NOW), NOW);
-const typing = (): GameState => settleClock(playMove(asking(), { kind: 'ask', playerId: 'p2', knows: true }, NOW), NOW);
+const asking = (): GameState => settleGame(confirmSelection(placing(), 'p2', 1, NOW), NOW);
+const typing = (): GameState => settleGame(playMove(asking(), { kind: 'ask', playerId: 'p2', knows: true }, NOW), NOW);
 
 const placingPhoneless = (): PlayingGame => withPlayer(placing(), 'p2', { phone: false });
-const phoneless = (): GameState => settleClock(confirmSelection(placingPhoneless(), 'p2', 1, NOW), NOW);
+const phoneless = (): GameState => settleGame(confirmSelection(placingPhoneless(), 'p2', 1, NOW), NOW);
 
 const answer = { title: 'Song 3', artist: 'Artist 3' };
 
 const wrong = { title: 'nope', artist: 'nope' };
 const windowOpen = (): GameState =>
-  settleClock(
+  settleGame(
     playMove(typing(), { kind: 'answer', playerId: 'p2', position: 1, answer: wrong, by: 'player' }, NOW),
     NOW,
   );
@@ -44,7 +44,7 @@ const phonelessWindow = (): GameState => {
     NOW,
   );
 
-  return withPlayer(settleClock(opened, NOW), 'p1', { phone: false });
+  return withPlayer(settleGame(opened, NOW), 'p1', { phone: false });
 };
 
 const phonelessThief = (): GameState => {
@@ -53,7 +53,7 @@ const phonelessThief = (): GameState => {
   return playMove(state, { kind: 'claim-steal', playerId: 'p1', by: 'host', turnId: turnOf(state).id }, NOW);
 };
 
-const revealed = (): GameState => settleClock(playMove(windowOpen(), { kind: 'pass', playerId: 'p1' }, NOW), NOW);
+const revealed = (): GameState => settleGame(playMove(windowOpen(), { kind: 'pass', playerId: 'p1' }, NOW), NOW);
 
 describe('playMove: the Answer', () => {
   it('gives the Answer, opens the Steal window and adds one undo step for the player', () => {
@@ -154,7 +154,7 @@ describe('playMove: the end of a clock', () => {
   });
 
   it('the auto-advance clock starts the next Turn as a step of no player', () => {
-    const revealed = settleClock(playMove(placing(), { kind: 'clock-end' }, NOW + SELECTION_MS), NOW + SELECTION_MS);
+    const revealed = settleGame(playMove(placing(), { kind: 'clock-end' }, NOW + SELECTION_MS), NOW + SELECTION_MS);
     const done = playMove(revealed, { kind: 'clock-end' }, NOW + SELECTION_MS + AUTO_MS);
 
     expect(turnOf(done)).toMatchObject({ playerId: 'p1', step: 'placing' });
@@ -189,7 +189,7 @@ describe('playMove: a Trade in the Steal window', () => {
 
     return {
       before,
-      after: playMove(before, { kind: 'trade', playerId: 'p1', by: phone ? 'player' : 'host' }, NOW),
+      after: settleGame(playMove(before, { kind: 'trade', playerId: 'p1', by: phone ? 'player' : 'host' }, NOW), NOW),
     };
   };
 
@@ -319,7 +319,7 @@ describe('playMove: a Position between two Cards of the same year', () => {
 });
 
 describe('playMove: a player who was removed just before the Move', () => {
-  const alone = (): PlayingGame => settleClock(runningGame(lobby('Ola'), [card(1, 1980), card(2, 1970)]), NOW);
+  const alone = (): PlayingGame => settleGame(runningGame(lobby('Ola'), [card(1, 1980), card(2, 1970)]), NOW);
   const aloneAsking = (): GameState => confirmSelection(alone(), 'p1', 1, NOW);
 
   /** Tomek, a Phoneless player with a Token, keeps the window open after the removal. */
@@ -460,7 +460,7 @@ describe('playMove: the undo step of each Move', () => {
 
   it('a pass of the last player who can steal reveals in the same undo step', () => {
     const before = windowOpen();
-    const after = playMove(before, { kind: 'pass', playerId: 'p1' }, NOW);
+    const after = settleGame(playMove(before, { kind: 'pass', playerId: 'p1' }, NOW), NOW);
 
     expect(turnOf(after).step).toBe('revealed');
     expect(after.undo.slice(0, -1)).toEqual(before.undo);

@@ -1131,3 +1131,28 @@ describe('game routes (start, Answer, next)', () => {
     });
   });
 });
+
+describe('the clock of the app', () => {
+  it('ends the Steal window by itself after an Answer', async () => {
+    const maxChecks = 200;
+    const msBetweenChecks = 10;
+    const party = await startTestParty({ stealMs: 50 });
+
+    try {
+      const guests = await party.startGame({ players: ['Kasia', 'Ola'], collections: FEW_COLLECTIONS });
+      const step = async () => startedGame(await party.game()).table.turn.step;
+      const { playerId } = startedGame(await party.game()).table.turn;
+      const active = guests.find((guest) => guest.playerId === playerId)!;
+
+      expect((await party.send('/api/player/answer', { position: 0 }, active)).status).toBe(204);
+
+      for (let check = 0; check < maxChecks && (await step()) !== 'revealed'; check += 1) {
+        await new Promise((resolve) => setTimeout(resolve, msBetweenChecks));
+      }
+
+      expect(await step()).toBe('revealed');
+    } finally {
+      await party.stop();
+    }
+  });
+});

@@ -6,7 +6,7 @@ import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
 import type { GameState, PlayingGame, StartedGame } from './state';
-import { claimSteal, endIfAllPassed, endSteal, passSteal, selectSteal, startSteal, steal } from './steal';
+import { claimSteal, endSteal, passSteal, selectSteal, startSteal, steal } from './steal';
 import { playingGame } from './table';
 import { confirmSelection, giveAnswer, type GivenAnswer, judgeAnswer, select } from './turn';
 import { recordUndo } from './undo';
@@ -63,8 +63,6 @@ export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> 
 const FOLLOW_ON: Partial<Record<Move, (state: PlayingGame, nowMs: number) => PlayingGame>> = {
   answer: startSteal,
   'ask-no': startSteal,
-  pass: endIfAllPassed,
-  trade: endIfAllPassed,
 };
 
 type Played = { state: StartedGame; undo: Move | null; playerId: string | null };
