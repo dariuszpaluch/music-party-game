@@ -11,6 +11,7 @@ import { isComplete } from './buildDeck';
 const LOOK_AHEAD = 2;
 const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
 const MAX_BUILDS_OF_A_CARD = 3;
+const MAX_READS_OF_EDITS = 3;
 
 const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Card => ({
   spotifyId,
@@ -18,6 +19,21 @@ const toCard = ({ spotifyId, title, artist, year }: Song & { year: number }): Ca
   artist,
   year,
 });
+
+const withEditsOf = (songs: Song[], cards: Card[]): Card[] => {
+  const bySpotifyId = new Map(songs.map((song) => [song.spotifyId, song]));
+
+  return cards.map((card) => {
+    const song = bySpotifyId.get(card.spotifyId);
+
+    return {
+      ...card,
+      title: song?.title || card.title,
+      artist: song?.artist || card.artist,
+      year: song?.year ?? card.year,
+    };
+  });
+};
 
 const canLoadUpTo = (state: GameState, min: number): boolean =>
   state.phase === 'playing' && state.table.deck.length < min && state.table.upcoming.length > 0;
@@ -43,12 +59,12 @@ export const createDeckLoader = ({
   let filling: Promise<'done' | 'stopped'> | undefined;
   let changeCount = 0;
 
-  const loadCard = async (card: Song, dataOf = songData): Promise<Card | null> => {
+  const loadCard = async (card: Song, songDataOf: MusicBackend['track']): Promise<Card | null> => {
     if (isComplete(card)) {
       return toCard(card);
     }
 
-    const data = await dataOf(card.spotifyId);
+    const data = await songDataOf(card.spotifyId);
 
     if (!data) {
       return null;
@@ -147,7 +163,7 @@ export const createDeckLoader = ({
      * The start of a game for the players who are in the Lobby when the loading ends: the loaded Cards, and the Spotify
      * ids of the Songs that still load. Has too few Cards only when the Deck does. When Spotify keeps failing, it
      * gives the loaded Cards if they are enough for the players and the first Turn, else it refuses with
-     * `spotify-failed`.
+     * `spotify-failed`. The loaded Cards have the edits that the host saved while they loaded.
      */
     deal: async (deck: Song[]): Promise<{ cards: Card[]; upcoming: string[] }> => {
       if (deck.every(isComplete)) {
@@ -157,6 +173,8 @@ export const createDeckLoader = ({
       let loaded: Card[] = [];
       let queue = deck;
       let failures = 0;
+      let readsOfEdits = 0;
+      let changeCountOfEdits: number | undefined;
 
       try {
         for (;;) {
@@ -173,13 +191,21 @@ export const createDeckLoader = ({
           }
 
           if (hasSpotifyFailed || loaded.length >= total || !queue.length) {
+            if (changeCountOfEdits !== changeCount && readsOfEdits < MAX_READS_OF_EDITS) {
+              readsOfEdits += 1;
+              changeCountOfEdits = changeCount;
+              loaded = withEditsOf(await cards(), loaded);
+
+              continue;
+            }
+
             return { cards: loaded, upcoming: queue.map(({ spotifyId }) => spotifyId) };
           }
 
           progress = { done: loaded.length, total };
 
           try {
-            const card = await loadCard(queue[0]);
+            const card = await loadCard(queue[0], songData);
             loaded = card ? [...loaded, card] : loaded;
             queue = queue.slice(1);
             failures = 0;

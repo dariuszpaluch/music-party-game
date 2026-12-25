@@ -274,6 +274,45 @@ describe('deck loader', () => {
     expect(asked).toEqual(['A', 'B', 'C', 'E', 'F', 'H']);
   });
 
+  it('gives the Cards the edits that the host saves while they load, and asks Spotify for each Song once', async () => {
+    const { loader, changeGame } = setUp();
+    deck = ['A', 'B', 'C', 'D', 'E'].map(linkOnly);
+    await game.set(lobby('Kasia'));
+
+    const save = async (song: Song): Promise<void> => {
+      deck = deck.map((old) => (old.spotifyId === song.spotifyId ? song : old)).reverse();
+      await changeGame((state) => editCard(state, song.spotifyId, song));
+    };
+
+    whileLoading.B = () => save({ ...linkOnly('A'), year: 1971 });
+    whileLoading.C = () => save(full('C', 1973));
+    whileLoading.D = () => save({ ...linkOnly('D'), title: 'My D' });
+    whileReading[1] = () => save({ ...linkOnly('B'), year: 1972 });
+
+    const { cards, upcoming } = await loader.deal(deck);
+
+    expect(cards).toEqual([
+      { spotifyId: 'A', title: 'Song A', artist: 'Band A', year: 1971, spotify: true },
+      { spotifyId: 'B', title: 'Song B', artist: 'Band B', year: 1972, spotify: true },
+      { spotifyId: 'C', title: 'Title C', artist: 'Artist C', year: 1973, spotify: true },
+      { spotifyId: 'D', title: 'My D', artist: 'Band D', year: 1990, spotify: true },
+    ]);
+    expect(upcoming).toEqual(['E']);
+    expect(asked).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it('ends the start also when the game changes during each read of the edits', async () => {
+    const { loader, changeGame } = setUp();
+    await game.set(lobby('Kasia'));
+
+    for (let read = 1; read <= 10; read += 1) {
+      whileReading[read] = () => changeGame(unchanged);
+    }
+
+    expect((await loader.deal(['A', 'B', 'C', 'D'].map(linkOnly))).cards).toHaveLength(4);
+    expect(deckReads).toBe(3);
+  });
+
   it('loads 2 Cards ahead after a change that draws, from the queue, in order, and does not wait for them', async () => {
     const { loader, changeGame } = setUp();
     deck = ['A', 'B', 'C', 'D'].map(linkOnly);
