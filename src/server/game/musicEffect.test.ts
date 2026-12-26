@@ -1,3 +1,4 @@
+import { STEAL_SHOWN_MS } from '../../shared/game';
 import { KvStore } from '../core';
 import { createFakeMusic, type FakeCall, type FakeMusic } from '../music/fakeMusic';
 import { createMusicSettings } from '../music/musicSettings';
@@ -54,6 +55,7 @@ const answer = (): MoveInput => ({
 });
 const windowOpen = (): GameState => move(answer())(typing());
 const claimed = (): GameState => move({ kind: 'claim-steal', playerId: 'p1', by: 'player' })(windowOpen());
+const confirmedSteal = move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' });
 const revealed = (): GameState => move({ kind: 'pass', playerId: 'p1' })(windowOpen());
 const judged = (): GameState => onTurn((turnId) => ({ kind: 'verdict', accepted: false, turnId }))(revealed());
 const ended = (): GameState => move({ kind: 'next' })(noDeck(judged()));
@@ -117,7 +119,13 @@ const ROWS: Row[] = [
   ['Answer, nobody can steal', () => withPlayer(typing(), 'p1', { tokens: 0 }), move(answer()), reveal],
   ['claim a Steal', windowOpen, move({ kind: 'claim-steal', playerId: 'p1', by: 'player' }), none],
   ['a tap of the Thief', claimed, move({ kind: 'select-steal', playerId: 'p1', position: 0 }), none],
-  ['Steal, the last one', claimed, move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' }), reveal],
+  ['Steal: the song stays quiet while the TV shows it', claimed, confirmedSteal, none],
+  [
+    'the end of the 5 s after a Steal',
+    () => confirmedSteal(claimed()),
+    move({ kind: 'clock-end' }, NOW + STEAL_SHOWN_MS),
+    reveal,
+  ],
   ['pass, the last one', windowOpen, move({ kind: 'pass', playerId: 'p1' }), reveal],
   ['the host closes the Steal window', windowOpen, onTurn((turnId) => ({ kind: 'reveal', turnId })), reveal],
   ['verdict', revealed, onTurn((turnId) => ({ kind: 'verdict', accepted: true, turnId })), none],
@@ -156,7 +164,7 @@ const ROWS: Row[] = [
   ['Undo of Next', () => move({ kind: 'next' })(judged()), undo, revealPlay],
   ['Undo of a Skip', () => move({ kind: 'skip', playerId: 'p2' })(placing()), undo, quietPlay],
   ['Undo of the last pass, back to the Steal window', revealed, undo, level],
-  ['Undo of a Steal', () => move({ kind: 'steal', playerId: 'p1', position: 0, by: 'player' })(claimed()), undo, level],
+  ['Undo of a Steal', () => confirmedSteal(claimed()), undo, none],
   ['Undo of a claim', claimed, undo, none],
   ['Undo of a verdict: the Reveal volume is not set again', judged, undo, none],
   ['Undo of the Next that ended the game', ended, undo, revealPlay],

@@ -86,6 +86,9 @@ const MS_PER_S = 1_000;
 export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
+/** How long the TV shows where the Thief put the card, before the reveal. */
+export const STEAL_SHOWN_MS = 5_000;
+
 /** The clocks of each step of a turn, besides the steal window. At most one runs at a time. */
 export const PLACING_CLOCKS = ['selection', 'ask', 'answerStep'] as const;
 export const STEALING_CLOCKS = ['thiefSelection'] as const;

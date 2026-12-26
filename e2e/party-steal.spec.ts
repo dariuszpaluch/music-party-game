@@ -30,6 +30,8 @@ test(
     await fool.getByTestId('steal-button').click();
     await fool.getByTestId(`steal-position-${positions.right[0] === 0 ? 1 : 0}`).click();
     await fool.getByTestId('steal-confirm').click();
+    await expect(tv.getByTestId('steal-position')).toHaveAttribute('data-state', 'confirmed');
+    await party.endStealWindow();
     await expect(tv.getByTestId('reveal')).toBeVisible();
     await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
     await expect(tv.getByTestId('steal-position')).toHaveAttribute('data-state', 'missed');

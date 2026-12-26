@@ -35,4 +35,4 @@ Board: `UI-SongControls`.
 - When the game swapped a Song that Spotify could not play after the move, the undo puts back both Cards: the one that did not play and the one that replaced it (`keepDrawn`).
 - After an undo of an Answer, every screen already knows the song. The turn opens again with the same song.
 - A restored turn leaves `upcoming` as it is now: the deck loader moved those ids on since the snapshot, and the old list would load them twice.
-- A thief who is still selecting keeps the steal window frozen after an undo: the steal clock runs on after the Confirmed selection.
+- A thief who is still selecting keeps the steal window frozen after an undo: the 5 s of `steal.md` start after the Confirmed selection.
