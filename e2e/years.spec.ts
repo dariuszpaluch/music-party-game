@@ -128,10 +128,11 @@ for (const { lang, busy, stop } of [
         const job: YearsStatus['job'] = {
           ...status.job,
           running: true,
-          providers: { musicBrainz: { state: 'retrying', current: null }, ai: { state: 'asking', current: null } },
+          providers: { musicBrainz: { state: 'retrying', current: null }, ai: { state: 'idle', current: null } },
+          reachedAiLimit: 100,
           run: { done: 1234, left: 1234 },
         };
-        await route.fulfill({ response, json: { ...status, job } });
+        await route.fulfill({ response, json: { ...status, job, ai: 'on' } });
       });
       await tv.getByTestId('settings-open').click();
       await tv.getByRole('radio', { name: lang, exact: true }).click();
@@ -139,6 +140,8 @@ for (const { lang, busy, stop } of [
       const songs = tv.getByTestId('songs');
       const progress = songs.getByTestId('year-check-progress');
       await expect(progress).toContainText(busy);
+      await expect(progress.getByTestId('year-check-ai-idle')).toBeVisible();
+      await progress.screenshot({ path: test.info().outputPath(`progress-${lang}.png`) });
       await expect(songs.getByTestId('years-stop')).toHaveText(stop);
       await expect(progress).toBeInViewport({ ratio: 1 });
       expect(await songs.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);

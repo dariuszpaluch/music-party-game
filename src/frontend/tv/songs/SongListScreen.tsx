@@ -116,7 +116,7 @@ export const SongListScreen = ({
             </span>
           )}
           <span className={styles.spacer} />
-          {job?.running && <YearCheckProgress job={job} onStop={() => void stop()} />}
+          {status?.job.running && <YearCheckProgress status={status} onStop={() => void stop()} />}
         </>
       }
     >

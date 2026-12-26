@@ -4,7 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow, SongsPage } from '../../../shared/songs';
-import type { YearCheckStatus, YearProviderWork } from '../../../shared/years';
+import type { YearAiState, YearCheckStatus, YearProviderWork } from '../../../shared/years';
 import { mount, typeInto, type Mounted } from '../../testing/mount';
 import { SongListScreen } from './SongListScreen';
 
@@ -48,6 +48,7 @@ type Call = { url: string; method: string; body: unknown };
 let screen: Mounted;
 let calls: Call[];
 let job: YearCheckStatus;
+let ai: YearAiState;
 let scrollToEnd: () => void;
 
 const answer = (body: unknown): Response => ({ ok: true, status: 200, json: () => Promise.resolve(body) }) as Response;
@@ -58,7 +59,7 @@ const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respon
   calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
 
   if (url.startsWith('/api/host/years')) {
-    return Promise.resolve(answer({ job }));
+    return Promise.resolve(answer({ job, ai }));
   }
 
   return Promise.resolve(method === 'GET' ? answer(PAGE) : ({ ok: true, status: 204 } as Response));
@@ -102,6 +103,7 @@ describe('SongListScreen', () => {
   beforeEach(() => {
     calls = [];
     job = IDLE;
+    ai = 'on';
     scrollToEnd = () => undefined;
     globalThis.fetch = jest.fn(fakeFetch) as typeof fetch;
   });
@@ -252,6 +254,18 @@ describe('SongListScreen', () => {
     expect(allByTestId('ai-limit-question')[0].textContent).toContain('limitu pytań (100)');
     await click(allByTestId('ai-limit-more')[0]);
     expect(calls.filter(({ method }) => method === 'POST').map(({ url }) => url)).toEqual(['/api/host/years/more-ai']);
+  });
+
+  it.each<[string, YearAiState, Partial<YearCheckStatus>, string | undefined]>([
+    ['it has no key', 'no-api-key', {}, 'AI wyłączone'],
+    ['it failed', 'on', { stopped: 'ai-failed' }, 'AI: błąd'],
+    ['it reached the limit', 'on', { reachedAiLimit: 100 }, 'AI: limit pytań'],
+    ['it has nothing to ask', 'on', {}, undefined],
+  ])('says why AI asks nothing during a check: %s', async (_, aiState, changes, text) => {
+    ai = aiState;
+    job = { ...IDLE, running: true, ...changes };
+    await open();
+    expect(allByTestId('year-check-ai-idle')[0]?.textContent).toBe(text);
   });
 
   it('says that AI works while MusicBrainz is busy', async () => {
