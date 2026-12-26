@@ -10,7 +10,7 @@ import { createChangeGame, createGameDocument, type ChangeGame, type GameDocumen
 import { setPaused } from '../game/hostActions';
 import { joinLobby } from '../game/lobby';
 import { next } from '../game/nextTurn';
-import { refuse } from '../game/refusal';
+import { Refusal, refuse } from '../game/refusal';
 import { start } from '../game/startGame';
 import { newGame, type Card, type GameState, type PlayingGame, type StartedGame } from '../game/state';
 import { playingGame } from '../game/table';
@@ -96,6 +96,7 @@ describe('deck loader', () => {
   let asked: string[];
   let failing: Set<string>;
   let outage: Map<string, number>;
+  let isLoggedIn: boolean;
   let deck: Song[];
   let deckReads: number;
   let switchedOff: string[];
@@ -120,6 +121,11 @@ describe('deck loader', () => {
       songData: async (spotifyId) => {
         asked.push(spotifyId);
         await whileLoading[spotifyId]?.();
+
+        if (!isLoggedIn) {
+          throw new MusicError('token-invalid');
+        }
+
         const left = outage.get(spotifyId) ?? 0;
 
         if (left) {
@@ -151,6 +157,7 @@ describe('deck loader', () => {
     asked = [];
     failing = new Set();
     outage = new Map();
+    isLoggedIn = true;
     deck = [];
     deckReads = 0;
     switchedOff = [];
@@ -192,6 +199,40 @@ describe('deck loader', () => {
       spotify: true,
     });
     expect(loader.progress()).toBeNull();
+  });
+
+  describe('without the Spotify login', () => {
+    const withFile = (songId: string): Song => ({
+      ...linkOnly(songId),
+      sources: { file: `${songId}.mp3`, spotifyId: songId },
+    });
+
+    beforeEach(async () => {
+      isLoggedIn = false;
+      await game.set(lobby('Kasia'));
+    });
+
+    it('leaves out a Song that needs the login for its data, but not as an unplayable one', async () => {
+      const { loader } = setUp();
+      const { cards } = await loader.deal([withFile('A'), full('B', 1980), full('C', 1990)]);
+
+      expect(idsIn(cards)).toEqual(['B', 'C']);
+      expect(unplayable).toEqual([]);
+    });
+
+    it('asks for the login when too few Cards are left because of it', async () => {
+      const { loader } = setUp();
+
+      await expect(loader.deal([withFile('A'), full('B', 1980)])).rejects.toEqual(new Refusal('not-connected'));
+    });
+
+    it('does not ask for the login when the Songs that left the Deck have no link', async () => {
+      const { loader } = setUp();
+      const onlyFile = { ...linkOnly('A'), sources: { file: 'A.mp3' } };
+
+      expect(idsIn((await loader.deal([onlyFile, full('B', 1980)])).cards)).toEqual(['B']);
+      expect(unplayable).toEqual(['A']);
+    });
   });
 
   it('asks Spotify for the data with the Spotify id, and never for a Song that has only a file', async () => {

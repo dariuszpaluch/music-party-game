@@ -15,6 +15,9 @@ const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
 const MAX_BUILDS_OF_A_CARD = 3;
 const MAX_READS_OF_EDITS = 3;
 
+/** The Song needs the Spotify login for its data, and there is none. */
+const NEEDS_LOGIN = 'needs-login';
+
 const toCard = ({ songId, sources, title, artist, year }: Song & { year: number }): Card => ({
   songId,
   sources,
@@ -52,7 +55,7 @@ const canLoadUpTo = (state: GameState, min: number): boolean =>
  * What the Collection file does not have comes from the tags of the Song file, then from Spotify. A Song that still has
  * no title, artist or year leaves the Deck, so the rules only ever see complete Cards. A Song whose Spotify request
  * failed stays queued, but without a Spotify login a Song with a file leaves the Deck: such a Song needs no login to start
- * a game.
+ * a game. When too few Cards are left because of that, `deal` refuses with `not-connected`.
  */
 export const createDeckLoader = ({
   game,
@@ -70,14 +73,14 @@ export const createDeckLoader = ({
   songData: MusicBackend['track'];
   /** Null when the file or its tags cannot be read. */
   songFileData: (file: string) => Promise<SongFileData | null>;
-  /** Runs when a Song has no data for a Card, before the Song leaves the Deck. */
+  /** Runs when a Song has no data for a Card, before the Song leaves the Deck. Not when only the login is missing. */
   afterUnplayable: (songId: string) => Promise<void>;
 }) => {
   let progress: { done: number; total: number } | null = null;
   let filling: Promise<'done' | 'stopped'> | undefined;
   let changeCount = 0;
 
-  const loadCard = async (card: Song, songDataOf: MusicBackend['track']): Promise<Card | null> => {
+  const loadCard = async (card: Song, songDataOf: MusicBackend['track']): Promise<Card | typeof NEEDS_LOGIN | null> => {
     if (isComplete(card)) {
       return toCard(card);
     }
@@ -93,13 +96,17 @@ export const createDeckLoader = ({
     const data =
       spotifyId === undefined
         ? null
-        : await songDataOf(spotifyId).catch((error: unknown) => {
+        : await songDataOf(spotifyId).catch((error: unknown): typeof NEEDS_LOGIN => {
             if (file !== undefined && error instanceof MusicError && isLoginLost(error.code)) {
-              return null;
+              return NEEDS_LOGIN;
             }
 
             throw error;
           });
+
+    if (data === NEEDS_LOGIN) {
+      return NEEDS_LOGIN;
+    }
 
     if (!data) {
       await afterUnplayable(card.songId);
@@ -156,7 +163,7 @@ export const createDeckLoader = ({
         continue;
       }
 
-      let loaded: Card | null = null;
+      let loaded: Awaited<ReturnType<typeof loadCard>> = null;
 
       try {
         loaded = await loadCard(song, songDataOnce);
@@ -180,11 +187,12 @@ export const createDeckLoader = ({
         count: builds.songId === song.songId ? builds.count + 1 : 1,
       };
       const isLastBuild = builds.count >= MAX_BUILDS_OF_A_CARD;
+      const card = loaded === NEEDS_LOGIN ? null : loaded;
 
       await saveChange((current) => {
         const hasLatestEdits = changeCountOfDeck === changeCount;
 
-        return hasLatestEdits || isLastBuild ? takeLoaded(current, song.songId, loaded) : current;
+        return hasLatestEdits || isLastBuild ? takeLoaded(current, song.songId, card) : current;
       });
     }
   };
@@ -200,9 +208,10 @@ export const createDeckLoader = ({
   return {
     /**
      * The start of a game for the players who are in the Lobby when the loading ends: the loaded Cards, and the ids of
-     * the Songs that still load. Has too few Cards only when the Deck does. When Spotify keeps failing, it
-     * gives the loaded Cards if they are enough for the players and the first Turn, else it refuses with
-     * `spotify-failed`. The loaded Cards have the edits that the host saved while they loaded.
+     * the Songs that still load. Has too few Cards only when the Deck does; when a login would add Cards, it refuses with
+     * `not-connected` instead. When Spotify keeps failing, it gives the loaded Cards if they are enough for the players
+     * and the first Turn, else it refuses with `spotify-failed`. The loaded Cards have the edits that the host saved while
+     * they loaded.
      */
     deal: async (deck: Song[]): Promise<{ cards: Card[]; upcoming: string[] }> => {
       if (deck.every(isComplete)) {
@@ -212,6 +221,7 @@ export const createDeckLoader = ({
       let loaded: Card[] = [];
       let queue = deck;
       let failures = 0;
+      let isLoginMissing = false;
       let readsOfEdits = 0;
       let changeCountOfEdits: number | undefined;
 
@@ -227,6 +237,10 @@ export const createDeckLoader = ({
 
           if (hasSpotifyFailed && !deckIsEnough(loaded.length, playerCount)) {
             return refuse('spotify-failed');
+          }
+
+          if (isLoginMissing && !queue.length && !deckIsEnough(loaded.length, playerCount)) {
+            return refuse('not-connected');
           }
 
           if (hasSpotifyFailed || loaded.length >= total || !queue.length) {
@@ -245,7 +259,13 @@ export const createDeckLoader = ({
 
           try {
             const card = await loadCard(queue[0], songData);
-            loaded = card ? [...loaded, card] : loaded;
+
+            if (card === NEEDS_LOGIN) {
+              isLoginMissing = true;
+            } else if (card) {
+              loaded = [...loaded, card];
+            }
+
             queue = queue.slice(1);
             failures = 0;
           } catch (error) {
