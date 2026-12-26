@@ -38,7 +38,6 @@ const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
   return path || 'the game';
 };
 
-/** Also without the cover: it can load again after the undo. */
 const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
   ...state,
   undo: [],

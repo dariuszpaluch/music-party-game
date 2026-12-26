@@ -19,7 +19,6 @@ const START_MS = Date.UTC(2026, 0, 1, 20);
 const SPEAKER = 'sonos-salon';
 
 const MAX_COVER_WAIT_MS = 5_000;
-/** The app looks only at the first bytes of a cover. */
 const PNG_START = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
 
 const MAX_SMALL_COLLECTION_PLAYERS = 8;
@@ -104,7 +103,7 @@ export type Sim = {
   setLastMove: (kind: string) => void;
   game: () => Promise<GameState>;
   read: (apiPath: string, playerKey?: string) => Promise<string>;
-  /** Every Song file event that the TV got since the start, as text. */
+  /** Every Song file event that the TV got since the start, as text. Throws when the TV lost its stream. */
   songFileEvents: () => string;
   /** With a token it is a phone's request, without one the host's. */
   send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
@@ -137,7 +136,8 @@ export const startSim = async (
 ): Promise<Sim> => {
   let nowMs = START_MS;
   let clockTimer: ClockTimer | undefined;
-  const { url, game, join, loginToSpotify, whenDeckIdle, stop } = await startTestParty({
+  const closing = new AbortController();
+  const party = await startTestParty({
     music: { ...createFakeMusic(), track: createFakeSongData() },
     collectionsDir,
     musicDir: musicDirOf(collectionsDir),
@@ -151,7 +151,15 @@ export const startSim = async (
     },
   });
 
-  const coverIsMissing = async (): Promise<boolean> => {
+  const { url, game, join, loginToSpotify, whenDeckIdle } = party;
+
+  const stop = (): Promise<void> => {
+    closing.abort();
+
+    return party.stop();
+  };
+
+  const isCoverMissing = async (): Promise<boolean> => {
     const { phase, table } = await game();
 
     return (
@@ -163,12 +171,10 @@ export const startSim = async (
     );
   };
 
-  /** A Reveal by the clock does not wait for the cover, and a cover must not come between a move and its
-   * check. A game with nobody left loads no cover. */
   const waitForCover = async (): Promise<void> => {
     const giveUpAt = Date.now() + MAX_COVER_WAIT_MS;
 
-    while (await coverIsMissing()) {
+    while (await isCoverMissing()) {
       if (Date.now() > giveUpAt) {
         throw new Error('simulator: the cover of the Song file did not come after the Reveal');
       }
@@ -227,7 +233,7 @@ export const startSim = async (
       await ok(send('/host/players', { name: `Stół ${i + 1}` }));
     }
 
-    const songFileEvents = await openTvWithSound(url);
+    const songFileEvents = await openTvWithSound(url, closing.signal);
     await loginToSpotify();
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
     await ok(send('/host/collections', { picked: setup.collections }));

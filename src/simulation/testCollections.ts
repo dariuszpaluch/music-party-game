@@ -62,7 +62,7 @@ export const writeTestCollections = async (): Promise<string> => {
       });
 
       if (hasFiles) {
-        const ids = Array.from({ length: to - from }, (_, i) => String(from + i).padStart(4, '0'));
+        const ids = Array.from({ length: to - from }, (_, index) => String(from + index).padStart(4, '0'));
         await Promise.all(ids.map((id) => writeFile(path.join(musicDirOf(dir), songFileOf(id)), '')));
       }
 
