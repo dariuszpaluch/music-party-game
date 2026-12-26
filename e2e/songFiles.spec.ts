@@ -66,7 +66,7 @@ test.describe('a Song with data only in the tags of its file', () => {
     const tv = await startGameOnTv(party);
     const turn = await turnInfo(page);
     const [, number] = /^Tagged Song (\d)$/.exec(turn.title) ?? [];
-    expect(turn).toMatchObject({ artist: `Tagged Band ${number}`, year: 1970 + Number(number) });
+    expect(turn).toMatchObject({ artist: `Tagged/Band ${number}`, year: 1970 + Number(number) });
 
     await party.endClock();
     await expect(tv.getByTestId('reveal-title')).toHaveText(turn.title);

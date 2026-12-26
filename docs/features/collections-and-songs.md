@@ -28,6 +28,7 @@
 - With `MUSIC_DIR` a row can have the path of a Song file in the `file` column, with or without a Spotify link ([../collections.md](../collections.md#song-files)). The file plays before Spotify ([music.md](music.md)).
 - Rows with the same id bring their sources together, also from the Collections that are not picked (the same as the year). A row keeps its own file when another row names a different one.
 - A broken file, broken tags or a read of more than 5 s give a log line, one for each file, and the game goes on without the tags.
+- A title or an artist from the tags becomes one line of at most 200 characters, without control characters. Several artists in the tags are joined with a comma. A `/` in an ID3v2.3 artist stays, because it can be a part of the name.
 - The path can hold the title. So no view, event or answer has it, also not after the Reveal and not in the Song list.
 
 ## Design

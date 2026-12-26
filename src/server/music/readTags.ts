@@ -8,6 +8,8 @@ const MAX_READ_MS = 5_000;
 export const readTags: ReadTags = async (filePath) => {
   const { common, format, quality } = await parseFile(filePath, {
     skipCovers: true,
+    // By default the library cuts an ID3v2.3 artist at each "/", also when it is a part of the name.
+    id3v23Separator: '',
     signal: AbortSignal.timeout(MAX_READ_MS),
   });
   const hasNoTags = format.tagTypes.length === 0;
@@ -17,5 +19,7 @@ export const readTags: ReadTags = async (filePath) => {
     throw new Error(quality.warnings[0]?.message ?? 'not a music file');
   }
 
-  return { title: common.title, artist: common.artists?.join(', ') ?? common.artist, year: common.year };
+  const { title, artist, artists = [], year } = common;
+
+  return { title, artist: artists.length > 1 ? artists.join(', ') : artist, year };
 };

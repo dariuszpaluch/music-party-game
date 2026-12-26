@@ -61,16 +61,20 @@ const riffChunk = (id: string, content: Buffer): Buffer => {
   return Buffer.concat([head, content, Buffer.alloc(content.length % 2)]);
 };
 
-const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer =>
-  riffChunk(
-    'LIST',
-    Buffer.concat([
-      Buffer.from('INFO'),
-      ...Object.entries({ INAM: title, IART: artist, ICRD: String(year) }).map(([id, text]) =>
-        riffChunk(id, Buffer.from(`${text}\0`)),
-      ),
-    ]),
-  );
+const id3Frame = (id: string, text: string): Buffer => {
+  const head = Buffer.alloc(11);
+  head.write(id, 0);
+  head.writeUInt32BE(text.length + 1, 4);
+
+  return Buffer.concat([head, Buffer.from(text, 'latin1')]);
+};
+
+/** An ID3v2.3 tag: here the library can cut an artist at each `/`. The tag must be shorter than 128 bytes. */
+const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer => {
+  const frames = Buffer.concat([id3Frame('TIT2', title), id3Frame('TPE1', artist), id3Frame('TYER', String(year))]);
+
+  return riffChunk('ID3 ', Buffer.concat([Buffer.from('ID3'), Buffer.from([3, 0, 0, 0, 0, 0, frames.length]), frames]));
+};
 
 /** A WAV file with one byte per sample: 128 is silence. `tags` go after the sound. */
 const silentWav = (seconds: number, tags: Buffer = Buffer.alloc(0)): Buffer => {
@@ -104,7 +108,7 @@ const createMusicDir = (collections: string): string => {
 
   if (collections === 'song-file-tags') {
     for (let index = 1; index <= TAGGED_FILES; index += 1) {
-      const tags = wavTags({ title: `Tagged Song ${index}`, artist: `Tagged Band ${index}`, year: 1970 + index });
+      const tags = wavTags({ title: `Tagged Song ${index}`, artist: `Tagged/Band ${index}`, year: 1970 + index });
       writeFileSync(path.join(dir, `made-up/tagged-${index}.wav`), silentWav(SONG_FILE_S, tags));
     }
 
