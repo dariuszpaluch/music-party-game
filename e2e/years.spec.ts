@@ -125,7 +125,12 @@ for (const { lang, busy, stop } of [
       await tv.route('**/api/host/years', async (route) => {
         const response = await route.fetch();
         const status: YearsStatus = await response.json();
-        const job = { ...status.job, running: true, isRetrying: true, run: { done: 1234, left: 1234 } };
+        const job: YearsStatus['job'] = {
+          ...status.job,
+          running: true,
+          providers: { musicBrainz: { state: 'retrying', current: null }, ai: { state: 'asking', current: null } },
+          run: { done: 1234, left: 1234 },
+        };
         await route.fulfill({ response, json: { ...status, job } });
       });
       await tv.getByTestId('settings-open').click();

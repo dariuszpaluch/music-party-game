@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../../shared/songs';
+import { YEAR_PROVIDERS } from '../../../shared/years';
 import { useDebounce } from '../../shared/useDebounce';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -38,8 +39,9 @@ export const SongListScreen = ({
   const collectionRef = useRef<HTMLSelectElement>(null);
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
+  const checkingIds = job ? YEAR_PROVIDERS.map((provider) => job.providers[provider].current?.spotifyId) : [];
   const refreshKey = job
-    ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}|${job.queued.length}`
+    ? `${job.running}|${checkingIds.join()}|${job.done}|${job.unsure}|${job.queued.length}`
     : undefined;
   const {
     data: page,
@@ -72,7 +74,7 @@ export const SongListScreen = ({
   };
 
   const checkOf = (spotifyId: string): CheckState => {
-    if (job?.current?.spotifyId === spotifyId) {
+    if (checkingIds.includes(spotifyId)) {
       return 'checking';
     }
 
