@@ -840,7 +840,7 @@ describe('"Start gry" while Spotify is down', () => {
 
     await party.whenDeckIdle();
     const before = await party.game();
-    expect(await errorOf(await party.send('/api/host/game/repeat-turn', { turnId: before.table!.turn.id }))).toEqual({
+    expect(await errorOf(await party.send('/api/host/game/omit-song', { turnId: before.table!.turn.id }))).toEqual({
       status: 400,
       error: 'spotify-failed',
     });

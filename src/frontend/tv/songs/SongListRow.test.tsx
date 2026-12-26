@@ -33,7 +33,6 @@ const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
       collectionName="Mixed"
       check={check}
       isSelected={false}
-      canPreview
       canConfirmYear
       onSelect={jest.fn()}
       onToggle={jest.fn()}

@@ -21,7 +21,7 @@ const HostedTurnMain = (props: TurnMainProps): ReactNode => (
 
 const mountHosted = (props: TurnMainProps): Mounted => {
   const game = hostedGameOf(
-    { turnId: 'turn-1', next: { kind: 'turn', playerId: 'Ola' }, canChangeSong: true },
+    { turnId: 'turn-1', next: { kind: 'turn', playerId: 'Ola' }, canOmitSong: true },
     makeTable(),
   );
 

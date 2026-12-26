@@ -14,7 +14,7 @@
 - A skip clears the Selection and the typed answer.
 - A trade by the active player before the reveal is refused (`not-revealed`): the new card would shift the Position on their timeline. A trade never changes the Turn, with one exception: a trade that leaves nobody who can steal ends the steal window (`steal.md`).
 - A trade that reaches the target counts at the end of the round (see `game-end.md`).
-- The player's own skip does not touch the Switched-off songs. The host's "Wyłącz piosenkę" (Omit song) does (see `host-controls.md`).
+- The player's own skip does not touch the Switched-off songs. The host's "Pomiń i wyłącz piosenkę" (Omit song) does, and it gives back the Tokens that the song cost (see `host-controls.md`).
 
 ## Design
 

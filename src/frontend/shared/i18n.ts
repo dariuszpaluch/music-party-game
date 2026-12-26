@@ -227,7 +227,6 @@ const pl = {
     'no-answer': 'Gracz nie wpisał odpowiedzi.',
     'verdict-decided': 'Ta odpowiedź jest już oceniona.',
     paused: 'Gra jest wstrzymana. Poczekaj, aż host ją wznowi.',
-    'not-placing': 'Karta tej tury ma już miejsce.',
     'no-player': 'Nie ma takiego gracza.',
     'stale-turn': 'Ta tura już minęła. Spróbuj jeszcze raz.',
     'no-tokens': 'Masz za mało żetonów.',
@@ -410,7 +409,6 @@ const pl = {
       pass: `„Nie kradnę” (${who})`,
       next: 'przejście do następnego',
       'omit-song': 'wyłączenie piosenki',
-      'repeat-turn': 'powtórzenie tury',
     };
 
     return `Cofnąć: ${moves[move]}?`;
@@ -420,7 +418,6 @@ const pl = {
   resume: 'Wznów',
   playersButton: 'Gracze',
   playersMeta: (n: number) => `${n} przy stole`,
-  repeatTurn: 'Powtórz turę',
   seekForward: '+15 s',
   seekForwardLabel: 'Przewiń piosenkę o 15 sekund',
   volumeDown: 'Ciszej',
@@ -430,8 +427,9 @@ const pl = {
   songReveal: 'odsłona',
   fullscreen: 'Pełny ekran',
   fullscreenExit: 'Wyjdź z pełnego ekranu',
-  omitSong: 'Wyłącz piosenkę',
-  omitSongHint: 'na stałe',
+  omitSong: 'Pomiń i wyłącz piosenkę',
+  /** The same words on two lines: the TV footer has no room for one. */
+  omitSongLines: ['Pomiń', 'i wyłącz piosenkę'],
   pausedTitle: 'Pauza',
   pausedTv: 'Gra wstrzymana. Muzyka stoi, a telefony czekają na hosta.',
   pausedHead: 'Gra wstrzymana',
@@ -521,7 +519,6 @@ const pl = {
   songsNo: 'Nie',
   songsSwitchName: (title: string) => `W grze: ${title}`,
   songsPreview: (title: string) => `Odsłuchaj: ${title}`,
-  songsPreviewInGame: 'Odsłuch jest niedostępny w trakcie gry: głośnik gra piosenkę tury.',
   songsEmpty: 'Brak piosenek dla tych filtrów.',
   songsLoadFailed: 'Nie udało się wczytać listy. Spróbuj ponownie.',
   songsSwitchFailed: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
@@ -864,7 +861,6 @@ const en: Dictionary = {
     'no-answer': 'The player typed no answer.',
     'verdict-decided': 'This answer is already judged.',
     paused: 'The game is paused. Wait for the host to resume it.',
-    'not-placing': 'The card of this turn is already placed.',
     'no-player': 'There is no such player.',
     'stale-turn': 'That turn is over. Try again.',
     'no-tokens': 'You do not have enough tokens.',
@@ -1047,7 +1043,6 @@ const en: Dictionary = {
       pass: `the "I do not steal" of ${who}`,
       next: '"Next"',
       'omit-song': '"Omit song"',
-      'repeat-turn': '"Repeat turn"',
     };
 
     return `Undo ${moves[move]}?`;
@@ -1057,7 +1052,6 @@ const en: Dictionary = {
   resume: 'Resume',
   playersButton: 'Players',
   playersMeta: (n: number) => `${n} at the table`,
-  repeatTurn: 'Repeat turn',
   seekForward: '+15 s',
   seekForwardLabel: 'Go 15 seconds forward in the song',
   volumeDown: 'Quieter',
@@ -1068,7 +1062,7 @@ const en: Dictionary = {
   fullscreen: 'Full screen',
   fullscreenExit: 'Exit full screen',
   omitSong: 'Omit song',
-  omitSongHint: 'for good',
+  omitSongLines: ['Omit song', 'for good'],
   pausedTitle: 'Paused',
   pausedTv: 'The game is paused. The music is stopped and the phones wait for the host.',
   pausedHead: 'Game paused',
@@ -1156,7 +1150,6 @@ const en: Dictionary = {
   songsNo: 'No',
   songsSwitchName: (title: string) => `In play: ${title}`,
   songsPreview: (title: string) => `Preview: ${title}`,
-  songsPreviewInGame: 'Preview is not available during a game: the speaker plays the song of the turn.',
   songsEmpty: 'No songs for these filters.',
   songsLoadFailed: 'The list did not load. Try again.',
   songsSwitchFailed: 'The change was not saved. Try again.',

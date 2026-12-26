@@ -26,7 +26,11 @@ type Container = Record<string, unknown> | unknown[];
  * steps), so the reader applies only the steps that came after the save.
  */
 export const SAVED_RENAMES = {
-  game: { oldestVersion: 12, steps: [] },
+  game: {
+    oldestVersion: 12,
+    // The Host can no longer repeat a Turn. Its undo step in a saved game shows as a Skip.
+    steps: [[{ value: 'undo.*.move', from: 'repeat-turn', to: 'skip' }]],
+  },
   collections: { formerKey: 'decks', steps: [] },
   songEdits: { steps: [] },
   playHistory: { oldestVersion: 0, steps: [] },

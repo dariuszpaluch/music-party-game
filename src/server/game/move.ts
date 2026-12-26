@@ -1,7 +1,7 @@
 import type { Move } from '../../shared/game';
 import { answerAsk } from './ask';
 import { finishClocks, stopAutoAdvance, type ClockEnd } from './clock';
-import { omitSong, repeatTurn, requirePhoneless } from './hostActions';
+import { omitSong, requirePhoneless } from './hostActions';
 import { next } from './nextTurn';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
@@ -35,7 +35,6 @@ export type MoveInput =
   | { kind: 'next'; turnId?: string }
   | { kind: 'stop-auto-advance'; turnId: string }
   | { kind: 'omit-song'; turnId: string }
-  | { kind: 'repeat-turn'; turnId: string }
   | { kind: 'clock-end' };
 
 /**
@@ -53,7 +52,6 @@ export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> 
   steal: 'refuse',
   reveal: 'refuse',
   'omit-song': 'refuse',
-  'repeat-turn': 'refuse',
   verdict: 'refuse',
   next: 'ignore',
   'stop-auto-advance': 'ignore',
@@ -196,9 +194,6 @@ const playRule = (state: PlayingGame, move: MoveInput, nowMs: number): Played =>
 
     case 'omit-song':
       return { state: omitSong(state), undo: 'omit-song', playerId: null };
-
-    case 'repeat-turn':
-      return { state: repeatTurn(state), undo: 'repeat-turn', playerId: null };
 
     case 'clock-end':
       return playClockEnd(state, nowMs);

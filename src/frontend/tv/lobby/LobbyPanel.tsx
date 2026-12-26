@@ -122,7 +122,7 @@ export const LobbyPanel = ({
           onClose={closeDialog}
         />
       )}
-      {dialog === 'songs' && <SongListScreen canPreview onClose={closeDialog} />}
+      {dialog === 'songs' && <SongListScreen onClose={closeDialog} />}
     </aside>
   );
 };

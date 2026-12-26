@@ -21,7 +21,6 @@ export type SongListRowProps = {
   collectionName?: string;
   check: CheckState;
   isSelected: boolean;
-  canPreview: boolean;
   canConfirmYear: boolean;
   onSelect: (song: SongRow) => void;
   onToggle: (song: SongRow) => void;
@@ -37,7 +36,6 @@ export const SongListRow = ({
   collectionName,
   check,
   isSelected,
-  canPreview,
   canConfirmYear,
   onSelect,
   onToggle,
@@ -91,8 +89,6 @@ export const SongListRow = ({
         <Button
           icon="play"
           aria-label={t.songsPreview(song.title)}
-          title={canPreview ? undefined : t.songsPreviewInGame}
-          disabled={!canPreview}
           data-testid="song-preview"
           onClick={() => onPreview(song)}
         />

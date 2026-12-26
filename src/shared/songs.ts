@@ -37,8 +37,8 @@ export type SongRow = {
 };
 
 /**
- * `total`: rows that match the search and the tab. `scope`: songs of the collection filter. `switchedOff` and `unsure` count the
- * songs of `scope`. `toCheck`: the songs of the collection filter that a Year check of the filter would take now, without
+ * `total`: rows that match the search and the tab. `tabCounts`: the songs of the Collection filter in each
+ * tab, without the search. `toCheck`: the songs of the collection filter that a Year check of the filter would take now, without
  * those that the current run has already.
  */
 export type SongsPage = {
@@ -49,9 +49,7 @@ export type SongsPage = {
   /** The song that the request names as `edited`, also when the search, the tab or the `limit` leaves it out. */
   edited?: SongRow;
   total: number;
-  scope: number;
-  switchedOff: number;
-  unsure: number;
+  tabCounts: Record<SongTab, number>;
   toCheck: number;
   picked: CollectionCode[];
   available: { code: CollectionCode; name: string }[];

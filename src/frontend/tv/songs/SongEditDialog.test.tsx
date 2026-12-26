@@ -32,7 +32,6 @@ const render = (song: Partial<SongRow> = {}, check: CheckState = 'idle', checkPr
   screen.rerender(
     <SongEditDialog
       song={{ ...SONG, ...song }}
-      canPreview
       check={check}
       checkProblem={checkProblem}
       onCheck={onCheck}

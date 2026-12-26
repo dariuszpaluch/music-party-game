@@ -31,7 +31,6 @@ type SongListProps = {
   onMore: () => void;
   actions: SongActions;
   yearCheck: YearCheck;
-  canPreview: boolean;
   selected: SelectedSongs;
   onSelectedChange: (selected: SelectedSongs) => void;
   /** The song in the editor, `null` when the editor is closed. */
@@ -50,7 +49,6 @@ export const SongList = ({
   onMore,
   actions,
   yearCheck,
-  canPreview,
   selected,
   onSelectedChange,
   editing,
@@ -99,7 +97,6 @@ export const SongList = ({
             collectionName={hasCollectionColumn ? collectionNameOf(song) : undefined}
             check={yearCheck.stateOf(song.spotifyId)}
             isSelected={isSelected(song.spotifyId)}
-            canPreview={canPreview}
             canConfirmYear={actions.canConfirmYear}
             onSelect={toggle}
             onToggle={(row) => void actions.toggle(row)}
@@ -118,7 +115,6 @@ export const SongList = ({
       {editing && (
         <SongEditDialog
           song={loadedSongs.find(({ spotifyId }) => spotifyId === editing.spotifyId) ?? editing}
-          canPreview={canPreview}
           check={yearCheck.stateOf(editing.spotifyId)}
           checkProblem={yearCheck.problem}
           onCheck={({ spotifyId }) => yearCheck.start([spotifyId])}

@@ -120,7 +120,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
           >
             {t.playersButton}
           </Button>
-          <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />
+          {isLobby && <SongsLink listOpen={songsTab !== null} onOpen={() => setSongsTab('all')} />}
         </div>
         <TimeFields settings={settings} changeSettings={changeSettings} />
         {isLobby && (
@@ -134,7 +134,6 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
       </div>
       {songsTab && (
         <SongListScreen
-          canPreview={isLobby}
           initialTab={songsTab}
           initialCollection={songsTab === 'unsure' ? 'all' : undefined}
           onClose={() => setSongsTab(null)}

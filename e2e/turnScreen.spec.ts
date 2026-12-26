@@ -111,7 +111,7 @@ const view = ({
     settings: DEFAULT_SETTINGS,
     standings: null,
     next: { kind: 'turn', playerId: playerAfterKasia },
-    canChangeSong: true,
+    canOmitSong: true,
   };
 };
 

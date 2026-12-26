@@ -36,7 +36,6 @@ export type HostMove =
   | { name: 'stopAutoAdvance'; turnId: string }
   | { name: 'verdict'; turnId: string; accepted: boolean }
   | { name: 'omitSong'; turnId: string }
-  | { name: 'repeatTurn'; turnId: string }
   | { name: 'hostConfirm'; turnId: string; position: number }
   | { name: 'hostAnswer'; turnId: string; position: number; title: string; artist: string; mode: AnswerMode }
   | { name: 'hostClaimSteal'; turnId: string; playerId: string }

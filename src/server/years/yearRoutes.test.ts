@@ -333,7 +333,7 @@ describe('year routes (fake MusicBrainz)', () => {
     await fix('NEWER', 2008);
     const left = await songs('?collection=all&tab=unsure');
     expect(left.items.map(({ spotifyId }) => spotifyId)).toEqual(['CLEAR', 'UNKNOWN']);
-    expect(left.unsure).toBe(2);
+    expect(left.tabCounts.unsure).toBe(2);
     expect((await years()).job.unsure).toBe(2);
     expect((await fix('UNKNOWN', 12)).status).toBe(400);
     expect((await call('PUT', 'songs/UNKNOWN', { title: 'a', artist: 'b', year: 'x' })).status).toBe(400);

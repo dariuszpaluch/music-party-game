@@ -4,19 +4,19 @@ import type { PlayingTvView, TableView } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 
 /** Only a game that runs: a screen gives null in the lobby and after the end. */
-export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'> & {
+export type HostedGame = Pick<PlayingTvView, 'turnId' | 'next' | 'canOmitSong'> & {
   paused: boolean;
   /** `next` does not always say it: with no Card to draw it ends the game, also with nobody left. */
   isNobodyLeft: boolean;
 };
 
 export const hostedGameOf = (
-  { turnId, next, canChangeSong }: Pick<PlayingTvView, 'turnId' | 'next' | 'canChangeSong'>,
+  { turnId, next, canOmitSong }: Pick<PlayingTvView, 'turnId' | 'next' | 'canOmitSong'>,
   { paused, order, turnSkip }: TableView,
 ): HostedGame => ({
   turnId,
   next,
-  canChangeSong,
+  canOmitSong,
   paused,
   isNobodyLeft: !order.length && !turnSkip.length,
 });

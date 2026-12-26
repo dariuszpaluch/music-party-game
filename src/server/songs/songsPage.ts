@@ -128,6 +128,19 @@ const isInTab = (song: SongRow, tab: SongTab): boolean => {
   }
 };
 
+const countTabs = (songs: readonly SongRow[]): SongsPage['tabCounts'] => {
+  const countOf = (tab: SongTab): number => songs.filter((song) => isInTab(song, tab)).length;
+
+  return {
+    all: countOf('all'),
+    on: countOf('on'),
+    off: countOf('off'),
+    confirmed: countOf('confirmed'),
+    unconfirmed: countOf('unconfirmed'),
+    unsure: countOf('unsure'),
+  };
+};
+
 const findSongsWithWords = (songs: readonly SongRow[], search: string): SongRow[] => {
   const words = plain(search).split(/\s+/).filter(Boolean);
 
@@ -173,9 +186,7 @@ export const buildSongsPage = ({
     matchingIds: matching.map(({ spotifyId }) => spotifyId),
     edited: songs.find(({ spotifyId }) => spotifyId === edited),
     total: matching.length,
-    scope: songs.length,
-    switchedOff: songs.filter(({ switchedOn }) => !switchedOn).length,
-    unsure: songs.filter(({ unsure }) => unsure).length,
+    tabCounts: countTabs(songs),
     toCheck: [...findFilteredIds(catalog, collection)].filter((spotifyId) => songsToCheck.has(spotifyId)).length,
     picked: catalog.picked,
     available: catalog.collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),

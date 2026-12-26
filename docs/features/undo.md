@@ -3,7 +3,7 @@
 ## What it does
 
 - The host takes back the last move. It asks first and names the move ("Cofnąć: ...?"). It can be pressed again for earlier moves. At most 20 steps (`UNDO_LIMIT`).
-- Moves that can be undone: TAK or NIE to the ask step, the Answer (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the Confirmed selection, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Wyłącz piosenkę" (Omit song), "Powtórz turę" (Repeat turn). The `Move` names are in `MOVES` (`src/shared/game.ts`).
+- Moves that can be undone: TAK or NIE to the ask step, the Answer (with the window or reveal it opens), reveal (a clock that closed a window), host verdict, skip, trade, steal (the press, the Confirmed selection, the timeout), pass ("Nie kradnę"), "Następny" (Next, also the Auto-advance), "Pomiń i wyłącz piosenkę" (Omit song). The `Move` names are in `MOVES` (`src/shared/game.ts`).
 - Not undoable: pause and resume, add or remove a player, a join in a running game, settings, a Selection and a Confirmed selection, the host's stop of the Auto-advance, Replay song.
 - Disabled while the game is paused (`paused`): "Wznów" would resume the old song.
 
@@ -14,7 +14,7 @@
 - A restored turn after an Answer goes back to the Answer step with the full time. An undone "Następny" brings the reveal back with a full Auto-advance countdown.
 - An edit of a Song stays after an Undo: the Card that comes back into the Turn or into the Deck has the new title, artist and year. A Card that stays on a Timeline and a Dropped card keep the old data.
 - A Song that the host switches off in the Song list does not come back into the Deck with an Undo, also when the host switched it on again before the Undo. When it was the Card of the undone Turn, it comes back into that Turn.
-- Undoing Omit song brings its Card back into the Turn and switches the Song on again.
+- Undoing Omit song brings its Card, its step of the Turn, the Timelines and the Tokens back, and switches the Song on again.
 - Music after an undo: the restored song plays from the start (the Quiet volume in the placing or the stealing step, the Reveal volume when revealed). With the same song, a Turn that is no longer revealed goes back to the Quiet volume. `musicEffect.ts` chooses this, as for every change.
 - When the same song goes on, its Music problem and its length stay as they are now: an old problem does not come back over a song that plays, and a new one does not go away. A problem that a retry fixed does not come back.
 - The host sends `depth` with the move (guard: `../architecture.md`, Invariants).

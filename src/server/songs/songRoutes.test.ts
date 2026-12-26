@@ -106,8 +106,7 @@ describe('song list routes (host)', () => {
     const page = await list();
     expect(page).toMatchObject({
       total: 3,
-      scope: 3,
-      switchedOff: 0,
+      tabCounts: { all: 3, off: 0 },
       picked: ['fx-oldies'],
     });
     expect(page.items.map(({ title, year, source, switchedOn }) => [title, year, source, switchedOn])).toEqual([
@@ -173,7 +172,7 @@ describe('song list routes (host)', () => {
     );
     const off = await list('?tab=off');
     expect(off.items.map(({ spotifyId }) => spotifyId)).toEqual(['AAAAAAAAAAAAAAAAAAAAA1']);
-    expect(off).toMatchObject({ total: 1, scope: 3, switchedOff: 1 });
+    expect(off).toMatchObject({ total: 1, tabCounts: { all: 3, off: 1 } });
     expect((await list('?tab=on')).total).toBe(2);
     expect(await (await fetch(`${party.url}/api/host/songs/switched-off-count`)).json()).toEqual({ count: 1 });
     expect(

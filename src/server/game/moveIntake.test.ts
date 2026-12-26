@@ -107,7 +107,6 @@ describe('the Moves of the Host', () => {
     ['next', {}],
     ['verdict', { accepted: true }],
     ['omit-song', {}],
-    ['repeat-turn', {}],
   ];
   const tvOnlyMoves: [string, object][] = [
     ['stop-auto-advance', {}],
@@ -145,7 +144,6 @@ describe('the Moves of the Host', () => {
 
   it.each([
     ['omit-song', {}, 'stale-turn'],
-    ['repeat-turn', {}, 'stale-turn'],
     ['host-play/confirm', { position: 0 }, 'stale-turn'],
     ['host-play/answer', { position: 0 }, 'stale-turn'],
     ['host-play/steal/claim', { playerId: 'any' }, 'stale-turn'],
@@ -196,7 +194,6 @@ describe('the Moves of the Host', () => {
     ['stop-auto-advance', {}, NO_TURN_ID],
     ['verdict', { turnId: 'any' }, 'accepted: Invalid input: expected boolean, received undefined'],
     ['omit-song', {}, NO_TURN_ID],
-    ['repeat-turn', {}, NO_TURN_ID],
     ['host-play/confirm', { turnId: 'any', position: -1 }, 'position: Too small: expected number to be >=0'],
     ['host-play/answer', { position: 0 }, NO_TURN_ID],
     ['host-play/steal/claim', { turnId: 'any' }, 'playerId: Invalid input: expected string, received undefined'],
