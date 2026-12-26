@@ -60,9 +60,9 @@ export const SongList = ({
 }: SongListProps): ReactNode => {
   const t = useTvText();
   const listRef = useRef<HTMLElement>(null);
-  const { items, edited, total, picked, available } = page;
+  const { items, matchingIds, edited, total, picked, available } = page;
   const { selectedIds, selectedPart, isSelected, toggle, toggleAll, clear } = selectionOf({
-    visibleSongs: items,
+    matchingIds,
     selected,
     onChange: onSelectedChange,
   });

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { TvView } from '../../shared/game';
 import { HostControlsContext, hostedGameOf } from '../hostControls/hostControls';
+import { useScreenAwake } from '../shared/useScreenAwake';
 import { useViewStream } from '../shared/useViewStream';
 import { TvEnd } from './game/end/TvEnd';
 import { TvGame } from './game/TvGame';
@@ -31,6 +32,7 @@ const screenOf = (view: TvView | undefined): ReactNode => {
 export const TvScreen = (): ReactNode => {
   const t = useTvText();
   const view = useViewStream<TvView>('/api/host/events');
+  useScreenAwake(true);
   const game = view?.phase === 'playing' ? hostedGameOf(view, view.table) : null;
 
   return (

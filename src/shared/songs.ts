@@ -5,7 +5,8 @@ import type { AiAnswer } from './years';
 export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'spotify'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
-export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
+/** `confirmed`: the songs with a Confirmed year. `unconfirmed`: all others, also the ones with an Unsure year. */
+export const SONG_TABS = ['all', 'on', 'off', 'confirmed', 'unconfirmed', 'unsure'] as const;
 export type SongTab = (typeof SONG_TABS)[number];
 
 export const MAX_SONG_TEXT = 200;
@@ -43,6 +44,8 @@ export type SongRow = {
 export type SongsPage = {
   /** The first rows of the sorted list, up to the `limit` of the request. */
   items: SongRow[];
+  /** The Spotify ids of all the rows that match the search and the tab, also past the `limit`. */
+  matchingIds: string[];
   /** The song that the request names as `edited`, also when the search, the tab or the `limit` leaves it out. */
   edited?: SongRow;
   total: number;

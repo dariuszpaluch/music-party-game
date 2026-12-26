@@ -216,6 +216,11 @@
 
 /* On a laptop the label of the answer starts its first line, so a long answer leaves room for the cards */
 @media (max-height: 900px) {
+  /* The answer sits lower, so the window of the rows does not cut the artists of the upper row */
+  .board {
+    --box-bottom: 8px;
+  }
+
   .answer {
     row-gap: 8px;
     padding: 8px 12px;

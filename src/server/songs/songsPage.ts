@@ -109,16 +109,22 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
   return [...bySpotifyId.values()];
 };
 
-const isInTab = ({ switchedOn, unsure }: SongRow, tab: SongTab): boolean => {
+const hasConfirmedYear = ({ source }: SongRow): boolean => source === 'confirmed' || source === 'auto-confirmed';
+
+const isInTab = (song: SongRow, tab: SongTab): boolean => {
   switch (tab) {
     case 'all':
       return true;
     case 'on':
-      return switchedOn;
+      return song.switchedOn;
     case 'off':
-      return !switchedOn;
+      return !song.switchedOn;
+    case 'confirmed':
+      return hasConfirmedYear(song);
+    case 'unconfirmed':
+      return !hasConfirmedYear(song);
     case 'unsure':
-      return unsure;
+      return song.unsure;
   }
 };
 
@@ -164,6 +170,7 @@ export const buildSongsPage = ({
 
   return {
     items: matching.slice(0, limit),
+    matchingIds: matching.map(({ spotifyId }) => spotifyId),
     edited: songs.find(({ spotifyId }) => spotifyId === edited),
     total: matching.length,
     scope: songs.length,
