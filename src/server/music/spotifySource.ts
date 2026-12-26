@@ -10,7 +10,11 @@ type SpotifySourceOptions = {
 
 /** Spotify plays on the Speaker that the host chose. */
 export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): MusicSource => {
-  let startedOnId: string | undefined;
+  /**
+   * Devices that got a play or a resume since the last confirmed stop. A failed one counts too, and it leaves the older
+   * devices in the set: the song before it may still play there.
+   */
+  const mayPlayOn = new Set<string>();
 
   const findDevice = async (): Promise<SpeakerDevice> => {
     if (!(await music.connected())) {
@@ -36,10 +40,10 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
     return chosen;
   };
 
-  const mayPlayOn = async (deviceId: string): Promise<boolean> => {
+  const isStillPlaying = async (): Promise<boolean> => {
     const playback = await music.player.playback();
 
-    return !!playback?.isPlaying && (playback.deviceId === null || playback.deviceId === deviceId);
+    return !!playback?.isPlaying && (playback.deviceId === null || mayPlayOn.has(playback.deviceId));
   };
 
   return {
@@ -57,27 +61,40 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
         await music.player.setVolume(volume, device.id);
       }
 
-      startedOnId = device.id;
+      mayPlayOn.add(device.id);
 
       return music.player.play(`spotify:track:${spotifyId}`, device.id, positionMs);
     },
     stop: async () => {
-      const deviceId = startedOnId ?? (await settings.get()).speaker?.id;
+      const { speaker } = await settings.get();
 
-      if (deviceId === undefined) {
-        return;
+      if (!mayPlayOn.size && speaker) {
+        mayPlayOn.add(speaker.id);
       }
 
-      try {
-        await music.player.pause(deviceId);
-      } catch (error) {
-        if (await mayPlayOn(deviceId)) {
-          throw error;
+      let refusal: unknown;
+
+      for (const deviceId of mayPlayOn) {
+        try {
+          await music.player.pause(deviceId);
+          mayPlayOn.delete(deviceId);
+        } catch (error) {
+          refusal = error;
         }
       }
+
+      if (mayPlayOn.size && (await isStillPlaying())) {
+        throw refusal;
+      }
+
+      mayPlayOn.clear();
     },
     pause: async () => music.player.pause((await findDevice()).id),
-    resume: async () => music.player.resume((await findDevice()).id),
+    resume: async () => {
+      const { id } = await findDevice();
+      mayPlayOn.add(id);
+      await music.player.resume(id);
+    },
     seekBy: async (deltaMs) => music.player.seekBy(deltaMs, (await findDevice()).id),
     setVolume: async (getPercent) => {
       const device = await findDevice();

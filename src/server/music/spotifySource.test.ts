@@ -91,5 +91,101 @@ describe('Spotify as a Music source (fake Spotify)', () => {
 
       expect(music.calls).toEqual([]);
     });
+
+    describe('after a change of the Speaker (one account, which refuses a pause of an idle device)', () => {
+      let playingOn: string | null;
+      let offlineId: string | null;
+      let stuckId: string | null;
+
+      const startOn = (deviceId: string) => {
+        if (deviceId === offlineId) {
+          throw new MusicError('speaker-offline');
+        }
+
+        playingOn = deviceId;
+      };
+
+      beforeEach(async () => {
+        playingOn = null;
+        offlineId = null;
+        stuckId = null;
+
+        music.player.play = async (_trackUri, deviceId) => {
+          startOn(deviceId);
+
+          return null;
+        };
+
+        music.player.resume = async (deviceId) => startOn(deviceId);
+
+        music.player.pause = async (deviceId) => {
+          if (deviceId !== playingOn || deviceId === stuckId) {
+            throw new MusicError('speaker-restricted');
+          }
+
+          playingOn = null;
+        };
+
+        music.player.playback = async () => (playingOn ? { deviceId: playingOn, isPlaying: true } : null);
+        await source.play(SONG, start);
+      });
+
+      const resumeOnKuchnia = async () => {
+        await source.pause();
+        await choose(KUCHNIA);
+        await source.resume();
+      };
+
+      const failToPlayOnKuchnia = async () => {
+        await choose(KUCHNIA);
+        offlineId = KUCHNIA.id;
+        await expect(source.play(SONG, start)).rejects.toEqual(new MusicError('speaker-offline'));
+      };
+
+      it('stops the new Speaker when the song was resumed on it', async () => {
+        await resumeOnKuchnia();
+
+        await source.stop();
+
+        expect(playingOn).toBeNull();
+      });
+
+      it('stops the old Speaker when the new one did not play', async () => {
+        await failToPlayOnKuchnia();
+
+        await source.stop();
+
+        expect(playingOn).toBeNull();
+      });
+
+      it.each([
+        ['the new Speaker plays a resumed song', KUCHNIA.id, resumeOnKuchnia],
+        ['the old Speaker still plays', SALON.id, failToPlayOnKuchnia],
+      ])('fails each time when %s and refuses the pause', async (_name, deviceId, change) => {
+        await change();
+        stuckId = deviceId;
+
+        await expect(source.stop()).rejects.toEqual(new MusicError('speaker-restricted'));
+        await expect(source.stop()).rejects.toEqual(new MusicError('speaker-restricted'));
+      });
+
+      it('counts as done when a device that the app never used plays', async () => {
+        await resumeOnKuchnia();
+        playingOn = 'phone';
+
+        await expect(source.stop()).resolves.toBeUndefined();
+        expect(playingOn).toBe('phone');
+      });
+
+      it('forgets the Speakers after a stop, so the music of the host on an old one does not count', async () => {
+        await source.stop();
+        await choose(KUCHNIA);
+        await source.play(SONG, start);
+        playingOn = SALON.id;
+
+        await expect(source.stop()).resolves.toBeUndefined();
+        expect(playingOn).toBe(SALON.id);
+      });
+    });
   });
 });
