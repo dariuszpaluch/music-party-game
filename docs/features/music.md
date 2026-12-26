@@ -21,7 +21,7 @@
 - **Lost login during a game** (`not-connected`, `token-invalid`): a retry cannot help, so the banner has "Połącz Spotify" and no "Spróbuj ponownie". The button opens the login of the lobby in the same tab. Then the TV comes back to the same game, and the server plays the song of the step again. When the login fails, the banner says the reason with the text of the lobby, until the login is back. In a paused game nothing plays after the login: the song comes back with "Wznów".
 - "Wznów" resumes the song from where it stopped. It plays the song from its start when the song never started, or when the speaker refused the pause.
 - **A game without Spotify**: Start needs the Spotify login and the speaker only when a Song of the picked Collections has no Song file. Switched-off songs do not count. The server decides it (`needsSpotify` of `buildDeck`), for the Start and for the lobby. When it is false, the lobby shows no Spotify alert. The two volumes work without a login.
-- In production without the Spotify keys (`MUSIC_DIR` is set) there is no Spotify source, no request to Spotify and no speaker to pick. A Song whose file is missing is then swapped, also when it has a link. A click on "Połącz" gives a text about the missing keys.
+- In production without the Spotify keys (`MUSIC_DIR` is set) there is no Spotify source, no request to Spotify and no speaker to choose. A Song whose file is missing is then swapped, also when it has a link. A click on "Połącz" gives a text about the missing keys.
 - Outside production, without the keys, the app uses a fake speaker with made-up devices, so dev and tests need no Spotify.
 
 ## Design

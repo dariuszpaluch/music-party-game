@@ -343,7 +343,7 @@ describe('a game with Song files (fake TV pages)', () => {
     const fileRow = (year: number): string => `Band,Hidden ${year},${year},,hidden-${year}.mp3`;
     const linkRow = (year: number): string => `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},`;
 
-    const pick = async (...picked: string[]): Promise<boolean> => {
+    const chooseCollections = async (...picked: string[]): Promise<boolean> => {
       const res = await party.send('/api/host/collections', { picked });
 
       return ((await res.json()) as CollectionPickStatus).needsSpotify;
@@ -360,7 +360,7 @@ describe('a game with Song files (fake TV pages)', () => {
       const { plays } = await tv(playing);
       await party.join('Kasia');
 
-      expect(await pick('files')).toBe(false);
+      expect(await chooseCollections('files')).toBe(false);
       expect(await startStatus()).toBe(204);
       expect(plays.at(-1)).toMatchObject({ volume: 25, paused: false, positionMs: 30_000 });
       expect(await party.tvView()).toMatchObject({ problem: null });
@@ -373,13 +373,13 @@ describe('a game with Song files (fake TV pages)', () => {
       await tv(playing);
       await party.join('Kasia');
 
-      expect(await pick('files')).toBe(true);
+      expect(await chooseCollections('files')).toBe(true);
       expect(await startError()).toEqual({ status: 400, error: 'not-connected' });
       await party.loginToSpotify();
       expect(await startError()).toEqual({ status: 400, error: 'no-speaker' });
 
       expect((await party.send('/api/host/songs/switch', { songIds: ['S1980'], switchedOn: false })).ok).toBe(true);
-      expect(await pick('files')).toBe(false);
+      expect(await chooseCollections('files')).toBe(false);
       expect(await startStatus()).toBe(204);
     });
 
@@ -392,20 +392,24 @@ describe('a game with Song files (fake TV pages)', () => {
       writeFileSync(path.join(dir, 'links.csv'), [header, linkRow(2001)].join('\n'));
       await start();
 
-      expect([await pick('same'), await pick('same', 'links'), await pick('files')]).toEqual([false, true, false]);
+      expect([
+        await chooseCollections('same'),
+        await chooseCollections('same', 'links'),
+        await chooseCollections('files'),
+      ]).toEqual([false, true, false]);
     });
 
     it('needs Spotify for every Song when the app has no folder of Song files', async () => {
       await start({ musicDir: undefined });
 
-      expect(await pick('files')).toBe(true);
+      expect(await chooseCollections('files')).toBe(true);
     });
 
     it('swaps a Song whose file is missing for the next Card, also when it has a link', async () => {
       await start(NO_SPOTIFY);
       await tv(playing);
       const kasia = await party.join('Kasia');
-      await pick('files');
+      await chooseCollections('files');
       expect(await startStatus()).toBe(204);
       const [missing, next] = (await party.game()).table!.deck;
       rmSync(path.join(dir, 'music', missing.sources.file!));
@@ -425,7 +429,7 @@ describe('a game with Song files (fake TV pages)', () => {
       await start({ ...NO_SPOTIFY, covers });
       await tv(playing);
       await party.join('Kasia');
-      await pick('files');
+      await chooseCollections('files');
       expect(await startStatus()).toBe(204);
       const { players, table } = await party.game();
       const dealt = [...players[0].timeline, table!.turn.card, ...table!.deck].map(({ songId }) => songId);
@@ -449,7 +453,7 @@ describe('a game with Song files (fake TV pages)', () => {
       await start();
       await tv(playing);
       await party.join('Kasia');
-      await pick('files');
+      await chooseCollections('files');
 
       expect(await startStatus()).toBe(204);
       expect((await party.game()).table!.upcoming).toEqual([]);
@@ -462,7 +466,7 @@ describe('a game with Song files (fake TV pages)', () => {
       writeCollection(fileRow);
       await start(options());
       await party.join('Kasia');
-      await pick('files');
+      await chooseCollections('files');
       expect(await startStatus()).toBe(204);
       const { songId } = await turnCard();
       expect((await party.game()).table!.turn.problem).toBe('no-screen');

@@ -776,7 +776,7 @@ const en: Dictionary = {
     failed: 'Could not log in to Spotify. Try again.',
     'no-public-url': 'Spotify login needs MUSIC_PARTY_PUBLIC_URL set on the server. Set it and try again.',
     'no-keys':
-      'The server has no Spotify keys. Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET, or pick Collections where every Song has a file.',
+      'The server has no Spotify keys. Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET, or choose Collections where every Song has a file.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify is not connected. Connect the account to pick a speaker.',

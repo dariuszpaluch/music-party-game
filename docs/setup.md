@@ -29,7 +29,7 @@ You can play with only your own music files. Then you need no Spotify account, n
 Then start the app with Docker. From source, use `NODE_ENV=production pnpm start`: without `NODE_ENV=production` the app adds a fake Spotify that plays nothing you can hear.
 
 - The app then sends nothing to Spotify. A Song whose file is missing is swapped for the next Card, also when it has a link.
-- A Collection where one Song has only a link needs Spotify, so the game does not start with it. Switch the Song off in the Song list, or pick another Collection.
+- A Collection where one Song has only a link needs Spotify, so the game does not start with it. Switch the Song off in the Song list, or choose another Collection.
 - Without the keys and without `MUSIC_DIR` the app does not start in production. The error says what to set.
 
 With the keys set, a game where every Song has a file starts without the login too. When a file does not play, the TV then asks you to connect Spotify.

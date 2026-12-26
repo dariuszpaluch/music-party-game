@@ -143,7 +143,7 @@ export const createGameRuntime = ({
     saveChange,
     cards: pickedSongs,
     switchedOff,
-    songData: music?.track ?? (async () => null),
+    songData: music ? music.track : async () => null,
     songFileData: songFiles?.data ?? (async () => null),
     afterUnplayable: playHistory.addSong,
   });
