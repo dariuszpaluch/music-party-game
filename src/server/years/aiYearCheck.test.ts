@@ -5,6 +5,7 @@ import path from 'path';
 
 import type { SongRow, SongsPage } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearsStatus } from '../../shared/years';
+import { KvStore } from '../core';
 import { captureError } from '../core/errorTracking';
 import { createFakeAiYears } from '../testing/fakeAiYears';
 import { createFakeMusicBrainz } from '../testing/fakeMusicBrainz';
@@ -38,9 +39,9 @@ describe('the AI second opinion of the Year check', () => {
 
   const start = async (
     { musicBrainzYears = {}, aiYears = {} }: Found,
-    options: { hasKey?: boolean; limit?: number; hostKey?: string } = {},
+    options: { hasKey?: boolean; limit?: number; hostKey?: string; store?: KvStore } = {},
   ): Promise<void> => {
-    const { hasKey = true, limit = LIMIT, hostKey } = options;
+    const { hasKey = true, limit = LIMIT, hostKey, store } = options;
     musicBrainz = createFakeMusicBrainz(
       Object.fromEntries(
         Object.entries(musicBrainzYears).map(([id, year]) => [
@@ -53,6 +54,7 @@ describe('the AI second opinion of the Year check', () => {
     party = await startTestParty({
       collectionsDir: dir,
       hostKey,
+      ...(store && { store }),
       musicBrainz,
       yearAi: hasKey ? { client: ai, limit } : undefined,
     });
@@ -348,6 +350,78 @@ describe('the AI second opinion of the Year check', () => {
       await post('more-ai');
       await untilIdle();
       expect(ai.asked).toEqual(['D', 'C', 'A'].map(keyOf));
+    });
+  });
+
+  it('checks a Collection filter in the order of the Song list: by the year of the game, then by title', async () => {
+    save(song('D', 1990) + song('C', 1980) + song('B', 1990) + song('A', 1995, 'to-confirm,1970,'));
+    await start({});
+    await runCheck();
+    expect(musicBrainz.asked).toEqual(['C', 'B', 'D'].map(keyOf));
+    expect(ai.asked[0]).toBe(keyOf('A'));
+  });
+
+  describe('after a server restart during a run', () => {
+    let store: KvStore;
+
+    beforeEach(() => {
+      store = new KvStore(':memory:');
+    });
+    afterEach(() => store.close());
+
+    const startServerAgain = async (limit = LIMIT): Promise<void> => {
+      await party.stop();
+      await start({}, { limit, store });
+    };
+
+    const untilResumed = (): Promise<void> => until(async () => (await job()).run.done > 0);
+
+    it('the check goes on with the songs that are left, the chosen ones first', async () => {
+      save(['A', 'B', 'C', 'D', 'E'].map((id) => song(id, 1990)).join(''));
+      await start({ musicBrainzYears: { A: 1990 } }, { store });
+      const [heldMusicBrainz, heldAi] = [holdMusicBrainz('B'), holdAi('A')];
+      await post('check');
+      await heldMusicBrainz.asked;
+      await post('check', { spotifyIds: ['E', 'D'] });
+      await startServerAgain();
+      await untilResumed();
+      expect(await untilIdle()).toMatchObject({ left: 0, run: { done: 4, left: 0 } });
+      expect(musicBrainz.asked).toEqual(['E', 'D', 'B', 'C'].map(keyOf));
+      heldMusicBrainz.release();
+      heldAi.release();
+    });
+
+    it('the questions to AI of the first server count for the limit', async () => {
+      save(song('A', 1990) + song('B', 1990));
+      await start({}, { limit: 1, store });
+      const [heldMusicBrainz, heldAi] = [holdMusicBrainz('A'), holdAi('A')];
+      await post('check');
+      await heldAi.asked;
+      await startServerAgain(1);
+      await untilResumed();
+      expect(await untilIdle()).toMatchObject({ reachedAiLimit: 1 });
+      expect(ai.asked).toEqual([]);
+      heldMusicBrainz.release();
+      heldAi.release();
+    });
+
+    it.each(['a stop', 'the end'])('nothing starts when the run ended before it: %s', async (end) => {
+      save(song('A', 1990) + song('B', 1990));
+      await start({}, { store });
+      const held = holdMusicBrainz('A');
+      await post('check');
+      await held.asked;
+
+      if (end === 'a stop') {
+        await post('stop');
+      }
+
+      held.release();
+      await untilIdle();
+      save(song('A', 1990) + song('B', 1990));
+      await startServerAgain();
+      expect(await job()).toMatchObject({ running: false, left: 2 });
+      expect(musicBrainz.asked).toEqual([]);
     });
   });
 
@@ -987,7 +1061,7 @@ describe('the AI second opinion of the Year check', () => {
     });
 
     it('AI leaves out a song that MusicBrainz did not answer yet while another one waits for AI', async () => {
-      save(WAITS_FOR_AI + song('A', 1990) + song('B', 1990, 'to-confirm,1970,') + song('C', 1990));
+      save(WAITS_FOR_AI + song('A', 1990) + song('B', 1990, 'to-confirm,1985,') + song('C', 1990));
       await start({});
       const [heldAi, heldMusicBrainz] = [holdAi('X'), holdMusicBrainz('A')];
       await post('check');
@@ -1185,7 +1259,7 @@ describe('the AI second opinion of the Year check', () => {
       it('does not ask the host when they confirmed the only song that AI missed', async () => {
         save(song('A', 1990));
         await start({}, { limit: 1 });
-        save(song('B', 1990) + song('A', 1990));
+        save(song('B', 1980) + song('A', 1990));
         expect(await runCheck()).toMatchObject({ reachedAiLimit: 1 });
         await setYear(1990);
         expect(await job()).toMatchObject({ reachedAiLimit: null });

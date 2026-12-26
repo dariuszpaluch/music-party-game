@@ -35,6 +35,7 @@ export const SAVED_RENAMES = {
   songEdits: { steps: [] },
   playHistory: { oldestVersion: 0, steps: [] },
   switchedOffSongs: { formerKey: 'disabledSongs', steps: [] },
+  yearCheck: { oldestVersion: 0, steps: [] },
   years: {
     steps: [
       [
