@@ -23,16 +23,17 @@ Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `ht
 You can play with only your own music files. Then you need no Spotify account, no Spotify app and no speaker: the music plays on the TV page.
 
 1. Put the music files in a folder and set `MUSIC_DIR` to it. In Docker, turn on `MUSIC_DIR: /music` and the volume of the music in `docker-compose.yml`, and put your folder in that volume.
-2. Make Collections where every Song has a path in the `file` column ([Song files](collections.md#song-files)).
+2. Make Collections where every Song has a path in the `file` column ([Song files](collections.md#song-files)). Each Song also needs a title, an artist and a year, in the CSV or in the tags of its file.
 3. Leave `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` empty in `.env`. You still set `MUSIC_PARTY_PUBLIC_URL`. You do not need `MUSIC_PARTY_LOGIN_URL`.
 
 Then start the app with Docker. From source, use `NODE_ENV=production pnpm start`: without `NODE_ENV=production` the app adds a fake Spotify that plays nothing you can hear.
 
 - The app then sends nothing to Spotify. A Song whose file is missing is swapped for the next Card, also when it has a link.
 - A Collection where one Song has only a link needs Spotify, so the game does not start with it. Switch the Song off in the Song list, or choose another Collection.
+- A Song without a title, an artist or a year does not come up in the game. When too few Songs are left, the game does not start and the TV says "Za mało kart w talii".
 - Without the keys and without `MUSIC_DIR` the app does not start in production. The error says what to set.
 
-With the keys set, a game where every Song has a file starts without the login too. When the file of a Song with a link does not play, the TV then asks you to connect Spotify.
+With the keys set, a game where every Song has a file starts without the login too. There is one exception: a Song with a link can need Spotify for a missing title, artist or year. Without the login the app leaves this Song out. When too few Songs are left, "Start gry" does not start the game and the TV asks you to connect Spotify. When the file of a Song with a link does not play, the TV then asks you to connect Spotify.
 
 ## The two addresses
 
@@ -99,7 +100,7 @@ The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, 
 
 A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
 
-Your music files stay at home: the app sends no Song file, no path and no cover from a file to another service. When the Spotify keys are set and a Song has a link but no cover in its file, the app asks Spotify for the cover at the Reveal.
+Your music files stay at home: the app sends no Song file, no path and no cover from a file to another service. When the Spotify keys are set and a Song has a link but no cover in its file, the app asks Spotify for the cover at the Reveal. When a Song with a link has no title, artist or year in the CSV or in the tags of its file, the app asks Spotify for them. Both requests send the Spotify id of the Song.
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 
