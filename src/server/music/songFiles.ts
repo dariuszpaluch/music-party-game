@@ -3,12 +3,16 @@ import path from 'path';
 
 import { MAX_SONG_TEXT } from '../../shared/songs';
 import { songFilePathOf } from '../collections/songId';
+import { toSongFileCover, type SongFileCover } from './coverImage';
 
 /** What the tags of a Song file give. A missing field: the tags do not have it. */
 export type SongFileData = { title?: string; artist?: string; year?: number };
 
 /** Gets an absolute path. Rejects when the file is broken. The year is as it is in the tags, so it can be any number. */
 export type ReadTags = (filePath: string) => Promise<SongFileData>;
+
+/** Gets an absolute path. Gives the bytes of the embedded cover, null without one. Rejects when the file is broken. */
+export type ReadCover = (filePath: string) => Promise<Uint8Array | null>;
 
 const YEAR_MIN = 1_000;
 const YEAR_MAX = 9_999;
@@ -81,7 +85,16 @@ const toSongFileData = (tags: SongFileData): SongFileData => {
 };
 
 /** The Song files in `dir` (`MUSIC_DIR`). */
-export const createSongFiles = ({ dir, readTags }: { dir: string; readTags: ReadTags }) => {
+export const createSongFiles = ({
+  dir,
+  readTags,
+  readCover = async () => null,
+}: {
+  dir: string;
+  readTags: ReadTags;
+  /** Default: no Song file has a cover. */
+  readCover?: ReadCover;
+}) => {
   const loggedFiles = new Set<string>();
   const loggedTags = new Set<string>();
 
@@ -97,11 +110,11 @@ export const createSongFiles = ({ dir, readTags }: { dir: string; readTags: Read
   const logUnusedFile = (file: string, reason: string): void =>
     logOnce(loggedFiles, file, `Song file ${JSON.stringify(file)} is not used: ${reason}`);
 
-  const logBrokenTags = (file: string, error: unknown): void =>
+  const logBroken = (part: 'tags' | 'cover', file: string, error: unknown): void =>
     logOnce(
       loggedTags,
       file,
-      `The tags of the Song file ${JSON.stringify(file)} cannot be read: ${JSON.stringify(String(error))}`,
+      `The ${part} of the Song file ${JSON.stringify(file)} cannot be read: ${JSON.stringify(String(error))}`,
     );
 
   const find = async (file: string): Promise<string | null> => {
@@ -140,10 +153,42 @@ export const createSongFiles = ({ dir, readTags }: { dir: string; readTags: Read
         : readTags(found)
             .then(toSongFileData)
             .catch((error: unknown) => {
-              logBrokenTags(songFilePathOf(file), error);
+              logBroken('tags', songFilePathOf(file), error);
 
               return null;
             });
+    },
+    /**
+     * The cover that is stored in the file. Null when `find` gives null, without a cover, or when the cover is broken,
+     * too big or of another type: the log gets each such file once.
+     */
+    cover: async (file: string): Promise<SongFileCover | null> => {
+      const found = await find(file);
+
+      if (found === null) {
+        return null;
+      }
+
+      const songFile = songFilePathOf(file);
+
+      try {
+        const bytes = await readCover(found);
+        const cover = bytes && toSongFileCover(bytes);
+
+        if (bytes && !cover) {
+          logOnce(
+            loggedTags,
+            songFile,
+            `The cover of the Song file ${JSON.stringify(songFile)} is not used: it must be JPEG, PNG or WebP, at most 5 MB`,
+          );
+        }
+
+        return cover;
+      } catch (error) {
+        logBroken('cover', songFile, error);
+
+        return null;
+      }
     },
   };
 };

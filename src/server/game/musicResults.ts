@@ -33,7 +33,7 @@ export const setDuration = (state: GameState, songId: string, durationMs: number
     : state;
 
 /** Ignored when no game runs, before the reveal or when the turn moved on. */
-export const setCover = (state: GameState, songId: string, cover: string): GameState => {
+export const setCover = (state: GameState, songId: string, cover: string | null): GameState => {
   if (state.phase !== 'playing') {
     return state;
   }

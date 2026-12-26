@@ -1,6 +1,6 @@
-import { parseFile } from 'music-metadata';
+import { parseFile, selectCover } from 'music-metadata';
 
-import type { ReadTags } from './songFiles';
+import type { ReadCover, ReadTags } from './songFiles';
 
 const MAX_READ_MS = 5_000;
 
@@ -22,4 +22,11 @@ export const readTags: ReadTags = async (filePath) => {
   const { title, artist, artists = [], year } = common;
 
   return { title, artist: artists.length > 1 ? artists.join(', ') : artist, year };
+};
+
+/** The front cover, else the first picture. A read of its own: the Deck needs the tags of many files, but one cover at a time. */
+export const readCover: ReadCover = async (filePath) => {
+  const { common } = await parseFile(filePath, { signal: AbortSignal.timeout(MAX_READ_MS) });
+
+  return selectCover(common.picture)?.data ?? null;
 };

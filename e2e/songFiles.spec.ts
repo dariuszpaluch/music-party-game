@@ -59,7 +59,7 @@ test.describe('a Song with a file', () => {
 test.describe('a Song with data only in the tags of its file', () => {
   test.use({ collections: 'song-file-tags' });
 
-  test('shows the title, the artist and the year of the tags, also next to a broken file, and the Song list says so', async ({
+  test('shows the title, the artist, the year and the cover of the tags, also next to a broken file, and the Song list says so', async ({
     page,
     party,
   }) => {
@@ -70,6 +70,10 @@ test.describe('a Song with data only in the tags of its file', () => {
 
     await party.endClock();
     await expect(tv.getByTestId('reveal-title')).toHaveText(turn.title);
+    const cover = tv.getByTestId('reveal-cover');
+    await expect(cover).toHaveAttribute('src', /^\/api\/covers\/[\w-]{36}$/);
+    await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
+    await expect(tv.getByTestId('cover-credit')).toHaveCount(0);
 
     const { items } = (await (await tv.request.get('/api/host/songs')).json()) as SongsPage;
     expect(items.find(({ title }) => title === turn.title)).toMatchObject({ year: turn.year, source: 'tags' });

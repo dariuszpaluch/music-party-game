@@ -17,7 +17,7 @@ import { createFakeMusic } from './music/fakeMusic';
 import { MusicError } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
-import { createSongFileRoutes } from './music/songFileRoutes';
+import { createCoverRoutes, createSongFileRoutes } from './music/songFileRoutes';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHostKeyRoutes, requireHostKey } from './security/hostKey';
@@ -39,7 +39,7 @@ export const NAME = 'music-party';
 export type AppOptions = Partial<
   Pick<
     GameRuntimeOptions,
-    'log' | 'music' | 'readTags' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'
+    'log' | 'music' | 'readTags' | 'readCover' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'
   >
 > & {
   store: Kv;
@@ -96,6 +96,7 @@ export const createApp = ({
   collectionsDir,
   musicDir,
   readTags,
+  readCover,
   musicBrainz,
   yearAi,
   stealMs,
@@ -144,6 +145,7 @@ export const createApp = ({
     changeGame,
     endGame,
     forgetSpotifyData,
+    songCovers,
     startSavedGame,
     stop,
   } = createGameRuntime({
@@ -153,6 +155,7 @@ export const createApp = ({
     musicSettings,
     musicDir,
     readTags,
+    readCover,
     pickedSongs: async () => (await collections.buildGameDeck()).cards,
     switchedOff: switchedOffSongs.list,
     playHistory,
@@ -239,6 +242,7 @@ export const createApp = ({
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);
+  api.use(createCoverRoutes(songCovers));
   api.use(playerRoutes, gameRoutes.player);
   api.use(HOST_SENDER_PATHS.phoneHost, hostActions.routers.phoneHost);
   api.use((_req, res) => void res.status(constants.HTTP_STATUS_NOT_FOUND).json({ error: 'not-found' }));

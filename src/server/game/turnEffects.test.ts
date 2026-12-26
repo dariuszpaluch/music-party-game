@@ -3,6 +3,7 @@ import { KvStore } from '../core';
 import { FAKE_UNAVAILABLE_TRACK, createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { MusicError } from '../music/musicPlayer';
 import { createMusicSettings } from '../music/musicSettings';
+import { createSongCovers } from '../music/songCovers';
 import { createSpeaker, type Speaker } from '../music/speaker';
 import { createHub } from '../realtime/hub';
 import { lobby, runningGame, startedGame } from '../testing/gameFixtures';
@@ -40,7 +41,19 @@ describe('turn effects (fake speaker)', () => {
   let covers: string[];
   let tvOpen: boolean;
 
-  const setUp = async (cards: Card[]) => {
+  const spotifyCovers = createSongCovers({
+    fileCover: async () => null,
+    spotifyCover: async (spotifyId) => {
+      covers.push(spotifyId);
+
+      return `https://i.scdn.co/image/${spotifyId}`;
+    },
+  });
+
+  const setUp = async (
+    cards: Card[],
+    songCovers: Parameters<typeof createTurnEffects>[0]['covers'] = spotifyCovers,
+  ) => {
     await game.set(runningGame(lobby('Kasia'), cards));
 
     const settings = createMusicSettings(store);
@@ -59,11 +72,7 @@ describe('turn effects (fake speaker)', () => {
       game,
       changeGame: createChangeGame(game, createHub()),
       speaker: chosenSpeaker,
-      cover: async (spotifyId) => {
-        covers.push(spotifyId);
-
-        return `https://i.scdn.co/image/${spotifyId}`;
-      },
+      covers: songCovers,
       onSongPlay: () => undefined,
     });
   };
@@ -146,6 +155,43 @@ describe('turn effects (fake speaker)', () => {
 
     expect(covers).toEqual([]);
     expect(await turn()).toMatchObject({ cover: null, problem: null });
+  });
+
+  it('drops a cover that comes after "Next", and does not wait for it', async () => {
+    let finish = (_address: string): void => undefined;
+    const drop = jest.fn();
+    const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)], {
+      find: () => new Promise((resolve) => (finish = resolve)),
+      isGone: () => false,
+      drop,
+    });
+    await game.update((state) => reveal(giveAnswer(playingGame(state), 'p1', 1)));
+
+    await effects.revealTurn();
+    await game.update((state) => next(playingGame(state)));
+    finish('/api/covers/after-next');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(drop.mock.calls).toEqual([['/api/covers/after-next']]);
+    expect((await turn()).step).toBe('placing');
+  });
+
+  it('keeps the first cover when a second search of the same Reveal ends after it without one', async () => {
+    const answers: ((address: string | null) => void)[] = [];
+    const effects = await setUp([card('start', 1980), card('song', 1990)], {
+      find: () => new Promise((resolve) => void answers.push(resolve)),
+      isGone: () => false,
+      drop: () => undefined,
+    });
+    await game.update((state) => reveal(giveAnswer(playingGame(state), 'p1', 1)));
+
+    await Promise.all([effects.loadCover(), effects.loadCover()]);
+    answers[0]('/api/covers/first');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    answers[1](null);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(await turn()).toMatchObject({ cover: '/api/covers/first' });
   });
 
   it('plays the Spotify id of the sources, and swaps a Song that has only a file', async () => {

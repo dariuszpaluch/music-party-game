@@ -16,7 +16,7 @@ import type { Log } from './server/game/gameLog';
 import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
-import { readTags } from './server/music/readTags';
+import { readCover, readTags } from './server/music/readTags';
 import { createSpotifyMusic } from './server/music/spotifyMusic';
 import type { PageAssets } from './server/web/pageAssets';
 import { createClaudeYears } from './server/years/claudeYears';
@@ -75,6 +75,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     collectionsDir: config.collectionsDir,
     musicDir: config.musicDir,
     readTags,
+    readCover,
     musicBrainz: createMusicBrainz({ contact: config.musicBrainzContact }),
     yearAi: yearAiFromEnv(log),
     covers: createCoverLookup(),

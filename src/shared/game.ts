@@ -165,6 +165,7 @@ type EveryReveal = {
   /** Random, never made from the Song id. */
   turnId: string;
   card: PublicCard;
+  /** The address of the image: `isFileCover` says whether it is from the Song file or from Spotify. */
   cover: string | null;
 };
 

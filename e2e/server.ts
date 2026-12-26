@@ -11,7 +11,7 @@ import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
-import { readTags } from '../src/server/music/readTags';
+import { readCover, readTags } from '../src/server/music/readTags';
 import { createFakeAiYears } from '../src/server/testing/fakeAiYears';
 import { createFakeMusicBrainz } from '../src/server/testing/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
@@ -61,19 +61,33 @@ const riffChunk = (id: string, content: Buffer): Buffer => {
   return Buffer.concat([head, content, Buffer.alloc(content.length % 2)]);
 };
 
-const id3Frame = (id: string, text: string): Buffer => {
-  const head = Buffer.alloc(11);
+const id3Frame = (id: string, content: Buffer): Buffer => {
+  const head = Buffer.alloc(10);
   head.write(id, 0);
-  head.writeUInt32BE(text.length + 1, 4);
+  head.writeUInt32BE(content.length, 4);
 
-  return Buffer.concat([head, Buffer.from(text, 'latin1')]);
+  return Buffer.concat([head, content]);
 };
 
-/** An ID3v2.3 tag: here the library can cut an artist at each `/`. The tag must be shorter than 128 bytes. */
-const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer => {
-  const frames = Buffer.concat([id3Frame('TIT2', title), id3Frame('TPE1', artist), id3Frame('TYER', String(year))]);
+const textFrame = (id: string, text: string): Buffer => id3Frame(id, Buffer.from(`\0${text}`, 'latin1'));
 
-  return riffChunk('ID3 ', Buffer.concat([Buffer.from('ID3'), Buffer.from([3, 0, 0, 0, 0, 0, frames.length]), frames]));
+/** `\x03` is the front cover. */
+const coverFrame = (png: Buffer): Buffer =>
+  id3Frame('APIC', Buffer.concat([Buffer.from('\0image/png\0\x03\0', 'latin1'), png]));
+
+/** ID3 writes the size of a tag with 7 bits in each byte. */
+const id3Size = (size: number): Buffer => Buffer.from([21, 14, 7, 0].map((shift) => (size >> shift) & 0x7f));
+
+/** An ID3v2.3 tag with a cover: here the library can cut an artist at each `/`. */
+const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer => {
+  const frames = Buffer.concat([
+    textFrame('TIT2', title),
+    textFrame('TPE1', artist),
+    textFrame('TYER', String(year)),
+    coverFrame(PIXEL),
+  ]);
+
+  return riffChunk('ID3 ', Buffer.concat([Buffer.from('ID3\x03\0\0', 'latin1'), id3Size(frames.length), frames]));
 };
 
 /** A WAV file with one byte per sample: 128 is silence. `tags` go after the sound. */
@@ -164,6 +178,7 @@ const createTenant = ({
     collectionsDir,
     musicDir,
     readTags,
+    readCover,
     music,
     stealMs: () => window.ms,
     clockMs,

@@ -83,6 +83,13 @@ describe('noSongBeforeReveal', () => {
     await expect(noSongBeforeReveal(stateOf(song, 'placing'), sim)).rejects.toThrow('tv song file: T001');
   });
 
+  it('fails when a screen holds the address of a cover from a Song file before the reveal', async () => {
+    const sim = simWith(() => '{"cover":"/api/covers/made-up-id"}');
+
+    await expect(noSongBeforeReveal(stateOf(song, 'placing'), sim)).rejects.toThrow('phone p1: /api/covers/');
+    await expect(noSongBeforeReveal(stateOf(song, 'revealed'), sim)).resolves.toBeUndefined();
+  });
+
   it('is off after the reveal', async () => {
     await expect(
       noSongBeforeReveal(

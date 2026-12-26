@@ -3,7 +3,8 @@ import { createDeckLoader } from '../collections/deckLoader';
 import type { Kv } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { MusicSettingsDocument } from '../music/musicSettings';
-import { createSongFiles, type ReadTags } from '../music/songFiles';
+import { createSongCovers } from '../music/songCovers';
+import { createSongFiles, type ReadCover, type ReadTags } from '../music/songFiles';
 import { createSpeaker } from '../music/speaker';
 import { createTvSource } from '../music/tvSource';
 import { createHub } from '../realtime/hub';
@@ -30,11 +31,13 @@ export type GameRuntimeOptions = {
   musicDir?: string;
   /** Default: no Song file has tags. */
   readTags?: ReadTags;
+  /** Default: no Song file has a cover. */
+  readCover?: ReadCover;
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   playHistory: Pick<PlayHistory, 'addSong' | 'finishGame'>;
-  /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
+  /** The covers on Spotify. `clear` forgets the cached ones: they are Spotify data, which a game must not keep after it ends. */
   covers: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
   /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
@@ -59,6 +62,7 @@ export const createGameRuntime = ({
   musicSettings,
   musicDir,
   readTags = async () => ({}),
+  readCover,
   pickedSongs,
   switchedOff,
   playHistory,
@@ -89,7 +93,7 @@ export const createGameRuntime = ({
     },
   });
 
-  const songFiles = musicDir === undefined ? undefined : createSongFiles({ dir: musicDir, readTags });
+  const songFiles = musicDir === undefined ? undefined : createSongFiles({ dir: musicDir, readTags, readCover });
 
   const tvSource =
     songFiles === undefined
@@ -143,11 +147,15 @@ export const createGameRuntime = ({
     afterUnplayable: playHistory.addSong,
   });
   const changeWithoutMusic = deckLoader.keepCardsReady(changeWithClock);
+  const songCovers = createSongCovers({
+    fileCover: songFiles?.cover ?? (async () => null),
+    spotifyCover: covers,
+  });
   const effects = createTurnEffects({
     game,
     changeGame: changeWithoutMusic,
     speaker,
-    cover: covers,
+    covers: songCovers,
     onSongPlay: hub.showNewSongPlay,
   });
   const changeGame = withMusic(changeWithoutMusic, effects);
@@ -155,7 +163,7 @@ export const createGameRuntime = ({
   const clockTimer = createClockTimer({ game, changeGame, now });
   onClockTimer?.(clockTimer);
 
-  const forgetSpotifyData = (): void => covers.clear?.();
+  const forgetSpotifyData = songCovers.clear;
 
   const endGameAndForget = async (): Promise<void> => {
     await changeGame(endGame);
@@ -178,9 +186,13 @@ export const createGameRuntime = ({
     changeGame,
     /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. */
     endGame: endGameAndForget,
-    /** Drops the cached covers of the last game. */
+    songCovers,
+    /** Drops the covers of the last game, also those from Song files. */
     forgetSpotifyData,
-    /** Call once at start-up: the clocks of a saved game run again, and a game that has ended goes back to the Lobby. */
+    /**
+     * Call once at start-up: the clocks of a saved game run again, and a game that has ended goes back to the
+     * Lobby. A saved Reveal gets its cover again.
+     */
     startSavedGame: async (): Promise<void> => {
       const { after } = await changeGame((state) => state);
 
@@ -190,6 +202,10 @@ export const createGameRuntime = ({
 
       if (after.phase === 'lobby') {
         forgetSpotifyData();
+      }
+
+      if (after.phase === 'playing') {
+        await effects.loadCover();
       }
     },
     /** Stops the Clock and the Background music. Call it before the streams close: a TV that leaves after it starts nothing. */

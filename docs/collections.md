@@ -32,6 +32,7 @@ The file plays on the TV page, not on the speaker. When the file is missing or t
 
 - The path starts in `MUSIC_DIR`. `rock/song.mp3` and `rock\song.mp3` are the same path.
 - The app reads the title, the artist and the year from the tags of the file (for example ID3 in an MP3) when the row does not have them. A year in the tags must have four digits, else the app ignores it. The app does not write this year into the CSV. The server log names each file with broken tags once.
+- The Reveal shows the cover that is stored in the file. It must be JPEG, PNG or WebP, at most 5 MB. Without one it shows the cover from Spotify when the row has a link.
 - The tags often have the year of a remaster or a compilation, and a Year check does not take a Song without a year in the CSV. Put the year in the CSV when you want to be sure.
 - The app opens only `mp3`, `flac`, `m4a`, `aac`, `ogg`, `opus` and `wav` files inside `MUSIC_DIR`. It refuses `..`, a path from the root of the disk and a link that points outside the folder.
 - A path with Polish letters works also when the file name comes from a Mac, which stores these letters in another form.

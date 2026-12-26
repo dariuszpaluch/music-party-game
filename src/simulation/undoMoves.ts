@@ -38,6 +38,7 @@ const differsAt = (a: unknown, b: unknown, path = ''): string | null => {
   return path || 'the game';
 };
 
+/** Also without the cover: it can load again after the undo. */
 const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
   ...state,
   undo: [],
@@ -47,7 +48,12 @@ const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
     upcoming: [],
     queue: queueIds(state.table),
     paused: false,
-    turn: { ...state.table.turn, clock: null, ...(state.table.turn.step === 'stealing' && { stealWindow: null }) },
+    turn: {
+      ...state.table.turn,
+      clock: null,
+      ...(state.table.turn.step === 'stealing' && { stealWindow: null }),
+      ...(state.table.turn.step === 'revealed' && { cover: null }),
+    },
   },
 });
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import { MAX_SONG_TEXT } from '../../shared/songs';
-import { createSongFiles, type ReadTags, type SongFileData } from './songFiles';
+import { createSongFiles, type ReadCover, type ReadTags, type SongFileData } from './songFiles';
 
 const noTags: ReadTags = async () => ({});
 
@@ -182,5 +182,75 @@ describe('the data from the tags of a Song file', () => {
     expect(warn.mock.calls).toEqual([
       ['[music-party] The tags of the Song file "song.mp3" cannot be read: "Error: bad\\ntag"'],
     ]);
+  });
+});
+
+describe('the cover in a Song file', () => {
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2];
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 1, 2];
+  const WEBP = [...Buffer.from('RIFF\x10\0\0\0WEBPVP8 ', 'latin1')];
+  const FIVE_MB = 5 * 1024 * 1024;
+  let dir: string;
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'song-files-')));
+    writeFileSync(path.join(dir, 'song.mp3'), 'x');
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    rmSync(dir, { recursive: true });
+  });
+
+  const songFiles = (readCover: ReadCover) => createSongFiles({ dir, readTags: noTags, readCover });
+  const coverOf = (bytes: Uint8Array | null) => songFiles(async () => bytes).cover('song.mp3');
+
+  it.each([
+    ['image/png', PNG],
+    ['image/jpeg', JPEG],
+    ['image/webp', WEBP],
+  ])('gives the type %s of the first bytes of the image', async (type, bytes) => {
+    const cover = await coverOf(Uint8Array.from(bytes));
+
+    expect(cover?.type).toBe(type);
+    expect([...cover!.bytes]).toEqual(bytes);
+  });
+
+  it.each([
+    ['an SVG', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')],
+    ['a GIF', Buffer.from('GIF89a')],
+    ['a RIFF file that is not WebP', Buffer.from('RIFF\x10\0\0\0WAVEfmt ', 'latin1')],
+    ['a cut image', Uint8Array.from(PNG.slice(0, 4))],
+    ['no bytes', new Uint8Array()],
+    ['more than 5 MB', Buffer.concat([Buffer.from(JPEG), Buffer.alloc(FIVE_MB)])],
+  ])('gives null for %s and logs it once', async (_what, bytes) => {
+    const files = songFiles(async () => bytes);
+
+    expect([await files.cover('song.mp3'), await files.cover('song.mp3')]).toEqual([null, null]);
+    expect(warn.mock.calls).toEqual([
+      ['[music-party] The cover of the Song file "song.mp3" is not used: it must be JPEG, PNG or WebP, at most 5 MB'],
+    ]);
+  });
+
+  it('gives null without a log line when the file has no cover', async () => {
+    expect(await coverOf(null)).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('gives null for a missing file, and reads nothing', async () => {
+    const readCover = jest.fn(async () => Uint8Array.from(PNG));
+    expect(await songFiles(readCover).cover('none.mp3')).toBeNull();
+    expect(readCover).not.toHaveBeenCalled();
+  });
+
+  it('gives null and logs one line for a broken file, also when its tags are broken too', async () => {
+    const fail = async (): Promise<never> => {
+      throw new Error('bad file');
+    };
+
+    const files = createSongFiles({ dir, readTags: fail, readCover: fail });
+    expect([await files.data('song.mp3'), await files.cover('song.mp3')]).toEqual([null, null]);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

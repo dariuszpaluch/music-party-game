@@ -1,5 +1,6 @@
 import type { Card, GameState } from '../server/game/state';
 import { tvView } from '../server/game/views';
+import { FILE_COVER_PATH } from '../shared/covers';
 import { UNDO_LIMIT } from '../shared/game';
 import { joinedPlayersInGame, type Invariant, type Sim } from './harness';
 import { thiefOf } from './stealRules';
@@ -138,9 +139,10 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
     }),
   );
   const shown = shownCards(state);
-  const leaks = hidden.flatMap((song) =>
-    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.songId})`),
-  );
+  const leaks = [
+    ...hidden.flatMap((song) => leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.songId})`)),
+    ...(memory.current ? leaksIn([FILE_COVER_PATH], views) : []),
+  ];
 
   if (leaks.length) {
     throw new Error(`a screen got a song before its reveal: ${leaks.join(' | ')}`);

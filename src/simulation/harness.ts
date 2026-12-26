@@ -18,6 +18,10 @@ const SMALL_TARGET = MIN_TARGET + 1;
 const START_MS = Date.UTC(2026, 0, 1, 20);
 const SPEAKER = 'sonos-salon';
 
+const MAX_COVER_WAIT_MS = 5_000;
+/** The app looks only at the first bytes of a cover. */
+const PNG_START = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+
 const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
 /**
@@ -137,6 +141,7 @@ export const startSim = async (
     music: { ...createFakeMusic(), track: createFakeSongData() },
     collectionsDir,
     musicDir: musicDirOf(collectionsDir),
+    readCover: async () => PNG_START,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
     clockMs: CLOCK_MS,
@@ -146,9 +151,36 @@ export const startSim = async (
     },
   });
 
+  const coverIsMissing = async (): Promise<boolean> => {
+    const { phase, table } = await game();
+
+    return (
+      phase === 'playing' &&
+      table?.turn.step === 'revealed' &&
+      table.order.length > 0 &&
+      table.turn.card.sources.file !== undefined &&
+      table.turn.cover === null
+    );
+  };
+
+  /** A Reveal by the clock does not wait for the cover, and a cover must not come between a move and its
+   * check. A game with nobody left loads no cover. */
+  const waitForCover = async (): Promise<void> => {
+    const giveUpAt = Date.now() + MAX_COVER_WAIT_MS;
+
+    while (await coverIsMissing()) {
+      if (Date.now() > giveUpAt) {
+        throw new Error('simulator: the cover of the Song file did not come after the Reveal');
+      }
+
+      await waitOneTickForClockTimer();
+    }
+  };
+
   const settle = async (): Promise<void> => {
     await waitOneTickForClockTimer();
     await whenDeckIdle();
+    await waitForCover();
   };
 
   const send = (
