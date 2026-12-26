@@ -49,8 +49,8 @@ test(
 
     await active.getByTestId('give-answer').click();
 
+    await expect(tv.getByTestId('known-answer-sign')).toBeVisible();
     await expect(tv.getByTestId('reveal-answer-text')).toHaveText(`„${typedTitle}” · „${typedArtist}”`);
-    await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
     await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
     await expect(tv.getByTestId('verdict-give')).toHaveCount(0);
     await expect(tv.getByTestId('verdict-no')).toHaveCount(0);

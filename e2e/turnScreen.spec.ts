@@ -936,10 +936,12 @@ const revealView = ({
   activeCards,
   layout,
   answer,
+  isRight = false,
 }: {
   activeCards: number;
   layout: RevealLayout;
   answer: { title: string; artist: string };
+  isRight?: boolean;
 }): PlayingTvView => {
   const tvView = view({ activeCards, activePhone: false });
 
@@ -957,7 +959,7 @@ const revealView = ({
             year: 1960,
           },
           outcome: 'wrong',
-          answer: { ...answer, mode: 'type', verdict: 'pending', tokenGranted: false },
+          answer: { ...answer, mode: 'type', verdict: isRight ? 'given' : 'pending', tokenGranted: isRight },
           steals: layout === 'tightReveal' ? [{ playerId: 'tomek', position: 1 }] : [],
         }),
       }),
@@ -1000,9 +1002,15 @@ test(
             },
       ];
 
-      for (const { label, activeCards, layout, answer } of cases) {
+      const casesWithVerdict = cases.flatMap((revealCase) => [
+        { ...revealCase, isRight: false },
+        { ...revealCase, label: `${revealCase.label}, then right`, isRight: true },
+      ]);
+
+      for (const { label, activeCards, layout, answer, isRight } of casesWithVerdict) {
         await test.step(`${activeCards} cards, ${label} at ${sizeName(size)}`, async () => {
-          await showTurn(tv, revealView({ activeCards, layout, answer }), size);
+          await showTurn(tv, revealView({ activeCards, layout, answer, isRight }), size);
+          await tv.screenshot({ path: test.info().outputPath(`${sizeName(size)}-${layout}-${isRight}.png`) });
           const timeline = tv.getByTestId('reveal-timeline');
           await expect(timeline.getByTestId('reveal-card-falling')).toBeVisible();
           await expect(tv.getByTestId('steal-position')).toHaveCount(layout === 'tightReveal' ? 1 : 0);
@@ -1209,7 +1217,7 @@ const REVEAL_KINDS = [
     }),
     outcomeText: 'dobre miejsce',
     mark: 'reveal-card-landed',
-    result: 'reveal-token-won',
+    result: 'known-answer-sign',
   },
   {
     kind: 'a placed card without a Token',
