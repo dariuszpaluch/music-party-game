@@ -221,7 +221,7 @@ describe('useSongFile (fake audio element)', () => {
       expect(audio.sound()).toMatchObject({ at: 50, isPlaying: true });
     });
 
-    it('does not play again after its end', async () => {
+    it('stays silent after its end', async () => {
       audio.moveTo(LENGTH_S);
       await audio.methods.pause();
       await send({ ...PLAY, positionMs: 199_500, volume: 50 });

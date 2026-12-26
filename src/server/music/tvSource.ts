@@ -6,7 +6,7 @@ import type { MusicSource } from './musicSource';
 
 const ANSWER_TIMEOUT_MS = 3_000;
 /** A seek stops this long before the end, the same as on Spotify. */
-const SEEK_END_GAP_MS = 1_000;
+const SEEK_END_MARGIN_MS = 1_000;
 
 type TvSourceOptions = {
   /** The absolute path of a Song file, null when it is missing. */
@@ -134,7 +134,7 @@ export const createTvSource = ({ findFile, openTvs, onChange }: TvSourceOptions)
       }
 
       const now = positionOf(playing);
-      const latest = playing.durationMs === null ? Infinity : playing.durationMs - SEEK_END_GAP_MS;
+      const latest = playing.durationMs === null ? Infinity : playing.durationMs - SEEK_END_MARGIN_MS;
       change({
         ...playing,
         positionMs: Math.max(now, Math.min(now + deltaMs, latest)),
