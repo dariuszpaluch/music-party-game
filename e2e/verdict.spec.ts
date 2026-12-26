@@ -137,8 +137,8 @@ test.describe('with motion', () => {
       const target = (await tokens.boundingBox())!;
       expect(Math.abs(x - (target.x + target.width / 2))).toBeLessThan(3);
       expect(Math.abs(y - (target.y + target.height / 2))).toBeLessThan(3);
-      await expect(sign).toHaveCount(0);
-      await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
+      await expect(flying).toHaveCount(0);
+      await expect(sign).toBeVisible();
       expect(await answer.boundingBox()).toEqual(before);
     },
   );

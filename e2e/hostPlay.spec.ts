@@ -111,13 +111,13 @@ test(
     await expect(tv.getByTestId('verdict-give')).toHaveText('Dobrze · +1 żeton');
     await expect(tv.getByTestId('verdict-no')).toHaveText('Źle');
     await tv.getByTestId('verdict-give').click();
-    await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
+    await expect(tv.getByTestId('known-answer-sign')).toBeVisible();
     await expect(row(tv, active).getByTestId('tv-card-count')).toBeVisible();
     await tv.getByTestId('undo').click();
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('verdict-give')).toBeVisible();
     await tv.getByTestId('verdict-no').click();
-    await expect(tv.getByTestId('reveal-token-won')).toBeHidden();
+    await expect(tv.getByTestId('known-answer-sign')).toBeHidden();
 
     await tv.getByTestId('next-turn').click();
     await expect(tv.getByTestId('active-player')).toHaveText(other);
@@ -141,7 +141,7 @@ test('the host steals and trades for a player from the player list', { tag: '@de
   await tv.getByTestId(`host-position-${1 - right}`).click();
   await expect(tv.getByTestId('steal-position')).toContainText(other);
   await tv.getByTestId('host-end-steal').click();
-  await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
+  await expect(tv.getByTestId('known-answer-sign')).toBeVisible();
 
   await expect(row(tv, active).getByTestId('tv-card-count')).toHaveText('2');
   await row(tv, active).getByTestId('row-trade').click();
