@@ -1,6 +1,9 @@
 .sizes {
   --u: min(100vh / 810, (100cqi - 6px) / 772);
   --space: calc(12 * var(--u));
+  /* Room for the name chip and the glow of the "?" card under the row above.
+     27, as the card height, gives whole pixels at 720, 810 and 1080: else a scroll cuts the edge of a row */
+  --row-space: calc(27 * var(--u));
   --card-height: calc(162 * var(--u));
   --row-overhang: 12px;
 }
@@ -51,16 +54,16 @@
    1 px less, so a rounded pixel of the next row never shows */
 .frame {
   flex: none;
-  height: calc(2 * var(--card-height) + 3 * var(--space) - 1px);
+  height: calc(2 * var(--card-height) + var(--row-space) + 2 * var(--space) - 1px);
 }
 
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: var(--space);
+  gap: var(--row-space);
   padding-block: var(--space);
-  transform: translateY(calc(var(--top-row) * -1 * (var(--card-height) + var(--space))));
+  transform: translateY(calc(var(--top-row) * -1 * (var(--card-height) + var(--row-space))));
 }
 
 .row {
@@ -102,7 +105,7 @@
   flex: none;
   align-self: center;
   width: 6px;
-  height: calc(2 * var(--card-height) + var(--space));
+  height: calc(2 * var(--card-height) + var(--row-space));
   max-height: 100%;
   border-radius: 3px;
   background: var(--line);

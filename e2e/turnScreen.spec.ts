@@ -818,6 +818,34 @@ test(
 );
 
 test(
+  'the chip on the "?" card stays clear of the row above it at every screen size',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const steal = stealBy('Tomek', { activeCards: 9, mystery: 6, thiefAt: 2 });
+    const phonelessIds = ['kasia', 'tomek'];
+    const phonelessSteal = {
+      ...steal,
+      players: steal.players.map((player) => (phonelessIds.includes(player.id) ? { ...player, phone: false } : player)),
+    };
+
+    for (const size of SIZES) {
+      for (const [timeline, tvView] of Object.entries({ shown: steal, 'clicked by the host': phonelessSteal })) {
+        await test.step(`the Timeline ${timeline} at ${sizeName(size)}`, async () => {
+          await showTurn(tv, tvView, size);
+          const chip = (await tv.getByTestId('mystery-player').boundingBox())!;
+          const card = (await tv.getByTestId('mystery-card').boundingBox())!;
+          const rowsAbove = (await cardBoxesOf(tv)).filter(({ y }) => y < card.y - 1);
+          const bottomAbove = Math.max(...rowsAbove.map(({ y, height }) => y + height));
+          expect(rowsAbove.length).toBeGreaterThan(0);
+          expect(chip.y - bottomAbove).toBeGreaterThanOrEqual(8);
+        });
+      }
+    }
+  },
+);
+
+test(
   "the Thief's place pulses until the confirmation, not with reduced motion, and keeps a wide name inside",
   { tag: '@desktop-only' },
   async ({ party }) => {
@@ -1562,6 +1590,24 @@ test(
     expect(await isWholeInTimelineWindow(tv, 'reveal-card-landed')).toBe(true);
     expect(await isWholeInTimelineWindow(tv, 'reveal-tag')).toBe(true);
     await expect(tv.getByTestId('reveal-answer')).toBeInViewport({ ratio: 1 });
+  },
+);
+
+test(
+  'an answer of one line under the rows cuts no artist of the row above the new card',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+
+    for (const size of SIZES) {
+      await test.step(sizeName(size), async () => {
+        await showTurn(tv, revealOf({ outcome: 'right', activeCards: 9, position: 6 }), size);
+        await tv.screenshot({ path: test.info().outputPath(`artists-${sizeName(size)}.png`) });
+        const windowTop = (await tv.getByTestId('timeline-window').boundingBox())!.y;
+        const artistTop = (await tv.getByTestId('tv-card').first().locator('> *').first().boundingBox())!.y;
+        expect(artistTop).toBeGreaterThanOrEqual(windowTop);
+      });
+    }
   },
 );
 
