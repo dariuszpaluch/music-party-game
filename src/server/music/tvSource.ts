@@ -5,7 +5,6 @@ import { MusicError } from './musicPlayer';
 import type { MusicSource } from './musicSource';
 
 const ANSWER_TIMEOUT_MS = 3_000;
-/** A seek stops this long before the end, the same as on Spotify. */
 const SEEK_END_MARGIN_MS = 1_000;
 
 type TvSourceOptions = {
@@ -20,13 +19,11 @@ type TvSourceOptions = {
 type Play = {
   playId: string;
   path: string;
-  /** The position at `countedFrom`. */
   positionMs: number;
-  /** Null while the song does not move: before the first TV plays it, and in a Pause. */
   countedFrom: number | null;
   durationMs: number | null;
   volume: number;
-  paused: boolean;
+  isPaused: boolean;
 };
 
 const positionOf = ({ positionMs, countedFrom }: Play): number =>
@@ -111,7 +108,7 @@ export const createTvSource = ({ findFile, openTvs, onChange }: TvSourceOptions)
         countedFrom: null,
         durationMs: null,
         volume,
-        paused: false,
+        isPaused: false,
       };
       change(play);
 
@@ -130,12 +127,12 @@ export const createTvSource = ({ findFile, openTvs, onChange }: TvSourceOptions)
     stop: async () => change(null),
     pause: async () => {
       if (playing) {
-        change({ ...playing, positionMs: positionOf(playing), countedFrom: null, paused: true });
+        change({ ...playing, positionMs: positionOf(playing), countedFrom: null, isPaused: true });
       }
     },
     resume: async () => {
       if (playing) {
-        change({ ...playing, positionMs: positionOf(playing), countedFrom: performance.now(), paused: false });
+        change({ ...playing, positionMs: positionOf(playing), countedFrom: performance.now(), isPaused: false });
       }
     },
     seekBy: async (deltaMs) => {
@@ -148,7 +145,7 @@ export const createTvSource = ({ findFile, openTvs, onChange }: TvSourceOptions)
       change({
         ...playing,
         positionMs: Math.max(now, Math.min(now + deltaMs, latest)),
-        countedFrom: playing.paused ? null : performance.now(),
+        countedFrom: playing.isPaused ? null : performance.now(),
       });
     },
     setVolume: async (getPercent) => {
@@ -169,9 +166,9 @@ export const createTvSource = ({ findFile, openTvs, onChange }: TvSourceOptions)
         return null;
       }
 
-      const { playId, volume, paused } = playing;
+      const { playId, volume, isPaused } = playing;
 
-      return { playId, positionMs: positionOf(playing), volume, paused, hasEnded: hasEnded(playing) };
+      return { playId, positionMs: positionOf(playing), volume, isPaused, hasEnded: hasEnded(playing) };
     },
     /** Takes the answer of a TV page. False when this play is over: the page must be silent. */
     report: (playId: string, report: SongFileReport): boolean => {

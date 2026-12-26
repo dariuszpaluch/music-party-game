@@ -6,7 +6,7 @@ export const isComplete = (card: Song): card is Song & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;
 
 /**
- * The first collection in the list wins for title and artist. `needsSpotify`: a card has no Song file. False with no
+ * The first collection in the list wins for title and artist. `isSpotifyNeeded`: a card has no Song file. False with no
  * cards.
  */
 export const buildDeck = (
@@ -14,7 +14,7 @@ export const buildDeck = (
   picked: readonly CollectionCode[],
   random: () => number = Math.random,
   switchedOff: readonly string[] = [],
-): { cards: Song[]; skipped: number; needsSpotify: boolean } => {
+): { cards: Song[]; skipped: number; isSpotifyNeeded: boolean } => {
   const bySongId = new Map<string, Song>();
   let skipped = 0;
   collections
@@ -41,6 +41,6 @@ export const buildDeck = (
   return {
     cards: shuffle(songs, random),
     skipped,
-    needsSpotify: songs.some(({ sources }) => sources.file === undefined),
+    isSpotifyNeeded: songs.some(({ sources }) => sources.file === undefined),
   };
 };

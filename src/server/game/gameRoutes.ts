@@ -44,7 +44,7 @@ type GameRouteOptions = Pick<GameRuntime, 'game' | 'changeGame' | 'endGame' | 'f
   deckLoader: Pick<GameRuntime['deckLoader'], 'deal' | 'progress'>;
   isSpotifyConnected: MusicBackend['connected'];
   speakerPicked: () => Promise<boolean>;
-  buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[]; needsSpotify: boolean }>;
+  buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[]; isSpotifyNeeded: boolean }>;
   switchedOffSongs: SwitchedOffSongs;
   now: () => number;
   random: () => number;
@@ -91,13 +91,13 @@ export const createGameRoutes = ({
         refuse('no-players');
       }
 
-      const { cards, names, needsSpotify } = await buildGameDeck(random);
+      const { cards, names, isSpotifyNeeded } = await buildGameDeck(random);
 
-      if (needsSpotify && !(await isSpotifyConnected())) {
+      if (isSpotifyNeeded && !(await isSpotifyConnected())) {
         refuse('not-connected');
       }
 
-      if (needsSpotify && !(await speakerPicked())) {
+      if (isSpotifyNeeded && !(await speakerPicked())) {
         refuse('no-speaker');
       }
 

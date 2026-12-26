@@ -15,7 +15,6 @@ const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
 const MAX_BUILDS_OF_A_CARD = 3;
 const MAX_READS_OF_EDITS = 3;
 
-/** The Song needs the Spotify login for its data, and there is none. */
 const NEEDS_LOGIN = 'needs-login';
 
 const toCard = ({ songId, sources, title, artist, year }: Song & { year: number }): Card => ({

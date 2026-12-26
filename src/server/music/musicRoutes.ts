@@ -27,7 +27,7 @@ type MusicRouteOptions = {
   music: MusicBackend | null;
   settings: MusicSettingsDocument;
   /** A Song of the picked Collections has a Song file. */
-  filesCanPlay: () => Promise<boolean>;
+  canPlaySongFiles: () => Promise<boolean>;
   speaker: Speaker;
   game: Pick<GameDocument, 'get'>;
   publicUrl?: string;
@@ -41,7 +41,7 @@ type MusicRouteOptions = {
 export const createMusicRoutes = ({
   music,
   settings,
-  filesCanPlay,
+  canPlaySongFiles,
   speaker,
   game,
   publicUrl,
@@ -54,7 +54,7 @@ export const createMusicRoutes = ({
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker: chosen, revealVolume, quietVolume } = await settings.get();
-    const common = { filesCanPlay: await filesCanPlay(), speaker: chosen, revealVolume, quietVolume };
+    const common = { canPlaySongFiles: await canPlaySongFiles(), speaker: chosen, revealVolume, quietVolume };
 
     if (!music) {
       return { ...common, connected: false, devices: [], problem: null };

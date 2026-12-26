@@ -29,7 +29,6 @@ const lanUrl = (port: number): string | undefined => {
 export const joinUrl = (): string | undefined =>
   config.publicUrl ?? (config.isProduction ? undefined : lanUrl(config.port));
 
-/** Throws in production when no Music source is set up. */
 const requireMusicSource = (): void => {
   const { isProduction, spotifyClientId, spotifyClientSecret, musicDir } = config;
 
@@ -38,7 +37,6 @@ const requireMusicSource = (): void => {
   }
 };
 
-/** Null in production without the Spotify keys: then only Song files play. */
 const musicFromEnv = (store: Kv): MusicBackend | null => {
   const { spotifyClientId: clientId, spotifyClientSecret: clientSecret } = config;
 

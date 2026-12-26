@@ -145,7 +145,7 @@ describe('a game with Song files (fake TV pages)', () => {
     const { plays } = await tv(playing);
     await party.startGame({ players: ['Kasia'], collections: ['files'] });
 
-    expect(plays.at(-1)).toMatchObject({ volume: 25, paused: false, positionMs: 30_000 });
+    expect(plays.at(-1)).toMatchObject({ volume: 25, isPaused: false, positionMs: 30_000 });
     expect(spotifyPlays()).toEqual([]);
     expect(await party.tvView()).toMatchObject({ problem: null, songDurationMs: 200_000 });
   });
@@ -164,8 +164,8 @@ describe('a game with Song files (fake TV pages)', () => {
       return plays.at(-1);
     };
 
-    expect(await after('game/pause')).toMatchObject({ playId: first?.playId, paused: true });
-    expect(await after('game/resume')).toMatchObject({ playId: first?.playId, paused: false });
+    expect(await after('game/pause')).toMatchObject({ playId: first?.playId, isPaused: true });
+    expect(await after('game/resume')).toMatchObject({ playId: first?.playId, isPaused: false });
     expect((await after('game/seek'))?.positionMs).toBeGreaterThanOrEqual(45_000);
     expect(await after('music/quiet-volume', { percent: 40 })).toMatchObject({ playId: first?.playId, volume: 40 });
     await party.endDeadline();
@@ -234,7 +234,7 @@ describe('a game with Song files (fake TV pages)', () => {
     isBlocked = false;
     expect((await party.send('/api/host/game/retry')).status).toBe(204);
 
-    expect(plays.at(-1)).toMatchObject({ positionMs: 30_000, paused: false });
+    expect(plays.at(-1)).toMatchObject({ positionMs: 30_000, isPaused: false });
     expect(await party.tvView()).toMatchObject({
       problem: null,
       songDurationMs: 200_000,
@@ -252,15 +252,15 @@ describe('a game with Song files (fake TV pages)', () => {
 
     const reloaded = await tv(() => ({ result: 'blocked' }));
     await until(() => reloaded.plays.length > 0);
-    expect(reloaded.plays).toMatchObject([{ playId, paused: false }]);
+    expect(reloaded.plays).toMatchObject([{ playId, isPaused: false }]);
     expect(reloaded.plays[0]!.positionMs).toBeGreaterThanOrEqual(45_000);
     expect(reloaded.plays[0]!.positionMs).toBeLessThan(48_000);
 
     await party.send('/api/host/game/pause');
-    await until(() => reloaded.plays.at(-1)?.paused === true);
+    await until(() => reloaded.plays.at(-1)?.isPaused === true);
     const third = await tv(playing);
     await until(() => third.plays.length > 0);
-    expect(third.plays).toMatchObject([{ playId, paused: true, positionMs: reloaded.plays.at(-1)!.positionMs }]);
+    expect(third.plays).toMatchObject([{ playId, isPaused: true, positionMs: reloaded.plays.at(-1)!.positionMs }]);
     expect(spotifyPlays()).toEqual([]);
     expect(await party.tvView()).toMatchObject({ problem: null });
   });
@@ -404,7 +404,7 @@ describe('a game with Song files (fake TV pages)', () => {
     await until(() => !!first.plays.at(-1) && !!second.plays.at(-1));
     await waitForProblem(null);
     await party.send('/api/host/game/pause');
-    await until(() => [first, second].every(({ plays }) => plays.at(-1)?.paused === true));
+    await until(() => [first, second].every(({ plays }) => plays.at(-1)?.isPaused === true));
 
     const playIds = [first, second].flatMap(({ plays }) => plays.flatMap((play) => (play ? [play.playId] : [])));
     expect(new Set(playIds).size).toBe(1);
@@ -419,7 +419,7 @@ describe('a game with Song files (fake TV pages)', () => {
     const chooseCollections = async (...picked: string[]): Promise<boolean> => {
       const res = await party.send('/api/host/collections', { picked });
 
-      return ((await res.json()) as CollectionPickStatus).needsSpotify;
+      return ((await res.json()) as CollectionPickStatus).isSpotifyNeeded;
     };
 
     const startStatus = async (): Promise<number> => (await party.send('/api/host/game/start')).status;
@@ -435,7 +435,7 @@ describe('a game with Song files (fake TV pages)', () => {
 
       expect(await chooseCollections('files')).toBe(false);
       expect(await startStatus()).toBe(204);
-      expect(plays.at(-1)).toMatchObject({ volume: 25, paused: false, positionMs: 30_000 });
+      expect(plays.at(-1)).toMatchObject({ volume: 25, isPaused: false, positionMs: 30_000 });
       expect(await party.tvView()).toMatchObject({ problem: null });
       expect(music.calls).toEqual([]);
     });
@@ -475,13 +475,13 @@ describe('a game with Song files (fake TV pages)', () => {
     it('says that files can play only while a picked Song has a file', async () => {
       writeFileSync(path.join(dir, 'links.csv'), ['artist,title,year,spotify', 'Band,Hidden,2001,S2001'].join('\n'));
       await start();
-      const filesCanPlay = async () =>
-        ((await (await fetch(`${party.url}/api/host/music`)).json()) as MusicStatus).filesCanPlay;
+      const canPlaySongFiles = async () =>
+        ((await (await fetch(`${party.url}/api/host/music`)).json()) as MusicStatus).canPlaySongFiles;
 
       await chooseCollections('files');
-      expect(await filesCanPlay()).toBe(true);
+      expect(await canPlaySongFiles()).toBe(true);
       await chooseCollections('links');
-      expect(await filesCanPlay()).toBe(false);
+      expect(await canPlaySongFiles()).toBe(false);
     });
 
     it('needs Spotify for every Song when the app has no folder of Song files', async () => {
@@ -611,7 +611,7 @@ describe('a game with Song files (fake TV pages)', () => {
 
       expect(await (await get('/api/host/music')).json()).toEqual({
         connected: false,
-        filesCanPlay: true,
+        canPlaySongFiles: true,
         speaker: null,
         revealVolume: 50,
         quietVolume: 25,

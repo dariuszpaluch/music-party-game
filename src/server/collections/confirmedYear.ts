@@ -22,7 +22,14 @@ export const isReadOnlyError = (error: unknown): boolean =>
 
 type FileRows = { rows: CollectionFileRow[]; skippedConfirmed: string[] };
 type CollectionFile = FileRows & { name: string; file: string; bytes: Buffer };
-type SongFile = { name: string; file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
+type CollectionFileWrite = {
+  name: string;
+  file: string;
+  temp: string;
+  bytes: Buffer;
+  next: Buffer;
+  yearChanges: YearChange[];
+};
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };
 
 const rowsOf = (text: string, options: SongFilesOption): FileRows => {
@@ -54,7 +61,10 @@ const allRows = (files: CollectionFile[]): CollectionFileRow[] => files.flatMap(
 const allSkippedConfirmed = (files: CollectionFile[]): string[] =>
   files.flatMap(({ skippedConfirmed }) => skippedConfirmed);
 
-const toSongFile = ({ name, file, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
+const toFileWrite = (
+  { name, file, bytes, rows }: CollectionFile,
+  { author, songYears }: YearWrite,
+): CollectionFileWrite => {
   const songs = mergeRepeats(rows).filter(({ songId }) => songYears.has(songId));
 
   if (!songs.length) {
@@ -73,16 +83,16 @@ const toSongFile = ({ name, file, bytes, rows }: CollectionFile, { author, songY
   return { name, file, temp: tempFileOf(file), bytes, next: Buffer.from(text, 'latin1'), yearChanges };
 };
 
-const removeTempFiles = async (files: SongFile[]): Promise<void> => {
+const removeTempFiles = async (files: CollectionFileWrite[]): Promise<void> => {
   await Promise.allSettled(files.map(({ temp }) => rm(temp, { force: true })));
 };
 
-const writeTempFile = async ({ file, temp }: SongFile, content: Buffer): Promise<void> => {
+const writeTempFile = async ({ file, temp }: CollectionFileWrite, content: Buffer): Promise<void> => {
   const { mode } = await stat(file);
   await writeFile(temp, content, { mode, flush: true });
 };
 
-const logYears = (dir: string, files: SongFile[]): Promise<void> =>
+const logYears = (dir: string, files: CollectionFileWrite[]): Promise<void> =>
   appendYearChanges(
     dir,
     files.flatMap(({ yearChanges }) => yearChanges),
@@ -90,14 +100,14 @@ const logYears = (dir: string, files: SongFile[]): Promise<void> =>
   );
 
 const replaceFilesUntilFailure = async (
-  files: SongFile[],
-): Promise<{ replaced: SongFile[]; failure?: { error: unknown } }> => {
-  const replaced: SongFile[] = [];
+  files: CollectionFileWrite[],
+): Promise<{ replaced: CollectionFileWrite[]; failure?: { error: unknown } }> => {
+  const replaced: CollectionFileWrite[] = [];
 
   try {
-    for (const songFile of files) {
-      await rename(songFile.temp, songFile.file);
-      replaced.push(songFile);
+    for (const fileWrite of files) {
+      await rename(fileWrite.temp, fileWrite.file);
+      replaced.push(fileWrite);
     }
   } catch (error) {
     return { replaced, failure: { error } };
@@ -106,33 +116,33 @@ const replaceFilesUntilFailure = async (
   return { replaced };
 };
 
-const restoreFiles = async (replaced: SongFile[]): Promise<SongFile[]> => {
-  const notRestored: SongFile[] = [];
+const restoreFiles = async (replaced: CollectionFileWrite[]): Promise<CollectionFileWrite[]> => {
+  const notRestored: CollectionFileWrite[] = [];
 
-  for (const songFile of replaced) {
+  for (const fileWrite of replaced) {
     try {
-      await writeTempFile(songFile, songFile.bytes);
-      await rename(songFile.temp, songFile.file);
+      await writeTempFile(fileWrite, fileWrite.bytes);
+      await rename(fileWrite.temp, fileWrite.file);
     } catch (error) {
-      notRestored.push(songFile);
-      console.error(`[music-party] The save failed, but ${songFile.name} keeps the new year:`, error);
+      notRestored.push(fileWrite);
+      console.error(`[music-party] The save failed, but ${fileWrite.name} keeps the new year:`, error);
     }
   }
 
   return notRestored;
 };
 
-const logHostYears = (dir: string, replaced: SongFile[]): Promise<void> =>
+const logHostYears = (dir: string, replaced: CollectionFileWrite[]): Promise<void> =>
   logYears(dir, replaced).catch((error: unknown) =>
     console.error(`[music-party] The year is saved, but ${YEAR_CHANGE_LOG} has no line for it:`, error),
   );
 
 const writeSongYears = async (dir: string, files: CollectionFile[], write: YearWrite): Promise<void> => {
-  const changed = files.map((file) => toSongFile(file, write)).filter(({ bytes, next }) => !next.equals(bytes));
+  const changed = files.map((file) => toFileWrite(file, write)).filter(({ bytes, next }) => !next.equals(bytes));
 
   try {
-    for (const songFile of changed) {
-      await writeTempFile(songFile, songFile.next);
+    for (const fileWrite of changed) {
+      await writeTempFile(fileWrite, fileWrite.next);
     }
 
     if (write.author === 'year-check') {

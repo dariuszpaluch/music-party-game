@@ -2,7 +2,7 @@ import { startMissing } from './startMissing';
 
 describe('startMissing', () => {
   const ready = {
-    needsSpotify: true,
+    isSpotifyNeeded: true,
     spotifyConnected: true,
     speakerPicked: true,
     collectionsPicked: 2,
@@ -17,7 +17,7 @@ describe('startMissing', () => {
   it('lists everything that is missing, in the order of the screen', () => {
     expect(
       startMissing({
-        needsSpotify: true,
+        isSpotifyNeeded: true,
         spotifyConnected: false,
         speakerPicked: false,
         collectionsPicked: 0,
@@ -33,7 +33,7 @@ describe('startMissing', () => {
   });
 
   it('asks for no Spotify and no speaker when every Song has a file', () => {
-    const onlyFiles = { ...ready, needsSpotify: false, speakerPicked: false };
+    const onlyFiles = { ...ready, isSpotifyNeeded: false, speakerPicked: false };
 
     expect(startMissing(onlyFiles)).toEqual([]);
     expect(startMissing({ ...onlyFiles, spotifyConnected: false })).toEqual([]);
@@ -48,7 +48,7 @@ describe('startMissing', () => {
   it('does not blame what is still loading', () => {
     expect(
       startMissing({
-        needsSpotify: undefined,
+        isSpotifyNeeded: undefined,
         spotifyConnected: false,
         speakerPicked: false,
         collectionsPicked: undefined,

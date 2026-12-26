@@ -33,7 +33,7 @@ type TvSettingsDialogProps = {
   onClose: () => void;
 } & (
   | { variant: 'lobby'; target: number }
-  | { variant: 'game'; /** The running Turn needs a new Spotify login. */ needsLogin: boolean }
+  | { variant: 'game'; /** The running Turn needs a new Spotify login. */ isLoginNeeded: boolean }
 );
 
 export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
@@ -47,7 +47,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const isLobby = props.variant === 'lobby';
   const isAboutLogin = music.problem !== null && isLoginLost(music.problem);
-  const loginMatters = !music.status?.filesCanPlay || (props.variant === 'game' && props.needsLogin);
+  const shouldShowLoginProblem = !music.status?.canPlaySongFiles || (props.variant === 'game' && props.isLoginNeeded);
 
   const endGame = (): void =>
     void actions.endGame().then((result) => {
@@ -70,7 +70,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
       }
       footer={
         <>
-          {!isLobby && music.problem && (loginMatters || !isAboutLogin) && (
+          {!isLobby && music.problem && (shouldShowLoginProblem || !isAboutLogin) && (
             <p className={panelStyles.problem} role="alert" data-testid="music-problem">
               {t.musicProblems[music.problem]}
             </p>

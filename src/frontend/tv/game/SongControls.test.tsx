@@ -134,7 +134,7 @@ describe('SongControls', () => {
   const NO_VOLUME = [{ ...SPEAKER, restricted: false, supportsVolume: false }];
   const status = {
     connected: true,
-    filesCanPlay: false,
+    canPlaySongFiles: false,
     speaker: null,
     revealVolume: 50,
     quietVolume: 25,
@@ -145,10 +145,10 @@ describe('SongControls', () => {
   it.each<[string, Partial<NonNullable<Props['status']>>, boolean]>([
     ['locked with no Speaker', {}, true],
     ['locked with a Speaker without a volume', { speaker: SPEAKER, devices: NO_VOLUME }, true],
-    ['open with no Speaker when Song files can play', { filesCanPlay: true }, false],
+    ['open with no Speaker when Song files can play', { canPlaySongFiles: true }, false],
     [
       'open with a Speaker without a volume when Song files can play',
-      { filesCanPlay: true, speaker: SPEAKER, devices: NO_VOLUME },
+      { canPlaySongFiles: true, speaker: SPEAKER, devices: NO_VOLUME },
       false,
     ],
   ])('the volume buttons are %s', (_case, change, locked) => {

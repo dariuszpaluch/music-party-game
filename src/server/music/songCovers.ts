@@ -4,7 +4,6 @@ import type { SongSources } from '../../shared/collections';
 import { FILE_COVER_PATH, isFileCover } from '../../shared/covers';
 import type { SongFileCover } from './coverImage';
 
-/** The Reveal shows one. The others are for a screen that still loads the last one. */
 const MAX_KEPT = 3;
 
 type SongCoversOptions = {
@@ -28,10 +27,10 @@ export const createSongCovers = ({ fileCover, spotifyCover }: SongCoversOptions)
 
   return {
     /**
-     * The address of the cover. Null without one, and when `clear` ran before the file answered. Call it only after the
-     * Reveal: a cover from a file is public from now on.
+     * Gives the address of the cover, and keeps a cover from a file in memory. Null without a cover, and when `clear`
+     * ran before the file answered. Call it only after the Reveal: a cover from a file is public from now on.
      */
-    find: async ({ file, spotifyId }: SongSources): Promise<string | null> => {
+    load: async ({ file, spotifyId }: SongSources): Promise<string | null> => {
       const clearsAtStart = clears;
       const cover = file === undefined ? null : await fileCover(file);
 

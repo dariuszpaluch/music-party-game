@@ -131,7 +131,7 @@ describe('the banner of a Music problem', () => {
     const problemText = t.musicProblems['source-not-stopped'];
 
     it.each(LOGIN_PROBLEMS_IN_GAME)('says it and offers the login next to the retry (%s)', (problem) => {
-      mockStatus = { filesCanPlay: true, connected: false, problem, devices: [] };
+      mockStatus = { canPlaySongFiles: true, connected: false, problem, devices: [] };
       const { byTestId } = mountWith('source-not-stopped');
 
       expect(byTestId('game-music-problem')?.textContent).toBe(
@@ -141,7 +141,7 @@ describe('the banner of a Music problem', () => {
     });
 
     it('offers no login while Spotify is connected', () => {
-      mockStatus = { filesCanPlay: true, connected: true, problem: 'speaker-offline', devices: [] };
+      mockStatus = { canPlaySongFiles: true, connected: true, problem: 'speaker-offline', devices: [] };
 
       expect(mountWith('source-not-stopped').byTestId('connect-spotify')).toBeNull();
     });
@@ -157,7 +157,7 @@ describe('the banner of a Music problem', () => {
     it('says why a new login did not finish, also after the status comes', () => {
       window.history.replaceState(null, '', '/admin?spotify=failed');
       const { byTestId, rerender } = mountWith('source-not-stopped');
-      mockStatus = { filesCanPlay: true, connected: false, problem: 'token-invalid', devices: [] };
+      mockStatus = { canPlaySongFiles: true, connected: false, problem: 'token-invalid', devices: [] };
       rerender(gameWith({ ...view, problem: 'source-not-stopped' }));
 
       expect(byTestId('game-music-problem')?.textContent).toBe(
@@ -171,7 +171,7 @@ describe('the banner of a Music problem', () => {
     ])('the settings show the lost login only when the game needs it (%s)', (problem, isShown) => {
       Object.assign(globalThis, { fetch: () => new Promise(() => undefined) });
       mockStatus = {
-        filesCanPlay: true,
+        canPlaySongFiles: true,
         connected: false,
         problem: 'token-invalid',
         devices: [],

@@ -58,7 +58,6 @@ const restoredTurn = (before: Turn, now: Turn, nowMs: number): Turn => {
   const { problem, durationMs } = before.id === now.id ? now : before;
   const turn: Turn = { ...before, problem, durationMs, clock: null };
 
-  // The cover can come after the move, so the snapshot can miss it.
   if (turn.step === 'revealed' && now.step === 'revealed' && turn.card.songId === now.card.songId) {
     return { ...turn, cover: now.cover };
   }

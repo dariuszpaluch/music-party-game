@@ -63,7 +63,7 @@ export const createCollections = ({
   const status = async (): Promise<CollectionPickStatus> => {
     const { folderFound, collections, picked } = await current();
     const off = await switchedOff();
-    const { cards, skipped, needsSpotify } = buildDeck(collections, picked, Math.random, off);
+    const { cards, skipped, isSpotifyNeeded } = buildDeck(collections, picked, Math.random, off);
 
     return {
       folderFound,
@@ -74,7 +74,7 @@ export const createCollections = ({
       })),
       picked,
       deckSize: cards.length,
-      needsSpotify,
+      isSpotifyNeeded,
       skipped,
     };
   };
@@ -84,19 +84,19 @@ export const createCollections = ({
   ): Promise<{
     cards: Song[];
     skipped: number;
-    needsSpotify: boolean;
+    isSpotifyNeeded: boolean;
     picked: CollectionCode[];
     names: string[];
   }> => {
     const { collections, picked } = await current();
     const names = collections.filter(({ code }) => picked.includes(code)).map(({ name }) => name);
 
-    const { cards, skipped, needsSpotify } = buildDeck(collections, picked, random, await switchedOff());
+    const { cards, skipped, isSpotifyNeeded } = buildDeck(collections, picked, random, await switchedOff());
 
     return {
       cards: favourUnplayed(cards, await chances()),
       skipped,
-      needsSpotify,
+      isSpotifyNeeded,
       picked,
       names,
     };

@@ -11,7 +11,6 @@ import { keepDrawn } from './undo';
 
 export const MAX_SKIPS = 5;
 const MS_PER_S = 1_000;
-/** An answer to a request waits no longer for a cover: a file can be slow, and the TV blocks its buttons until the answer. */
 const COVER_WAIT_MS = 500;
 
 type TurnEffectsOptions = {
@@ -19,7 +18,7 @@ type TurnEffectsOptions = {
   /** Must play no music. The speaker queue waits for it, also while the swap of a Song waits for the next Card. */
   changeGame: ChangeGame;
   speaker: Pick<Speaker, 'playTurnMusic' | 'backgroundMusic'>;
-  covers: Pick<SongCovers, 'find' | 'isGone' | 'drop'>;
+  covers: Pick<SongCovers, 'load' | 'isGone' | 'drop'>;
   /** Runs each time the song of the Turn plays from its Song start. */
   onSongPlay: () => void;
 };
@@ -36,7 +35,7 @@ const problemOf = (error: unknown): MusicProblem => {
   return 'failed';
 };
 
-/** The speaker calls of the game. They run in the queue of the `speaker`. The covers load outside it. */
+/** The music calls of the game. They run in the queue of the `speaker`. The covers load outside it. */
 export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPlay }: TurnEffectsOptions) => {
   let startedSongId: string | undefined;
 
@@ -121,7 +120,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     }
 
     const { songId, sources } = turn.card;
-    const cover = await covers.find(sources);
+    const cover = await covers.load(sources);
 
     if (cover === turn.cover) {
       return;
@@ -140,7 +139,6 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     }
   };
 
-  /** Outside the speaker queue, so a slow cover holds no music. Resolves before the cover is there when it is slow. */
   const loadCover = (): Promise<void> =>
     Promise.race([
       loadCoverNow().catch((error: unknown) => console.error('[music-party] loading the cover failed:', error)),
@@ -267,7 +265,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     loadCover,
     pauseTurn: () => speaker.playTurnMusic(setSpeakerPaused(true)),
     /**
-     * Resumes the speaker. Plays the song of the Turn from its start when it is not known to have started: a login or a
+     * Resumes the song. Plays the song of the Turn from its start when it is not known to have started: a login or a
      * new Turn in the pause, a refused pause, a new start of the server.
      */
     resumeTurn: () => speaker.playTurnMusic(resumeNow).then(loadCoverUnlessPaused),

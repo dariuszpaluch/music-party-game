@@ -115,7 +115,7 @@ describe('hub', () => {
     const hub = createHub({ songFile: () => play });
     const [first, second] = [openStream(hub, { kind: 'tv' }, GAME), openStream(hub, { kind: 'tv' }, GAME)];
     const phone = openStream(hub, phoneOf('ania'), GAME);
-    play = { playId: 'made-up', positionMs: 30_000, volume: 25, paused: false, hasEnded: false };
+    play = { playId: 'made-up', positionMs: 30_000, volume: 25, isPaused: false, hasEnded: false };
     hub.showSongFile();
     const third = openStream(hub, { kind: 'tv' }, GAME);
 

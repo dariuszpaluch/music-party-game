@@ -10,10 +10,6 @@ type SpotifySourceOptions = {
 
 /** Spotify plays on the Speaker that the host chose. */
 export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): MusicSource => {
-  /**
-   * Devices that got a play or a resume since the last confirmed stop. A failed one counts too, and it leaves the older
-   * devices in the set: the song before it may still play there.
-   */
   const mayPlayOn = new Set<string>();
 
   const findDevice = async (): Promise<SpeakerDevice> => {

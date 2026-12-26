@@ -14,11 +14,12 @@ import { findPlayerByKey } from './game/lobby';
 import { Refusal } from './game/refusal';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
+import { createCoverRoutes } from './music/coverRoutes';
 import { createFakeMusic } from './music/fakeMusic';
 import { MusicError } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
-import { createCoverRoutes, createSongFileRoutes } from './music/songFileRoutes';
+import { createSongFileRoutes } from './music/songFileRoutes';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHostKeyRoutes, requireHostKey } from './security/hostKey';
@@ -185,7 +186,7 @@ export const createApp = ({
   const musicRoutes = createMusicRoutes({
     music,
     settings: musicSettings,
-    filesCanPlay: async () => (await pickedSongs()).some(({ sources }) => sources.file !== undefined),
+    canPlaySongFiles: async () => (await pickedSongs()).some(({ sources }) => sources.file !== undefined),
     speaker,
     game,
     publicUrl,

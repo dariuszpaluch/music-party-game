@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 import type { SongFileReport } from '../../shared/music';
 import { HttpError, parseWith } from '../core';
-import type { SongCovers } from './songCovers';
 import type { TvSource } from './tvSource';
 
 const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -60,20 +59,3 @@ export const createSongFileRoutes = (source: Pick<TvSource, 'audioPath' | 'repor
 
   return router;
 };
-
-/** The covers from Song files. No key: every screen of the Reveal can show one, and only the random id opens it. */
-export const createCoverRoutes = (covers: Pick<SongCovers, 'read'>): express.Router =>
-  express.Router().get('/covers/:coverId', (req, res) => {
-    const cover = covers.read(req.params.coverId);
-
-    if (cover === null) {
-      throw notFound();
-    }
-
-    res.set({
-      'Cache-Control': 'private, no-cache',
-      'Content-Type': cover.type,
-      'X-Content-Type-Options': 'nosniff',
-    });
-    res.send(Buffer.from(cover.bytes));
-  });

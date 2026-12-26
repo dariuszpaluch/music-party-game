@@ -219,7 +219,7 @@ describe('music effect of a change (fake speaker)', () => {
       game,
       changeGame,
       speaker,
-      covers: { find: async () => null, isGone: () => false, drop: () => undefined },
+      covers: { load: async () => null, isGone: () => false, drop: () => undefined },
       onSongPlay: () => undefined,
     });
     const saved = before();

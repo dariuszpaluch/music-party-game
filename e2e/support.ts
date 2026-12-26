@@ -90,8 +90,9 @@ export const test = base.extend<{
   stillShow: boolean;
   /**
    * `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. `song-files`: every Song
-   * has a silent file of 60 s and a Spotify link. `song-files-missing`: the same without the files. `sample`:
-   * `decks/sample`.
+   * has a silent file of 60 s and a Spotify link. `song-files-missing`: the same without the files.
+   * `song-file-tags`: `files.csv` has only files, one of them broken, with the data and the cover in the tags; `links.csv`
+   * has only Spotify links. `sample`: `decks/sample`.
    */
   collections: 'fixtures' | 'link-only' | 'song-files' | 'song-file-tags' | 'song-files-missing' | 'sample';
   /** The length of every Clock in ms. 0 = 10 minutes, so no test waits for one. */

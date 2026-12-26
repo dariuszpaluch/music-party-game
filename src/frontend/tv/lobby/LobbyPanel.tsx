@@ -35,10 +35,9 @@ export const LobbyPanel = ({
   const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);
   const [testing, setTesting] = useState(false);
   const connected = status?.connected;
-  const needsSpotify = collections.status?.needsSpotify;
-  const shownProblem = needsSpotify === false ? music.actionProblem : problem;
+  const isSpotifyNeeded = collections.status?.isSpotifyNeeded;
+  const shownProblem = isSpotifyNeeded === false ? music.actionProblem : problem;
 
-  // The picked Collections decide if the volumes are locked
   const openSettings = (): void => {
     music.refresh();
     setDialog('settings');
@@ -51,7 +50,7 @@ export const LobbyPanel = ({
   };
 
   const missing = startMissing({
-    needsSpotify,
+    isSpotifyNeeded,
     spotifyConnected: connected,
     speakerPicked: status?.speaker != null,
     collectionsPicked: collections.status?.picked.length,
@@ -86,7 +85,7 @@ export const LobbyPanel = ({
           </>
         )}
       </div>
-      {needsSpotify && status && !connected && (
+      {isSpotifyNeeded && status && !connected && (
         <div className={styles.alert} role="alert" data-testid="spotify-alert">
           <Icon name="triangle-alert" size={22} />
           <span className={styles.alertText}>

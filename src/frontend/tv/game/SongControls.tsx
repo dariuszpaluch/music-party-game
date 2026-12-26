@@ -66,7 +66,7 @@ export const SongControls = ({
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;
-  const noVolume = !status || isVolumeLocked(status) || !(status.speaker || status.filesCanPlay);
+  const noVolume = !status || isVolumeLocked(status) || !(status.speaker || status.canPlaySongFiles);
 
   const seek = (): void =>
     void onSeek().then((result) => {

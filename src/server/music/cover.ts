@@ -26,7 +26,6 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
   let cache = new Map<string, string>();
 
   const lookup = async (spotifyId: string): Promise<string | null> => {
-    // A search that ends after `clear` writes to the old map, which nobody reads any more
     const cacheAtStart = cache;
     const cached = cache.get(spotifyId);
 

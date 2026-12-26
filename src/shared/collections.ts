@@ -34,7 +34,7 @@ export type CollectionStatus = CollectionInfo & {
 };
 
 /**
- * `deckSize` and `skipped` count the picked collections. `needsSpotify`: a Song of the picked collections that is not
+ * `deckSize` and `skipped` count the picked collections. `isSpotifyNeeded`: a Song of the picked collections that is not
  * switched off has no Song file, so a game starts only with the Spotify login and a Speaker.
  */
 export type CollectionPickStatus = {
@@ -42,6 +42,6 @@ export type CollectionPickStatus = {
   collections: CollectionStatus[];
   picked: CollectionCode[];
   deckSize: number;
-  needsSpotify: boolean;
+  isSpotifyNeeded: boolean;
   skipped: number;
 };

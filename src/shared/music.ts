@@ -33,7 +33,7 @@ export type SpeakerChoice = { id: string; name: string };
 export type MusicStatus = {
   connected: boolean;
   /** A Song of the picked Collections has a Song file, so it can play on the TV without a Speaker. */
-  filesCanPlay: boolean;
+  canPlaySongFiles: boolean;
   /** The dev speaker without Spotify keys (`pnpm dev`). */
   fake?: boolean;
   speaker: SpeakerChoice | null;
@@ -65,7 +65,7 @@ export type SongFilePlay = {
   positionMs: number;
   /** 0-100. */
   volume: number;
-  paused: boolean;
+  isPaused: boolean;
   /**
    * The song is over by the length that a TV page gave. That length can be too short, so a page that
    * plays the song goes on, and any other page stays silent.

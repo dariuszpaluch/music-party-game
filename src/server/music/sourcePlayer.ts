@@ -5,7 +5,6 @@ const STOP_TRIES = 2;
 
 export type SourcePlayer = Omit<MusicSource, 'name' | 'has' | 'stop'>;
 
-/** An unexpected error can hold the path of the Song file, so the log gets only its type. */
 const reasonOf = (error: unknown): string => {
   if (error instanceof MusicError) {
     return error.code;

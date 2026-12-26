@@ -64,7 +64,7 @@ describe('TV source (fake time, fake TV pages)', () => {
       {
         playId: expect.stringMatching(/^[0-9a-f-]{36}$/),
         ...START,
-        paused: false,
+        isPaused: false,
         hasEnded: false,
       },
     ]);
@@ -248,11 +248,11 @@ describe('TV source (fake time, fake TV pages)', () => {
       await source.pause();
 
       expect(await positionAfter(60_000, source)).toBe(35_000);
-      expect(source.current()?.paused).toBe(true);
+      expect(source.current()?.isPaused).toBe(true);
 
       await source.resume();
       expect(await positionAfter(1_000, source)).toBe(36_000);
-      expect(source.current()?.paused).toBe(false);
+      expect(source.current()?.isPaused).toBe(false);
     });
 
     it('gets the right position after a seek, also after one in a Pause', async () => {
@@ -319,8 +319,8 @@ describe('TV source (fake time, fake TV pages)', () => {
     await source.setVolume(async () => 70);
 
     expect(sent).toMatchObject([
-      { paused: true, volume: 25 },
-      { paused: false, positionMs: 30_000 },
+      { isPaused: true, volume: 25 },
+      { isPaused: false, positionMs: 30_000 },
       { positionMs: 45_000 },
       { positionMs: 45_000, volume: 70 },
     ]);

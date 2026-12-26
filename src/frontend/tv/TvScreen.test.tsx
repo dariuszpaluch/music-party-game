@@ -100,7 +100,7 @@ describe('the sound of the TV', () => {
     tvId: 'tv-1',
     positionMs: 30_000,
     volume: 25,
-    paused: false,
+    isPaused: false,
     hasEnded: false,
   };
   const play = jest.fn<Promise<void>, []>();

@@ -66,7 +66,7 @@ describe('TvSettingsDialog', () => {
       <HostControlsContext.Provider value={{ t, sender: 'tv', game: null }}>
         <TvSettingsDialog
           variant="game"
-          needsLogin={false}
+          isLoginNeeded={false}
           settings={{ ...DEFAULT_SETTINGS, phoneHost: 'Ola' }}
           music={music}
           players={[
@@ -100,7 +100,7 @@ describe('TvSettingsDialog', () => {
     const device = { id: 'tv-1', name: 'TV', restricted: false, supportsVolume: false };
     const status: MusicStatus = {
       connected: false,
-      filesCanPlay: true,
+      canPlaySongFiles: true,
       speaker: null,
       revealVolume: 50,
       quietVolume: 25,
@@ -115,7 +115,7 @@ describe('TvSettingsDialog', () => {
         <HostControlsContext.Provider value={{ t, sender: 'tv', game: null }}>
           <TvSettingsDialog
             variant="game"
-            needsLogin={false}
+            isLoginNeeded={false}
             settings={DEFAULT_SETTINGS}
             music={{ ...music, status: shown, problem: shown.problem }}
             players={[]}
@@ -136,7 +136,7 @@ describe('TvSettingsDialog', () => {
     });
 
     it('says that the login is lost when no Song files can play', () => {
-      const { byTestId } = mountWith({ filesCanPlay: false, problem: 'token-invalid' });
+      const { byTestId } = mountWith({ canPlaySongFiles: false, problem: 'token-invalid' });
 
       expect(byTestId('music-problem')?.textContent).toBe(t.musicProblems['token-invalid']);
     });
@@ -144,18 +144,18 @@ describe('TvSettingsDialog', () => {
     it.each([
       ['locked', false],
       ['open when Song files can play', true],
-    ])('the volumes of a Speaker without a volume are %s', (_state, filesCanPlay) => {
+    ])('the volumes of a Speaker without a volume are %s', (_state, canPlaySongFiles) => {
       const { byTestId } = mountWith({
         connected: true,
-        filesCanPlay,
+        canPlaySongFiles,
         speaker: device,
         devices: [device],
         problem: null,
       });
 
       expect(['quiet-volume', 'reveal-volume'].map((id) => byTestId<HTMLInputElement>(id)?.disabled)).toEqual([
-        !filesCanPlay,
-        !filesCanPlay,
+        !canPlaySongFiles,
+        !canPlaySongFiles,
       ]);
     });
   });

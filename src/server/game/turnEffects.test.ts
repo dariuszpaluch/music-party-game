@@ -161,7 +161,7 @@ describe('turn effects (fake speaker)', () => {
     let finish = (_address: string): void => undefined;
     const drop = jest.fn();
     const effects = await setUp([card('start', 1980), card('song', 1990), card('next', 1999)], {
-      find: () => new Promise((resolve) => (finish = resolve)),
+      load: () => new Promise((resolve) => (finish = resolve)),
       isGone: () => false,
       drop,
     });
@@ -179,7 +179,7 @@ describe('turn effects (fake speaker)', () => {
   it('keeps the first cover when a second search of the same Reveal ends after it', async () => {
     const answers: ((address: string | null) => void)[] = [];
     const effects = await setUp([card('start', 1980), card('song', 1990)], {
-      find: () => new Promise((resolve) => void answers.push(resolve)),
+      load: () => new Promise((resolve) => void answers.push(resolve)),
       isGone: () => false,
       drop: () => undefined,
     });

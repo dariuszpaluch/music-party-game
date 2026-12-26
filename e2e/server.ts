@@ -35,6 +35,8 @@ const KEEP_ALIVE_MS = 120_000;
 const OPEN_CLOCK_MS = 600_000;
 const SONG_FILE_S = 60;
 const TAGGED_FILES = 4;
+const SILENT_SAMPLE = 128;
+const FRONT_COVER = '\x03';
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -71,14 +73,11 @@ const id3Frame = (id: string, content: Buffer): Buffer => {
 
 const textFrame = (id: string, text: string): Buffer => id3Frame(id, Buffer.from(`\0${text}`, 'latin1'));
 
-/** `\x03` is the front cover. */
 const coverFrame = (png: Buffer): Buffer =>
-  id3Frame('APIC', Buffer.concat([Buffer.from('\0image/png\0\x03\0', 'latin1'), png]));
+  id3Frame('APIC', Buffer.concat([Buffer.from(`\0image/png\0${FRONT_COVER}\0`, 'latin1'), png]));
 
-/** ID3 writes the size of a tag with 7 bits in each byte. */
 const id3Size = (size: number): Buffer => Buffer.from([21, 14, 7, 0].map((shift) => (size >> shift) & 0x7f));
 
-/** An ID3v2.3 tag with a cover: here the library can cut an artist at each `/`. */
 const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer => {
   const frames = Buffer.concat([
     textFrame('TIT2', title),
@@ -90,10 +89,9 @@ const wavTags = ({ title, artist, year }: { title: string; artist: string; year:
   return riffChunk('ID3 ', Buffer.concat([Buffer.from('ID3\x03\0\0', 'latin1'), id3Size(frames.length), frames]));
 };
 
-/** A WAV file with one byte per sample: 128 is silence. `tags` go after the sound. */
 const silentWav = (seconds: number, tags: Buffer = Buffer.alloc(0)): Buffer => {
   const sampleRate = 8_000;
-  const samples = Buffer.alloc(seconds * sampleRate, 128);
+  const samples = Buffer.alloc(seconds * sampleRate, SILENT_SAMPLE);
   const header = Buffer.alloc(44);
   header.write('RIFF', 0);
   header.writeUInt32LE(36 + samples.length + tags.length, 4);

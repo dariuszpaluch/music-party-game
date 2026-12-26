@@ -12,7 +12,7 @@ const PLAY: NonNullable<SongFileEvent> = {
   tvId: 'tv-1',
   positionMs: 30_000,
   volume: 25,
-  paused: false,
+  isPaused: false,
   hasEnded: false,
 };
 const LENGTH_S = 200;
@@ -238,7 +238,7 @@ describe('useSongFile (fake audio element)', () => {
 
     it('pauses and goes on from the same place', async () => {
       audio.moveTo(34);
-      await send({ ...PLAY, positionMs: 34_500, paused: true });
+      await send({ ...PLAY, positionMs: 34_500, isPaused: true });
       expect(audio.sound()).toMatchObject({ at: 34, isPlaying: false });
 
       await send({ ...PLAY, positionMs: 34_500 });
@@ -314,7 +314,7 @@ describe('useSongFile (fake audio element)', () => {
     const allow = () => audio.answerPlayWith(() => Promise.resolve());
 
     it('asks for a click only after a block', async () => {
-      await send({ ...PLAY, paused: true });
+      await send({ ...PLAY, isPaused: true });
       await audio.loaded();
       expect(isBlocked).toBe(false);
 
@@ -366,7 +366,7 @@ describe('useSongFile (fake audio element)', () => {
     it('stays paused after a click in a Pause, and the resume plays', async () => {
       await send(PLAY);
       await audio.loaded();
-      await send({ ...PLAY, positionMs: 34_000, paused: true });
+      await send({ ...PLAY, positionMs: 34_000, isPaused: true });
       act(() => jest.advanceTimersByTime(20_000));
       allow();
       await click();
@@ -415,8 +415,8 @@ describe('useSongFile (fake audio element)', () => {
   });
 
   it('uses the newest volume, position and Pause of a song that still loads', async () => {
-    await send({ ...PLAY, paused: true });
-    await send({ ...PLAY, positionMs: 45_000, volume: 50, paused: true });
+    await send({ ...PLAY, isPaused: true });
+    await send({ ...PLAY, positionMs: 45_000, volume: 50, isPaused: true });
     await audio.loaded();
     expect(audio.sound()).toMatchObject({ at: 45, volume: 0.5, isPlaying: false });
     expect(reports).toEqual([]);

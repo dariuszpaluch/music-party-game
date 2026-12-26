@@ -166,7 +166,7 @@ export const createSpeaker = ({
       await settings.update((current) => ({ ...current, speaker: { id: device.id, name: device.name } }));
       await backgroundMusic.start();
     },
-    /** Saves the volume, also when it throws. The speaker changes only when this volume plays now. */
+    /** Saves the volume, also when it throws. The song that plays changes only when this volume plays now. */
     changeVolume: async (name: VolumeName, percent: number): Promise<void> => {
       const { speaker } = await settings.update((current) => ({ ...current, [name]: percent }));
 
@@ -211,15 +211,15 @@ export const createSpeaker = ({
       await backgroundMusic.release();
     },
     /**
-     * `stop` sends no pause to the speaker. It also ends a preview and the speaker test. The song of a Turn does the
-     * same when it plays; call `stop` to end them also when the speaker is offline. No method throws.
+     * `stop` sends no pause to the Music source. It also ends a preview and the speaker test. The song of a Turn does the
+     * same when it plays; call `stop` to end them also when no Music source works. No method throws.
      */
     backgroundMusic: {
       start: backgroundMusic.start,
       startIfIdle: backgroundMusic.startIfIdle,
       stop: backgroundMusic.stop,
     },
-    /** Stops the Background music and pauses the speaker, only while no TV is open and no game runs. Never throws. */
+    /** Stops the Background music and pauses its song, only while no TV is open and no game runs. Never throws. */
     stopBackgroundMusic: (): Promise<void> => enqueue(stopBackgroundNow),
   };
 };

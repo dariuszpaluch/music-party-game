@@ -64,7 +64,6 @@ const codeOf = (error: unknown): string =>
 const isFourDigitYear = (year: number | undefined): boolean =>
   year !== undefined && Number.isInteger(year) && year >= YEAR_MIN && year <= YEAR_MAX;
 
-/** One line of at most `MAX_SONG_TEXT`: a file from a stranger can have any text. `Cs` is half of a cut character. */
 const cleanText = (text = ''): string =>
   text
     .replace(/[\s\p{Cc}]+/gu, ' ')

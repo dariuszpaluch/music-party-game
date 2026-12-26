@@ -4,17 +4,14 @@ import { VOLUME_MAX, type SongFileEvent, type SongFileReport, type SongFileResul
 import { jsonPost } from '../../shared/postAction';
 
 const MS_PER_S = 1_000;
-/** The audio follows the server only over this distance, so a change of the volume makes no jump in the song. */
 const MAX_DRIFT_S = 2;
 
 type SongPlay = NonNullable<SongFileEvent>;
 
-/** `controller` aborts when the page must play another song or nothing. `receivedAt` is when `play` came. */
 type Song = {
   play: SongPlay;
   receivedAt: number;
   isLoaded: boolean;
-  hasPlayed: boolean;
   controller: AbortController;
 };
 
@@ -25,7 +22,6 @@ type SongFilePlayer = {
 
 const addressOf = ({ playId }: SongPlay): string => `/api/host/song-files/${playId}`;
 
-/** Resolves to false when the server does not want this song any more, or does not answer. */
 const sendReport = (play: SongPlay, result: SongFileResult): Promise<boolean> => {
   const report: SongFileReport = { ...result, tvId: play.tvId };
 
@@ -43,11 +39,10 @@ const moveTo = (audio: HTMLAudioElement, positionMs: number): void => {
 };
 
 const positionMsNow = ({ play, receivedAt }: Song): number =>
-  play.positionMs + (play.paused ? 0 : performance.now() - receivedAt);
+  play.positionMs + (play.isPaused ? 0 : performance.now() - receivedAt);
 
 const isBlock = (error: unknown): boolean => error instanceof DOMException && error.name === 'NotAllowedError';
 
-/** Safari gives the sound only to an element whose `play()` ran in a click. The `pause()` keeps it silent. */
 const unlock = (audio: HTMLAudioElement): void => {
   audio.play().catch(() => undefined);
   audio.pause();
@@ -55,6 +50,7 @@ const unlock = (audio: HTMLAudioElement): void => {
 
 const createSongFilePlayer = (audio: HTMLAudioElement, setIsBlocked: (isBlocked: boolean) => void): SongFilePlayer => {
   let song: Song | null = null;
+  let playedId: string | null = null;
 
   const silence = (): void => {
     if (!song || song.controller.signal.aborted) {
@@ -67,11 +63,11 @@ const createSongFilePlayer = (audio: HTMLAudioElement, setIsBlocked: (isBlocked:
     audio.load();
   };
 
-  const startSound = (started: Song): Promise<SongFileResult> =>
+  const startSound = ({ play: { playId } }: Song): Promise<SongFileResult> =>
     audio
       .play()
       .then((): SongFileResult => {
-        Object.assign(started, { hasPlayed: true });
+        playedId = playId;
         setIsBlocked(false);
 
         return { result: 'playing', durationMs: lengthMsOf(audio) };
@@ -107,16 +103,16 @@ const createSongFilePlayer = (audio: HTMLAudioElement, setIsBlocked: (isBlocked:
       play,
       receivedAt: performance.now(),
       isLoaded: false,
-      hasPlayed: false,
       controller,
     };
     song = loading;
+    playedId = null;
 
     const startSong = (): void => {
       loading.isLoaded = true;
       moveTo(audio, loading.play.positionMs);
 
-      if (!loading.play.paused) {
+      if (!loading.play.isPaused) {
         startAndTell(loading);
       }
     };
@@ -144,7 +140,7 @@ const createSongFilePlayer = (audio: HTMLAudioElement, setIsBlocked: (isBlocked:
       moveTo(audio, play.positionMs);
     }
 
-    if (play.paused) {
+    if (play.isPaused) {
       audio.pause();
     } else if (audio.paused) {
       void startSound(known);
@@ -155,7 +151,7 @@ const createSongFilePlayer = (audio: HTMLAudioElement, setIsBlocked: (isBlocked:
     follow: (play) => {
       const known = song?.play.playId === play?.playId ? song : null;
 
-      if (!play || (play.hasEnded && !known?.hasPlayed)) {
+      if (!play || (play.hasEnded && !(known && playedId === play.playId))) {
         silence();
         song = null;
 
@@ -177,7 +173,7 @@ const createSongFilePlayer = (audio: HTMLAudioElement, setIsBlocked: (isBlocked:
     turnSoundOn: () => {
       setIsBlocked(false);
 
-      if (!song?.isLoaded || song.controller.signal.aborted || song.play.paused) {
+      if (!song?.isLoaded || song.controller.signal.aborted || song.play.isPaused) {
         unlock(audio);
 
         return;

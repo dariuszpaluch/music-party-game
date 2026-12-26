@@ -170,7 +170,7 @@ A music file in the `MUSIC_DIR` folder of the server that the **TV** plays. The 
 _PL_: plik piosenki
 
 **Speaker**:
-The device of the **Music service**. A **Song file** does not play on it: it plays on the **TV**.
+The device of the **Music service**. A **Song file** does not play on it: it plays on the **TV**. In the code the module `createSpeaker` (`speaker.ts`) handles all music of the app, also a **Song file**.
 _PL_: głośnik
 
 **Music service**:

@@ -61,12 +61,11 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
   const hasLostLogin = view.problem !== null && isLoginLost(view.problem);
 
-  const isNotStopped = view.problem === 'source-not-stopped';
+  const hasStopFailed = view.problem === 'source-not-stopped';
   const statusProblem = music.status?.problem;
-  // Without a login the app cannot stop Spotify, so the retry fails until the host logs in
-  const loginToStop = isNotStopped && statusProblem && isLoginLost(statusProblem) ? statusProblem : null;
+  const loginToStop = hasStopFailed && statusProblem && isLoginLost(statusProblem) ? statusProblem : null;
 
-  if (loginProblem && !hasLostLogin && !isNotStopped) {
+  if (loginProblem && !hasLostLogin && !hasStopFailed) {
     setLoginProblem(undefined);
   }
 
@@ -335,7 +334,7 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="game"
-          needsLogin={hasLostLogin || loginToStop !== null}
+          isLoginNeeded={hasLostLogin || loginToStop !== null}
           settings={view.settings}
           music={music}
           players={players}
