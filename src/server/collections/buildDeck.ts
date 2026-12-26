@@ -1,6 +1,7 @@
 import type { Song, CollectionCode } from '../../shared/collections';
 import { shuffle } from '../../shared/shuffle';
 import type { LoadedCollection } from './loadCollections';
+import { findGameYear } from './songYear';
 
 export const isComplete = (card: Song): card is Song & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;
@@ -18,7 +19,9 @@ export const buildDeck = (
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
-      rows.forEach(({ spotifyId, title, artist, year }) => {
+      rows.forEach((row) => {
+        const { spotifyId, title, artist } = row;
+
         if (switchedOff.includes(spotifyId)) {
           return;
         }
@@ -28,7 +31,7 @@ export const buildDeck = (
         if (card) {
           card.collections.push(code);
         } else {
-          bySpotifyId.set(spotifyId, { spotifyId, title, artist, year, collections: [code] });
+          bySpotifyId.set(spotifyId, { spotifyId, title, artist, year: findGameYear(row), collections: [code] });
         }
       });
     });

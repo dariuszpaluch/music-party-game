@@ -23,6 +23,8 @@ export type SongRow = {
   title: string;
   artist: string;
   year: number;
+  /** The year of the file, when the game uses a Proposed year in its place. */
+  collectionYear?: number;
   source: SongSource;
   unsure: boolean;
   /** The file has the result of a Year check, and the host did not confirm the year since. */

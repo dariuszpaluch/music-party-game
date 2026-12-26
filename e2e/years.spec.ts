@@ -125,7 +125,12 @@ for (const { lang, busy, stop } of [
       await tv.route('**/api/host/years', async (route) => {
         const response = await route.fetch();
         const status: YearsStatus = await response.json();
-        const job = { ...status.job, running: true, isRetrying: true, run: { done: 1234, left: 1234 } };
+        const job: YearsStatus['job'] = {
+          ...status.job,
+          running: true,
+          providers: { musicBrainz: { state: 'retrying', current: null }, ai: { state: 'asking', current: null } },
+          run: { done: 1234, left: 1234 },
+        };
         await route.fulfill({ response, json: { ...status, job } });
       });
       await tv.getByTestId('settings-open').click();
@@ -169,7 +174,7 @@ test.describe('with an AI key', () => {
       await row.getByTestId('song-check').click();
       await expect(row.getByTestId('song-source')).toHaveText('niepewny');
       await songs.getByRole('radio', { name: /Niepewne/ }).click();
-      await expect(row.getByTestId('song-year')).toHaveText('1986');
+      await expect(row.getByTestId('song-year')).toHaveText('1988');
       await expect(row.getByTestId('song-year-choice').getByRole('button')).toHaveText([
         'Zostaw 1986 · CSV',
         '1988 · MusicBrainz',

@@ -42,7 +42,8 @@ export const YearChoices = ({
 }: YearChoicesProps): ReactNode => {
   const t = useTvText();
   const proposedYears = proposedYearsOf(song);
-  const sameAsCollection = proposedYears.find(({ year }) => year === song.year);
+  const { collectionYear = song.year } = song;
+  const sameAsCollection = proposedYears.find(({ year }) => year === collectionYear);
   const otherYears = proposedYears.filter((proposed) => proposed !== sameAsCollection);
   const look = (year: number) =>
     chosenYear === undefined
@@ -64,12 +65,12 @@ export const YearChoices = ({
     >
       <Button
         size="sm"
-        {...look(song.year)}
+        {...look(collectionYear)}
         aria-disabled={disabled || undefined}
         data-testid="song-keep-year"
-        onClick={() => choose(song.year)}
+        onClick={() => choose(collectionYear)}
       >
-        {t.songsKeepYear(song.year, ['csv', ...(sameAsCollection?.sources ?? [])])}
+        {t.songsKeepYear(collectionYear, ['csv', ...(sameAsCollection?.sources ?? [])])}
       </Button>
       {otherYears.map(({ year, sources }) => (
         <Button

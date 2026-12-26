@@ -190,6 +190,10 @@ describe('buildSongsPage', () => {
     expect(idsOf({ collection: filter })).toEqual(ids);
   });
 
+  it('gives an Unsure year the Proposed year that the game uses, and the year of the file next to it', () => {
+    expect(page({ tab: 'unsure' }).items).toMatchObject([{ spotifyId: 'MOON', year: 1969, collectionYear: 1970 }]);
+  });
+
   it('gives a song of two Collections one row, with the text of the first one', () => {
     expect(page().items.find(({ spotifyId }) => spotifyId === 'STAR')).toMatchObject({
       title: 'Star',

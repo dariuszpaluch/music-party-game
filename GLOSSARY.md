@@ -71,7 +71,7 @@ _PL_: karta na start
 ### Years
 
 **Year check**:
-The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
+The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI, at the same time. One of them is enough to confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
 _PL_: sprawdzanie lat
 
 **Year provider**:
@@ -79,21 +79,21 @@ A service that a **Year check** asks for the **Original year**: MusicBrainz or A
 _PL_: provider
 
 **Collection year**:
-The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it, except for an **Unsure year**.
 _PL_: rok z CSV
 
 **Original year**:
-The year of the first release of a **Song**. A **Year check** looks it up in MusicBrainz, and AI can give a second opinion. When both give the same year, it becomes the **Collection year**. A **Year check** never changes the year of a **Card**.
+The year of the first release of a **Song**. A **Year check** asks MusicBrainz and AI for it. When both give the same year, it becomes the **Collection year**. A **Year check** never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
 **Proposed year**:
-The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too.
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too. A game uses it for a **Song** with an **Unsure year**: the one of MusicBrainz, then the one of AI.
 
 **AI answer**:
 What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
 
 **Unsure year**:
-The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
+The year of a **Song** with the **Year status** `to-confirm`: MusicBrainz gave another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
 **Year status**:

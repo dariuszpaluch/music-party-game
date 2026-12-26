@@ -37,6 +37,20 @@ export const isConfirmedYear = ({ year, yearStatus }: CollectionFileRow): boolea
 export const isUnsureYear = ({ year, yearStatus }: CollectionFileRow): boolean =>
   year !== undefined && yearStatus === 'to-confirm';
 
+/**
+ * The year that a game uses. For an Unsure year it is the Proposed year of MusicBrainz, then the one of AI, then the
+ * Collection year. For any other song it is the Collection year. Undefined: the file has no year.
+ */
+export const findGameYear = (row: CollectionFileRow): number | undefined => {
+  if (!isUnsureYear(row)) {
+    return row.year;
+  }
+
+  const aiYear = row.proposedAi === 'unknown' ? undefined : row.proposedAi;
+
+  return row.proposedMusicBrainz ?? aiYear ?? row.year;
+};
+
 /** The file has the result of a Year check, and the host did not confirm the year since. */
 export const hasCheckResult = (row: CollectionFileRow): boolean =>
   row.yearStatus === 'auto-confirmed' || isUnsureYear(row);

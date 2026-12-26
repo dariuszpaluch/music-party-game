@@ -56,9 +56,9 @@ The app reads its variables in one place, `src/config.ts`.
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production. Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
-| `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks Claude about each Song that MusicBrainz did not confirm. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
+| `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks MusicBrainz and Claude at the same time. Claude gets first the Songs that MusicBrainz did not confirm, and then others that are not settled yet. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
 | `YEAR_CHECK_AI_MODEL` | Claude model of the Year check. Default `claude-opus-5-5` |
-| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. With `0` the check stops at the first Song that needs Claude |
+| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. After the limit the check goes on with MusicBrainz only. Claude can get a question about a Song that MusicBrainz confirms a moment later, so count on the full limit for a run with many Songs. With `0` Claude gets no question |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
@@ -78,7 +78,7 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), the Switched-off songs, and the last game of each played Song (its Spotify id and a game number). The app writes a CSV file only to save the result of a Year check or a year you confirmed.
 
-A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
+A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the titles and the artists of Songs to Anthropic, also of some that MusicBrainz confirms, up to `YEAR_CHECK_AI_LIMIT` Songs in one run.
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 

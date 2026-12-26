@@ -4,7 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow, SongsPage } from '../../../shared/songs';
-import type { YearCheckStatus } from '../../../shared/years';
+import type { YearCheckStatus, YearProviderWork } from '../../../shared/years';
 import { mount, typeInto, type Mounted } from '../../testing/mount';
 import { SongListScreen } from './SongListScreen';
 
@@ -35,9 +35,7 @@ const IDLE: YearCheckStatus = {
   left: 3,
   unsure: 0,
   stopped: null,
-  current: null,
-  provider: null,
-  isRetrying: false,
+  providers: { musicBrainz: { state: 'idle', current: null }, ai: { state: 'idle', current: null } },
   queued: [],
   run: { done: 0, left: 0 },
 };
@@ -208,8 +206,14 @@ describe('SongListScreen', () => {
     }
   });
 
+  const working = (state: YearProviderWork['state'], spotifyId: string): YearProviderWork => ({
+    state,
+    current: { spotifyId, title: spotifyId, artist: 'Band' },
+  });
+
   it('shows the songs of the run, done and left, only while a check runs', async () => {
-    job = { ...IDLE, running: true, total: 90, done: 40, provider: 'ai', queued: ['T2'], run: { done: 1, left: 2 } };
+    const providers = { ...IDLE.providers, ai: working('asking', 'T1') };
+    job = { ...IDLE, running: true, total: 90, done: 40, providers, queued: ['T2'], run: { done: 1, left: 2 } };
     await open();
     expect(allByTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (AI) · gotowe: 1 · zostało: 2');
     expect(screen.container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
@@ -217,12 +221,36 @@ describe('SongListScreen', () => {
   });
 
   it('says that MusicBrainz is busy while the check asks it again', async () => {
-    job = { ...IDLE, running: true, provider: 'musicBrainz', isRetrying: true, run: { done: 1, left: 2 } };
+    const providers = { ...IDLE.providers, musicBrainz: working('retrying', 'T1') };
+    job = { ...IDLE, running: true, providers, run: { done: 1, left: 2 } };
     await open();
-    expect(allByTestId('year-check-progress')[0].textContent).toContain('MusicBrainz jest zajęty, ponawiam');
+    expect(allByTestId('year-check-progress')[0].textContent).toContain(
+      'MusicBrainz jest zajęty, ponawiam · gotowe: 1',
+    );
     const stopButton = allByTestId('years-stop')[0];
     expect(stopButton.textContent).toBe('Zatrzymaj');
     expect(stopButton.querySelector('svg')).toBeNull();
+  });
+
+  it('names both providers, and marks the song of each one and the queue', async () => {
+    const providers = { musicBrainz: working('asking', 'T1'), ai: working('asking', 'T2') };
+    job = { ...IDLE, running: true, providers, queued: ['T3'], run: { done: 0, left: 3 } };
+    await open();
+    expect(allByTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (MusicBrainz + AI) · gotowe: 0');
+    expect(allByTestId('song-source').map(({ textContent }) => textContent)).toEqual([
+      'Sprawdzam…',
+      'Sprawdzam…',
+      'W kolejce',
+    ]);
+  });
+
+  it('says that AI works while MusicBrainz is busy', async () => {
+    const providers = { musicBrainz: working('retrying', 'T1'), ai: working('asking', 'T2') };
+    job = { ...IDLE, running: true, providers, run: { done: 1, left: 2 } };
+    await open();
+    expect(allByTestId('year-check-progress')[0].textContent).toContain(
+      'MusicBrainz jest zajęty, ponawiam · AI sprawdza · gotowe: 1 · zostało: 2',
+    );
   });
 
   it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {

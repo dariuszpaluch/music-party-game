@@ -4,7 +4,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { SongsPage } from '../../shared/songs';
-import type { YearsStatus } from '../../shared/years';
+import type { YearCheckStatus, YearsStatus } from '../../shared/years';
 import { KvStore } from '../core';
 import { createSongEdits } from '../songs/songEdits';
 import { createFakeMusicBrainz } from '../testing/fakeMusicBrainz';
@@ -29,6 +29,10 @@ const ANSWERS = {
   ],
   'Newer Song|Newer': [hit('Newer Song', 'Newer', 1995)],
   'Shared Song|Both': [hit('Shared Song', 'Both', 1970)],
+};
+const IDLE_PROVIDERS: YearCheckStatus['providers'] = {
+  musicBrainz: { state: 'idle', current: null },
+  ai: { state: 'idle', current: null },
 };
 const ALL_ASKED = [
   'Bad Bad Leroy Brown - 2004 Remaster|Jim Croce',
@@ -121,9 +125,7 @@ describe('year routes (fake MusicBrainz)', () => {
       left: 4,
       unsure: 0,
       stopped: null,
-      current: null,
-      provider: null,
-      isRetrying: false,
+      providers: IDLE_PROVIDERS,
       queued: [],
       run: { done: 0, left: 0 },
     });
@@ -131,12 +133,13 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(after.job).toEqual({ ...before.job, done: 4, left: 0, unsure: 3, run: { done: 4, left: 0 } });
     const rows = (await songs()).items;
     expect(rows.filter(({ unsure }) => unsure).map(({ spotifyId }) => spotifyId)).toEqual([
-      'NEWER',
       'CLEAR',
+      'NEWER',
       'UNKNOWN',
     ]);
     expect(rows.find(({ spotifyId }) => spotifyId === 'CLEAR')).toMatchObject({
-      year: 2004,
+      year: 1973,
+      collectionYear: 2004,
       source: 'csv',
       proposedMusicBrainz: 1973,
       isChecked: true,
@@ -210,12 +213,12 @@ describe('year routes (fake MusicBrainz)', () => {
     const started = (await (await call('POST', 'years/check')).json()) as YearsStatus;
     expect(started.job.running).toBe(true);
 
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+    for (let i = 0; i < 100 && !(await years()).job.providers.musicBrainz.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));
     }
 
     const running = (await years()).job;
-    expect(running.current).toEqual({
+    expect(running.providers.musicBrainz.current).toEqual({
       spotifyId: 'CLEAR',
       title: 'Bad Bad Leroy Brown - 2004 Remaster',
       artist: 'Jim Croce',
@@ -231,7 +234,7 @@ describe('year routes (fake MusicBrainz)', () => {
     release();
     const idle = await untilIdle();
     expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
-    expect(idle.job).toMatchObject({ done: 1, running: false, stopped: null, current: null });
+    expect(idle.job).toMatchObject({ done: 1, running: false, stopped: null, providers: IDLE_PROVIDERS });
   });
 
   it('keeps every result and warning after a server restart, and checks nothing again by itself', async () => {
@@ -244,8 +247,8 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await years()).job).toMatchObject({ done: 4, total: 4, left: 0, unsure: 2 });
     const unsure = (await songs('?collection=all&tab=unsure')).items;
     expect(unsure.map(({ spotifyId, proposedMusicBrainz }) => [spotifyId, proposedMusicBrainz])).toEqual([
-      ['NEWER', 1995],
       ['CLEAR', 1973],
+      ['NEWER', 1995],
     ]);
     await runCheck();
     expect(musicBrainz.asked).toEqual([]);
@@ -289,7 +292,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
     await call('POST', 'years/check', { spotifyIds: ['CLEAR'] });
 
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+    for (let i = 0; i < 100 && !(await years()).job.providers.musicBrainz.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));
     }
 
@@ -313,7 +316,7 @@ describe('year routes (fake MusicBrainz)', () => {
       stopped: 'look-up-failed',
       running: false,
       queued: [],
-      current: null,
+      providers: IDLE_PROVIDERS,
     });
     musicBrainz.searchRecordings = async (title, artist) => ANSWERS[`${title}|${artist}` as keyof typeof ANSWERS] ?? [];
     const again = await runCheck();
@@ -351,7 +354,7 @@ describe('year routes (fake MusicBrainz)', () => {
     musicBrainz.searchRecordings = client.searchRecordings;
 
     await call('POST', 'years/check');
-    await until(async () => (await years()).job.isRetrying);
+    await until(async () => (await years()).job.providers.musicBrainz.state === 'retrying');
     expect((await years()).job).toMatchObject({ running: true, stopped: null, done: 0 });
     isDown = false;
     endWaits.forEach((endWait) => endWait());
@@ -359,10 +362,10 @@ describe('year routes (fake MusicBrainz)', () => {
 
     isDown = true;
     await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] });
-    await until(async () => (await years()).job.isRetrying);
+    await until(async () => (await years()).job.providers.musicBrainz.state === 'retrying');
     const asked = requests;
     await call('POST', 'years/stop');
-    expect((await untilIdle()).job).toMatchObject({ done: 4, stopped: null, isRetrying: false, queued: [] });
+    expect((await untilIdle()).job).toMatchObject({ done: 4, stopped: null, providers: IDLE_PROVIDERS, queued: [] });
     expect(requests).toBe(asked);
   });
 
@@ -409,7 +412,7 @@ describe('year routes (fake MusicBrainz)', () => {
 
     await call('POST', 'years/check');
 
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+    for (let i = 0; i < 100 && !(await years()).job.providers.musicBrainz.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));
     }
 
@@ -445,7 +448,7 @@ describe('year routes (fake MusicBrainz)', () => {
     musicBrainz.asked.length = 0;
     await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] });
 
-    for (let i = 0; i < 100 && !(await years()).job.current; i += 1) {
+    for (let i = 0; i < 100 && !(await years()).job.providers.musicBrainz.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));
     }
 
@@ -593,7 +596,10 @@ describe('year routes (fake MusicBrainz)', () => {
       expect((await years()).job.run).toEqual({ done: 1, left: 2 });
       await call('POST', 'years/stop');
       await call('POST', 'years/check', { collection: 'b' });
-      expect((await years()).job).toMatchObject({ current: { spotifyId: 'B' }, run: { done: 0, left: 2 } });
+      expect((await years()).job).toMatchObject({
+        providers: { musicBrainz: { current: { spotifyId: 'B' } } },
+        run: { done: 0, left: 2 },
+      });
       releaseSecond();
       expect((await untilIdle()).job).toMatchObject({ left: 1, run: { done: 2, left: 0 } });
     });
@@ -621,10 +627,12 @@ describe('year routes (fake MusicBrainz)', () => {
     const save = (spotifyId: string, body: object) => call('PUT', `songs/${spotifyId}`, body);
     const csv = (): string => readFileSync(path.join(dir, 'fx-mixed.csv'), 'utf8');
 
-    it('shows the Proposed year; the year of the file stays the year of the game', async () => {
+    it('uses the Proposed year in the game, and keeps the year of the file', async () => {
       await runCheck();
+      expect(csv()).toContain(`Newer,Newer Song,1990,${link('NEWER')},to-confirm,1995`);
       expect(await row('NEWER')).toMatchObject({
-        year: 1990,
+        year: 1995,
+        collectionYear: 1990,
         proposedMusicBrainz: 1995,
         unsure: true,
         isChecked: true,
@@ -783,11 +791,15 @@ describe('year routes (fake MusicBrainz)', () => {
         musicBrainz.searchRecordings = createMusicBrainz({ contact: undefined, fetch: refused }).searchRecordings;
         await call('POST', 'years/check', { spotifyIds: ['NEWER'] });
 
-        for (let i = 0; i < 100 && !(await years()).job.isRetrying; i += 1) {
+        for (let i = 0; i < 100 && (await years()).job.providers.musicBrainz.state !== 'retrying'; i += 1) {
           await new Promise((resolve) => setTimeout(resolve, 5));
         }
 
-        expect((await years()).job).toMatchObject({ running: true, isRetrying: true, stopped: null });
+        expect((await years()).job).toMatchObject({
+          running: true,
+          providers: { musicBrainz: { state: 'retrying' } },
+          stopped: null,
+        });
         await call('POST', 'years/stop');
         await untilIdle();
         expect(read('a.csv')).toBe(WITH_PROPOSAL + newer(',to-confirm,1970'));
@@ -876,7 +888,12 @@ describe('year routes (fake MusicBrainz)', () => {
     it('stops when the change log cannot be written, and no year changes', async () => {
       useOnly({ 'a.csv': shared(1970), 'b.csv': shared(1985) });
       mkdirSync(path.join(dir, 'year-changes.log'));
-      expect((await runCheck()).job).toMatchObject({ stopped: 'year-not-written', left: 1, queued: [], current: null });
+      expect((await runCheck()).job).toMatchObject({
+        stopped: 'year-not-written',
+        left: 1,
+        queued: [],
+        providers: IDLE_PROVIDERS,
+      });
       expect(musicBrainz.asked).toEqual([]);
       expect(read('b.csv')).toBe(WITH_STATUS + shared(1985));
     });
@@ -891,7 +908,12 @@ describe('year routes (fake MusicBrainz)', () => {
         return ANSWERS['Shared Song|Both'];
       };
 
-      expect((await runCheck()).job).toMatchObject({ stopped: 'year-not-written', done: 0, left: 1, current: null });
+      expect((await runCheck()).job).toMatchObject({
+        stopped: 'year-not-written',
+        done: 0,
+        left: 1,
+        providers: IDLE_PROVIDERS,
+      });
       expect([read('a.csv'), read('b.csv')]).toEqual([WITH_STATUS + shared(1970), WITH_STATUS + shared(1985)]);
     });
 
