@@ -99,4 +99,5 @@ The speaker picker and the test icon are on the TV, and the picker stays in the 
 - `toSongFileCover` (`coverImage.ts`) checks the first bytes of the image and not the type in the tags: a file from a stranger can lie. An SVG can hold a script, so the app never sends one.
 - The cover loads outside the queue of the music, and a request waits for it 0.5 s at most. So a slow or broken file holds neither the Reveal nor "Następny". A cover that comes after "Następny" is dropped.
 - After a new start of the server the saved address of a file cover opens nothing. At start-up `loadCover` reads the cover again and saves a new address. It also loads a cover that did not come before. An Undo back to a Reveal does the same.
+- An Undo inside a Reveal keeps the cover, because the cover can come after the undone move.
 - Limit: the app checks the size of a cover in bytes, not in pixels.

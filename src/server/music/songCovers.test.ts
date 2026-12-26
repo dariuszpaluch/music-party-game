@@ -189,6 +189,24 @@ describe('the cover of the Reveal in a game with Song files', () => {
     expect(await statusOf(await nextCover())).toBe(200);
   });
 
+  it('stays after an Undo of a move that came before the cover', async () => {
+    let finish = (_bytes: Uint8Array): void => undefined;
+    readCover.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const [kasia, ola] = await start();
+    const active = startedGame(await party.game()).table.turn.playerId === kasia.playerId ? kasia : ola;
+    await party.send('/api/player/answer', { position: 0 }, active);
+    const { turnId } = (await party.tvView()).table!.turn.reveal!;
+    expect((await party.send('/api/host/game/verdict', { accepted: true, turnId })).status).toBe(204);
+    finish(PNG);
+    const address = await nextCover();
+
+    const { move, depth } = (await party.tvView()).undo!;
+    expect(move).toBe('verdict');
+    expect((await party.send('/api/host/game/undo', { move, depth })).status).toBe(204);
+
+    expect(await shownCover()).toBe(address);
+  });
+
   it('is dropped with "End game"', async () => {
     await start();
     await party.endDeadline();
