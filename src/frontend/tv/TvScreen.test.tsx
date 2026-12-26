@@ -1,7 +1,10 @@
 /**
  * @jest-environment jsdom
  */
+import { act } from 'react';
+
 import { DEFAULT_SETTINGS, type NextView, type PlayingTvView, type TableView } from '../../shared/game';
+import type { SongFileEvent } from '../../shared/music';
 import { useViewStream } from '../shared/useViewStream';
 import { mount } from '../testing/mount';
 import {
@@ -89,6 +92,109 @@ it('keeps the same audio element from the Lobby to the end of the game, so a new
 
   expect(audio).not.toBeNull();
   expect(later.map((element) => element === audio)).toEqual([true, true, true]);
+});
+
+describe('the sound of the TV', () => {
+  const PLAY: SongFileEvent = {
+    playId: 'one',
+    tvId: 'tv-1',
+    positionMs: 30_000,
+    volume: 25,
+    paused: false,
+    hasEnded: false,
+  };
+  const play = jest.fn<Promise<void>, []>();
+  let requests: string[];
+
+  beforeEach(() => {
+    requests = [];
+    play.mockReset().mockResolvedValue(undefined);
+    Object.assign(globalThis, {
+      fetch: async (url: string) => {
+        requests.push(url);
+
+        return { ok: true };
+      },
+    });
+    Object.assign(HTMLMediaElement.prototype, {
+      play,
+      pause: () => undefined,
+      load: () => undefined,
+    });
+  });
+
+  const openTv = (problem: PlayingTvView['problem']) => {
+    const show = (shown: PlayingTvView['problem']) =>
+      jest.mocked(useViewStream).mockReturnValue({ ...VIEW, problem: shown });
+    show(problem);
+    const { byTestId, rerender } = mount(<TvScreen />);
+    const stream = () => jest.mocked(useViewStream).mock.lastCall![1]!;
+
+    const send = async (event: SongFileEvent): Promise<void> => {
+      await act(async () => stream().otherEvent!.onEvent(event as never));
+      await act(async () => void byTestId('song-file')!.dispatchEvent(new Event('loadedmetadata')));
+    };
+
+    return {
+      send,
+      lose: () => act(() => stream().onLost?.()),
+      audio: () => byTestId('song-file')!.getAttribute('src'),
+      button: () => byTestId<HTMLButtonElement>('turn-sound-on'),
+      retry: () => byTestId('retry-music'),
+      click: () => act(async () => byTestId('turn-sound-on')!.click()),
+      changeProblem: (next: PlayingTvView['problem']) => {
+        show(next);
+        rerender(<TvScreen />);
+      },
+      gameRequests: () => requests.filter((url) => url.includes('/game/')),
+    };
+  };
+
+  const block = () => play.mockRejectedValue(new DOMException('no', 'NotAllowedError'));
+
+  it('has no button while the browser allows the sound', async () => {
+    const tv = openTv(null);
+    await tv.send(PLAY);
+
+    expect(tv.button()).toBeNull();
+  });
+
+  it('has a button after a block, and the click changes no song of Spotify', async () => {
+    block();
+    const tv = openTv(null);
+    await tv.send(PLAY);
+    await tv.send(null);
+    expect(tv.button()?.textContent).toBe('Włącz dźwięk');
+
+    play.mockResolvedValue(undefined);
+    await tv.click();
+    expect(tv.button()).toBeNull();
+    expect(tv.gameRequests()).toEqual([]);
+  });
+
+  it('has the button in place of the retry when nothing plays, and the click starts the song of the Turn', async () => {
+    block();
+    const tv = openTv(null);
+    await tv.send(PLAY);
+    await tv.send(null);
+    tv.changeProblem('sound-blocked');
+    expect([tv.button()?.matches(':disabled'), tv.retry()]).toEqual([false, null]);
+
+    play.mockResolvedValue(undefined);
+    await tv.click();
+    expect(tv.gameRequests()).toEqual(['/api/host/game/retry']);
+    tv.changeProblem(null);
+    expect(tv.button()).toBeNull();
+  });
+
+  it('is silent after a lost connection', async () => {
+    const tv = openTv(null);
+    await tv.send(PLAY);
+    expect(tv.audio()).toBe('/api/host/song-files/one');
+    tv.lose();
+
+    expect(tv.audio()).toBeNull();
+  });
 });
 
 describe('the host buttons of the TV', () => {

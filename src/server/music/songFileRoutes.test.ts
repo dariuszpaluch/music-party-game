@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { SONG_FILE_EVENT, type SongFilePlay } from '../../shared/music';
+import { SONG_FILE_EVENT, type SongFileEvent, type SongFilePlay } from '../../shared/music';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 
@@ -13,9 +13,13 @@ const SALON = 'sonos-salon';
 
 /** Reads the Song file events of one TV stream and answers each new one as `answer` says. */
 const openTv = async (url: string, answer?: (play: SongFilePlay) => object, init: RequestInit = {}) => {
-  const plays: (SongFilePlay | null)[] = [];
+  const plays: SongFileEvent[] = [];
   const answered = new Set<string>();
-  const res = await fetch(`${url}/api/host/events`, init);
+  const stream = new AbortController();
+  const res = await fetch(`${url}/api/host/events`, {
+    ...init,
+    signal: stream.signal,
+  });
   let text = '';
 
   const read = async (): Promise<void> => {
@@ -28,7 +32,7 @@ const openTv = async (url: string, answer?: (play: SongFilePlay) => object, init
       unread = events.pop() ?? '';
       const found = events
         .filter((event) => event.startsWith(`event: ${SONG_FILE_EVENT}\n`))
-        .map((event) => JSON.parse(event.slice(event.indexOf('data: ') + 'data: '.length)) as SongFilePlay | null);
+        .map((event) => JSON.parse(event.slice(event.indexOf('data: ') + 'data: '.length)) as SongFileEvent);
       plays.push(...found);
       found.forEach((play) => {
         if (play && answer && !answered.has(play.playId)) {
@@ -36,7 +40,7 @@ const openTv = async (url: string, answer?: (play: SongFilePlay) => object, init
           void fetch(`${url}/api/host/song-files/${play.playId}/report`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(answer(play)),
+            body: JSON.stringify({ ...answer(play), tvId: play.tvId }),
           });
         }
       });
@@ -45,10 +49,11 @@ const openTv = async (url: string, answer?: (play: SongFilePlay) => object, init
 
   const ended = read().catch(() => undefined);
 
-  return { plays, received: () => text, ended };
+  return { plays, received: () => text, ended, close: () => stream.abort() };
 };
 
-const playing = () => ({ result: 'playing', durationMs: 200_000 });
+const TV_ID = '00000000-0000-4000-8000-000000000000';
+const playing = () => ({ tvId: TV_ID, result: 'playing', durationMs: 200_000 });
 
 describe('a game with Song files (fake TV pages)', () => {
   let dir: string;
@@ -133,7 +138,7 @@ describe('a game with Song files (fake TV pages)', () => {
     await party.startGame({ players: ['Kasia'], collections: ['files'] });
     const first = plays.at(-1);
 
-    const after = async (route: string, body?: unknown): Promise<SongFilePlay | null | undefined> => {
+    const after = async (route: string, body?: unknown): Promise<SongFileEvent | undefined> => {
       const before = plays.length;
       expect((await party.send(`/api/host/${route}`, body)).ok).toBe(true);
       await until(() => plays.length > before);
@@ -202,6 +207,63 @@ describe('a game with Song files (fake TV pages)', () => {
     expect(await party.tvView()).toMatchObject({ problem: 'sound-blocked' });
   });
 
+  it('starts the song of the Turn when the host turns the sound on and asks for it again', async () => {
+    writeCollection((year) => `Band,Hidden ${year},${year},,hidden-${year}.mp3`);
+    await start();
+    let isBlocked = true;
+    const { plays } = await tv(() => (isBlocked ? { result: 'blocked' } : playing()));
+    await party.startGame({ players: ['Kasia'], collections: ['files'] });
+    isBlocked = false;
+    expect((await party.send('/api/host/game/retry')).status).toBe(204);
+
+    expect(plays.at(-1)).toMatchObject({ positionMs: 30_000, paused: false });
+    expect(await party.tvView()).toMatchObject({
+      problem: null,
+      songDurationMs: 200_000,
+    });
+  });
+
+  it('gives a reloaded TV the song from the place of now, also after a seek and in a Pause, and Spotify stays silent', async () => {
+    await start();
+    const first = await tv(playing);
+    await party.startGame({ players: ['Kasia'], collections: ['files'] });
+    const { playId } = first.plays.at(-1)!;
+    await party.send('/api/host/game/seek');
+    first.close();
+    await until(() => logged.some((line) => line.includes('TV left')));
+
+    const reloaded = await tv(() => ({ result: 'blocked' }));
+    await until(() => reloaded.plays.length > 0);
+    expect(reloaded.plays).toMatchObject([{ playId, paused: false }]);
+    expect(reloaded.plays[0]!.positionMs).toBeGreaterThanOrEqual(45_000);
+    expect(reloaded.plays[0]!.positionMs).toBeLessThan(48_000);
+
+    await party.send('/api/host/game/pause');
+    await until(() => reloaded.plays.at(-1)?.paused === true);
+    const third = await tv(playing);
+    await until(() => third.plays.length > 0);
+    expect(third.plays).toMatchObject([{ playId, paused: true, positionMs: reloaded.plays.at(-1)!.positionMs }]);
+    expect(spotifyPlays()).toEqual([]);
+    expect(await party.tvView()).toMatchObject({ problem: null });
+  });
+
+  it('does not wait for a TV that closed before its answer', async () => {
+    await start();
+    await tv(() => ({ result: 'failed' }));
+    const silent = await tv();
+    const started = party.startGame({
+      players: ['Kasia'],
+      collections: ['files'],
+    });
+    await until(() => silent.plays.some((play) => play !== null));
+    const askedAt = Date.now();
+    silent.close();
+    await started;
+
+    expect(Date.now() - askedAt).toBeLessThan(2_000);
+    expect(spotifyPlays()).not.toEqual([]);
+  });
+
   it('gives the audio of the running play, also a part of it, and 404 for any other address', async () => {
     await start();
     const { plays } = await tv(playing);
@@ -224,10 +286,12 @@ describe('a game with Song files (fake TV pages)', () => {
 
   it.each([
     {},
-    { result: 'other' },
-    { result: 'playing' },
-    { result: 'playing', durationMs: -1 },
-    { result: 'playing', durationMs: 1e12 },
+    { result: 'failed' },
+    { tvId: 'made-up', result: 'failed' },
+    { tvId: TV_ID, result: 'other' },
+    { tvId: TV_ID, result: 'playing' },
+    { tvId: TV_ID, result: 'playing', durationMs: -1 },
+    { tvId: TV_ID, result: 'playing', durationMs: 1e12 },
   ])('refuses the report %j', async (report) => {
     await start();
     await tv(playing);

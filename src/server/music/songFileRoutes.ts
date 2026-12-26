@@ -8,12 +8,15 @@ import type { TvSource } from './tvSource';
 
 const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 
+const tvId = z.uuid();
+
 const reportSchema: z.ZodType<SongFileReport> = z.discriminatedUnion('result', [
   z.object({
+    tvId,
     result: z.literal('playing'),
     durationMs: z.number().int().positive().max(MAX_DURATION_MS).nullable(),
   }),
-  z.object({ result: z.enum(['blocked', 'failed']) }),
+  z.object({ tvId, result: z.enum(['blocked', 'failed']) }),
 ]);
 
 const notFound = (): HttpError => new HttpError(constants.HTTP_STATUS_NOT_FOUND, 'not-found');

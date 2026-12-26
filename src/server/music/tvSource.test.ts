@@ -1,16 +1,16 @@
-import type { SongFilePlay, SongFileReport } from '../../shared/music';
+import type { SongFilePlay, SongFileResult } from '../../shared/music';
 import { createTvSource } from './tvSource';
 
 const FILE = { file: 'made-up/title.mp3' };
 const PATH = '/music/made-up/title.mp3';
 const START = { positionMs: 30_000, volume: 25 };
 const start = async () => START;
-const PLAYING: SongFileReport = { result: 'playing', durationMs: 200_000 };
-const FAILED: SongFileReport = { result: 'failed' };
-const BLOCKED: SongFileReport = { result: 'blocked' };
+const PLAYING: SongFileResult = { result: 'playing', durationMs: 200_000 };
+const FAILED: SongFileResult = { result: 'failed' };
+const BLOCKED: SongFileResult = { result: 'blocked' };
 
 describe('TV source (fake time, fake TV pages)', () => {
-  let openTvs: number;
+  let openTvs: string[];
   let onDisk: string | null;
   let sent: (SongFilePlay | null)[];
 
@@ -36,7 +36,7 @@ describe('TV source (fake time, fake TV pages)', () => {
 
   const playOn = async (source: Source, report = PLAYING): Promise<string> => {
     const { played, playId } = await startPlay(source);
-    source.report(playId, report);
+    source.report(playId, { tvId: 'tv-1', ...report });
     await played;
 
     return playId;
@@ -44,7 +44,7 @@ describe('TV source (fake time, fake TV pages)', () => {
 
   beforeEach(() => {
     jest.useFakeTimers();
-    openTvs = 1;
+    openTvs = ['tv-1'];
     onDisk = PATH;
     sent = [];
   });
@@ -60,10 +60,17 @@ describe('TV source (fake time, fake TV pages)', () => {
     const source = createSource();
     const { played, playId } = await startPlay(source);
 
-    expect(sent).toEqual([{ playId: expect.stringMatching(/^[0-9a-f-]{36}$/), ...START, paused: false }]);
+    expect(sent).toEqual([
+      {
+        playId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        ...START,
+        paused: false,
+        hasEnded: false,
+      },
+    ]);
     expect(source.audioPath(playId)).toBe(PATH);
 
-    source.report(playId, PLAYING);
+    source.report(playId, { tvId: 'tv-1', ...PLAYING });
     expect(await played).toBe(200_000);
   });
 
@@ -74,8 +81,8 @@ describe('TV source (fake time, fake TV pages)', () => {
   });
 
   it.each([
-    ['no-screen', 'no TV is open', 0, PATH],
-    ['song-unavailable', 'the file is missing', 1, null],
+    ['no-screen', 'no TV is open', [], PATH],
+    ['song-unavailable', 'the file is missing', ['tv-1'], null],
   ])('says %s at once when %s, and starts nothing', async (problem, _why, tvs, found) => {
     openTvs = tvs;
     onDisk = found;
@@ -95,11 +102,11 @@ describe('TV source (fake time, fake TV pages)', () => {
   });
 
   it('plays when one TV failed and another one plays', async () => {
-    openTvs = 2;
+    openTvs = ['tv-1', 'tv-2'];
     const source = createSource();
     const { played, playId } = await startPlay(source);
-    source.report(playId, FAILED);
-    source.report(playId, PLAYING);
+    source.report(playId, { tvId: 'tv-1', ...FAILED });
+    source.report(playId, { tvId: 'tv-2', ...PLAYING });
 
     expect(await played).toBe(200_000);
     expect(source.current()).toMatchObject({ playId });
@@ -110,10 +117,10 @@ describe('TV source (fake time, fake TV pages)', () => {
     ['sound-blocked', 'blocked the sound', [BLOCKED, BLOCKED]],
     ['sound-blocked', 'failed or blocked the sound', [BLOCKED, FAILED]],
   ])('says %s at once when all TVs %s, and silences them', async (problem, _why, reports) => {
-    openTvs = 2;
+    openTvs = ['tv-1', 'tv-2'];
     const source = createSource();
     const { played, playId } = await startPlay(source);
-    reports.forEach((report) => source.report(playId, report));
+    reports.forEach((report, index) => source.report(playId, { tvId: openTvs[index], ...report }));
 
     expect(await played).toBe(problem);
     expect(sent.at(-1)).toBeNull();
@@ -122,9 +129,9 @@ describe('TV source (fake time, fake TV pages)', () => {
   it('waits for the answer of a TV that opened after the start', async () => {
     const source = createSource();
     const { played, playId } = await startPlay(source);
-    openTvs = 2;
-    source.report(playId, FAILED);
-    source.report(playId, PLAYING);
+    openTvs = ['tv-1', 'tv-2'];
+    source.report(playId, { tvId: 'tv-1', ...FAILED });
+    source.report(playId, { tvId: 'tv-2', ...PLAYING });
 
     expect(await played).toBe(200_000);
   });
@@ -134,10 +141,10 @@ describe('TV source (fake time, fake TV pages)', () => {
     ['failed', 'one of two TVs failed and the other one is silent', [FAILED]],
     ['sound-blocked', 'one of two TVs blocked the sound and the other one is silent', [BLOCKED]],
   ])('says %s after 3 s when %s, and silences the TVs', async (problem, _why, reports) => {
-    openTvs = 2;
+    openTvs = ['tv-1', 'tv-2'];
     const source = createSource();
     const { played, playId } = await startPlay(source);
-    reports.forEach((report) => source.report(playId, report));
+    reports.forEach((report, index) => source.report(playId, { tvId: openTvs[index], ...report }));
 
     await jest.advanceTimersByTimeAsync(2_999);
     expect(source.current()).not.toBeNull();
@@ -147,6 +154,66 @@ describe('TV source (fake time, fake TV pages)', () => {
     expect(sent.at(-1)).toBeNull();
   });
 
+  it('waits for the new page of a TV that failed and then reloads', async () => {
+    const source = createSource();
+    openTvs = ['tv-1', 'tv-2'];
+    const { played, playId } = await startPlay(source);
+    source.report(playId, { tvId: 'tv-1', ...FAILED });
+    openTvs = ['tv-2', 'tv-1-reloaded'];
+    source.tvLeft();
+    source.report(playId, { tvId: 'tv-1-reloaded', ...FAILED });
+    source.report(playId, { tvId: 'tv-1-reloaded', ...FAILED });
+    source.report(playId, { tvId: 'tv-2', ...PLAYING });
+
+    expect(await played).toBe(200_000);
+  });
+
+  it('says song-unavailable at once when the only TV that did not answer closes', async () => {
+    openTvs = ['tv-1', 'tv-2'];
+    const source = createSource();
+    const { played, playId } = await startPlay(source);
+    source.report(playId, { tvId: 'tv-1', ...FAILED });
+    openTvs = ['tv-1'];
+    source.tvLeft();
+
+    expect(await played).toBe('song-unavailable');
+  });
+
+  it('gives the only TV 3 s to come back when it reloads before its answer', async () => {
+    const source = createSource();
+    const { played, playId } = await startPlay(source);
+    openTvs = [];
+    source.tvLeft();
+    await jest.advanceTimersByTimeAsync(1_000);
+    openTvs = ['tv-1-reloaded'];
+    source.report(playId, { tvId: 'tv-1-reloaded', ...PLAYING });
+
+    expect(await played).toBe(200_000);
+  });
+
+  it('says failed after 3 s when the only TV closes for good before its answer', async () => {
+    const source = createSource();
+    const { played } = await startPlay(source);
+    openTvs = [];
+    source.tvLeft();
+    await jest.advanceTimersByTimeAsync(3_000);
+
+    expect(await played).toBe('failed');
+  });
+
+  it('goes on when the TV closes in the middle of the song, also when the reloaded page is blocked', async () => {
+    const source = createSource();
+    const playId = await playOn(source);
+    openTvs = [];
+    source.tvLeft();
+    await jest.advanceTimersByTimeAsync(20_000);
+    openTvs = ['tv-1-reloaded'];
+
+    expect(source.report(playId, { tvId: 'tv-1-reloaded', ...BLOCKED })).toBe(true);
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(source.current()).toMatchObject({ playId, positionMs: 55_000 });
+  });
+
   it('refuses the answer and the audio of a play that is over', async () => {
     const source = createSource();
     const { played, playId } = await startPlay(source);
@@ -154,7 +221,7 @@ describe('TV source (fake time, fake TV pages)', () => {
     await played;
     const sentBefore = [...sent];
 
-    expect(source.report(playId, PLAYING)).toBe(false);
+    expect(source.report(playId, { tvId: 'tv-1', ...PLAYING })).toBe(false);
     expect(source.audioPath(playId)).toBeNull();
     expect(source.current()).toBeNull();
     expect(sent).toEqual(sentBefore);
@@ -207,12 +274,30 @@ describe('TV source (fake time, fake TV pages)', () => {
       expect(await positionAfter(4_000, source)).toBe(4_000);
     });
 
-    it('gets silence when the song has ended', async () => {
+    it('hears that the song has ended', async () => {
       const source = createSource();
       await playOn(source);
-      await jest.advanceTimersByTimeAsync(170_000);
+      await jest.advanceTimersByTimeAsync(169_999);
+      expect(source.current()?.hasEnded).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
 
-      expect(source.current()).toBeNull();
+      expect(source.current()?.hasEnded).toBe(true);
+    });
+  });
+
+  it('does not silence a song that is longer than the browser said (some files have no exact length)', async () => {
+    const source = createSource();
+    const playId = await playOn(source, {
+      result: 'playing',
+      durationMs: 40_000,
+    });
+    await jest.advanceTimersByTimeAsync(20_000);
+    await source.setVolume(async () => 50);
+
+    expect(sent.at(-1)).toMatchObject({
+      playId,
+      positionMs: 50_000,
+      volume: 50,
     });
   });
 
@@ -252,7 +337,7 @@ describe('TV source (fake time, fake TV pages)', () => {
   it('stops at once and sends silence, also when the last TV has closed', async () => {
     const source = createSource();
     const playId = await playOn(source);
-    openTvs = 0;
+    openTvs = [];
     await source.stop();
 
     expect(sent.at(-1)).toBeNull();

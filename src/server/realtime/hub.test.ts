@@ -115,15 +115,21 @@ describe('hub', () => {
     const hub = createHub({ songFile: () => play });
     const [first, second] = [openStream(hub, { kind: 'tv' }, GAME), openStream(hub, { kind: 'tv' }, GAME)];
     const phone = openStream(hub, phoneOf('ania'), GAME);
-    play = { playId: 'made-up', positionMs: 30_000, volume: 25, paused: false };
+    play = { playId: 'made-up', positionMs: 30_000, volume: 25, paused: false, hasEnded: false };
     hub.showSongFile();
     const third = openStream(hub, { kind: 'tv' }, GAME);
 
     const songFilesOf = ({ sent }: ReturnType<typeof fakeStream>): string[] =>
       sent.written.filter((chunk) => chunk.startsWith('event: song-file\n'));
     const silence = 'event: song-file\ndata: null\n\n';
-    const song = `event: song-file\ndata: ${JSON.stringify(play)}\n\n`;
-    expect([first, second, third, phone].map(songFilesOf)).toEqual([[silence, song], [silence, song], [song], []]);
+    const songs = hub.openTvs().map((tvId) => `event: song-file\ndata: ${JSON.stringify({ ...play, tvId })}\n\n`);
+    expect([first, second, third, phone].map(songFilesOf)).toEqual([
+      [silence, songs[0]],
+      [silence, songs[1]],
+      [songs[2]],
+      [],
+    ]);
+    expect(new Set(songs).size).toBe(3);
     [first, second, third, phone].forEach(({ sent }) => sent.closed());
   });
 
@@ -251,17 +257,18 @@ describe('hub', () => {
     phone.sent.closed();
   });
 
-  it('says when the last TV leaves, not when a phone or one of two TVs leaves', () => {
+  it('says when a TV leaves and when the last one leaves, not when a phone leaves', () => {
+    let tvLeft = 0;
     let lastTvLeft = 0;
-    const hub = createHub({ onLastTvLeft: () => lastTvLeft++ });
+    const hub = createHub({ onTvLeft: () => tvLeft++, onLastTvLeft: () => lastTvLeft++ });
     const firstTv = openStream(hub, { kind: 'tv' }, gameOf(player('ania')));
     const secondTv = openStream(hub, { kind: 'tv' }, gameOf(player('ania')));
     openStream(hub, phoneOf('ania'), gameOf(player('ania'))).sent.closed();
 
     firstTv.sent.closed();
-    expect([lastTvLeft, hub.hasTv()]).toEqual([0, true]);
+    expect([tvLeft, lastTvLeft, hub.hasTv()]).toEqual([1, 0, true]);
 
     secondTv.sent.closed();
-    expect([lastTvLeft, hub.hasTv()]).toEqual([1, false]);
+    expect([tvLeft, lastTvLeft, hub.hasTv()]).toEqual([2, 1, false]);
   });
 });

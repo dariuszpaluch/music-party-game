@@ -1,19 +1,21 @@
 import type { ReactNode } from 'react';
 
 import type { TvView } from '../../shared/game';
-import { SONG_FILE_EVENT, type SongFilePlay } from '../../shared/music';
+import { SONG_FILE_EVENT, type SongFileEvent } from '../../shared/music';
 import { HostControlsContext, hostedGameOf } from '../hostControls/hostControls';
 import { useViewStream } from '../shared/useViewStream';
 import { TvEnd } from './game/end/TvEnd';
 import { TvGame } from './game/TvGame';
 import { TvLobby } from './lobby/TvLobby';
+import { TurnSoundOnButton } from './songFile/TurnSoundOnButton';
 import { useSongFile } from './songFile/useSongFile';
 import { useTvText } from './tvLang';
+import styles from './TvScreen.module.css';
 
-const screenOf = (view: TvView | undefined): ReactNode => {
+const screenOf = (view: TvView | undefined, turnSoundOn: () => void): ReactNode => {
   switch (view?.phase) {
     case 'playing':
-      return <TvGame view={view} />;
+      return <TvGame view={view} turnSoundOn={turnSoundOn} />;
     case 'ended':
       return (
         <TvEnd
@@ -32,15 +34,22 @@ const screenOf = (view: TvView | undefined): ReactNode => {
 
 export const TvScreen = (): ReactNode => {
   const t = useTvText();
-  const { audioRef, follow } = useSongFile();
-  const view = useViewStream<TvView, SongFilePlay | null>('/api/host/events', {
+  const { audioRef, follow, isBlocked, turnSoundOn } = useSongFile();
+  const view = useViewStream<TvView, SongFileEvent>('/api/host/events', {
     otherEvent: { name: SONG_FILE_EVENT, onEvent: follow },
+    onLost: () => follow(null),
   });
+  const isGameAskingForSound = view?.phase === 'playing' && view.problem === 'sound-blocked';
   const game = view?.phase === 'playing' ? hostedGameOf(view, view.table) : null;
 
   return (
     <HostControlsContext.Provider value={{ t, sender: 'tv', game }}>
-      {screenOf(view)}
+      {screenOf(view, turnSoundOn)}
+      {isBlocked && !isGameAskingForSound && (
+        <div className={styles.turnSoundOn}>
+          <TurnSoundOnButton onClick={turnSoundOn} />
+        </div>
+      )}
       <audio ref={audioRef} preload="auto" data-testid="song-file" />
     </HostControlsContext.Provider>
   );

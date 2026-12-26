@@ -53,7 +53,7 @@ export const LOGIN_PARAM = 'spotify';
 export const LOGIN_PROBLEMS = ['failed', 'no-public-url'] as const;
 export type LoginProblem = (typeof LOGIN_PROBLEMS)[number];
 
-/** The event of the TV stream that carries a `SongFilePlay`, or `null` for silence. */
+/** The event of the TV stream that carries a `SongFileEvent`: `null` for silence. */
 export const SONG_FILE_EVENT = 'song-file';
 
 export type SongFilePlay = {
@@ -64,10 +64,24 @@ export type SongFilePlay = {
   /** 0-100. */
   volume: number;
   paused: boolean;
+  /**
+   * The song is over by the length that a TV page gave. That length can be too short, so a page that
+   * plays the song goes on, and any other page stays silent.
+   */
+  hasEnded: boolean;
 };
+
+/** Names one open stream of a TV page. A reload gives a new one. */
+type TvStream = { tvId: string };
+
+/** The data of a `SONG_FILE_EVENT`. */
+export type SongFileEvent = (SongFilePlay & TvStream) | null;
 
 /**
  * What one TV page says about a `SongFilePlay`. `durationMs` is null when the browser does not know the length.
  * `blocked`: the browser refuses to play sound before a click on the page.
  */
-export type SongFileReport = { result: 'playing'; durationMs: number | null } | { result: 'blocked' | 'failed' };
+export type SongFileResult = { result: 'playing'; durationMs: number | null } | { result: 'blocked' | 'failed' };
+
+/** `tvId` comes from the last `SongFileEvent` of the page. */
+export type SongFileReport = SongFileResult & TvStream;

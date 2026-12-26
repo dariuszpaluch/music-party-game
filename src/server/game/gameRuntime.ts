@@ -78,6 +78,7 @@ export const createGameRuntime = ({
     log,
     awayAfterMs,
     songFile: () => tvSource?.current() ?? null,
+    onTvLeft: () => tvSource?.tvLeft(),
     onLastTvLeft: () => {
       if (isStopped) {
         return;

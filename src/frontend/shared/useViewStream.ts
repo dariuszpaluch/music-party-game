@@ -6,10 +6,13 @@ import { parseView } from './useCountdown';
 const REOPEN_MS = 2_000;
 /** A stream that is silent this long is dead: a ping comes every `PING_MS`. */
 const SILENT_MS = 2 * PING_MS;
+const LOST_MS = 10_000;
 
 export type ViewStreamOptions<Other> = {
   /** Called when the server refused the stream (an error status), before the next try. */
   onRefused?: () => void;
+  /** Called once when the connection is gone for `LOST_MS`. A shorter break calls nothing. */
+  onLost?: () => void;
   /**
    * Hold no stream while the page is hidden. A phone freezes a hidden page, and its stream can then stay open but
    * dead. The server also reads a player with no stream as an Away player.
@@ -25,11 +28,13 @@ export type ViewStreamOptions<Other> = {
  */
 export const useViewStream = <T, Other = never>(
   url: string | null,
-  { onRefused, closeWhenHidden = false, otherEvent }: ViewStreamOptions<Other> = {},
+  { onRefused, onLost, closeWhenHidden = false, otherEvent }: ViewStreamOptions<Other> = {},
 ): T | undefined => {
   const [view, setView] = useState<T>();
   const refused = useRef(onRefused);
   refused.current = onRefused;
+  const lost = useRef(onLost);
+  lost.current = onLost;
   const onOtherEvent = useRef(otherEvent?.onEvent);
   onOtherEvent.current = otherEvent?.onEvent;
   const otherName = otherEvent?.name;
@@ -43,15 +48,36 @@ export const useViewStream = <T, Other = never>(
 
     let source: EventSource | undefined;
     let reopen: ReturnType<typeof setTimeout> | undefined;
+    let loss: ReturnType<typeof setTimeout> | undefined;
+    let isBroken = false;
 
     const close = (): void => {
       source?.close();
       clearTimeout(reopen);
     };
 
+    const stop = (): void => {
+      close();
+      clearTimeout(loss);
+    };
+
+    const startLoss = (): void => {
+      clearTimeout(loss);
+      loss = setTimeout(() => {
+        isBroken = true;
+        lost.current?.();
+      }, LOST_MS);
+    };
+
     const openAfter = (ms: number): void => {
       clearTimeout(reopen);
       reopen = setTimeout(open, ms);
+    };
+
+    const followLife = (): void => {
+      isBroken = false;
+      startLoss();
+      openAfter(SILENT_MS);
     };
 
     const open = (): void => {
@@ -60,18 +86,23 @@ export const useViewStream = <T, Other = never>(
       openAfter(SILENT_MS);
       source.addEventListener(VIEW_EVENT, (event) => {
         setView(parseView<T>(event.data));
-        openAfter(SILENT_MS);
+        followLife();
       });
-      source.addEventListener(PING_EVENT, () => openAfter(SILENT_MS));
+      source.addEventListener(PING_EVENT, followLife);
 
       if (otherName !== undefined) {
         source.addEventListener(otherName, (event) => {
           onOtherEvent.current?.(JSON.parse(event.data) as Other);
-          openAfter(SILENT_MS);
+          followLife();
         });
       }
 
       source.onerror = () => {
+        if (!isBroken) {
+          isBroken = true;
+          startLoss();
+        }
+
         if (source?.readyState !== EventSource.CLOSED) {
           return;
         }
@@ -84,16 +115,16 @@ export const useViewStream = <T, Other = never>(
     if (!closeWhenHidden) {
       open();
 
-      return close;
+      return stop;
     }
 
-    const followPage = (): void => (document.visibilityState === 'hidden' ? close() : open());
+    const followPage = (): void => (document.visibilityState === 'hidden' ? stop() : open());
     followPage();
     document.addEventListener('visibilitychange', followPage);
 
     return () => {
       document.removeEventListener('visibilitychange', followPage);
-      close();
+      stop();
     };
   }, [url, closeWhenHidden, otherName]);
 

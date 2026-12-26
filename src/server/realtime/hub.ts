@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { constants } from 'http2';
 
 import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
-import { SONG_FILE_EVENT, type SongFilePlay } from '../../shared/music';
+import { SONG_FILE_EVENT, type SongFileEvent, type SongFilePlay } from '../../shared/music';
 import type { Log } from '../game/gameLog';
 import { findPlayer } from '../game/players';
 import type { GameState } from '../game/state';
@@ -11,6 +11,8 @@ import { tvView, playerView } from '../game/views';
 import { MAX_OPEN_STREAMS } from '../security/limits';
 
 export type Viewer = { kind: 'tv' } | { kind: 'player'; playerId: string };
+type Client = Viewer & { streamId: string };
+
 export type Hub = {
   open: (req: Request, res: Response, viewer: Viewer, state: GameState) => void;
   publish: (state: GameState) => void;
@@ -19,7 +21,8 @@ export type Hub = {
   /** Sends the `songFile` of now to every open TV. */
   showSongFile: () => void;
   hasTv: () => boolean;
-  openTvs: () => number;
+  /** The `tvId` of each open TV stream. */
+  openTvs: () => string[];
 };
 
 export type HubOptions = {
@@ -31,6 +34,8 @@ export type HubOptions = {
   awayAfterMs?: number;
   /** The Song file that the TVs play now, null for silence. A TV gets it when it opens. Default: always silence. */
   songFile?: () => SongFilePlay | null;
+  /** Runs when a TV stream closes, before `onLastTvLeft`. */
+  onTvLeft?: () => void;
   /** Runs when the last open TV stream closes. */
   onLastTvLeft?: () => void;
 };
@@ -46,9 +51,10 @@ export const createHub = ({
   maxStreams = MAX_OPEN_STREAMS,
   awayAfterMs = AWAY_AFTER_MS,
   songFile = () => null,
+  onTvLeft = () => undefined,
   onLastTvLeft = () => undefined,
 }: HubOptions = {}): Hub => {
-  const clients = new Map<Response, Viewer>();
+  const clients = new Map<Response, Client>();
   /** The phone players with no stream who are not Away players yet, each with the timeout that makes it one. */
   const leaving = new Map<string, ReturnType<typeof setTimeout>>();
   const away = new Set<string>();
@@ -84,12 +90,16 @@ export const createHub = ({
     }
   };
 
-  const sendSongFile = (res: Response): void =>
-    void res.write(`event: ${SONG_FILE_EVENT}\ndata: ${JSON.stringify(songFile())}\n\n`);
+  const sendSongFile = (res: Response, tvId: string): void => {
+    const play = songFile();
+    const event: SongFileEvent = play && { ...play, tvId };
+    res.write(`event: ${SONG_FILE_EVENT}\ndata: ${JSON.stringify(event)}\n\n`);
+  };
 
-  const openTvs = (): number => [...clients.values()].filter(({ kind }) => kind === 'tv').length;
+  const openTvs = (): string[] =>
+    [...clients.values()].filter(({ kind }) => kind === 'tv').map(({ streamId }) => streamId);
 
-  const hasTv = (): boolean => openTvs() > 0;
+  const hasTv = (): boolean => openTvs().length > 0;
 
   const hasStream = (playerId: string): boolean =>
     [...clients.values()].some((viewer) => viewer.kind === 'player' && viewer.playerId === playerId);
@@ -139,7 +149,8 @@ export const createHub = ({
         'X-Accel-Buffering': 'no',
       });
       res.write(`retry: ${RECONNECT_RETRY_MS}\n\n`);
-      clients.set(res, viewer);
+      const streamId = randomUUID();
+      clients.set(res, { ...viewer, streamId });
       followPlayers(state);
 
       if (viewer.kind === 'player' && endAbsence(viewer.playerId)) {
@@ -149,7 +160,7 @@ export const createHub = ({
       send(res, viewer, state);
 
       if (viewer.kind === 'tv') {
-        sendSongFile(res);
+        sendSongFile(res, streamId);
       }
 
       const screen =
@@ -165,7 +176,13 @@ export const createHub = ({
           followPlayers(latest);
         }
 
-        if (viewer.kind === 'tv' && !hasTv()) {
+        if (viewer.kind !== 'tv') {
+          return;
+        }
+
+        onTvLeft();
+
+        if (!hasTv()) {
           onLastTvLeft();
         }
       });
@@ -181,7 +198,7 @@ export const createHub = ({
     showSongFile: () =>
       clients.forEach((viewer, res) => {
         if (viewer.kind === 'tv') {
-          sendSongFile(res);
+          sendSongFile(res, viewer.streamId);
         }
       }),
     hasTv,

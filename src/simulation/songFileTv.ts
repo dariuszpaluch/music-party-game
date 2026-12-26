@@ -1,8 +1,8 @@
-import { SONG_FILE_EVENT, type SongFilePlay, type SongFileReport } from '../shared/music';
+import { SONG_FILE_EVENT, type SongFileEvent, type SongFileResult } from '../shared/music';
 
 const EVENT_START = `event: ${SONG_FILE_EVENT}\ndata: `;
 /** With no length the answer changes nothing in the saved game, so it cannot come between a move and its check. */
-const PLAYING: SongFileReport = { result: 'playing', durationMs: null };
+const PLAYING: SongFileResult = { result: 'playing', durationMs: null };
 
 export const songFileCounts = { played: 0 };
 
@@ -14,7 +14,7 @@ export const openTvWithSound = async (url: string): Promise<() => string> => {
 
   const take = (event: string): void => {
     events += `${event}\n`;
-    const play = JSON.parse(event.slice(EVENT_START.length)) as SongFilePlay | null;
+    const play = JSON.parse(event.slice(EVENT_START.length)) as SongFileEvent;
 
     if (play && !answered.has(play.playId)) {
       answered.add(play.playId);
@@ -22,7 +22,7 @@ export const openTvWithSound = async (url: string): Promise<() => string> => {
       void fetch(`${url}/api/host/song-files/${play.playId}/report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(PLAYING),
+        body: JSON.stringify({ ...PLAYING, tvId: play.tvId }),
       })
         .then((answer) => answer.text())
         .catch(() => undefined);

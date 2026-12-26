@@ -3,20 +3,36 @@
  */
 import { act } from 'react';
 
-import type { SongFilePlay } from '../../../shared/music';
+import type { SongFileEvent } from '../../../shared/music';
 import { mount } from '../../testing/mount';
 import { useSongFile } from './useSongFile';
 
-const PLAY: SongFilePlay = { playId: 'one', positionMs: 30_000, volume: 25, paused: false };
+const PLAY: NonNullable<SongFileEvent> = {
+  playId: 'one',
+  tvId: 'tv-1',
+  positionMs: 30_000,
+  volume: 25,
+  paused: false,
+  hasEnded: false,
+};
 const LENGTH_S = 200;
 
-type Sound = { src: string | null; at: number; volume: number; isPlaying: boolean };
+type Sound = {
+  src: string | null;
+  at: number;
+  volume: number;
+  isPlaying: boolean;
+};
 
-/** As a browser: a song that has no `src` any more plays nothing, and its `play()` never succeeds. */
+/**
+ * As a browser: a song that has no `src` any more plays nothing, and its `play()` never succeeds. A `pause()` or a
+ * `load()` ends a `play()` that still waits.
+ */
 const fakeAudio = (audio: HTMLAudioElement) => {
   let isPlaying = false;
   let position = 0;
   let duration = NaN;
+  let starts = 0;
   let playAnswer = (): Promise<void> => Promise.resolve();
   Object.defineProperties(audio, {
     duration: { get: () => duration },
@@ -34,21 +50,26 @@ const fakeAudio = (audio: HTMLAudioElement) => {
     sound: (): Sound => ({ src: audio.getAttribute('src'), at: position, volume: audio.volume, isPlaying }),
     methods: {
       load: () => {
+        starts += 1;
         isPlaying = false;
         position = 0;
         duration = NaN;
       },
       pause: () => {
+        starts += 1;
         isPlaying = false;
       },
-      play: () =>
-        playAnswer().then(() => {
-          if (!audio.getAttribute('src')) {
+      play: () => {
+        const start = ++starts;
+
+        return playAnswer().then(() => {
+          if (start !== starts || !audio.getAttribute('src')) {
             throw new DOMException('no source', 'AbortError');
           }
 
           isPlaying = true;
-        }),
+        });
+      },
     },
     answerPlayWith: (answer: () => Promise<void>) => (playAnswer = answer),
     moveTo: (seconds: number) => (position = seconds),
@@ -62,7 +83,9 @@ const fakeAudio = (audio: HTMLAudioElement) => {
 
 describe('useSongFile (fake audio element)', () => {
   let audio: ReturnType<typeof fakeAudio>;
-  let send: (play: SongFilePlay | null) => Promise<void>;
+  let send: (play: SongFileEvent) => Promise<void>;
+  let isBlocked: boolean;
+  let click: () => Promise<void>;
   let reports: { url: string; body: unknown }[];
   let reportAnswer: () => Promise<{ ok: boolean }>;
   let unmount: () => void;
@@ -85,7 +108,9 @@ describe('useSongFile (fake audio element)', () => {
     );
 
     const Probe = () => {
-      const { audioRef, follow } = useSongFile();
+      const { audioRef, follow, ...sound } = useSongFile();
+      ({ isBlocked } = sound);
+      click = () => act(async () => sound.turnSoundOn());
       send = (play) => act(async () => follow(play));
 
       return <audio ref={audioRef} />;
@@ -96,7 +121,10 @@ describe('useSongFile (fake audio element)', () => {
     audio = fakeAudio(mounted.container.querySelector('audio')!);
   });
 
-  const report = (body: object, playId = 'one') => ({ url: `/api/host/song-files/${playId}/report`, body });
+  const report = (body: object, playId = 'one') => ({
+    url: `/api/host/song-files/${playId}/report`,
+    body: { tvId: 'tv-1', ...body },
+  });
 
   it('plays the song at its position and volume, and tells the server its length', async () => {
     await send(PLAY);
@@ -146,6 +174,16 @@ describe('useSongFile (fake audio element)', () => {
     await send(null);
 
     expect(audio.sound()).toMatchObject({ src: null, isPlaying: false });
+  });
+
+  it('plays the same song again from the place of now after a lost connection', async () => {
+    await send(PLAY);
+    await audio.loaded();
+    await send(null);
+    await send({ ...PLAY, positionMs: 45_000 });
+    await audio.loaded();
+
+    expect(audio.sound()).toMatchObject({ at: 45, isPlaying: true });
   });
 
   it('stays silent and reports nothing when the song loads after the app moved on', async () => {
@@ -240,6 +278,139 @@ describe('useSongFile (fake audio element)', () => {
       unmount();
 
       expect(audio.sound().isPlaying).toBe(false);
+    });
+  });
+
+  describe('a song that is over by the length the server knows', () => {
+    it('goes on where it still plays, with the new volume and no jump (the length can be too short)', async () => {
+      await send(PLAY);
+      await audio.loaded(40);
+      audio.moveTo(39);
+      await send({ ...PLAY, positionMs: 50_000, volume: 50, hasEnded: true });
+
+      expect(audio.sound()).toEqual({
+        src: '/api/host/song-files/one',
+        at: 39,
+        volume: 0.5,
+        isPlaying: true,
+      });
+    });
+
+    it('stays silent on a page that opens now', async () => {
+      await send({ ...PLAY, positionMs: 210_000, hasEnded: true });
+
+      expect(audio.sound()).toMatchObject({ src: null, isPlaying: false });
+      expect(isBlocked).toBe(false);
+    });
+  });
+
+  describe('a page that the browser blocks', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      audio.answerPlayWith(() => Promise.reject(new DOMException('no', 'NotAllowedError')));
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const allow = () => audio.answerPlayWith(() => Promise.resolve());
+
+    it('asks for a click only after a block', async () => {
+      await send({ ...PLAY, paused: true });
+      await audio.loaded();
+      expect(isBlocked).toBe(false);
+
+      await send(PLAY);
+      expect(isBlocked).toBe(true);
+    });
+
+    it('does not ask for a click after another error', async () => {
+      audio.answerPlayWith(() => Promise.reject(new DOMException('no', 'NotSupportedError')));
+      await send(PLAY);
+      await audio.loaded();
+
+      expect(isBlocked).toBe(false);
+    });
+
+    it('still asks when Spotify took over, and the click plays nothing. The next song plays', async () => {
+      await send(PLAY);
+      await audio.loaded();
+      await send(null);
+      expect(isBlocked).toBe(true);
+
+      allow();
+      await click();
+      expect(isBlocked).toBe(false);
+      expect(audio.sound()).toMatchObject({ src: null, isPlaying: false });
+
+      await send({ ...PLAY, playId: 'two' });
+      await audio.loaded();
+      expect(audio.sound()).toMatchObject({
+        src: '/api/host/song-files/two',
+        isPlaying: true,
+      });
+      expect(isBlocked).toBe(false);
+    });
+
+    it('goes on after the click from where the song would be now, when the song plays on without this page', async () => {
+      await send({ ...PLAY, positionMs: 60_000 });
+      await audio.loaded();
+      act(() => jest.advanceTimersByTime(20_000));
+      expect(audio.sound().isPlaying).toBe(false);
+
+      allow();
+      await click();
+      expect(audio.sound()).toMatchObject({ at: 80, isPlaying: true });
+      expect(isBlocked).toBe(false);
+      expect(reports).toEqual([report({ result: 'blocked' }), report({ result: 'playing', durationMs: 200_000 })]);
+    });
+
+    it('stays paused after a click in a Pause, and the resume plays', async () => {
+      await send(PLAY);
+      await audio.loaded();
+      await send({ ...PLAY, positionMs: 34_000, paused: true });
+      act(() => jest.advanceTimersByTime(20_000));
+      allow();
+      await click();
+      expect([audio.sound().isPlaying, isBlocked]).toEqual([false, false]);
+
+      await send({ ...PLAY, positionMs: 34_000 });
+      expect(audio.sound()).toMatchObject({ at: 34, isPlaying: true });
+    });
+
+    it('stays silent when the click comes after the end of the song', async () => {
+      await send(PLAY);
+      await audio.loaded();
+      act(() => jest.advanceTimersByTime(180_000));
+      allow();
+      await click();
+
+      expect([audio.sound().isPlaying, isBlocked]).toEqual([false, false]);
+    });
+
+    it('stays silent when it gets the end of a song that it never played', async () => {
+      await send(PLAY);
+      await audio.loaded();
+      allow();
+      await send({ ...PLAY, positionMs: 210_000, volume: 50, hasEnded: true });
+
+      expect(audio.sound()).toMatchObject({ src: null, isPlaying: false });
+    });
+
+    it('asks again when the click did not help', async () => {
+      await send(PLAY);
+      await audio.loaded();
+      await click();
+
+      expect(isBlocked).toBe(true);
+    });
+
+    it('does not ask any more when the browser lets the next song play', async () => {
+      await send(PLAY);
+      await audio.loaded();
+      allow();
+      await send({ ...PLAY, playId: 'two' });
+      await audio.loaded();
+
+      expect(isBlocked).toBe(false);
     });
   });
 

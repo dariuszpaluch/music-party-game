@@ -42,7 +42,7 @@ const view: PlayingTvView = {
 
 const gameWith = (shown: PlayingTvView): ReactNode => (
   <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', game: hostedGameOf(shown, shown.table) }}>
-    <TvGame view={shown} />
+    <TvGame view={shown} turnSoundOn={() => undefined} />
   </HostControlsContext.Provider>
 );
 
@@ -86,11 +86,12 @@ describe('the banner of a Music problem', () => {
   });
 
   it.each(MUSIC_PROBLEMS.filter((problem) => !LOGIN_PROBLEMS_IN_GAME.some((lost) => lost === problem)))(
-    '%s: offers the retry and no login',
+    '%s: offers one button to play the song again and no login',
     (problem) => {
       const { byTestId } = mountWith(problem);
+      const button = problem === 'sound-blocked' ? 'Włącz dźwięk' : 'Spróbuj ponownie';
 
-      expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems[problem]}Spróbuj ponownie`);
+      expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems[problem]}${button}`);
       expect(byTestId('connect-spotify')).toBeNull();
     },
   );

@@ -11,6 +11,7 @@ import { Logo } from '../../ui/Logo';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
+import { TurnSoundOnButton } from '../songFile/TurnSoundOnButton';
 import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
@@ -28,7 +29,13 @@ import styles from './TvGame.module.css';
 
 const MS_PER_S = 1_000;
 
-export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
+type TvGameProps = {
+  view: PlayingTvView;
+  /** Lets this page play sound. Runs in the click, before the retry of the song. */
+  turnSoundOn: () => void;
+};
+
+export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const t = useTvText();
   const { table, players } = view;
   const { turn } = table;
@@ -71,6 +78,42 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
 
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next.kind === 'turn' ? view.next.playerId : undefined;
+
+  const problemButton = (): ReactNode => {
+    if (hasLostLogin) {
+      return (
+        <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
+          {t.connectSpotify}
+        </Button>
+      );
+    }
+
+    const isRetryLocked = sending || !can.retry;
+
+    if (view.problem === 'sound-blocked') {
+      return (
+        <TurnSoundOnButton
+          disabled={isRetryLocked}
+          onClick={() => {
+            turnSoundOn();
+            void actions.retry();
+          }}
+        />
+      );
+    }
+
+    return (
+      <Button
+        variant="secondary"
+        icon="rotate-ccw"
+        data-testid="retry-music"
+        disabled={isRetryLocked}
+        onClick={() => void actions.retry()}
+      >
+        {t.retryMusic}
+      </Button>
+    );
+  };
 
   const main = (): ReactNode => {
     switch (screen.kind) {
@@ -194,21 +237,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
         {view.problem && (
           <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
             <span>{loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
-            {hasLostLogin ? (
-              <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
-                {t.connectSpotify}
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                icon="rotate-ccw"
-                data-testid="retry-music"
-                disabled={sending || !can.retry}
-                onClick={() => void actions.retry()}
-              >
-                {t.retryMusic}
-              </Button>
-            )}
+            {problemButton()}
           </div>
         )}
 
