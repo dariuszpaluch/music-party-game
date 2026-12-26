@@ -70,7 +70,6 @@ const CASES: Record<HostActionName, Case> = {
   stopAutoAdvance: { reach: openVerdict },
   verdict: { reach: openVerdict, data: () => ({ accepted: true }) },
   omitSong: { reach: placing },
-  repeatTurn: { reach: placing },
   hostConfirm: { reach: placing, data: () => ({ position: 0 }) },
   hostAnswer: { reach: placing, data: () => ({ position: 0 }) },
   hostClaimSteal: { reach: stealWindow, playerId: phonelessThief },
@@ -154,13 +153,8 @@ describe('a host action in a paused game', () => {
   });
 });
 
-describe('Omit song and Repeat turn until the last Card', () => {
-  const setups = (['omitSong', 'repeatTurn'] as const).flatMap((name) =>
-    SMALL_COLLECTIONS.map((collection) => ({ name, collection })),
-  );
-
-  it.each(setups)('$name with $collection: the server takes it as long as the view allows it', async (setup) => {
-    const { name, collection } = setup;
+describe('Omit song until the last Card', () => {
+  it.each(SMALL_COLLECTIONS)('with %s: the server takes it as long as the view allows it', async (collection) => {
     const sim = await startSim(
       { players: 2, phoneless: 0, target: 10, collections: [collection], stealWindow: false, appSeed: 1 },
       collectionsDir,
@@ -172,10 +166,10 @@ describe('Omit song and Repeat turn until the last Card', () => {
 
       for (let step = 0; step < MAX_STEPS && !answers.includes('deck-empty'); step += 1) {
         const state = await sim.game();
-        const answer = await requestOf(name, state)(sim);
+        const answer = await requestOf('omitSong', state)(sim);
         await sim.settle();
 
-        expect(answer).toBe(tvView(state).canChangeSong ? 'accepted' : 'deck-empty');
+        expect(answer).toBe(tvView(state).canOmitSong ? 'accepted' : 'deck-empty');
         answers.push(answer);
       }
 

@@ -20,12 +20,16 @@ type QueuedSong = YearsCurrent & { isChosen: boolean };
 const firstProviderOf = ({ waitsFor }: YearCheckSong, isChosen: boolean): YearProvider | null =>
   isChosen ? 'musicBrainz' : waitsFor;
 
+const LOGGED_WAIT_MS = 60_000;
+
 type Run = {
   state: 'open' | 'stopping' | 'ended';
   queue: QueuedSong[];
   current: QueuedSong | undefined;
   provider: YearProvider | null;
   isRetrying: boolean;
+  /** Aborted by a stop: MusicBrainz is not asked again. */
+  retries: AbortController;
   copyOnlySongs: number;
   askedSongs: number;
   doneSongs: number;
@@ -38,6 +42,7 @@ const createRun = (songs: Partial<Pick<Run, 'state' | 'queue' | 'provider' | 'co
   current: undefined,
   provider: null,
   isRetrying: false,
+  retries: new AbortController(),
   copyOnlySongs: 0,
   askedSongs: 0,
   doneSongs: 0,
@@ -80,6 +85,9 @@ class CheckStopped extends Error {
     super(cause instanceof Error ? cause.message : String(cause), { cause });
   }
 }
+
+/** The host pressed stop while the song waited for a new try at MusicBrainz. Not a failure. */
+class LookUpDropped extends Error {}
 
 const messagesOf = (error: unknown): string => {
   if (!(error instanceof Error)) {
@@ -160,14 +168,20 @@ export const createYearCheck = ({
 
     try {
       const recordings = await client.searchRecordings(title, artist, {
-        onRetry: () => {
+        signal: run.retries.signal,
+        onRetry: ({ error, waitMs }) => {
           run.isRetrying = true;
+
+          if (waitMs >= LOGGED_WAIT_MS) {
+            const minutes = Math.round(waitMs / 60_000);
+            console.error(`[music-party] MusicBrainz fails, next try in ${minutes} min:`, messagesOf(error));
+          }
         },
       });
 
       return findOriginalYear({ title, artist }, recordings);
     } catch (cause) {
-      throw new CheckStopped('look-up-failed', cause);
+      throw run.retries.signal.aborted ? new LookUpDropped() : new CheckStopped('look-up-failed', cause);
     } finally {
       run.isRetrying = false;
     }
@@ -259,8 +273,10 @@ export const createYearCheck = ({
         queued = takeNext();
       }
     } catch (error) {
-      run.stopReason = error instanceof CheckStopped ? error.reason : 'look-up-failed';
-      logStop(error, run.stopReason);
+      if (!(error instanceof LookUpDropped)) {
+        run.stopReason = error instanceof CheckStopped ? error.reason : 'look-up-failed';
+        logStop(error, run.stopReason);
+      }
     }
 
     run = { ...run, state: 'ended', queue: [], current: undefined, provider: null, copyOnlySongs: 0 };
@@ -324,11 +340,15 @@ export const createYearCheck = ({
      * before it resolves cancels it: it takes no song.
      */
     start,
-    /** The song in progress still gets its result, but no new question goes to AI. */
+    /**
+     * A request in progress still gives its result, but no new question goes to AI. A song that waits for a new try at
+     * MusicBrainz gets no result.
+     */
     stop: (): void => {
       stopCount += 1;
       nextRun = undefined;
       run.queue = [];
+      run.retries.abort();
 
       if (run.state === 'open') {
         run.state = 'stopping';

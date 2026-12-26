@@ -20,14 +20,11 @@ const base: Props = {
   startMs: 0,
   durationMs: null,
   revealed: false,
-  isPlacing: true,
   canSeek: true,
-  canRepeat: true,
   canOmitSong: true,
   disabled: false,
   onTogglePause: () => undefined,
   onSeek: async () => 'accepted',
-  onRepeat: () => undefined,
   onOmitSong: () => undefined,
 };
 
@@ -130,11 +127,10 @@ describe('SongControls', () => {
     expect([onTogglePause, onSeek, onOmitSong].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
-  it('has the Omit song button with a sub-line, and Repeat turn, only in the placing step', () => {
-    expect(render({}).byTestId('omit-song')?.textContent).toBe('Wyłącz piosenkęna stałe');
+  it('has the Omit song button with a sub-line, before and after the reveal', () => {
+    const TEXT = 'Pomińi wyłącz piosenkę';
 
-    const { byTestId } = render({ isPlacing: false });
-    expect(byTestId('omit-song')).toBeNull();
-    expect(byTestId('repeat-turn')).toBeNull();
+    expect(render({}).byTestId('omit-song')?.textContent).toBe(TEXT);
+    expect(render({ revealed: true }).byTestId('omit-song')?.textContent).toBe(TEXT);
   });
 });

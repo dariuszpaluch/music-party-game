@@ -2,7 +2,7 @@ import { STEAL_COST } from '../../shared/game';
 import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
 import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
-import { clockSettingMs } from './settings';
+import { clockSettingMs, stealShownMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, PlayingGame, StealingTurn } from './state';
 import { playerStealRefusal, checkStealWindow } from './stealWindow';
@@ -76,13 +76,13 @@ export const passSteal = (state: PlayingGame, playerId: string, nowMs: number): 
 };
 
 /**
- * False while a Thief at the table selects, and in a paused game. After a Thief, true only when every other player has a
- * phone.
+ * False while a Thief at the table selects, after a Confirmed selection (`steal` sets how long the TV shows it), and in a
+ * paused game. After a Thief with no Confirmed selection, true only when every other player has a phone.
  */
 const isStealWindowOver = (state: PlayingGame): boolean => {
   const { paused, turn } = state.table;
 
-  if (paused || turn.step !== 'stealing') {
+  if (paused || turn.step !== 'stealing' || turn.steals.length > 0) {
     return false;
   }
 
@@ -142,11 +142,16 @@ export const selectSteal = (state: PlayingGame, tap: ThiefPosition): PlayingGame
   return withTurn(state, { ...turn, thief: { playerId, selecting: true, selection: position } });
 };
 
-/** The Confirmed selection of the Thief. */
+/** The Confirmed selection of the Thief. Nobody else can steal now, so the window only stays to show it on the TV. */
 export const steal = (state: PlayingGame, playerId: string, position: number, nowMs: number): PlayingGame => {
   const turn = turnToSteal(state, { playerId, position, nowMs });
 
-  return resumeWindow(state, { ...turn, steals: [...turn.steals, { playerId, position }] }, nowMs);
+  return withTurn(state, {
+    ...turn,
+    steals: [...turn.steals, { playerId, position }],
+    thief: { playerId, selecting: false, selection: null },
+    stealWindow: startDeadline(stealShownMs(), nowMs),
+  });
 };
 
 export const thiefTimeout = (state: PlayingGame, nowMs: number): PlayingGame => {

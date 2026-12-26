@@ -105,7 +105,7 @@ describe('steal routes', () => {
     });
   });
 
-  it('reveals at once when the thief confirms after the others passed during the Selection', async () => {
+  it('shows the Steal when the thief confirms, then reveals, after the others passed during the Selection', async () => {
     const { active, others, right, wrong } = await started();
     await party.send('/api/player/answer', { position: wrong[0] }, active);
 
@@ -113,24 +113,30 @@ describe('steal routes', () => {
     expect((await party.send('/api/player/steal/pass', {}, others[1])).status).toBe(204);
     expect((await party.phoneView(others[1])).table!.turn.step).toBe('stealing');
     expect((await party.send('/api/player/steal', { position: right[0] }, others[0])).status).toBe(204);
+    expect((await party.phoneView(others[1])).table!.turn).toMatchObject({
+      step: 'stealing',
+      steal: { confirmedSelections: [{ playerId: others[0].playerId, position: right[0] }] },
+    });
+    await party.endDeadline();
 
     const revealed = (await party.phoneView(others[1])).table!.turn;
     expect(revealed).toMatchObject({ step: 'revealed' });
     expect(revealed.reveal).toMatchObject({ stolenBy: others[0].playerId });
   });
 
-  it('reveals at once when the thief confirms and the third phone did not pass', async () => {
+  it('reveals after the shown Steal when the third phone did not pass', async () => {
     const { active, others, right, wrong } = await started();
     await party.send('/api/player/answer', { position: wrong[0] }, active);
     await party.send('/api/player/steal/claim', {}, others[0]);
     expect((await party.phoneView(others[1])).table!.turn.step).toBe('stealing');
 
     expect((await party.send('/api/player/steal', { position: right[0] }, others[0])).status).toBe(204);
+    await party.endDeadline();
 
     expect((await party.phoneView(others[1])).table!.turn).toMatchObject({ step: 'revealed' });
   });
 
-  it('runs the full window after the Confirmed selection of the thief while a Phoneless player plays', async () => {
+  it('shows the Steal of the thief before the reveal while a Phoneless player plays', async () => {
     const { active, others, right, wrong } = await started(['Babcia']);
     await party.send('/api/player/answer', { position: wrong[0] }, active);
     await party.send('/api/player/steal/claim', {}, others[0]);

@@ -23,14 +23,11 @@ export const SongControls = ({
   startMs,
   durationMs,
   revealed,
-  isPlacing,
   canSeek,
-  canRepeat,
   canOmitSong,
   disabled,
   onTogglePause,
   onSeek,
-  onRepeat,
   onOmitSong,
 }: {
   status: MusicStatus | undefined;
@@ -47,17 +44,13 @@ export const SongControls = ({
   /** Length of the song in ms, or null when the speaker does not say (only the time shows then). */
   durationMs: number | null;
   revealed: boolean;
-  /** Only the placing step has the Omit song and Repeat turn buttons. */
-  isPlacing: boolean;
   canSeek: boolean;
-  canRepeat: boolean;
   canOmitSong: boolean;
   disabled: boolean;
   /** Can run also while `disabled`: the button then only looks locked, so it keeps the keyboard focus. */
   onTogglePause: () => void;
   /** The shown time moves only when it gives `accepted`. */
   onSeek: () => Promise<ActionResult>;
-  onRepeat: () => void;
   onOmitSong: () => void;
 }): ReactNode => {
   const t = useTvText();
@@ -131,29 +124,17 @@ export const SongControls = ({
       >
         {t.seekForward}
       </Button>
-      {isPlacing && (
-        <Button
-          variant="ghost"
-          icon="skip-forward"
-          sub={t.omitSongHint}
-          data-testid="omit-song"
-          disabled={disabled || !canOmitSong}
-          onClick={onOmitSong}
-        >
-          {t.omitSong}
-        </Button>
-      )}
-      {isPlacing && (
-        <Button
-          variant="ghost"
-          icon="rotate-ccw"
-          aria-label={t.repeatTurn}
-          title={t.repeatTurn}
-          data-testid="repeat-turn"
-          disabled={disabled || !canRepeat}
-          onClick={onRepeat}
-        />
-      )}
+      <Button
+        variant="ghost"
+        icon="skip-forward"
+        aria-label={t.omitSong}
+        sub={t.omitSongLines[1]}
+        data-testid="omit-song"
+        disabled={disabled || !canOmitSong}
+        onClick={onOmitSong}
+      >
+        {t.omitSongLines[0]}
+      </Button>
     </div>
   );
 };

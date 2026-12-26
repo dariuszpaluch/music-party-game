@@ -160,7 +160,19 @@
   position: absolute;
   z-index: 1;
   top: calc(-12 * var(--u) + 1px);
-  max-width: 100%;
+  max-width: calc(100% + 24 * var(--u));
+  padding: 3px 10px 3px 3px;
+}
+
+/* Smaller than on the "?" card: a higher tag covers the artist of the card */
+.tagAvatar {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.tagText {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -228,6 +240,13 @@
 
   .answerRight {
     min-height: 60px;
+  }
+
+  /* The row keeps the height of its text: a higher row cuts the cards */
+  .answer .accept {
+    min-height: 36px;
+    margin-block: -4px;
+    padding-block: 0;
   }
 
   .answerText {

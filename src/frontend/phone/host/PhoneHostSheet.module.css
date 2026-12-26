@@ -47,6 +47,11 @@
   gap: 10px;
 }
 
+/* Its text is too long for one column of a narrow phone */
+.omitSong {
+  grid-column: 1 / -1;
+}
+
 .problem {
   font-size: 15px;
   color: var(--red);

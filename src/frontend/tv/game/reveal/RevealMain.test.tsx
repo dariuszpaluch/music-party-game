@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import type { RevealView, TvPlayer } from '../../../../shared/game';
+import { DICTIONARY } from '../../../shared/i18n';
 import { mount } from '../../../testing/mount';
 import {
   makeReveal,
@@ -32,7 +33,12 @@ const table = makeTable({
 });
 
 describe('RevealMain', () => {
-  const show = (active: TvPlayer, reveal: RevealView = RIGHT, hostTrade = jest.fn()): HTMLElement =>
+  const show = (
+    active: TvPlayer,
+    reveal: RevealView = RIGHT,
+    hostTrade = jest.fn(),
+    onJudge = jest.fn(),
+  ): HTMLElement =>
     mount(
       <RevealMain
         active={active}
@@ -41,7 +47,7 @@ describe('RevealMain', () => {
         nextId="p2"
         result={makeRevealedTurn({ position: 0, reveal })}
         spotifyId={null}
-        onJudge={() => undefined}
+        onJudge={onJudge}
         isJudging={false}
         rowActions={(player) =>
           rowActionsOf(player, { sending: false, actions: { hostClaimSteal: jest.fn(), hostTrade } })
@@ -68,6 +74,38 @@ describe('RevealMain', () => {
     act(() => container.querySelector<HTMLElement>('[data-player-id="p1"] [data-testid="row-trade"]')?.click());
 
     expect(hostTrade.mock.calls).toEqual([[{ playerId: 'p1' }]]);
+  });
+
+  it.each<[string, RevealView, string]>([
+    ['landed', RIGHT, 'Babcia'],
+    ['falling', { ...RIGHT, outcome: 'wrong' }, DICTIONARY.pl.falls],
+  ])('shows the avatar of the Active player on the tag of the %s card', (_role, reveal, text) => {
+    const tag = show({ ...guest, avatar: 'avatar-2' }, reveal).querySelector<HTMLElement>('[data-testid="reveal-tag"]');
+
+    expect(tag?.querySelector('img')?.getAttribute('src')).toBe('/public/avatars/avatar-2.svg');
+    expect(tag?.textContent).toBe(text);
+  });
+
+  it.each(['type', 'voice'] as const)('lets the host give the Token after a "no" (%s)', (mode) => {
+    const onJudge = jest.fn();
+    const answer = { title: '', artist: '', mode, verdict: 'none' as const, tokenGranted: false };
+    const container = show(guest, { ...RIGHT, answer }, jest.fn(), onJudge);
+
+    act(() => container.querySelector<HTMLElement>('[data-testid="verdict-accept"]')?.click());
+
+    expect(onJudge.mock.calls).toEqual([[true]]);
+  });
+
+  it('has no button for the Token when the player got one or gave no Answer', () => {
+    for (const reveal of [
+      {
+        ...RIGHT,
+        answer: { title: 'a', artist: 'b', mode: 'type' as const, verdict: 'given' as const, tokenGranted: true },
+      },
+      makeUnansweredReveal({ card: RIGHT.card }),
+    ]) {
+      expect(show(guest, reveal).querySelector('[data-testid="verdict-accept"]')).toBeNull();
+    }
   });
 
   describe('the Steal on the Timeline of the Active player', () => {

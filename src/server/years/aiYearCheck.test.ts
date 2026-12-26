@@ -788,7 +788,7 @@ describe('the AI second opinion of the Year check', () => {
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
     const all = (await (await fetch(hostUrl('songs?collection=all'))).json()) as SongsPage;
     expect(all).toMatchObject({
-      unsure: 0,
+      tabCounts: { unsure: 0 },
       items: [{ spotifyId: 'A', year: 1980, source: 'confirmed', unsure: false }],
     });
     expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
@@ -857,7 +857,7 @@ describe('the AI second opinion of the Year check', () => {
     const seen: boolean[] = [];
 
     musicBrainz.searchRecordings = async (_title, _artist, options) => {
-      options?.onRetry?.();
+      options?.onRetry?.({ error: new Error('503'), waitMs: 1_000 });
       seen.push((await job()).isRetrying);
 
       return [];

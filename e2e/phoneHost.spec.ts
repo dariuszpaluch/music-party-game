@@ -56,6 +56,12 @@ test(
     await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
     await expect(verdict).toHaveCount(0);
     await expectTokens(phoneHost, 2);
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await phoneHost.getByTestId('host-sheet-accept').click();
+    await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
+    await expect(phoneHost.getByTestId('host-sheet')).toHaveCount(0);
+    await expectTokens(phoneHost, 3);
   },
 );
 
@@ -75,6 +81,7 @@ test(
     const sheet = phoneHost.getByTestId('host-sheet');
 
     await phoneHost.getByTestId('host-sheet-open').click();
+    expect(await sheet.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
     await sheet.getByTestId('pause-toggle').click();
 
     await expect(sheet).toHaveCount(0);

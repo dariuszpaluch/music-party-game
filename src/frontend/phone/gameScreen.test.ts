@@ -146,7 +146,7 @@ describe('gameScreen', () => {
           turnId: 'turn-1',
           undo: null,
           next: { kind: 'turn', playerId: 'Ola' },
-          canChangeSong: false,
+          canOmitSong: false,
           settings: DEFAULT_SETTINGS,
         },
       });

@@ -18,14 +18,12 @@ import { YearCheckProgress } from './YearCheckProgress';
 const SEARCH_DEBOUNCE_MS = 250;
 
 type SongListScreenProps = {
-  canPreview: boolean;
   onClose: () => void;
   initialTab?: SongTab;
   initialCollection?: SongCollectionFilter;
 };
 
 export const SongListScreen = ({
-  canPreview,
   onClose,
   initialTab = 'all',
   initialCollection = 'picked',
@@ -106,7 +104,7 @@ export const SongListScreen = ({
         <>
           {page && (
             <span className={styles.count} data-testid="songs-count">
-              {t.songsCount(page.scope, page.switchedOff)}
+              {t.songsCount(page.tabCounts.all, page.tabCounts.off)}
             </span>
           )}
           <span className={styles.spacer} />
@@ -135,7 +133,6 @@ export const SongListScreen = ({
             start: (spotifyIds) => check({ spotifyIds }),
             problem: failed ? t.yearsFailed : stoppedText,
           }}
-          canPreview={canPreview}
           selected={selected}
           onSelectedChange={setSelected}
           editing={editing}

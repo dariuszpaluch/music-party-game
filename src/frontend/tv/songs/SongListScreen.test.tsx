@@ -23,9 +23,7 @@ const PAGE: SongsPage = {
   items: [song('T1', 'Baśka'), song('T2', 'Urke'), song('T3', 'Eli lama sabachtani')],
   matchingIds: ['T1', 'T2', 'T3'],
   total: 3,
-  scope: 3,
-  switchedOff: 0,
-  unsure: 0,
+  tabCounts: { all: 3, on: 3, off: 0, confirmed: 1, unconfirmed: 2, unsure: 0 },
   toCheck: 2,
   picked: ['fx-mixed'],
   available: [{ code: 'fx-mixed', name: 'Mixed' }],
@@ -83,7 +81,7 @@ const click = async (element: HTMLElement): Promise<void> => {
 };
 
 const open = async (): Promise<void> => {
-  screen = mount(<SongListScreen canPreview onClose={() => undefined} />);
+  screen = mount(<SongListScreen onClose={() => undefined} />);
   await act(async () => undefined);
 };
 
@@ -162,7 +160,7 @@ describe('SongListScreen', () => {
     await click(allByTestId('songs-check-collection')[0]);
     await click(
       [...screen.container.querySelectorAll<HTMLElement>('[role="radio"]')].find(
-        ({ textContent }) => textContent === 'Wyłączone',
+        ({ textContent }) => textContent === 'Wyłączone0',
       )!,
     );
     const filter = allByTestId<HTMLSelectElement>('songs-collection')[0];

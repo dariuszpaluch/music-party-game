@@ -21,7 +21,7 @@ const HostedTurnMain = (props: TurnMainProps): ReactNode => (
 
 const mountHosted = (props: TurnMainProps): Mounted => {
   const game = hostedGameOf(
-    { turnId: 'turn-1', next: { kind: 'turn', playerId: 'Ola' }, canChangeSong: true },
+    { turnId: 'turn-1', next: { kind: 'turn', playerId: 'Ola' }, canOmitSong: true },
     makeTable(),
   );
 
@@ -60,7 +60,7 @@ describe('the "?" card of a player with a phone', () => {
   });
 
   it('shows the Selection, and says that the player selects', () => {
-    expect(shownAt({ selection: 2 })).toEqual({ index: 2, state: 'selection', chip: `${kasia.name} wybiera` });
+    expect(shownAt({ selection: 2 })).toEqual({ index: 2, state: 'selection', chip: kasia.name });
   });
 
   it('shows the Confirmed selection with only the name, also when another tap comes after it', () => {

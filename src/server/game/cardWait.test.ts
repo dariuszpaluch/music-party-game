@@ -150,7 +150,12 @@ describe('a change while the Deck is empty and its next Card still loads', () =>
       { table: { lastTrade: { playerId: OTHER, card: drawn } } },
     ],
     ['Omit song', placing, byHost('/game/omit-song', { turnId }), { table: { turn: { card: drawn } } }],
-    ['Repeat turn', placing, byHost('/game/repeat-turn', { turnId }), { table: { turn: { card: drawn } } }],
+    [
+      'Omit song after the reveal',
+      revealed,
+      byHost('/game/omit-song', { turnId }),
+      { table: { turn: { card: drawn } } },
+    ],
     [
       'a join',
       placing,

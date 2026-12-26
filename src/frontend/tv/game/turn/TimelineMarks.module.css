@@ -107,10 +107,6 @@
   transform: translateX(-50%);
 }
 
-.choice[data-state='selection'] .player {
-  max-width: calc(100% + 48 * var(--u));
-}
-
 .playerAvatar {
   flex: none;
   width: max(24px, 24 * var(--u));

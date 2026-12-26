@@ -120,7 +120,7 @@ _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, **Repeat turn**, and the Players and Settings windows.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, and the Players and Settings windows.
 _PL_: arkusz hosta
 
 **Active player**:
@@ -247,7 +247,7 @@ _Avoid_: guess
 _PL_: odpowiedź
 
 **Verdict**:
-The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts.
+The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts, but "+1 Token" can still replace a "No" or the "no" of the **Ask step** until Next.
 _PL_: ocena
 
 **Reveal**:
@@ -267,13 +267,9 @@ A player pays one **Token** in their own **Turn** to get the next **Card** inste
 _PL_: pomiń piosenkę
 
 **Omit song**:
-The host replaces the **Card** of the **Turn** with the next one and switches its **Song** off for all later games.
+The host switches the **Song** of the **Turn** off for all later games, takes back everything it gave or cost, and gives the **Active player** a new **Card**. Possible in every step of the **Turn**.
 _Avoid_: skip, song skip (for the host's action)
-_PL_: wyłącz piosenkę
-
-**Repeat turn**:
-The **Host** gives the **Active player** a new **Card** for free. The **Song** stays switched on.
-_PL_: powtórz turę
+_PL_: pomiń i wyłącz piosenkę
 
 **Replay song**:
 The **Host** plays the **Song** of the **Turn** again from its **Song start**.
@@ -323,7 +319,7 @@ _PL_: wymiana
 ### Steals
 
 **Steal window**:
-The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**.
+The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**. After the **Confirmed selection** of the **Thief** it stays for 5 s, so that everybody sees the **Position**.
 _PL_: okno kradzieży
 
 **Thief**:

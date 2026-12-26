@@ -32,7 +32,6 @@ export const undoCounts = {
         'pass',
         'next',
         'omit-song',
-        'repeat-turn',
       ] satisfies Move[]
     ).map((kind) => [kind, 0]),
   ) as Record<Move, number>,
@@ -88,7 +87,6 @@ const STEP_OF: Record<string, Move> = {
   skip: 'skip',
   trade: 'trade',
   verdict: 'verdict',
-  repeatTurn: 'repeat-turn',
   omitSong: 'omit-song',
   rightAnswer: 'answer',
   claim: 'steal',

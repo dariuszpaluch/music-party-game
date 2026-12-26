@@ -22,7 +22,7 @@ type SongFiltersProps = {
   onCheck?: () => void;
 };
 
-const NOT_LOADED: Pick<SongsPage, 'picked' | 'available' | 'toCheck'> & { unsure?: number } = {
+const NOT_LOADED: Pick<SongsPage, 'picked' | 'available' | 'toCheck'> & Partial<Pick<SongsPage, 'tabCounts'>> = {
   picked: [],
   available: [],
   toCheck: 0,
@@ -30,7 +30,7 @@ const NOT_LOADED: Pick<SongsPage, 'picked' | 'available' | 'toCheck'> & { unsure
 
 export const SongFilters = ({ ref, filter, page, onChange, onCheck }: SongFiltersProps): ReactNode => {
   const t = useTvText();
-  const { picked, available, toCheck, unsure } = page ?? NOT_LOADED;
+  const { picked, available, toCheck, tabCounts } = page ?? NOT_LOADED;
   const collectionOptions = [
     { value: 'picked', name: t.songsCollectionPicked(picked.length) },
     ...available.map(({ code, name }) => ({ value: code, name })),
@@ -83,8 +83,13 @@ export const SongFilters = ({ ref, filter, page, onChange, onCheck }: SongFilter
         size="lg"
         options={SONG_TABS.map((value) => ({
           value,
-          label: t.songsTabs[value],
-          badge: value === 'unsure' ? unsure : undefined,
+          label: (
+            <>
+              {t.songsTabs[value]}
+              {tabCounts && value !== 'unsure' && <span className={styles.count}>{tabCounts[value]}</span>}
+            </>
+          ),
+          badge: value === 'unsure' ? tabCounts?.unsure : undefined,
         }))}
         value={filter.tab}
         onChange={(tab) => onChange({ ...filter, tab })}

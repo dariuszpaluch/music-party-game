@@ -232,14 +232,11 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}
           revealed={revealed}
-          isPlacing={turn.step === 'placing'}
           canSeek={can.seek}
-          canRepeat={can.repeatTurn}
           canOmitSong={can.omitSong}
           disabled={sending}
           onTogglePause={() => void (paused ? actions.resume() : actions.pause())}
           onSeek={actions.seek}
-          onRepeat={() => void actions.repeatTurn()}
           onOmitSong={() => void actions.omitSong()}
         />
         {problem && (
@@ -252,6 +249,9 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
           <Button
             variant="secondary"
             icon="settings"
+            className={styles.settings}
+            aria-label={t.settings}
+            title={t.settings}
             data-testid="game-settings-open"
             onClick={() => setDialog('settings')}
           >

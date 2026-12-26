@@ -1,10 +1,13 @@
+import { MAX_TOKENS } from '../../shared/game';
 import { JOINED_AT, card, join, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
 import { omitSong, requirePhoneless, setPaused } from './hostActions';
 import { joinLobby } from './lobby';
 import { next } from './nextTurn';
+import { removePlayer } from './removal';
 import type { GameState, PlayingGame } from './state';
-import { playingGame } from './table';
-import { giveAnswer, reveal } from './turn';
+import { claimSteal, startSteal, steal, thiefTimeout } from './steal';
+import { playingGame, withTurn } from './table';
+import { endedTurn, giveAnswer, judgeAnswer, reveal } from './turn';
 
 const DECK = [
   card(1, 1977),
@@ -58,13 +61,74 @@ describe('omitSong', () => {
     expect(after.players.map(({ tokens }) => tokens)).toEqual([2, 2]);
   });
 
-  it('is refused after the Answer, while paused, with an empty deck and in the lobby', () => {
+  it('is refused while paused, with an empty deck and in the lobby', () => {
     const started = playing('Kasia', 'Ola');
 
-    expect(refusal(() => omitSong(reveal(giveAnswer(started, 'p2', 0))))).toBe('not-placing');
     expect(refusal(() => omitSong(setPaused(started, true)))).toBe('paused');
     expect(refusal(() => omitSong({ ...started, table: { ...started.table, deck: [] } }))).toBe('deck-empty');
     expect(refusal(() => omitSong(playingGame(lobby('Kasia'))))).toBe('not-playing');
+  });
+
+  it('is refused when nobody is left to play', () => {
+    const nobodyLeft = playingGame(removePlayer(playing('Kasia'), 'p1'));
+
+    expect(refusal(() => omitSong(nobodyLeft))).toBe('no-player');
+  });
+
+  describe('takes back what the Song gave and cost', () => {
+    const NOW = 1_000;
+    // Ola (p2) plays. Her Timeline has 1983, and the Card of the Turn is of 1992: Position 1 is right.
+    const started = playing('Kasia', 'Ola', 'Tomek');
+    const [RIGHT, WRONG] = [1, 0];
+    const song = started.table.turn.card;
+    const answered = (position: number): PlayingGame => giveAnswer(started, 'p2', position);
+    const windowOpen = (position = WRONG): PlayingGame => startSteal(answered(position), NOW);
+    const selecting = claimSteal(windowOpen(), 'p1', NOW);
+    const noTime = thiefTimeout(selecting, NOW);
+    const tokens = (state: PlayingGame): number[] => state.players.map((player) => player.tokens);
+
+    it.each<[string, PlayingGame]>([
+      ['a Confirmed selection', answered(RIGHT)],
+      ['an open Steal window', windowOpen()],
+      ['a Thief who selects', selecting],
+      ['a Thief with no time left', noTime],
+      ['a confirmed Steal', steal(selecting, 'p1', RIGHT, NOW)],
+      ['a wrong reveal, the Card is dropped', reveal(answered(WRONG))],
+      ['a right reveal', reveal(answered(RIGHT))],
+      ['a right reveal with a Token', judgeAnswer(reveal(answered(RIGHT)), true)],
+      ['a wrong reveal with a Token', judgeAnswer(reveal(answered(WRONG)), true)],
+      ['a stolen Card', reveal(steal(selecting, 'p1', RIGHT, NOW))],
+      ['a Steal of a Card that was right', reveal(steal(claimSteal(windowOpen(RIGHT), 'p1', NOW), 'p1', WRONG, NOW))],
+      ['the reveal after a Thief with no time left', reveal(noTime)],
+      [
+        'the end of the Selection clock',
+        {
+          ...withTurn(started, endedTurn(started.table.turn, 'timeout')),
+          table: { ...started.table, droppedCards: [song], turn: endedTurn(started.table.turn, 'timeout') },
+        },
+      ],
+    ])('%s', (_name, state) => {
+      const after = omitSong(state);
+
+      expect(after.players).toEqual(started.players);
+      expect(after.table.droppedCards).toEqual([song]);
+      expect(after.table.turn).toMatchObject({ playerId: 'p2', step: 'placing', position: null, answer: null });
+      expect(after.table.turn.card).toEqual(started.table.deck[0]);
+    });
+
+    it('takes no Token from a player who had the most Tokens and so got none', () => {
+      const full = withPlayer(answered(RIGHT), 'p2', { tokens: MAX_TOKENS });
+
+      expect(tokens(omitSong(judgeAnswer(reveal(full), true)))).toEqual([2, MAX_TOKENS, 2]);
+    });
+
+    it('works when the Thief left the game after the reveal: the Card is dropped once', () => {
+      const thiefGone = playingGame(removePlayer(reveal(steal(selecting, 'p1', RIGHT, NOW)), 'p1'));
+      const after = omitSong(thiefGone);
+
+      expect(after.players).toEqual(started.players.filter(({ id }) => id !== 'p1'));
+      expect(after.table.droppedCards.filter(({ spotifyId }) => spotifyId === song.spotifyId)).toHaveLength(1);
+    });
   });
 });
 

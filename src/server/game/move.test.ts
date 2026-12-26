@@ -177,7 +177,6 @@ const NAMING_TURN: Record<keyof typeof STALE_TURN, TurnRow> = {
   },
   reveal: { state: phonelessWindow, move: (turnId) => ({ kind: 'reveal', turnId }) },
   'omit-song': { state: placing, move: (turnId) => ({ kind: 'omit-song', turnId }) },
-  'repeat-turn': { state: placing, move: (turnId) => ({ kind: 'repeat-turn', turnId }) },
   verdict: { state: revealed, move: (turnId) => ({ kind: 'verdict', accepted: true, turnId }) },
   next: { state: revealed, move: (turnId) => ({ kind: 'next', turnId }) },
   'stop-auto-advance': { state: revealed, move: (turnId) => ({ kind: 'stop-auto-advance', turnId }) },
@@ -432,13 +431,6 @@ describe('playMove: the undo step of each Move', () => {
       state: placing,
       move: (s) => ({ kind: 'omit-song', turnId: turnIdOf(s) }),
       undo: 'omit-song',
-      player: null,
-    },
-    {
-      name: 'repeat-turn',
-      state: placing,
-      move: (s) => ({ kind: 'repeat-turn', turnId: turnIdOf(s) }),
-      undo: 'repeat-turn',
       player: null,
     },
   ];

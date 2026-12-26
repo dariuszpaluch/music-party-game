@@ -20,7 +20,7 @@ describe('two games in a row', () => {
 
   it('the second game starts with Songs that were not in the first one', async () => {
     await party.startGame(GUESTS);
-    await send('/api/host/game/repeat-turn', { turnId: (await party.tvView()).turnId });
+    await send('/api/host/game/omit-song', { turnId: (await party.tvView()).turnId });
     const first = await drawnIds();
     expect(first.length).toBeGreaterThanOrEqual(4);
     await send('/api/host/game/end-game');

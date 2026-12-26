@@ -16,11 +16,6 @@ export const windowOf = (state: GameState): StealingTurn | undefined => {
   return table && !table.paused && table.turn.step === 'stealing' ? table.turn : undefined;
 };
 
-const withThiefConfirmedSelection = (state: GameState, playerId: string, position: number): GameState =>
-  state.phase === 'playing' && state.table.turn.step === 'stealing'
-    ? { ...state, table: { ...state.table, turn: { ...state.table.turn, steals: [{ playerId, position }] } } }
-    : state;
-
 export const thiefOf = ({ table }: GameState): StealingTurn['thief'] =>
   table?.turn.step === 'stealing' ? table.turn.thief : null;
 
@@ -229,18 +224,6 @@ export const confirmedStealChange =
   (thiefId: string, position: number): NonNullable<Sent['changes']> =>
   (before, after) => {
     const now = after.table?.turn;
-
-    if (windowEndsAfterThief(before)) {
-      passCounts.afterThief += 1;
-
-      if (now?.step !== 'revealed') {
-        throw new Error(`the last thief confirmed, but the turn is ${now?.step}`);
-      }
-
-      revealGivesCardOnce(withThiefConfirmedSelection(before, thiefId, position), after);
-
-      return;
-    }
 
     if (now?.step !== 'stealing') {
       throw new Error(`the turn is ${now?.step}, not in the steal window`);

@@ -227,7 +227,7 @@ test(
     const { tv } = await setUpTable(party, page);
     await startGame(tv);
     await pickSpeaker(tv, 'Sonos Łazienka');
-    await tv.getByTestId('repeat-turn').click();
+    await tv.getByTestId('omit-song').click();
     const problem = tv.getByTestId('game-music-problem');
     const retry = tv.getByTestId('retry-music');
     await expect(problem).toContainText('Nie widzę tego głośnika');
