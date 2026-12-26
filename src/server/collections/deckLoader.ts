@@ -6,6 +6,7 @@ import type { ChangeGame, GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Card, GameState } from '../game/state';
 import { MusicError, type MusicBackend, type SpotifyTrack } from '../music/musicPlayer';
+import type { SongFileData } from '../music/songFiles';
 import { isComplete } from './buildDeck';
 
 const LOOK_AHEAD = 2;
@@ -19,6 +20,13 @@ const toCard = ({ songId, sources, title, artist, year }: Song & { year: number 
   title,
   artist,
   year,
+});
+
+const withTags = (song: Song, tags: SongFileData | null): Song => ({
+  ...song,
+  title: song.title || (tags?.title ?? ''),
+  artist: song.artist || (tags?.artist ?? ''),
+  year: song.year ?? tags?.year,
 });
 
 const withEditsOf = (songs: Song[], cards: Card[]): Card[] => {
@@ -40,8 +48,9 @@ const canLoadUpTo = (state: GameState, min: number): boolean =>
   state.phase === 'playing' && state.table.deck.length < min && state.table.upcoming.length > 0;
 
 /**
- * A Song that Spotify cannot play, or that has no Spotify link and no complete data, leaves the Deck, so the rules only ever see complete Cards. A Song whose request
- * failed stays queued. A Song without a year in its Collection file gets the Spotify year.
+ * What the Collection file does not have comes from the tags of the Song file, then from Spotify. A Song that still has
+ * no title, artist or year leaves the Deck, so the rules only ever see complete Cards. A Song whose Spotify request
+ * failed stays queued.
  */
 export const createDeckLoader = ({
   game,
@@ -49,6 +58,7 @@ export const createDeckLoader = ({
   cards,
   switchedOff,
   songData,
+  songFileData,
   afterUnplayable,
 }: {
   game: GameDocument;
@@ -56,6 +66,8 @@ export const createDeckLoader = ({
   cards: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   songData: MusicBackend['track'];
+  /** Null when the file or its tags cannot be read. */
+  songFileData: (file: string) => Promise<SongFileData | null>;
   /** Runs when a Song has no data for a Card, before the Song leaves the Deck. */
   afterUnplayable: (songId: string) => Promise<void>;
 }) => {
@@ -68,7 +80,14 @@ export const createDeckLoader = ({
       return toCard(card);
     }
 
-    const { spotifyId } = card.sources;
+    const { file, spotifyId } = card.sources;
+    const tagged = withTags(card, file === undefined ? null : await songFileData(file));
+    const yearMark = card.year === undefined && tagged.year !== undefined ? { isYearFromTags: true } : {};
+
+    if (isComplete(tagged)) {
+      return { ...toCard(tagged), ...yearMark };
+    }
+
     const data = spotifyId === undefined ? null : await songDataOf(spotifyId);
 
     if (!data) {
@@ -80,9 +99,10 @@ export const createDeckLoader = ({
     return {
       songId: card.songId,
       sources: card.sources,
-      title: card.title || data.title,
-      artist: card.artist || data.artist,
-      year: card.year ?? data.year,
+      title: tagged.title || data.title,
+      artist: tagged.artist || data.artist,
+      year: tagged.year ?? data.year,
+      ...yearMark,
       spotify: true,
     };
   };

@@ -27,11 +27,10 @@ const shownCards = (state: GameState): Card[] => [
   ...(state.phase !== 'lobby' && state.table.turn.step === 'revealed' ? [state.table.turn.card] : []),
 ];
 
+type ListedRow = CollectionFileRow & Pick<Card, 'isYearFromTags'> & { year: number };
+
 /** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
-export const listedRow = (
-  row: CollectionFileRow,
-  state: GameState,
-): (CollectionFileRow & { year: number }) | undefined => {
+export const listedRow = (row: CollectionFileRow, state: GameState): ListedRow | undefined => {
   if (
     state.phase === 'playing' &&
     state.table.turn.step !== 'revealed' &&
@@ -52,16 +51,21 @@ export const listedRow = (
       title: row.title || shown.title,
       artist: row.artist || shown.artist,
       year: row.year ?? shown.year,
+      isYearFromTags: row.year === undefined && shown.isYearFromTags,
     }
   );
 };
 
-const sourceOf = (row: CollectionFileRow): SongSource => {
+const sourceOf = (row: CollectionFileRow, { isYearFromTags }: ListedRow): SongSource => {
   if (row.yearStatus === 'confirmed' || row.yearStatus === 'auto-confirmed') {
     return row.yearStatus;
   }
 
-  return row.year === undefined ? 'spotify' : 'csv';
+  if (row.year !== undefined) {
+    return 'csv';
+  }
+
+  return isYearFromTags ? 'tags' : 'spotify';
 };
 
 type SongListInput = {
@@ -95,7 +99,7 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         title,
         artist,
         year,
-        source: sourceOf(fileRow),
+        source: sourceOf(fileRow, listed),
         unsure: isUnsureYear(fileRow),
         isChecked: hasCheckResult(fileRow),
         proposedMusicBrainz: fileRow.proposedMusicBrainz,

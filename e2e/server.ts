@@ -11,6 +11,7 @@ import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
+import { readTags } from '../src/server/music/readTags';
 import { createFakeAiYears } from '../src/server/testing/fakeAiYears';
 import { createFakeMusicBrainz } from '../src/server/testing/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
@@ -22,6 +23,7 @@ const COLLECTION_DIRS: Record<string, string> = {
   fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
   'link-only': path.resolve(__dirname, 'collections/link-only'),
   'song-files': path.resolve(__dirname, 'collections/song-files'),
+  'song-file-tags': path.resolve(__dirname, 'collections/song-file-tags'),
   'song-files-missing': path.resolve(__dirname, 'collections/song-files'),
   sample: path.resolve(__dirname, '..', 'decks/sample'),
 };
@@ -32,6 +34,7 @@ const AI_CALUJ_YEAR = 1985;
 const KEEP_ALIVE_MS = 120_000;
 const OPEN_CLOCK_MS = 600_000;
 const SONG_FILE_S = 60;
+const TAGGED_FILES = 4;
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -50,13 +53,32 @@ type Tenant = {
   musicDir: string;
 };
 
-/** A WAV file with one byte per sample: 128 is silence. */
-const silentWav = (seconds: number): Buffer => {
+const riffChunk = (id: string, content: Buffer): Buffer => {
+  const head = Buffer.alloc(8);
+  head.write(id, 0);
+  head.writeUInt32LE(content.length, 4);
+
+  return Buffer.concat([head, content, Buffer.alloc(content.length % 2)]);
+};
+
+const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer =>
+  riffChunk(
+    'LIST',
+    Buffer.concat([
+      Buffer.from('INFO'),
+      ...Object.entries({ INAM: title, IART: artist, ICRD: String(year) }).map(([id, text]) =>
+        riffChunk(id, Buffer.from(`${text}\0`)),
+      ),
+    ]),
+  );
+
+/** A WAV file with one byte per sample: 128 is silence. `tags` go after the sound. */
+const silentWav = (seconds: number, tags: Buffer = Buffer.alloc(0)): Buffer => {
   const sampleRate = 8_000;
   const samples = Buffer.alloc(seconds * sampleRate, 128);
   const header = Buffer.alloc(44);
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + samples.length, 4);
+  header.writeUInt32LE(36 + samples.length + tags.length, 4);
   header.write('WAVEfmt ', 8);
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20);
@@ -68,15 +90,25 @@ const silentWav = (seconds: number): Buffer => {
   header.write('data', 36);
   header.writeUInt32LE(samples.length, 40);
 
-  return Buffer.concat([header, samples]);
+  return Buffer.concat([header, samples, tags]);
 };
 
-const createMusicDir = (hasFiles: boolean): string => {
+const createMusicDir = (collections: string): string => {
   const dir = mkdtempSync(path.join(tmpdir(), 'e2e-music-'));
 
-  if (hasFiles) {
-    mkdirSync(path.join(dir, 'made-up'));
+  mkdirSync(path.join(dir, 'made-up'));
+
+  if (collections === 'song-files') {
     writeFileSync(path.join(dir, 'made-up/silence.wav'), silentWav(SONG_FILE_S));
+  }
+
+  if (collections === 'song-file-tags') {
+    for (let index = 1; index <= TAGGED_FILES; index += 1) {
+      const tags = wavTags({ title: `Tagged Song ${index}`, artist: `Tagged Band ${index}`, year: 1970 + index });
+      writeFileSync(path.join(dir, `made-up/tagged-${index}.wav`), silentWav(SONG_FILE_S, tags));
+    }
+
+    writeFileSync(path.join(dir, 'made-up/broken.wav'), 'not a music file');
   }
 
   return dir;
@@ -121,12 +153,13 @@ const createTenant = ({
   const got: { clockTimer?: ClockTimer } = {};
   const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
   const collectionsDir = copyOfCollections(COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures);
-  const musicDir = createMusicDir(collections === 'song-files');
+  const musicDir = createMusicDir(collections);
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
     collectionsDir,
     musicDir,
+    readTags,
     music,
     stealMs: () => window.ms,
     clockMs,

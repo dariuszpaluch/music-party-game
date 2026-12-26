@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import type { SongsPage } from '../src/shared/songs';
 import { turnInfo } from './partyTable';
 import { expect, startGame, test, type Party } from './support';
 
@@ -51,6 +52,27 @@ test.describe('a Song with a file', () => {
     await expect.poll(async () => (await audioOf(tv)).volume).toBe(0.5);
     expect(await audioOf(tv)).toMatchObject({ isPlaying: true });
     expect((await audioOf(tv)).seconds).toBeGreaterThan(first.seconds);
+    expect(await playedSongs(party)).toEqual([]);
+  });
+});
+
+test.describe('a Song with data only in the tags of its file', () => {
+  test.use({ collections: 'song-file-tags' });
+
+  test('shows the title, the artist and the year of the tags, also next to a broken file, and the Song list says so', async ({
+    page,
+    party,
+  }) => {
+    const tv = await startGameOnTv(party);
+    const turn = await turnInfo(page);
+    const [, number] = /^Tagged Song (\d)$/.exec(turn.title) ?? [];
+    expect(turn).toMatchObject({ artist: `Tagged Band ${number}`, year: 1970 + Number(number) });
+
+    await party.endClock();
+    await expect(tv.getByTestId('reveal-title')).toHaveText(turn.title);
+
+    const { items } = (await (await tv.request.get('/api/host/songs')).json()) as SongsPage;
+    expect(items.find(({ title }) => title === turn.title)).toMatchObject({ year: turn.year, source: 'tags' });
     expect(await playedSongs(party)).toEqual([]);
   });
 });

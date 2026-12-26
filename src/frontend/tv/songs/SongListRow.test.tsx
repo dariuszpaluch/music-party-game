@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
+import { DICTIONARY } from '../../shared/i18n';
 import { ICONS } from '../../shared/lucide';
 import { mount, type Mounted } from '../../testing/mount';
 import type { CheckState } from './CheckCell';
@@ -95,6 +96,13 @@ describe('SongListRow', () => {
     render({ source: 'auto-confirmed', isChecked: true });
     expect(source()).toBe('auto confirm');
     expect(button('song-check')).toBeNull();
+  });
+
+  it('says that a year comes from the tags, in both languages, and offers a check as for a Spotify year', () => {
+    render({ source: 'tags' });
+    expect(source()).toBe('z tagów pliku');
+    expect(button('song-check')).not.toBeNull();
+    expect(DICTIONARY.en.songsSources.tags).toBe('from file tags');
   });
 
   it('names the year source once, in "Status roku", and has no check button for a Confirmed year', () => {

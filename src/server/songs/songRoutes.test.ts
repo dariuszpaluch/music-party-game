@@ -1,6 +1,6 @@
 import { once } from 'events';
 import express from 'express';
-import { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import fsPromises from 'fs/promises';
 import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
@@ -605,6 +605,33 @@ describe('a Collection with Song files', () => {
     const unknown = await running.send('/api/host/songs/NOSUCHSONG/preview');
     expect(await errorOf(unknown)).toEqual({ status: 404, error: 'song-unknown' });
     expect(music.calls.filter(({ action }) => action === 'play')).toEqual([]);
+  });
+
+  it('lists a Song with data only in its tags after a screen has shown it, and says where the year is from', async () => {
+    const files = [1970, 1975, 1980, 1985].map((year) => `rock/${year}.mp3`);
+    mkdirSync(path.join(dir, 'music/rock'), { recursive: true });
+    files.forEach((file) => writeFileSync(path.join(dir, 'music', file), 'made-up audio'));
+    writeFileSync(csv, `file\n${files.join('\n')}\n`);
+    const music = createFakeMusic();
+    const songData = jest.fn(music.track);
+    music.track = songData;
+    const running = await startParty({
+      music,
+      readTags: async (file) => ({ title: 'Tag title', artist: 'Tag artist', year: Number(path.parse(file).name) }),
+    });
+    expect((await list(running)).items).toEqual([]);
+
+    await running.startGame({ players: ['Kasia'], collections: ['files'] });
+    await running.whenDeckIdle();
+    const { songId, year } = (await running.game()).players[0]!.timeline[0]!;
+    expect((await list(running)).items).toMatchObject([
+      { songId, title: 'Tag title', artist: 'Tag artist', year, source: 'tags', unsure: false, isChecked: false },
+    ]);
+    expect(songData).not.toHaveBeenCalled();
+    expect(readFileSync(csv, 'utf8')).toBe(`file\n${files.join('\n')}\n`);
+
+    expect((await running.put(`/api/host/songs/${songId}/year`, { year })).status).toBe(204);
+    expect((await list(running)).items).toMatchObject([{ songId, year, source: 'confirmed' }]);
   });
 
   it('sends Spotify no request about its Songs in a game', async () => {

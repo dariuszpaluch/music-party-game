@@ -1,8 +1,12 @@
 import type { CollectionCode } from './collections';
 import type { AiAnswer } from './years';
 
-/** `csv`: the year of the collection file. `confirmed` and `auto-confirmed`: the same, and the host or the Year check confirmed it. `spotify`: the file has no year, the year is from the Card in the game. */
-export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'spotify'] as const;
+/**
+ * `csv`: the year of the collection file. `confirmed` and `auto-confirmed`: the same, and the host or the Year check
+ * confirmed it. `tags` and `spotify`: the collection file has no year, the year is from the Card in the game, which got
+ * it from the tags of the Song file or from Spotify.
+ */
+export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'tags', 'spotify'] as const;
 export type SongSource = (typeof SONG_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;

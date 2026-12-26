@@ -93,7 +93,7 @@ export const test = base.extend<{
    * has a silent file of 60 s and a Spotify link. `song-files-missing`: the same without the files. `sample`:
    * `decks/sample`.
    */
-  collections: 'fixtures' | 'link-only' | 'song-files' | 'song-files-missing' | 'sample';
+  collections: 'fixtures' | 'link-only' | 'song-files' | 'song-file-tags' | 'song-files-missing' | 'sample';
   /** The length of every Clock in ms. 0 = 10 minutes, so no test waits for one. */
   clockMs: number;
   /** How long a phone may hold no stream before its player is an Away player, in ms. 0 = the minute of the app. */

@@ -37,7 +37,10 @@ import { createYearRoutes } from './years/yearRoutes';
 export const NAME = 'music-party';
 
 export type AppOptions = Partial<
-  Pick<GameRuntimeOptions, 'log' | 'music' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'>
+  Pick<
+    GameRuntimeOptions,
+    'log' | 'music' | 'readTags' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'
+  >
 > & {
   store: Kv;
   rootDir: string;
@@ -92,6 +95,7 @@ export const createApp = ({
   music = createFakeMusic(),
   collectionsDir,
   musicDir,
+  readTags,
   musicBrainz,
   yearAi,
   stealMs,
@@ -148,6 +152,7 @@ export const createApp = ({
     music,
     musicSettings,
     musicDir,
+    readTags,
     pickedSongs: async () => (await collections.buildGameDeck()).cards,
     switchedOff: switchedOffSongs.list,
     playHistory,

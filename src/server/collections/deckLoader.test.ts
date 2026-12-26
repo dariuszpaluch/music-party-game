@@ -17,6 +17,7 @@ import { playingGame } from '../game/table';
 import { newTurn, endedTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack, type FakeMusic } from '../music/fakeMusic';
 import { MusicError, type SpotifyTrack } from '../music/musicPlayer';
+import type { SongFileData } from '../music/songFiles';
 import { createHub } from '../realtime/hub';
 import { startedGame } from '../testing/gameFixtures';
 import { LINK_ONLY_GUESTS, LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
@@ -99,6 +100,7 @@ describe('deck loader', () => {
   let deckReads: number;
   let switchedOff: string[];
   let unplayable: string[];
+  let tags: Record<string, SongFileData | null>;
   let whileLoading: Record<string, () => Promise<unknown>>;
   let whileReading: Record<number, () => Promise<unknown>>;
 
@@ -128,6 +130,7 @@ describe('deck loader', () => {
 
         return failing.has(spotifyId) ? null : spotify(spotifyId);
       },
+      songFileData: async (file) => tags[file] ?? null,
       afterUnplayable: async (songId) => void unplayable.push(songId),
     });
 
@@ -152,6 +155,7 @@ describe('deck loader', () => {
     deckReads = 0;
     switchedOff = [];
     unplayable = [];
+    tags = {};
     whileLoading = {};
     whileReading = {};
   });
@@ -205,6 +209,88 @@ describe('deck loader', () => {
     ]);
   });
 
+  describe('a Song with a file', () => {
+    const TAGS: SongFileData = { title: 'Tag title', artist: 'Tag artist', year: 1984 };
+    const withFile = (song: Song): Song => ({ ...song, sources: { ...song.sources, file: 'rock/a.mp3' } });
+    const onlyFile: Song = { ...linkOnly('file1'), sources: { file: 'rock/a.mp3' } };
+
+    const dealt = async (song: Song): Promise<Card | undefined> => {
+      const { loader } = setUp();
+      await game.set(lobby('Kasia'));
+
+      return (await loader.deal([song])).cards[0];
+    };
+
+    it.each([
+      ['with a link', withFile(linkOnly('A'))],
+      ['without a link', onlyFile],
+    ])('gets its data from full tags with no Spotify call, %s', async (_name, song) => {
+      tags = { 'rock/a.mp3': TAGS };
+      const { songId, sources } = song;
+      expect(await dealt(song)).toEqual({ songId, sources, ...TAGS, isYearFromTags: true });
+      expect(asked).toEqual([]);
+      expect(unplayable).toEqual([]);
+    });
+
+    it('takes the CSV before the tags, and marks no year of the CSV as a year from the tags', async () => {
+      tags = { 'rock/a.mp3': TAGS };
+      const song = withFile({ ...linkOnly('A'), title: 'CSV title', year: 1975 });
+      const { songId, sources } = song;
+      expect(await dealt(song)).toEqual({ songId, sources, title: 'CSV title', artist: 'Tag artist', year: 1975 });
+      expect(asked).toEqual([]);
+    });
+
+    it('takes only what the tags do not have from Spotify, and marks the Card as Spotify data', async () => {
+      tags = { 'rock/a.mp3': { title: 'Tag title', artist: 'Tag artist' } };
+      const song = withFile(linkOnly('A'));
+      const { songId, sources } = song;
+      const texts = { title: 'Tag title', artist: 'Tag artist' };
+      expect(await dealt(song)).toEqual({ songId, sources, ...texts, year: 1990, spotify: true });
+      tags = { 'rock/a.mp3': { year: 1984 } };
+      expect(await dealt(song)).toEqual({
+        songId,
+        sources,
+        title: 'Song A',
+        artist: 'Band A',
+        year: 1984,
+        isYearFromTags: true,
+        spotify: true,
+      });
+      expect(asked).toEqual(['A', 'A']);
+    });
+
+    it('gets its data from Spotify when the file or its tags cannot be read', async () => {
+      expect(await dealt(withFile(linkOnly('A')))).toMatchObject({ ...spotify('A'), spotify: true });
+    });
+
+    it.each(['title', 'artist', 'year'] as const)(
+      'leaves the Deck when it has no link and the tags have no %s',
+      async (field) => {
+        tags = { 'rock/a.mp3': { ...TAGS, [field]: undefined } };
+        expect(await dealt(onlyFile)).toBeUndefined();
+        expect(unplayable).toEqual(['file1']);
+        expect(asked).toEqual([]);
+      },
+    );
+
+    it('stays queued when the tags have no year and the Spotify request failed', async () => {
+      const { loader, changeGame } = setUp();
+      tags = { 'rock/a.mp3': { title: 'Tag title', artist: 'Tag artist' } };
+      outage.set('A', 2);
+      deck = [withFile(linkOnly('A'))];
+      await game.set(playing([], ['A']));
+      await changeGame(unchanged);
+      await loader.idle();
+      expect(startedGame(await game.get()).table).toMatchObject({ deck: [], upcoming: ['A'] });
+      await changeGame(unchanged);
+      await loader.idle();
+      expect(startedGame(await game.get()).table).toMatchObject({
+        deck: [{ songId: 'A', title: 'Tag title', year: 1990 }],
+        upcoming: [],
+      });
+    });
+  });
+
   it('drops a card whose fetch fails, and the next card takes its place', async () => {
     const { loader } = setUp();
     failing.add('B');
@@ -224,6 +310,7 @@ describe('deck loader', () => {
       songData: async () => {
         throw new Error('boom');
       },
+      songFileData: async () => null,
       afterUnplayable: async () => undefined,
     });
     await game.set(lobby('Kasia'));

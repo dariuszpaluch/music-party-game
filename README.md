@@ -124,7 +124,7 @@ artist,title,year,spotify
 Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
 ```
 
-Only the `spotify` column is required. The full format and where to find Songs: [docs/collections.md](docs/collections.md).
+A row needs only a `spotify` link. With `MUSIC_DIR` it can have a music file in the `file` column instead. The full format and where to find Songs: [docs/collections.md](docs/collections.md).
 
 ## Development
 

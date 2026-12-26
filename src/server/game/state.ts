@@ -37,6 +37,8 @@ export const cardSchema = z.object({
   year: z.number().int(),
   /** Some of the text or the year came from Spotify: the log shows the Song id only. */
   spotify: z.boolean().optional(),
+  /** The year came from the tags of the Song file: the Song list says so. */
+  isYearFromTags: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
 

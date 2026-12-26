@@ -8,7 +8,8 @@ export type SongSources = { file?: string; spotifyId?: string };
 
 /**
  * `year` is the year of the strongest row of the song in all collection files: a Confirmed year, then the earliest year.
- * An empty title or artist, or no year: the collection file does not have it, Spotify gives it in a game.
+ * An empty title or artist, or no year: the collection file does not have it, the tags of the Song file or Spotify give it in a
+ * game.
  */
 export type Song = {
   /** The Spotify id, else an id from the path of the Song file. */

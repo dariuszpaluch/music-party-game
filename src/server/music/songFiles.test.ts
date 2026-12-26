@@ -2,7 +2,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { createSongFiles } from './songFiles';
+import { createSongFiles, type ReadTags, type SongFileData } from './songFiles';
+
+const noTags: ReadTags = async () => ({});
 
 const COMPOSED = 'zesp\u00f3\u0142/\u017c\u00f3\u0142\u0107.mp3';
 const DECOMPOSED = 'zespo\u0301\u0142/z\u0307o\u0301\u0142c\u0301.mp3';
@@ -20,7 +22,7 @@ describe('find a Song file', () => {
     return saved;
   };
 
-  const find = (file: string): Promise<string | null> => createSongFiles({ dir }).find(file);
+  const find = (file: string): Promise<string | null> => createSongFiles({ dir, readTags: noTags }).find(file);
 
   beforeEach(() => {
     root = realpathSync(mkdtempSync(path.join(tmpdir(), 'song-files-')));
@@ -57,7 +59,9 @@ describe('find a Song file', () => {
     const saved = save('rock/song.mp3');
     symlinkSync(saved, path.join(dir, 'link.mp3'));
     symlinkSync(dir, path.join(root, 'music-link'));
-    expect(await createSongFiles({ dir: path.join(root, 'music-link') }).find('link.mp3')).toBe(saved);
+    expect(await createSongFiles({ dir: path.join(root, 'music-link'), readTags: noTags }).find('link.mp3')).toBe(
+      saved,
+    );
   });
 
   it('refuses every way out of the folder', async () => {
@@ -89,11 +93,11 @@ describe('find a Song file', () => {
   });
 
   it('gives null for each file when the folder is missing', async () => {
-    expect(await createSongFiles({ dir: path.join(root, 'none') }).find('song.mp3')).toBeNull();
+    expect(await createSongFiles({ dir: path.join(root, 'none'), readTags: noTags }).find('song.mp3')).toBeNull();
   });
 
   it('logs each missing or refused path once, in one line, and finds the file when it comes later', async () => {
-    const songFiles = createSongFiles({ dir });
+    const songFiles = createSongFiles({ dir, readTags: noTags });
     await songFiles.find('rock/added.mp3');
     await songFiles.find('rock\\added.mp3');
     await songFiles.find('../a\nfake line.mp3');
@@ -105,5 +109,60 @@ describe('find a Song file', () => {
 
     const saved = save('rock/added.mp3');
     expect(await songFiles.find('rock/added.mp3')).toBe(saved);
+  });
+});
+
+describe('the data from the tags of a Song file', () => {
+  let dir: string;
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'song-files-')));
+    writeFileSync(path.join(dir, 'song.mp3'), 'x');
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    rmSync(dir, { recursive: true });
+  });
+
+  const dataOf = (tags: SongFileData): Promise<SongFileData | null> =>
+    createSongFiles({ dir, readTags: async () => tags }).data('song.mp3');
+
+  it('gives the title, the artist and the year of the file that `find` finds', async () => {
+    const readTags = jest.fn(async () => ({ title: ' Made-up Song ', artist: 'Made-up Band', year: 1984 }));
+    expect(await createSongFiles({ dir, readTags }).data('song.mp3')).toEqual({
+      title: 'Made-up Song',
+      artist: 'Made-up Band',
+      year: 1984,
+    });
+    expect(readTags.mock.calls).toEqual([[path.join(dir, 'song.mp3')]]);
+  });
+
+  it.each([0, 84, 999, 10_000, -1984, 1984.5, NaN])('leaves out the year %s: it is not four digits', async (year) => {
+    expect(await dataOf({ title: 'Made-up Song', year })).toEqual({ title: 'Made-up Song' });
+  });
+
+  it('leaves out an empty title and artist', async () => {
+    expect(await dataOf({ title: '', artist: '  ', year: 1984 })).toEqual({ year: 1984 });
+  });
+
+  it('gives null for a missing file, and does not read tags', async () => {
+    const readTags = jest.fn(noTags);
+    expect(await createSongFiles({ dir, readTags }).data('none.mp3')).toBeNull();
+    expect(readTags).not.toHaveBeenCalled();
+  });
+
+  it('gives null and logs one line when the tags are broken, and still finds the file', async () => {
+    const readTags = async (): Promise<SongFileData> => {
+      throw new Error('bad\ntag');
+    };
+
+    const songFiles = createSongFiles({ dir, readTags });
+    expect([await songFiles.data('song.mp3'), await songFiles.data('song.mp3')]).toEqual([null, null]);
+    expect(await songFiles.find('song.mp3')).toBe(path.join(dir, 'song.mp3'));
+    expect(warn.mock.calls).toEqual([
+      ['[music-party] The tags of the Song file "song.mp3" cannot be read: "Error: bad\\ntag"'],
+    ]);
   });
 });

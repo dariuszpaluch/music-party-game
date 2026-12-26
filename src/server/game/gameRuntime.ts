@@ -3,7 +3,7 @@ import { createDeckLoader } from '../collections/deckLoader';
 import type { Kv } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { MusicSettingsDocument } from '../music/musicSettings';
-import { createSongFiles } from '../music/songFiles';
+import { createSongFiles, type ReadTags } from '../music/songFiles';
 import { createSpeaker } from '../music/speaker';
 import { createTvSource } from '../music/tvSource';
 import { createHub } from '../realtime/hub';
@@ -28,6 +28,8 @@ export type GameRuntimeOptions = {
   musicSettings: MusicSettingsDocument;
   /** Folder with the Song files. Default: none, no Song plays from a file. */
   musicDir?: string;
+  /** Default: no Song file has tags. */
+  readTags?: ReadTags;
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
@@ -56,6 +58,7 @@ export const createGameRuntime = ({
   music,
   musicSettings,
   musicDir,
+  readTags = async () => ({}),
   pickedSongs,
   switchedOff,
   playHistory,
@@ -85,11 +88,13 @@ export const createGameRuntime = ({
     },
   });
 
+  const songFiles = musicDir === undefined ? undefined : createSongFiles({ dir: musicDir, readTags });
+
   const tvSource =
-    musicDir === undefined
+    songFiles === undefined
       ? undefined
       : createTvSource({
-          findFile: createSongFiles({ dir: musicDir }).find,
+          findFile: songFiles.find,
           openTvs: hub.openTvs,
           onChange: hub.showSongFile,
         });
@@ -133,6 +138,7 @@ export const createGameRuntime = ({
     cards: pickedSongs,
     switchedOff,
     songData: music.track,
+    songFileData: songFiles?.data ?? (async () => null),
     afterUnplayable: playHistory.addSong,
   });
   const changeWithoutMusic = deckLoader.keepCardsReady(changeWithClock);

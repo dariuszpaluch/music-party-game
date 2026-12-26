@@ -3,6 +3,14 @@ import path from 'path';
 
 import { songFilePathOf } from '../collections/songId';
 
+/** What the tags of a Song file give. A missing field: the tags do not have it. */
+export type SongFileData = { title?: string; artist?: string; year?: number };
+
+/** Gets an absolute path. Rejects when the file is broken. The year is as it is in the tags, so it can be any number. */
+export type ReadTags = (filePath: string) => Promise<SongFileData>;
+
+const YEAR_MIN = 1_000;
+const YEAR_MAX = 9_999;
 const MUSIC_FILE_TYPES = ['.mp3', '.flac', '.m4a', '.aac', '.ogg', '.opus', '.wav'];
 
 const hasMusicFileType = (file: string): boolean => MUSIC_FILE_TYPES.includes(path.extname(file).toLowerCase());
@@ -48,17 +56,55 @@ const findInFolder = async (dir: string, file: string): Promise<string | null> =
 const codeOf = (error: unknown): string =>
   typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : String(error);
 
-/** The Song files in `dir` (`MUSIC_DIR`). */
-export const createSongFiles = ({ dir }: { dir: string }) => {
-  const loggedFiles = new Set<string>();
+const isFourDigitYear = (year: number | undefined): boolean =>
+  year !== undefined && Number.isInteger(year) && year >= YEAR_MIN && year <= YEAR_MAX;
 
-  const logOnce = (file: string, reason: string): void => {
-    if (loggedFiles.has(file)) {
+const toSongFileData = ({ title, artist, year }: SongFileData): SongFileData => ({
+  ...(title?.trim() && { title: title.trim() }),
+  ...(artist?.trim() && { artist: artist.trim() }),
+  ...(isFourDigitYear(year) && { year }),
+});
+
+/** The Song files in `dir` (`MUSIC_DIR`). */
+export const createSongFiles = ({ dir, readTags }: { dir: string; readTags: ReadTags }) => {
+  const loggedFiles = new Set<string>();
+  const loggedTags = new Set<string>();
+
+  const logOnce = (logged: Set<string>, file: string, problem: string): void => {
+    if (logged.has(file)) {
       return;
     }
 
-    loggedFiles.add(file);
-    console.warn(`[music-party] Song file ${JSON.stringify(file)} is not used: ${reason}`);
+    logged.add(file);
+    console.warn(`[music-party] ${problem}`);
+  };
+
+  const logUnusedFile = (file: string, reason: string): void =>
+    logOnce(loggedFiles, file, `Song file ${JSON.stringify(file)} is not used: ${reason}`);
+
+  const logBrokenTags = (file: string, error: unknown): void =>
+    logOnce(
+      loggedTags,
+      file,
+      `The tags of the Song file ${JSON.stringify(file)} cannot be read: ${JSON.stringify(String(error))}`,
+    );
+
+  const find = async (file: string): Promise<string | null> => {
+    const songFile = songFilePathOf(file);
+
+    try {
+      const found = await findInFolder(dir, songFile);
+
+      if (found === null) {
+        logUnusedFile(songFile, 'it is outside MUSIC_DIR or is not a music file');
+      }
+
+      return found;
+    } catch (error) {
+      logUnusedFile(songFile, codeOf(error));
+
+      return null;
+    }
   };
 
   return {
@@ -66,22 +112,23 @@ export const createSongFiles = ({ dir }: { dir: string }) => {
      * The absolute path without links, for the `file` of a Song. Null when the file is missing, cannot be read, is
      * outside `dir` or is not a music file: the log gets each such file once. Letters match in both Unicode forms.
      */
-    find: async (file: string): Promise<string | null> => {
-      const songFile = songFilePathOf(file);
+    find,
+    /**
+     * The title, the artist and the year from the tags. Null when `find` gives null or the tags are broken: the log gets
+     * each file with broken tags once.
+     */
+    data: async (file: string): Promise<SongFileData | null> => {
+      const found = await find(file);
 
-      try {
-        const found = await findInFolder(dir, songFile);
+      return found === null
+        ? null
+        : readTags(found)
+            .then(toSongFileData)
+            .catch((error: unknown) => {
+              logBrokenTags(songFilePathOf(file), error);
 
-        if (found === null) {
-          logOnce(songFile, 'it is outside MUSIC_DIR or is not a music file');
-        }
-
-        return found;
-      } catch (error) {
-        logOnce(songFile, codeOf(error));
-
-        return null;
-      }
+              return null;
+            });
     },
   };
 };
