@@ -23,7 +23,8 @@ const volumeSchema = z.object({ percent: z.number().int().min(0).max(VOLUME_MAX)
 const speakerSchema = z.object({ deviceId: z.string().min(1).max(200) });
 
 type MusicRouteOptions = {
-  music: MusicBackend;
+  /** Null: the server has no Spotify keys. */
+  music: MusicBackend | null;
   settings: MusicSettingsDocument;
   speaker: Speaker;
   game: Pick<GameDocument, 'get'>;
@@ -50,6 +51,10 @@ export const createMusicRoutes = ({
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker: chosen, revealVolume, quietVolume } = await settings.get();
+
+    if (!music) {
+      return { connected: false, speaker: chosen, revealVolume, quietVolume, devices: [], problem: null };
+    }
 
     try {
       const devices = await music.player.devices();
@@ -100,6 +105,10 @@ export const createMusicRoutes = ({
   });
 
   host.get('/spotify/login', (req, res) => {
+    if (!music) {
+      return void res.redirect(`/admin?${LOGIN_PARAM}=no-keys`);
+    }
+
     if (music.requiresPublicUrl && !loginOrigin) {
       return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
     }
@@ -115,7 +124,7 @@ export const createMusicRoutes = ({
     const { state, code } = req.query;
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
 
-    if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
+    if (!music || typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
       return void res.redirect(LOGIN_FAILED_URL);
     }
 

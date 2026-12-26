@@ -18,6 +18,22 @@ In `.env`, also set the two addresses ([below](#the-two-addresses)). Docker runs
 
 Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `http://<laptop-ip>:3007/`.
 
+## Run without Spotify
+
+You can play with only your own music files. Then you need no Spotify account, no Spotify app and no speaker: the music plays on the TV page.
+
+1. Put the music files in a folder and set `MUSIC_DIR` to it. In Docker, set `MUSIC_DIR=/music` in `docker-compose.yml` and turn on its volume.
+2. Make Collections where every Song has a path in the `file` column ([Song files](collections.md#song-files)).
+3. Leave `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` empty in `.env`. You still set `MUSIC_PARTY_PUBLIC_URL`. You do not need `MUSIC_PARTY_LOGIN_URL`.
+
+Then start the app with Docker. From source, use `NODE_ENV=production pnpm start`: without `NODE_ENV=production` the app adds a fake Spotify that plays nothing you can hear.
+
+- The app then sends nothing to Spotify. A Song whose file is missing is swapped for the next Card, also when it has a link.
+- A Collection where one Song has only a link needs Spotify, so the game does not start with it. Switch the Song off in the Song list, or pick another Collection.
+- Without the keys and without `MUSIC_DIR` the app does not start in production. The error says what to set.
+
+With the keys set, a game where every Song has a file starts without the login too. When a file does not play, the TV then asks you to connect Spotify.
+
 ## The two addresses
 
 Two addresses matter in production, and they can differ:
@@ -42,7 +58,7 @@ pnpm start               # http://127.0.0.1:3007, data in .data/
 
 This is how you run a party without Docker. `pnpm dev` is only for development: it serves the Vite dev server (source files and a hot reload socket) to the whole network.
 
-Without a Spotify client id the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. `pnpm dev` without `COLLECTIONS_DIR` uses the sample Collection in `decks/sample/`: 40 songs picked by the author, with made-up Spotify ids. Spotify cannot play them. `pnpm start` and Docker do not see this folder.
+Outside production, without a Spotify client id, the app uses a fake speaker with made-up songs, so you can click through a game without Spotify. `pnpm dev` without `COLLECTIONS_DIR` uses the sample Collection in `decks/sample/`: 40 songs picked by the author, with made-up Spotify ids. Spotify cannot play them. `pnpm start` and Docker do not see this folder.
 
 ## Environment
 
@@ -53,7 +69,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `MUSIC_PARTY_PUBLIC_URL` | Address the phones open, e.g. `http://192.168.1.10:3007`. It goes into the QR code. Default: the address the TV uses |
 | `MUSIC_PARTY_LOGIN_URL` | Optional. Address of the Spotify login, e.g. `http://127.0.0.1:3007`. It builds the redirect URI. Default: `MUSIC_PARTY_PUBLIC_URL` |
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production. Empty elsewhere: a fake speaker |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production, unless `MUSIC_DIR` is set ([Run without Spotify](#run-without-spotify)). Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSIC_DIR` | Optional. Folder with your music files. The `file` column of a collection file holds a path in this folder ([Song files](collections.md#song-files)). The files play on the TV page, and their tags can give the title, the artist, the year and the cover. The app only reads the folder, and opens nothing outside it. Without `HOST_KEY` anyone on the network can download the file of the song that plays. Empty: the `file` column is ignored. Docker: set `MUSIC_DIR=/music` in `docker-compose.yml` and turn on the read-only volume next to `./decks` |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |

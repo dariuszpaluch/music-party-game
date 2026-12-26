@@ -196,7 +196,7 @@ export const createApp = ({
     changeGame,
     endGame,
     forgetSpotifyData,
-    music,
+    isSpotifyConnected: music?.connected ?? (async () => false),
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: collections.buildGameDeck,
     deckLoader,

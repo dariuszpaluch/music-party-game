@@ -17,7 +17,8 @@ const allow: CheckAllowed = async () => undefined;
 export class SongOutdated extends Error {}
 
 type SpeakerOptions = {
-  music: MusicBackend;
+  /** Null: Spotify is no Music source, and there is no Speaker to choose. */
+  music: MusicBackend | null;
   settings: MusicSettingsDocument;
   /** Plays the Song files, before Spotify. Default: none, only Spotify plays. */
   fileSource?: MusicSource;
@@ -44,7 +45,10 @@ export const createSpeaker = ({
   random,
   canPlayBackground,
 }: SpeakerOptions) => {
-  const player = createSourcePlayer([...(fileSource ? [fileSource] : []), createSpotifySource({ music, settings })]);
+  const player = createSourcePlayer([
+    ...(fileSource ? [fileSource] : []),
+    ...(music ? [createSpotifySource({ music, settings })] : []),
+  ]);
   let lastCall: Promise<unknown> = Promise.resolve();
 
   const enqueue = <T>(call: () => Promise<T>): Promise<T> => {
@@ -149,6 +153,10 @@ export const createSpeaker = ({
   return {
     /** Saves the device as the Speaker and starts the Background music on it. */
     choose: async (deviceId: string): Promise<void> => {
+      if (!music) {
+        throw new MusicError('not-connected');
+      }
+
       const device = (await music.player.devices()).find(({ id }) => id === deviceId);
 
       if (!device) {

@@ -71,6 +71,11 @@ describe('Spotify music adapter', () => {
     expect(await build().connected()).toBe(true);
   });
 
+  it('says at once that the login is missing when card data needs it', async () => {
+    await expect(build().track('abc')).rejects.toEqual(new MusicError('not-connected'));
+    expect(waits).toEqual([]);
+  });
+
   it('refuses a player call before the login', async () => {
     await expect(build().player.devices()).rejects.toEqual(new MusicError('not-connected'));
     expect(calls).toEqual([]);

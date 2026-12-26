@@ -132,6 +132,8 @@ const pl = {
     failed: 'Nie udało się zalogować do Spotify. Spróbuj ponownie.',
     'no-public-url':
       'Logowanie do Spotify wymaga ustawionego adresu MUSIC_PARTY_PUBLIC_URL na serwerze. Ustaw go i spróbuj ponownie.',
+    'no-keys':
+      'Serwer nie ma kluczy Spotify. Ustaw SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET albo wybierz kolekcje, w których każda piosenka ma plik.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify nie jest połączone. Połącz konto, żeby wybrać głośnik.',
@@ -342,7 +344,7 @@ const pl = {
   retryMusic: 'Spróbuj ponownie',
   turnSoundOn: 'Włącz dźwięk',
   connectSpotify: 'Połącz Spotify',
-  coverPlaceholder: 'okładka ze Spotify',
+  coverPlaceholder: 'okładka',
   coverAlt: (title: string) => `Okładka: ${title}`,
   coverCredit: 'Okładka: Spotify',
   outcome: {
@@ -773,6 +775,8 @@ const en: Dictionary = {
   loginProblems: {
     failed: 'Could not log in to Spotify. Try again.',
     'no-public-url': 'Spotify login needs MUSIC_PARTY_PUBLIC_URL set on the server. Set it and try again.',
+    'no-keys':
+      'The server has no Spotify keys. Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET, or pick Collections where every Song has a file.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify is not connected. Connect the account to pick a speaker.',
@@ -982,7 +986,7 @@ const en: Dictionary = {
   retryMusic: 'Try again',
   turnSoundOn: 'Turn sound on',
   connectSpotify: 'Connect Spotify',
-  coverPlaceholder: 'cover from Spotify',
+  coverPlaceholder: 'cover',
   coverAlt: (title: string) => `Cover: ${title}`,
   coverCredit: 'Cover: Spotify',
   outcome: {

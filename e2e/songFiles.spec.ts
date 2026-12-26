@@ -6,15 +6,19 @@ import { expect, startGame, test, type Party } from './support';
 
 const SONG_START_S = 30;
 
-const startGameOnTv = async (party: Party): Promise<Page> => {
+const openTvWithPlayers = async (party: Party): Promise<Page> => {
   const tv = await party.openTv();
   await party.joinByApi('Kasia');
   await party.joinByApi('Ola');
-  await tv.getByTestId('spotify-connect').click();
-  await expect(tv.getByTestId('spotify-state')).toHaveText('Spotify');
-  const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
-  await tv.getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
-  await picked;
+
+  return tv;
+};
+
+const startGameWithoutSpotify = async (party: Party): Promise<Page> => {
+  const tv = await openTvWithPlayers(party);
+  await expect(tv.getByTestId('start-game')).toBeEnabled();
+  await expect(tv.getByTestId('spotify-alert')).toHaveCount(0);
+  await expect(tv.getByTestId('music-problem')).toHaveCount(0);
   await startGame(tv);
 
   return tv;
@@ -34,7 +38,7 @@ test.describe('a Song with a file', () => {
   test.use({ collections: 'song-files' });
 
   test('plays on the TV from the Song start to the Reveal, and Spotify plays nothing', async ({ page, party }) => {
-    const tv = await startGameOnTv(party);
+    const tv = await startGameWithoutSpotify(party);
     await expect.poll(async () => (await audioOf(tv)).seconds).toBeGreaterThan(SONG_START_S);
     const first = await audioOf(tv);
     expect(first).toMatchObject({ volume: 0.25, isPlaying: true });
@@ -63,7 +67,7 @@ test.describe('a Song with data only in the tags of its file', () => {
     page,
     party,
   }) => {
-    const tv = await startGameOnTv(party);
+    const tv = await startGameWithoutSpotify(party);
     const turn = await turnInfo(page);
     const [, number] = /^Tagged Song (\d)$/.exec(turn.title) ?? [];
     expect(turn).toMatchObject({ artist: `Tagged/Band ${number}`, year: 1970 + Number(number) });
@@ -81,12 +85,51 @@ test.describe('a Song with data only in the tags of its file', () => {
   });
 });
 
+test.describe('a Collection of Songs with a file and one with only links', () => {
+  test.use({ collections: 'song-file-tags' });
+
+  test('the Lobby asks for Spotify only while the picked Collections need it, and the volume needs no Spotify', async ({
+    party,
+  }) => {
+    const tv = await openTvWithPlayers(party);
+    const alert = tv.getByTestId('spotify-alert');
+    const missing = tv.getByTestId('start-missing');
+    await expect(tv.getByTestId('start-game')).toBeEnabled();
+    await expect(alert).toHaveCount(0);
+
+    await tv.getByTestId('collection-links').click();
+    await expect(alert).toBeVisible();
+    await expect(missing).toHaveText('Brakuje: połączenia ze Spotify');
+
+    await tv.getByTestId('collection-links').click();
+    await expect(alert).toHaveCount(0);
+    await expect(missing).toHaveCount(0);
+
+    await tv.getByTestId('settings-open').click();
+    const saved = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/quiet-volume'));
+    await tv.getByTestId('lobby-settings').getByTestId('quiet-volume').fill('40');
+    expect((await saved).status()).toBe(200);
+    await expect.poll(async () => (await audioOf(tv)).volume).toBe(0.4);
+  });
+});
+
 test.describe('a Song whose file is missing', () => {
   test.use({ collections: 'song-files-missing' });
 
-  test('plays from Spotify, and the TV is silent', async ({ page, party }) => {
-    const tv = await startGameOnTv(party);
+  test('plays from Spotify after the host connects it in the game, and the TV is silent', async ({ page, party }) => {
+    const tv = await startGameWithoutSpotify(party);
     const { songId } = await turnInfo(page);
+
+    const banner = tv.getByTestId('game-music-problem');
+    await expect(banner).toContainText('Spotify nie jest połączone');
+    await tv.getByTestId('connect-spotify').click();
+    await expect(banner).toContainText('Najpierw wybierz głośnik.');
+    await tv.getByTestId('game-settings-open').click();
+    const picked = tv.waitForResponse((res) => res.url().endsWith('/api/host/music/speaker'));
+    await tv.getByTestId('game-settings').getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
+    await picked;
+    await tv.keyboard.press('Escape');
+    await tv.getByTestId('retry-music').click();
 
     await expect.poll(async () => (await playedSongs(party)).at(-1)).toBe(`spotify:track:${songId}`);
     expect(await audioOf(tv)).toMatchObject({ seconds: 0, isPlaying: false });

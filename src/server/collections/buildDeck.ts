@@ -5,13 +5,16 @@ import type { LoadedCollection } from './loadCollections';
 export const isComplete = (card: Song): card is Song & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;
 
-/** The first collection in the list wins for title and artist. */
+/**
+ * The first collection in the list wins for title and artist. `needsSpotify`: a card has no Song file. False with no
+ * cards.
+ */
 export const buildDeck = (
   collections: readonly LoadedCollection[],
   picked: readonly CollectionCode[],
   random: () => number = Math.random,
   switchedOff: readonly string[] = [],
-): { cards: Song[]; skipped: number } => {
+): { cards: Song[]; skipped: number; needsSpotify: boolean } => {
   const bySongId = new Map<string, Song>();
   let skipped = 0;
   collections
@@ -33,5 +36,11 @@ export const buildDeck = (
       });
     });
 
-  return { cards: shuffle([...bySongId.values()], random), skipped };
+  const songs = [...bySongId.values()];
+
+  return {
+    cards: shuffle(songs, random),
+    skipped,
+    needsSpotify: songs.some(({ sources }) => sources.file === undefined),
+  };
 };

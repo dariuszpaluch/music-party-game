@@ -4,7 +4,7 @@ import type { SongSources } from '../../shared/collections';
 export type SongStart = { positionMs: number; volume: number };
 
 /**
- * One place a Song can play from. Every method may throw `MusicError`. After a server start a command goes to every
+ * One place a Song can play from. Every method may throw `MusicError`. After a server start a command can go to every
  * source, in order, until one throws. So a source that knows that it plays nothing must take `pause`, `resume`, `seekBy`
  * and `setVolume` without an error, or the command never reaches the next source.
  */

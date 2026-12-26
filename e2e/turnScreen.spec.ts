@@ -1264,7 +1264,7 @@ for (const size of SIZES) {
         await expect(song.getByTestId('reveal-title'), kind).toHaveText(REVEALED_CARD.title);
         await expect(song.getByTestId('reveal-artist'), kind).toHaveText(REVEALED_CARD.artist);
         await expect(song.getByTestId('reveal-year'), kind).toHaveText(String(REVEALED_CARD.year));
-        await expect(song.getByText('okładka ze Spotify'), kind).toBeVisible();
+        await expect(song.getByText('okładka'), kind).toBeVisible();
         await expect(tv.getByTestId('timeline-box').getByTestId(mark).first(), kind).toBeVisible();
         await expect(tv.getByTestId(result).first(), kind).toBeVisible();
         await expect(tv.getByTestId('tv-game'), kind).not.toContainText('Oś czasu');

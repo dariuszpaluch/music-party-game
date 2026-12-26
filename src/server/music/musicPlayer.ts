@@ -34,8 +34,8 @@ export type MusicBackend = {
   loginUrl: (state: string, redirectUri: string) => string;
   completeLogin: (code: string, redirectUri: string) => Promise<void>;
   /**
-   * Null when Spotify cannot play the song: drop the card. Throws `MusicError('failed')` when the request failed (a
-   * rate limit, an outage): that says nothing about the song.
+   * Null when Spotify cannot play the song: drop the card. Throws `MusicError` when the request failed: 'failed' for a
+   * rate limit or an outage, 'not-connected' or 'token-invalid' without a login. That says nothing about the song.
    */
   track: (spotifyId: string) => Promise<SpotifyTrack | null>;
 };

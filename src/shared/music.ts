@@ -29,7 +29,7 @@ export type SpeakerDevice = { id: string; name: string; restricted: boolean; sup
 
 export type SpeakerChoice = { id: string; name: string };
 
-/** `problem` is why the devices are missing. */
+/** `problem` is why the devices are missing. Null also when the server has no Spotify keys: then `connected` is false. */
 export type MusicStatus = {
   connected: boolean;
   /** The dev speaker without Spotify keys (`pnpm dev`). */
@@ -50,7 +50,7 @@ export const SEEK_STEP_MS = 15_000;
 
 /** Query parameter of `/admin?spotify=<reason>`: why a Spotify login did not finish. */
 export const LOGIN_PARAM = 'spotify';
-export const LOGIN_PROBLEMS = ['failed', 'no-public-url'] as const;
+export const LOGIN_PROBLEMS = ['failed', 'no-public-url', 'no-keys'] as const;
 export type LoginProblem = (typeof LOGIN_PROBLEMS)[number];
 
 /** The event of the TV stream that carries a `SongFileEvent`: `null` for silence. */

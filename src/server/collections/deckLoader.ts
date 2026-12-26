@@ -1,5 +1,6 @@
 import type { Song } from '../../shared/collections';
 import { deckIsEnough } from '../../shared/game';
+import { isLoginLost } from '../../shared/music';
 import { removeFromDeck, takeLoaded } from '../game/cardsInPlay';
 import { CardStillLoads } from '../game/deck';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
@@ -50,7 +51,8 @@ const canLoadUpTo = (state: GameState, min: number): boolean =>
 /**
  * What the Collection file does not have comes from the tags of the Song file, then from Spotify. A Song that still has
  * no title, artist or year leaves the Deck, so the rules only ever see complete Cards. A Song whose Spotify request
- * failed stays queued.
+ * failed stays queued, but without a Spotify login a Song with a file leaves the Deck: such a Song needs no login to start
+ * a game.
  */
 export const createDeckLoader = ({
   game,
@@ -88,7 +90,16 @@ export const createDeckLoader = ({
       return { ...toCard(tagged), ...yearMark };
     }
 
-    const data = spotifyId === undefined ? null : await songDataOf(spotifyId);
+    const data =
+      spotifyId === undefined
+        ? null
+        : await songDataOf(spotifyId).catch((error: unknown) => {
+            if (file !== undefined && error instanceof MusicError && isLoginLost(error.code)) {
+              return null;
+            }
+
+            throw error;
+          });
 
     if (!data) {
       await afterUnplayable(card.songId);

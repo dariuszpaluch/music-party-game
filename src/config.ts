@@ -67,7 +67,7 @@ export const config = {
   loginUrl: urlOrIgnored('MUSIC_PARTY_LOGIN_URL'),
   /** `HOST_KEY`: when set, `/admin` and `/api/host/*` need it. Empty means no key. */
   hostKey,
-  /** The Spotify app. Without both, the app uses a fake speaker. */
+  /** The Spotify app. Without both, production has no Spotify and needs `musicDir`. Elsewhere the app uses a fake speaker. */
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || undefined,
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || undefined,
   /**

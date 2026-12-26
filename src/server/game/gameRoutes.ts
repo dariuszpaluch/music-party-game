@@ -42,9 +42,9 @@ const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1
 
 type GameRouteOptions = Pick<GameRuntime, 'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'effects'> & {
   deckLoader: Pick<GameRuntime['deckLoader'], 'deal' | 'progress'>;
-  music: MusicBackend;
+  isSpotifyConnected: MusicBackend['connected'];
   speakerPicked: () => Promise<boolean>;
-  buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[] }>;
+  buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[]; needsSpotify: boolean }>;
   switchedOffSongs: SwitchedOffSongs;
   now: () => number;
   random: () => number;
@@ -60,7 +60,7 @@ export const createGameRoutes = ({
   changeGame,
   endGame,
   forgetSpotifyData,
-  music,
+  isSpotifyConnected,
   speakerPicked,
   buildGameDeck,
   deckLoader,
@@ -91,15 +91,16 @@ export const createGameRoutes = ({
         refuse('no-players');
       }
 
-      if (!(await music.connected())) {
+      const { cards, names, needsSpotify } = await buildGameDeck(random);
+
+      if (needsSpotify && !(await isSpotifyConnected())) {
         refuse('not-connected');
       }
 
-      if (!(await speakerPicked())) {
+      if (needsSpotify && !(await speakerPicked())) {
         refuse('no-speaker');
       }
 
-      const { cards, names } = await buildGameDeck(random);
       forgetSpotifyData();
       const dealt = await deckLoader.deal(cards);
       await changeGame((current) => start(current, { ...dealt, collections: names, random }));

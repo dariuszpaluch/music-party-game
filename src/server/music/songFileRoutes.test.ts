@@ -2,9 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
+import type { CollectionPickStatus } from '../../shared/collections';
 import { SONG_FILE_EVENT, type SongFileEvent, type SongFilePlay } from '../../shared/music';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
+import { MusicError } from './musicPlayer';
 
 const AUDIO = 'made-up audio';
 const HOST_KEY = 'made-up-key';
@@ -334,5 +336,179 @@ describe('a game with Song files (fake TV pages)', () => {
     expect(
       ['.mp3', dir, card.title, card.sources.file!, card.songId].filter((secret) => seen.includes(secret)),
     ).toEqual([]);
+  });
+
+  describe('without Spotify', () => {
+    const NO_SPOTIFY = { music: null };
+    const fileRow = (year: number): string => `Band,Hidden ${year},${year},,hidden-${year}.mp3`;
+    const linkRow = (year: number): string => `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},`;
+
+    const pick = async (...picked: string[]): Promise<boolean> => {
+      const res = await party.send('/api/host/collections', { picked });
+
+      return ((await res.json()) as CollectionPickStatus).needsSpotify;
+    };
+
+    const startStatus = async (): Promise<number> => (await party.send('/api/host/game/start')).status;
+    const startError = async () => errorOf(await party.send('/api/host/game/start'));
+
+    const turnCard = async () => (await party.game()).table!.turn.card;
+
+    it('starts a game with only Song files before the login, with no Speaker', async () => {
+      writeCollection(fileRow);
+      await start();
+      const { plays } = await tv(playing);
+      await party.join('Kasia');
+
+      expect(await pick('files')).toBe(false);
+      expect(await startStatus()).toBe(204);
+      expect(plays.at(-1)).toMatchObject({ volume: 25, paused: false, positionMs: 30_000 });
+      expect(await party.tvView()).toMatchObject({ problem: null });
+      expect(music.calls).toEqual([]);
+    });
+
+    it('needs the login, then the Speaker, when one Song that can be dealt has no file', async () => {
+      writeCollection((year) => (year === 1980 ? linkRow(year) : fileRow(year)));
+      await start();
+      await tv(playing);
+      await party.join('Kasia');
+
+      expect(await pick('files')).toBe(true);
+      expect(await startError()).toEqual({ status: 400, error: 'not-connected' });
+      await party.loginToSpotify();
+      expect(await startError()).toEqual({ status: 400, error: 'no-speaker' });
+
+      expect((await party.send('/api/host/songs/switch', { songIds: ['S1980'], switchedOn: false })).ok).toBe(true);
+      expect(await pick('files')).toBe(false);
+      expect(await startStatus()).toBe(204);
+    });
+
+    it('takes the file of a Song from any Collection, and asks only about the picked ones', async () => {
+      writeCollection(
+        (year) => `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},hidden-${year}.mp3`,
+      );
+      const header = 'artist,title,year,spotify,file';
+      writeFileSync(path.join(dir, 'same.csv'), [header, ...[1970, 1975, 1980].map(linkRow)].join('\n'));
+      writeFileSync(path.join(dir, 'links.csv'), [header, linkRow(2001)].join('\n'));
+      await start();
+
+      expect([await pick('same'), await pick('same', 'links'), await pick('files')]).toEqual([false, true, false]);
+    });
+
+    it('needs Spotify for every Song when the app has no folder of Song files', async () => {
+      await start({ musicDir: undefined });
+
+      expect(await pick('files')).toBe(true);
+    });
+
+    it('swaps a Song whose file is missing for the next Card, also when it has a link', async () => {
+      await start(NO_SPOTIFY);
+      await tv(playing);
+      const kasia = await party.join('Kasia');
+      await pick('files');
+      expect(await startStatus()).toBe(204);
+      const [missing, next] = (await party.game()).table!.deck;
+      rmSync(path.join(dir, 'music', missing.sources.file!));
+
+      expect((await party.send('/api/player/skip', {}, kasia)).status).toBe(204);
+      expect((await turnCard()).songId).toBe(next.songId);
+      expect(await party.tvView()).toMatchObject({ problem: null, songDurationMs: 200_000 });
+    });
+
+    it('asks Spotify for no data and no cover', async () => {
+      writeCollection((year) => {
+        const title = year === 1980 ? '' : `Hidden ${year}`;
+
+        return `Band,${title},${year},https://open.spotify.com/track/S${year},hidden-${year}.mp3`;
+      });
+      const covers = jest.fn(async () => 'https://i.scdn.co/image/test-cover');
+      await start({ ...NO_SPOTIFY, covers });
+      await tv(playing);
+      await party.join('Kasia');
+      await pick('files');
+      expect(await startStatus()).toBe(204);
+      const { players, table } = await party.game();
+      const dealt = [...players[0].timeline, table!.turn.card, ...table!.deck].map(({ songId }) => songId);
+      expect([dealt.sort(), table!.upcoming]).toEqual([['S1970', 'S1975', 'S1985', 'S1990'], []]);
+
+      await party.endDeadline();
+      expect((await party.tvView()).table!.turn).toMatchObject({ step: 'revealed', reveal: { cover: null } });
+      expect(covers).not.toHaveBeenCalled();
+    });
+
+    it('starts before the login also when a Song has no data in its file', async () => {
+      writeCollection(
+        (year) =>
+          `Band,${year < 1980 ? '' : 'Hidden'},${year},https://open.spotify.com/track/S${year},hidden-${year}.mp3`,
+      );
+
+      music.track = async () => {
+        throw new MusicError('not-connected');
+      };
+
+      await start();
+      await tv(playing);
+      await party.join('Kasia');
+      await pick('files');
+
+      expect(await startStatus()).toBe(204);
+      expect((await party.game()).table!.upcoming).toEqual([]);
+    });
+
+    it.each([
+      ['with no Spotify keys', () => NO_SPOTIFY],
+      ['before the login', () => ({ music })],
+    ])('keeps the Card and says that no TV is open, also at the Reveal, %s', async (_when, options) => {
+      writeCollection(fileRow);
+      await start(options());
+      await party.join('Kasia');
+      await pick('files');
+      expect(await startStatus()).toBe(204);
+      const { songId } = await turnCard();
+      expect((await party.game()).table!.turn.problem).toBe('no-screen');
+
+      await party.endDeadline();
+      expect((await party.game()).table!.turn).toMatchObject({
+        step: 'revealed',
+        problem: 'no-screen',
+        card: { songId },
+      });
+    });
+
+    it.each([
+      ['with no Spotify keys', () => NO_SPOTIFY],
+      ['before the login', () => ({ music })],
+    ])('plays the Background music from a file with no Speaker, %s', async (_when, options) => {
+      await start(options());
+      const { plays } = await tv(playing);
+      await until(() => !!plays.at(-1));
+
+      expect(plays.at(-1)).toMatchObject({ volume: 25, positionMs: 0 });
+      expect((await party.send('/api/host/music/quiet-volume', { percent: 30 })).status).toBe(200);
+      await until(() => plays.at(-1)?.volume === 30);
+      expect(logged.filter((line) => /music source|failed/.test(line))).toEqual([]);
+    });
+
+    it('answers the Spotify routes when the server has no keys', async () => {
+      await start(NO_SPOTIFY);
+      const get = (route: string) => fetch(`${party.url}${route}`, { redirect: 'manual' });
+
+      expect(await (await get('/api/host/music')).json()).toEqual({
+        connected: false,
+        speaker: null,
+        revealVolume: 50,
+        quietVolume: 25,
+        devices: [],
+        problem: null,
+      });
+      expect((await get('/api/host/spotify/login')).headers.get('location')).toBe('/admin?spotify=no-keys');
+      expect((await get('/api/spotify/callback?code=x&state=y')).headers.get('location')).toBe('/admin?spotify=failed');
+      const chosen = await party.send('/api/host/music/speaker', { deviceId: SALON });
+      expect(await errorOf(chosen)).toEqual({ status: 409, error: 'not-connected' });
+      expect(await errorOf(await party.send('/api/host/music/test'))).toEqual({
+        status: 409,
+        error: 'song-unavailable',
+      });
+    });
   });
 });

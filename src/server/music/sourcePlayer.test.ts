@@ -208,6 +208,19 @@ describe('source player (fake Music sources)', () => {
       expect(calls).toEqual(['file.pause', 'spotify.pause']);
     });
 
+    it('sends no command to a source that is stopped, also when no song could play', async () => {
+      const player = createSourcePlayer([
+        fakeSource('file', { beforeSound: problem('no-screen') }),
+        fakeSource('spotify'),
+      ]);
+      await expect(player.play(FILE, start)).rejects.toEqual(problem('no-screen'));
+      calls.length = 0;
+
+      await player.setVolume(async () => 50);
+
+      expect(calls).toEqual(['file.setVolume 50']);
+    });
+
     it('tries one stop of Spotify, and plays the file also when the stop fails', async () => {
       const player = createSourcePlayer([
         fakeSource('file'),

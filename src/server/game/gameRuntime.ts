@@ -25,7 +25,8 @@ export const NO_TV_GRACE_MS = 10_000;
 export type GameRuntimeOptions = {
   store: Kv;
   log: Log;
-  music: MusicBackend;
+  /** Null: no Spotify source. Then only Song files play, and the app asks Spotify for nothing. */
+  music: MusicBackend | null;
   musicSettings: MusicSettingsDocument;
   /** Folder with the Song files. Default: none, no Song plays from a file. */
   musicDir?: string;
@@ -142,14 +143,14 @@ export const createGameRuntime = ({
     saveChange,
     cards: pickedSongs,
     switchedOff,
-    songData: music.track,
+    songData: music?.track ?? (async () => null),
     songFileData: songFiles?.data ?? (async () => null),
     afterUnplayable: playHistory.addSong,
   });
   const changeWithoutMusic = deckLoader.keepCardsReady(changeWithClock);
   const songCovers = createSongCovers({
     fileCover: songFiles?.cover ?? (async () => null),
-    spotifyCover: covers,
+    spotifyCover: music ? covers : async () => null,
   });
   const effects = createTurnEffects({
     game,

@@ -19,7 +19,7 @@
 
 - A row can have only a Spotify link or only a Song file. What the row does not have comes from the tags of the Song file, then from Spotify (`GET /tracks/{id}`: name, artists, album release year). The CSV wins, then the tags. When the CSV and the tags give all three, the game makes no Spotify call for data.
 - After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
-- A Song that Spotify cannot play leaves the Deck. So does a Song that still has no title, artist or year. A Song without a link makes no Spotify request. A failed request keeps it queued. The rules only ever get complete Cards.
+- A Song that Spotify cannot play leaves the Deck. So does a Song that still has no title, artist or year. A Song without a link makes no Spotify request. A failed request keeps it queued. Without a Spotify login, a Song with a Song file leaves the Deck instead, so a game of Song files can start. The rules only ever get complete Cards.
 - A row without a year gets the year of the tags or of Spotify when it is loaded. It is not a Confirmed year, and the game does not write it into the CSV. A year in the tags that is not four digits is ignored. The game does not look it up in MusicBrainz (`years.md`).
 - The Song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn), with the game's text and year. "Status roku" then says "z tagów pliku" or "Spotify". A song of a Dropped card is not listed: it was skipped or removed unrevealed, or it was missed and its turn is over. In the lobby the list shows none of them.
 

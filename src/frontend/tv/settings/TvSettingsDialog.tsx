@@ -1,6 +1,7 @@
 import { useContext, useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer, TableView } from '../../../shared/game';
+import { isLoginLost } from '../../../shared/music';
 import type { SongTab } from '../../../shared/songs';
 import { ConfirmDialog } from '../../hostControls/ConfirmDialog';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
@@ -64,7 +65,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
       }
       footer={
         <>
-          {!isLobby && music.problem && (
+          {!isLobby && music.problem && !isLoginLost(music.problem) && (
             <p className={panelStyles.problem} role="alert" data-testid="music-problem">
               {t.musicProblems[music.problem]}
             </p>
@@ -96,9 +97,9 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
     >
       <div className={windowStyles.columns}>
         <div className={windowStyles.column}>
-          {music.status?.connected && (
+          {music.status && (
             <SpeakerControls
-              parts={isLobby ? 'volumes' : 'all'}
+              parts={isLobby || !music.status.connected ? 'volumes' : 'all'}
               status={music.status}
               pickSpeaker={music.pickSpeaker}
               setRevealVolume={music.setRevealVolume}

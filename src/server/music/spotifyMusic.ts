@@ -1,7 +1,7 @@
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import type { SpeakerDevice } from '../../shared/music';
+import { isLoginLost, type SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicBackend } from './musicPlayer';
 import { bodyOf, requiredBodyOf } from './spotifyBody';
 import { createSpotifyConnection, type SpotifyConnectionOptions } from './spotifyConnection';
@@ -89,7 +89,13 @@ export const createSpotifyMusic = ({
 
   const requestTrackWithRetry = async (spotifyId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
-      const res = await requestTrack(spotifyId).catch(() => null);
+      const res = await requestTrack(spotifyId).catch((error: unknown) => {
+        if (error instanceof MusicError && isLoginLost(error.code)) {
+          throw error;
+        }
+
+        return null;
+      });
 
       if (
         res &&

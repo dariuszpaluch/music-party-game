@@ -2,6 +2,7 @@ import { startMissing } from './startMissing';
 
 describe('startMissing', () => {
   const ready = {
+    needsSpotify: true,
     spotifyConnected: true,
     speakerPicked: true,
     collectionsPicked: 2,
@@ -16,6 +17,7 @@ describe('startMissing', () => {
   it('lists everything that is missing, in the order of the screen', () => {
     expect(
       startMissing({
+        needsSpotify: true,
         spotifyConnected: false,
         speakerPicked: false,
         collectionsPicked: 0,
@@ -30,6 +32,13 @@ describe('startMissing', () => {
     expect(startMissing({ ...ready, spotifyConnected: false, speakerPicked: false })).toEqual(['spotify']);
   });
 
+  it('asks for no Spotify and no speaker when every Song has a file', () => {
+    const onlyFiles = { ...ready, needsSpotify: false, speakerPicked: false };
+
+    expect(startMissing(onlyFiles)).toEqual([]);
+    expect(startMissing({ ...onlyFiles, spotifyConnected: false })).toEqual([]);
+  });
+
   it('lists a collection when the deck has no more cards than players, like the server start', () => {
     expect(startMissing({ ...ready, deckSize: 3, players: 3 })).toEqual(['collection']);
     expect(startMissing({ ...ready, deckSize: 0 })).toEqual(['collection']);
@@ -39,7 +48,8 @@ describe('startMissing', () => {
   it('does not blame what is still loading', () => {
     expect(
       startMissing({
-        spotifyConnected: undefined,
+        needsSpotify: undefined,
+        spotifyConnected: false,
         speakerPicked: false,
         collectionsPicked: undefined,
         deckSize: undefined,

@@ -16,6 +16,7 @@ const t = DICTIONARY.pl;
 const music: ReturnType<typeof useMusic> = {
   status: undefined,
   problem: null,
+  actionProblem: null,
   pickSpeaker: async () => undefined,
   setRevealVolume: async () => undefined,
   setQuietVolume: async () => undefined,
@@ -90,6 +91,35 @@ describe('TvSettingsDialog', () => {
       { phoneHost: 'Kasia' },
       { phoneHost: null },
     ]);
+  });
+
+  it('has the volumes in a game without Spotify, with no Speaker choice and no word about the login', () => {
+    const problem = 'not-connected';
+    const status = {
+      connected: false,
+      speaker: null,
+      revealVolume: 50,
+      quietVolume: 25,
+      devices: [],
+      problem,
+    } as const;
+    const { byTestId } = mount(
+      <HostControlsContext.Provider value={{ t, sender: 'tv', game: null }}>
+        <TvSettingsDialog
+          variant="game"
+          settings={DEFAULT_SETTINGS}
+          music={{ ...music, status: { ...status, devices: [] }, problem }}
+          players={[]}
+          table={null}
+          onClose={() => undefined}
+        />
+      </HostControlsContext.Provider>,
+    );
+
+    expect(byTestId('quiet-volume')).not.toBeNull();
+    expect(byTestId('reveal-volume')).not.toBeNull();
+    expect(byTestId('speaker')).toBeNull();
+    expect(byTestId('music-problem')).toBeNull();
   });
 
   it('opens the Unsure years of all Collections, the ones that it counts', async () => {
