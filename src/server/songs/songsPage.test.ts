@@ -167,6 +167,7 @@ describe('buildSongsPage', () => {
           switchedOn: false,
         },
       ],
+      matchingIds: ['DAWN', 'STAR'],
       total: 2,
       scope: 2,
       switchedOff: 1,
@@ -216,9 +217,10 @@ describe('buildSongsPage', () => {
     expect(page({ q })).toMatchObject({ total: ids.length, scope: 4, switchedOff: 1, unsure: 1, toCheck: 3 });
   });
 
-  it('gives the first rows up to the limit, and counts all of them', () => {
+  it('gives the first rows up to the limit, and the ids and the count of all of them', () => {
     expect(idsOf({ limit: 2 })).toEqual(['MOON', 'DAWN']);
-    expect(page({ limit: 2 })).toMatchObject({ total: 4, scope: 4 });
+    expect(page({ limit: 2 })).toMatchObject({ matchingIds: ['MOON', 'DAWN', 'STAR', 'SUN'], total: 4, scope: 4 });
+    expect(page({ limit: 1, q: 'kombi' }).matchingIds).toEqual(['MOON', 'STAR']);
   });
 
   it('gives the edited song also when the search, the tab or the limit leaves it out', () => {
@@ -251,7 +253,12 @@ describe('buildSongsPage', () => {
 
     expect(placing.table.turn.card).toEqual(inPlay);
     expect(idsOf(query, { state: placing, catalog })).toEqual(['song-1', 'song-3']);
-    expect(page(query, { state: placing, catalog })).toMatchObject({ edited: undefined, total: 2, scope: 2 });
+    expect(page(query, { state: placing, catalog })).toMatchObject({
+      edited: undefined,
+      matchingIds: ['song-1', 'song-3'],
+      total: 2,
+      scope: 2,
+    });
     expect(idsOf(query, { state: revealed, catalog })).toEqual(['song-1', 'song-2', 'song-3']);
     expect(page(query, { state: revealed, catalog })).toMatchObject({
       edited: { spotifyId: 'song-2' },

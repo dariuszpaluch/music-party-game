@@ -21,6 +21,7 @@ const song = (spotifyId: string, title: string): SongRow => ({
 });
 const PAGE: SongsPage = {
   items: [song('T1', 'Baśka'), song('T2', 'Urke'), song('T3', 'Eli lama sabachtani')],
+  matchingIds: ['T1', 'T2', 'T3'],
   total: 3,
   scope: 3,
   switchedOff: 0,
@@ -309,7 +310,13 @@ describe('SongListScreen', () => {
       isChecked: true,
       proposedMusicBrainz: 1999,
     });
-    const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({ ...PAGE, items, total: items.length, toCheck });
+    const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({
+      ...PAGE,
+      items,
+      matchingIds: items.map(({ spotifyId }) => spotifyId),
+      total: items.length,
+      toCheck,
+    });
     const filter = (): HTMLSelectElement => allByTestId<HTMLSelectElement>('songs-collection')[0];
     const puts = (): string[] => calls.filter(({ method }) => method === 'PUT').map(({ url }) => url);
     const isLocked = (button: HTMLElement): boolean => button.getAttribute('aria-disabled') === 'true';
@@ -464,8 +471,29 @@ describe('SongListScreen', () => {
         answerPage = (url) => {
           const limit = Number(new URL(url, 'http://tv.test').searchParams.get('limit'));
 
-          return Promise.resolve(answer({ ...pageOf(allSongs.slice(0, limit)), total: allSongs.length }));
+          return Promise.resolve(answer({ ...pageOf(allSongs), items: allSongs.slice(0, limit) }));
         };
+      });
+
+      it('ticks all songs of the filters from the header, also the ones that are not loaded', async () => {
+        await open();
+        const all = allByTestId<HTMLInputElement>('songs-select-all')[0];
+        await click(all);
+        expect(allByTestId('song-row')).toHaveLength(50);
+        expect(allByTestId('songs-selected')[0].textContent).toBe('120 zaznaczonych');
+        expect(all).toMatchObject({ checked: true, indeterminate: false });
+
+        await click(allByTestId('songs-switch-off')[0]);
+        const spotifyIds = allSongs.map(({ spotifyId }) => spotifyId);
+        expect(posts()).toEqual([
+          { url: '/api/host/songs/switch', method: 'POST', body: { spotifyIds, switchedOn: false } },
+        ]);
+
+        await act(async () => scrollToEnd());
+        expect(allByTestId<HTMLInputElement>('song-select').filter(({ checked }) => checked)).toHaveLength(100);
+        await click(allByTestId('song-select')[0]);
+        expect(all.indeterminate).toBe(true);
+        expect(allByTestId('songs-selected')[0].textContent).toBe('119 zaznaczonych');
       });
 
       it('loads more songs at each scroll to the end, until it shows all', async () => {

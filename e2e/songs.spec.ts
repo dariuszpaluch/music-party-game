@@ -90,6 +90,7 @@ test(
       return route.fulfill({
         json: {
           items: many.slice(0, limit),
+          matchingIds: many.map(({ spotifyId }) => spotifyId),
           total: many.length,
           scope: many.length,
           switchedOff: 0,

@@ -164,6 +164,7 @@ export const buildSongsPage = ({
 
   return {
     items: matching.slice(0, limit),
+    matchingIds: matching.map(({ spotifyId }) => spotifyId),
     edited: songs.find(({ spotifyId }) => spotifyId === edited),
     total: matching.length,
     scope: songs.length,
