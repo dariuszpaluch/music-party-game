@@ -35,7 +35,7 @@ const problemOf = (error: unknown): MusicProblem => {
 
 /** The speaker calls of the game. They run in the queue of the `speaker`. */
 export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay }: TurnEffectsOptions) => {
-  let startedSpotifyId: string | undefined;
+  let startedSongId: string | undefined;
 
   /** The Turn whose song may play now: not in a Pause, and not when nobody is left at the table. */
   const playableTurn = async (): Promise<Turn | null> => {
@@ -44,15 +44,15 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
     return state.phase === 'playing' && !state.table.paused && state.table.order.length ? state.table.turn : null;
   };
 
-  const swapOrShowProblem = (spotifyId: string): Promise<GameChange> =>
+  const swapOrShowProblem = (songId: string): Promise<GameChange> =>
     changeGame((current) =>
-      current.phase === 'playing' ? keepDrawn(current, skipUnavailable(current, spotifyId)) : current,
+      current.phase === 'playing' ? keepDrawn(current, skipUnavailable(current, songId)) : current,
     ).catch((error: unknown) => {
       if (!(error instanceof Refusal)) {
         throw error;
       }
 
-      return changeGame((current) => setProblem(current, spotifyId, 'song-unavailable'));
+      return changeGame((current) => setProblem(current, songId, 'song-unavailable'));
     });
 
   const playNow = async (findDevice: FindDevice, anyStep = false): Promise<void> => {
@@ -63,39 +63,39 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
         return;
       }
 
-      const { spotifyId } = turn.card;
+      const { songId } = turn.card;
       speaker.backgroundMusic.stop();
 
       try {
         const device = await findDevice();
 
-        if ((await playableTurn())?.card.spotifyId !== spotifyId) {
+        if ((await playableTurn())?.card.songId !== songId) {
           return;
         }
 
         const { settings } = await game.get();
-        const reportedMs = await device.play(`spotify:track:${spotifyId}`, settings.songStart * MS_PER_S);
+        const reportedMs = await device.play(`spotify:track:${songId}`, settings.songStart * MS_PER_S);
         const durationMs = reportedMs ?? turn.durationMs;
-        startedSpotifyId = spotifyId;
+        startedSongId = songId;
         onSongPlay();
 
         if (turn.problem || turn.durationMs !== durationMs) {
-          await changeGame((current) => setDuration(setProblem(current, spotifyId, null), spotifyId, durationMs));
+          await changeGame((current) => setDuration(setProblem(current, songId, null), songId, durationMs));
         }
 
         return;
       } catch (error) {
-        startedSpotifyId = undefined;
+        startedSongId = undefined;
         const problem = problemOf(error);
 
         if (problem !== 'song-unavailable' || attempt === MAX_SKIPS) {
-          await changeGame((current) => setProblem(current, spotifyId, problem));
+          await changeGame((current) => setProblem(current, songId, problem));
 
           return;
         }
 
-        const { before, after } = await swapOrShowProblem(spotifyId);
-        const hasSwapped = turnOf(before)?.card.spotifyId === spotifyId && turnOf(after)?.card.spotifyId !== spotifyId;
+        const { before, after } = await swapOrShowProblem(songId);
+        const hasSwapped = turnOf(before)?.card.songId === songId && turnOf(after)?.card.songId !== songId;
 
         if (!hasSwapped) {
           return;
@@ -111,11 +111,11 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       return;
     }
 
-    const { spotifyId } = turn.card;
-    const url = await cover(spotifyId);
+    const { songId } = turn.card;
+    const url = await cover(songId);
 
     if (url) {
-      await changeGame((state) => setCover(state, spotifyId, url));
+      await changeGame((state) => setCover(state, songId, url));
     }
   };
 
@@ -126,20 +126,20 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       return;
     }
 
-    const { spotifyId } = turn.card;
+    const { songId } = turn.card;
 
     try {
       const device = await findDevice();
       const now = await playableTurn();
 
-      if (now?.step !== 'revealed' || now.card.spotifyId !== spotifyId) {
+      if (now?.step !== 'revealed' || now.card.songId !== songId) {
         return;
       }
 
       await device.applyVolume();
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, spotifyId, problem));
+      await changeGame((state) => setProblem(state, songId, problem));
     }
 
     await loadCover();
@@ -160,13 +160,13 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       return;
     }
 
-    const { spotifyId } = turn.card;
+    const { songId } = turn.card;
 
     try {
       await (await findDevice()).applyVolume();
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, spotifyId, problem));
+      await changeGame((state) => setProblem(state, songId, problem));
     }
   };
 
@@ -180,20 +180,20 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
         await (paused ? device.pause() : device.resume());
 
         if (turn?.problem) {
-          await changeGame((state) => setProblem(state, turn.card.spotifyId, null));
+          await changeGame((state) => setProblem(state, turn.card.songId, null));
         }
       } catch (error) {
-        startedSpotifyId = undefined;
+        startedSongId = undefined;
         const problem = problemOf(error);
 
         if (turn) {
-          await changeGame((state) => setProblem(state, turn.card.spotifyId, problem));
+          await changeGame((state) => setProblem(state, turn.card.songId, problem));
         }
       }
     };
 
   const resumeNow = async (findDevice: FindDevice): Promise<void> => {
-    const hasStarted = turnOf(await game.get())?.card.spotifyId === startedSpotifyId;
+    const hasStarted = turnOf(await game.get())?.card.songId === startedSongId;
 
     await (hasStarted ? setSpeakerPaused(false)(findDevice) : retryNow(findDevice));
   };
@@ -205,13 +205,13 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       return;
     }
 
-    const { spotifyId } = turn.card;
+    const { songId } = turn.card;
 
     try {
       await (await findDevice()).seekBy(deltaMs);
     } catch (error) {
       const problem = problemOf(error);
-      await changeGame((state) => setProblem(state, spotifyId, problem));
+      await changeGame((state) => setProblem(state, songId, problem));
     }
   };
 

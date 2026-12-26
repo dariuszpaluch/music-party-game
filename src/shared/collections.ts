@@ -8,7 +8,7 @@ export type CollectionInfo = { code: CollectionCode; name: string; color: string
  * An empty title or artist, or no year: the collection file does not have it, Spotify gives it in a game.
  */
 export type Song = {
-  spotifyId: string;
+  songId: string;
   title: string;
   artist: string;
   year: number | undefined;

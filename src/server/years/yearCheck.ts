@@ -9,8 +9,8 @@ import type { MusicBrainzClient } from './musicBrainz';
 import { findOriginalYear } from './originalYear';
 import { canCheck, type YearCheckSong, type YearCheckSongs } from './yearCheckSongs';
 
-/** `spotifyIds` checks these songs again, also with a result. `collection` takes the songs that wait for a check. */
-export type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
+/** `songIds` checks these songs again, also with a result. `collection` takes the songs that wait for a check. */
+export type SongChoice = { songIds: string[] } | { collection: SongCollectionFilter };
 
 /** `limit`: how many songs one run asks AI about. */
 export type YearAi = { client: AiYearClient; limit: number };
@@ -47,8 +47,8 @@ const createRun = (songs: Partial<Pick<Run, 'state' | 'queue' | 'provider' | 'co
 
 const songsOf = ({ current, queue }: Run): QueuedSong[] => [...(current ? [current] : []), ...queue];
 
-const withoutSong = (queue: QueuedSong[], spotifyId: string): QueuedSong[] =>
-  queue.filter((song) => song.spotifyId !== spotifyId);
+const withoutSong = (queue: QueuedSong[], songId: string): QueuedSong[] =>
+  queue.filter((song) => song.songId !== songId);
 
 type FoundYears = { originalYear: number | undefined; aiAnswer: AiAnswer | undefined };
 
@@ -121,10 +121,10 @@ export const createYearCheck = ({
         left: new Set([...waitingIds, ...unevenSongs]).size,
         unsure: checked.filter(isUnsureYear).length,
         stopped: shownRun.stopReason,
-        current: current ? { spotifyId: current.spotifyId, title: current.title, artist: current.artist } : null,
+        current: current ? { songId: current.songId, title: current.title, artist: current.artist } : null,
         provider: run.provider,
         isRetrying: run.isRetrying,
-        queued: shownRun.queue.map(({ spotifyId }) => spotifyId),
+        queued: shownRun.queue.map(({ songId }) => songId),
         run: { done: shownRun.doneSongs, left: shownRun.copyOnlySongs + songsOf(shownRun).length },
       },
     };
@@ -135,7 +135,7 @@ export const createYearCheck = ({
   const findIdsInOpenRun = (): Set<string> => {
     const openRun = findOpenRun();
 
-    return new Set(openRun ? songsOf(openRun).map(({ spotifyId }) => spotifyId) : []);
+    return new Set(openRun ? songsOf(openRun).map(({ songId }) => songId) : []);
   };
 
   const findSongsToCheck = async (): Promise<ReadonlySet<string>> => {
@@ -184,14 +184,14 @@ export const createYearCheck = ({
     }
   };
 
-  const findSongStillToCheck = async ({ spotifyId, isChosen }: QueuedSong): Promise<YearCheckSong | undefined> => {
+  const findSongStillToCheck = async ({ songId, isChosen }: QueuedSong): Promise<YearCheckSong | undefined> => {
     const { songs } = await yearCheckSongs.readFresh();
 
-    return songs.find((song) => song.spotifyId === spotifyId && canCheck(song) && (isChosen || song.waitsFor !== null));
+    return songs.find((song) => song.songId === songId && canCheck(song) && (isChosen || song.waitsFor !== null));
   };
 
   const checkSong = async (queued: QueuedSong, song: YearCheckSong): Promise<void> => {
-    const { spotifyId, year } = song;
+    const { songId, year } = song;
     const needsOnlyAi = firstProviderOf(song, queued.isChosen) === 'ai';
     const originalYear = needsOnlyAi ? song.proposedMusicBrainz : await lookUp(song);
     const wasConfirmedByHost = run.current !== queued;
@@ -201,7 +201,7 @@ export const createYearCheck = ({
     }
 
     const saveYear = (aiAnswer?: AiAnswer): Promise<boolean> =>
-      save(writeCheckedYear(dir, spotifyId, toCheckedYear(year, { originalYear, aiAnswer })));
+      save(writeCheckedYear(dir, songId, toCheckedYear(year, { originalYear, aiAnswer })));
 
     if (!ai || originalYear === year || run.state === 'stopping') {
       await saveYear();
@@ -235,7 +235,7 @@ export const createYearCheck = ({
 
     // The error of the AI client can hold the headers of the request, so only its messages go out.
     const report = error instanceof CheckStopped ? new Error(`Year check stopped: ${reason}`) : error;
-    captureError(report, { reason, cause: messagesOf(cause), spotifyId: run.current?.spotifyId });
+    captureError(report, { reason, cause: messagesOf(cause), songId: run.current?.songId });
   };
 
   const work = async (newRun: Run): Promise<void> => {
@@ -279,16 +279,16 @@ export const createYearCheck = ({
       return;
     }
 
-    const chosenIds = 'spotifyIds' in choice ? choice.spotifyIds : undefined;
+    const chosenIds = 'songIds' in choice ? choice.songIds : undefined;
     const filteredIds = findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
     const openRun = findOpenRun();
     const idsInRun = findIdsInOpenRun();
-    const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
+    const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.songId, song]));
     const wanted = chosenIds ? [...new Set(chosenIds)] : list.waitingIds.filter((id) => filteredIds.has(id));
     const queue = wanted
       .filter((id) => checkable.has(id) && !idsInRun.has(id))
       .map((id) => checkable.get(id)!)
-      .map(({ spotifyId, title, artist }) => ({ spotifyId, title, artist, isChosen: chosenIds !== undefined }));
+      .map(({ songId, title, artist }) => ({ songId, title, artist, isChosen: chosenIds !== undefined }));
 
     if (openRun) {
       openRun.queue.push(...queue);
@@ -297,10 +297,10 @@ export const createYearCheck = ({
     }
 
     const takenIds = new Set(chosenIds ?? filteredIds);
-    const queuedIds = new Set(queue.map(({ spotifyId }) => spotifyId));
+    const queuedIds = new Set(queue.map(({ songId }) => songId));
     const copyOnlySongs = list.unevenSongs.filter((id) => takenIds.has(id) && !queuedIds.has(id)).length;
     const hasWork = queue.length > 0 || list.unevenSongs.some((id) => filteredIds.has(id));
-    const firstSong = queue[0] && checkable.get(queue[0].spotifyId);
+    const firstSong = queue[0] && checkable.get(queue[0].songId);
     const provider = firstSong ? firstProviderOf(firstSong, chosenIds !== undefined) : null;
     const newRun = createRun({ queue, provider, copyOnlySongs });
 
@@ -334,17 +334,17 @@ export const createYearCheck = ({
         run.state = 'stopping';
       }
     },
-    /** The Spotify ids of the songs that a check of all Collections would take now, without those of the current run. */
+    /** The ids of the songs that a check of all Collections would take now, without those of the current run. */
     findSongsToCheck,
     /** Call after the host confirmed the year: takes the song out of the queue, or drops its check in progress. */
-    forget: (spotifyId: string): void => {
-      run.queue = withoutSong(run.queue, spotifyId);
+    forget: (songId: string): void => {
+      run.queue = withoutSong(run.queue, songId);
 
       if (nextRun) {
-        nextRun.queue = withoutSong(nextRun.queue, spotifyId);
+        nextRun.queue = withoutSong(nextRun.queue, songId);
       }
 
-      if (run.current?.spotifyId === spotifyId) {
+      if (run.current?.songId === songId) {
         run.current = undefined;
       }
 

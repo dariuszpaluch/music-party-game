@@ -9,7 +9,7 @@ export type YearChange = {
   file: string;
   oldYear: string;
   newYear: number;
-  spotifyId: string;
+  songId: string;
   artist: string;
   title: string;
 };
@@ -32,8 +32,8 @@ export const appendYearChanges = async (dir: string, changes: readonly YearChang
   }
 
   const lines = changes.map(
-    ({ author, file, oldYear, newYear, spotifyId, artist, title }) =>
-      `${[at.toISOString(), author, file, oldYear, String(newYear), spotifyId, artist, title].map(logField).join('\t')}\n`,
+    ({ author, file, oldYear, newYear, songId, artist, title }) =>
+      `${[at.toISOString(), author, file, oldYear, String(newYear), songId, artist, title].map(logField).join('\t')}\n`,
   );
   await appendFile(path.join(dir, YEAR_CHANGE_LOG), lines.join(''), { flush: true });
 };

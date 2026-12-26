@@ -11,7 +11,7 @@ type SpeakerOptions = {
   settings: MusicSettingsDocument;
   /** The step of the Turn, null when no game runs. */
   turnStep: () => Promise<TurnStep | null>;
-  /** The Spotify ids of the Background music. */
+  /** The ids of the Songs of the Background music. */
   backgroundSongs: () => Promise<readonly string[]>;
   random: () => number;
   /** False: no new Background music song starts (no TV is open). */
@@ -82,7 +82,7 @@ export const createSpeaker = ({
 
   const isGameRunning = async (): Promise<boolean> => (await turnStep()) !== null;
 
-  const playBackgroundNow = async (spotifyId: string, isNewest: () => boolean): Promise<BackgroundPlay> => {
+  const playBackgroundNow = async (songId: string, isNewest: () => boolean): Promise<BackgroundPlay> => {
     if (!canPlayBackground() || backgroundMusic.isHeld() || (await isGameRunning())) {
       return 'silent';
     }
@@ -94,7 +94,7 @@ export const createSpeaker = ({
         return 'silent';
       }
 
-      return await playOn(device, `spotify:track:${spotifyId}`);
+      return await playOn(device, `spotify:track:${songId}`);
     } catch (error) {
       if (error instanceof MusicError) {
         return 'silent';
@@ -106,7 +106,7 @@ export const createSpeaker = ({
 
   const backgroundMusic = createBackgroundMusic({
     songs: backgroundSongs,
-    play: (spotifyId, isNewest) => enqueue(() => playBackgroundNow(spotifyId, isNewest)),
+    play: (songId, isNewest) => enqueue(() => playBackgroundNow(songId, isNewest)),
     random,
     canPlay: canPlayBackground,
   });

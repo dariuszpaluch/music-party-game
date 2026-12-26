@@ -147,7 +147,7 @@ export const createGameRoutes = ({
     const expected = parseWith(undoSchema, req.body);
     const { before } = await changeGame(guard((state) => undoLast(state, now(), expected)));
     const undone = before.undo.at(-1);
-    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table.turn.card.spotifyId : undefined;
+    const switchOn = undone?.move === 'omit-song' ? undone.snapshot.table.turn.card.songId : undefined;
 
     if (switchOn) {
       await switchedOffSongs.remove(switchOn);

@@ -16,7 +16,7 @@ const countsOf = (
   rows: LoadedCollection['rows'],
   switchedOff: readonly string[],
 ): Pick<CollectionStatus, 'cards' | 'allYearsConfirmed'> => {
-  const playable = rows.filter(({ spotifyId }) => !switchedOff.includes(spotifyId));
+  const playable = rows.filter(({ songId }) => !switchedOff.includes(songId));
 
   return { cards: playable.length, allYearsConfirmed: playable.length > 0 && playable.every(isConfirmedYear) };
 };

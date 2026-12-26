@@ -22,7 +22,7 @@ import { confirmSelection, giveAnswer, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
-const card = (spotifyId: string, year: number): Card => ({ spotifyId, title: spotifyId, artist: 'x', year });
+const card = (songId: string, year: number): Card => ({ songId, title: songId, artist: 'x', year });
 const UNAVAILABLE_ID = FAKE_UNAVAILABLE_TRACK.split(':')[2];
 
 describe('turn effects (fake speaker)', () => {
@@ -603,7 +603,7 @@ describe('turn effects (fake speaker)', () => {
 
       await effects.retryTurn();
 
-      expect(await turn()).toMatchObject({ card: { spotifyId: 'song' }, problem: 'song-unavailable' });
+      expect(await turn()).toMatchObject({ card: { songId: 'song' }, problem: 'song-unavailable' });
     });
 
     it('loads the cover in the Reveal also when the speaker still fails', async () => {

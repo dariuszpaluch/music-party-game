@@ -180,11 +180,11 @@ export const createApp = ({
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
     findSongsToCheck: yearCheck.findSongsToCheck,
-    confirmYear: async (spotifyId, year) => {
-      const written = await writeConfirmedYear({ dir: collectionsDir, spotifyId, year });
+    confirmYear: async (songId, year) => {
+      const written = await writeConfirmedYear({ dir: collectionsDir, songId, year });
 
       if (written) {
-        yearCheck.forget(spotifyId);
+        yearCheck.forget(songId);
       }
 
       return written;

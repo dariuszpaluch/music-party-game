@@ -109,7 +109,7 @@ export const ANSWERED_OUTCOMES = ['right', 'wrong'] as const;
 export const UNANSWERED_OUTCOMES = ['timeout', 'ended'] as const;
 export type Outcome = (typeof ANSWERED_OUTCOMES | typeof UNANSWERED_OUTCOMES)[number];
 
-/** A face-up card on a timeline. The Spotify id stays on the server. */
+/** A face-up card on a timeline. The Song id stays on the server. */
 export type PublicCard = { title: string; artist: string; year: number };
 
 /** A player as every screen may see it: never the Player key. `timeline` is sorted by year. `phone` is false for a Phoneless player. */
@@ -162,7 +162,7 @@ export type ClockView<Name extends ClockName = ClockName> = {
 };
 
 type EveryReveal = {
-  /** Random, never made from the Spotify id. */
+  /** Random, never made from the Song id. */
   turnId: string;
   card: PublicCard;
   cover: string | null;

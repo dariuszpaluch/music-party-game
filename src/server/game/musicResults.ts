@@ -8,10 +8,10 @@ import { withTurn } from './table';
  * problem. Returns the same object when the turn moved on. Throws `CardStillLoads` when the swap needs a Card that is
  * not loaded yet.
  */
-export const skipUnavailable = (state: PlayingGame, spotifyId: string): PlayingGame => {
+export const skipUnavailable = (state: PlayingGame, songId: string): PlayingGame => {
   const { turn } = state.table;
 
-  if (turn.card.spotifyId !== spotifyId) {
+  if (turn.card.songId !== songId) {
     return state;
   }
 
@@ -21,24 +21,24 @@ export const skipUnavailable = (state: PlayingGame, spotifyId: string): PlayingG
 };
 
 /** Ignored when no game runs or when the turn moved on. */
-export const setProblem = (state: GameState, spotifyId: string, problem: MusicProblem | null): GameState =>
-  state.phase === 'playing' && state.table.turn.card.spotifyId === spotifyId
+export const setProblem = (state: GameState, songId: string, problem: MusicProblem | null): GameState =>
+  state.phase === 'playing' && state.table.turn.card.songId === songId
     ? withTurn(state, { ...state.table.turn, problem })
     : state;
 
 /** Ignored when no game runs or when the turn moved on. */
-export const setDuration = (state: GameState, spotifyId: string, durationMs: number | null): GameState =>
-  state.phase === 'playing' && state.table.turn.card.spotifyId === spotifyId
+export const setDuration = (state: GameState, songId: string, durationMs: number | null): GameState =>
+  state.phase === 'playing' && state.table.turn.card.songId === songId
     ? withTurn(state, { ...state.table.turn, durationMs })
     : state;
 
 /** Ignored when no game runs, before the reveal or when the turn moved on. */
-export const setCover = (state: GameState, spotifyId: string, cover: string): GameState => {
+export const setCover = (state: GameState, songId: string, cover: string): GameState => {
   if (state.phase !== 'playing') {
     return state;
   }
 
   const { turn } = state.table;
 
-  return turn.step === 'revealed' && turn.card.spotifyId === spotifyId ? withTurn(state, { ...turn, cover }) : state;
+  return turn.step === 'revealed' && turn.card.songId === songId ? withTurn(state, { ...turn, cover }) : state;
 };

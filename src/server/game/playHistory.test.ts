@@ -15,7 +15,7 @@ describe('two games in a row', () => {
   afterEach(() => party.stop());
 
   const drawnIds = async (): Promise<string[]> =>
-    drawnCards(startedGame(await party.game())).map(({ spotifyId }) => spotifyId);
+    drawnCards(startedGame(await party.game())).map(({ songId }) => songId);
   const send = async (route: string, body?: unknown) => expect((await party.send(route, body)).status).toBe(204);
 
   it('the second game starts with Songs that were not in the first one', async () => {
@@ -26,8 +26,8 @@ describe('two games in a row', () => {
     await send('/api/host/game/end-game');
     await send('/api/host/game/start');
 
-    const second = (await drawnIds()).filter((spotifyId) => spotifyId !== UNAVAILABLE_ID);
-    expect(second.filter((spotifyId) => first.includes(spotifyId))).toEqual([]);
+    const second = (await drawnIds()).filter((songId) => songId !== UNAVAILABLE_ID);
+    expect(second.filter((songId) => first.includes(songId))).toEqual([]);
   });
 
   it('saves nothing before the game ends', async () => {
@@ -38,7 +38,7 @@ describe('two games in a row', () => {
 
     expect((await party.store.get('playHistory'))?.value).toEqual({
       finishedGames: 1,
-      lastGameOf: Object.fromEntries(first.map((spotifyId) => [spotifyId, 1])),
+      lastGameOf: Object.fromEntries(first.map((songId) => [songId, 1])),
     });
   });
 });

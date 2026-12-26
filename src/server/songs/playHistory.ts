@@ -12,15 +12,15 @@ const historySchema = z.object({
 type History = z.infer<typeof historySchema>;
 
 /** From 0 (not included) to 1, the chance of a Song that was in no game. */
-export type ChanceOf = (spotifyId: string) => number;
+export type ChanceOf = (songId: string) => number;
 
 export type PlayHistory = ReturnType<typeof createPlayHistory>;
 
-const withSongs = (history: History, spotifyIds: readonly string[]): History => ({
+const withSongs = (history: History, songIds: readonly string[]): History => ({
   ...history,
   lastGameOf: {
     ...history.lastGameOf,
-    ...Object.fromEntries(spotifyIds.map((spotifyId) => [spotifyId, history.finishedGames + 1])),
+    ...Object.fromEntries(songIds.map((songId) => [songId, history.finishedGames + 1])),
   },
 });
 
@@ -37,8 +37,8 @@ export const createPlayHistory = ({ store }: { store: Kv }) => {
       const { finishedGames, lastGameOf } = await doc.get();
       const lastGames = new Map(Object.entries(lastGameOf));
 
-      return (spotifyId) => {
-        const lastGame = lastGames.get(spotifyId);
+      return (songId) => {
+        const lastGame = lastGames.get(songId);
 
         if (lastGame === undefined) {
           return 1;
@@ -50,13 +50,13 @@ export const createPlayHistory = ({ store }: { store: Kv }) => {
       };
     },
     /** For a Song that leaves the Deck of the current game before it becomes a Card. */
-    addSong: async (spotifyId: string): Promise<void> => {
-      await doc.update((history) => withSongs(history, [spotifyId]));
+    addSong: async (songId: string): Promise<void> => {
+      await doc.update((history) => withSongs(history, [songId]));
     },
     /** Adds the Songs to the current game and closes it. */
-    finishGame: async (spotifyIds: readonly string[]): Promise<void> => {
+    finishGame: async (songIds: readonly string[]): Promise<void> => {
       await doc.update((history) => ({
-        ...withSongs(history, spotifyIds),
+        ...withSongs(history, songIds),
         finishedGames: history.finishedGames + 1,
       }));
     },

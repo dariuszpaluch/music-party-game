@@ -5,10 +5,10 @@ export const SONG_LENGTH_FALLBACK_MS = 180_000;
 export type BackgroundPlay = number | null | 'silent';
 
 type BackgroundMusicOptions = {
-  /** The Spotify ids that may play. */
+  /** The ids of the Songs that may play. */
   songs: () => Promise<readonly string[]>;
   /** `isNewest` is false when a newer start came: then this song must not play. */
-  play: (spotifyId: string, isNewest: () => boolean) => Promise<BackgroundPlay>;
+  play: (songId: string, isNewest: () => boolean) => Promise<BackgroundPlay>;
   random: () => number;
   /** False: no new song starts (no TV is open). */
   canPlay: () => boolean;
@@ -53,14 +53,14 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
     const thisStart = ++newestStart;
 
     try {
-      const spotifyIds = await songs();
-      const spotifyId = spotifyIds[Math.floor(random() * spotifyIds.length)];
+      const songIds = await songs();
+      const songId = songIds[Math.floor(random() * songIds.length)];
 
-      if (spotifyId === undefined) {
+      if (songId === undefined) {
         return;
       }
 
-      const lengthMs = await play(spotifyId, () => thisStart === newestStart);
+      const lengthMs = await play(songId, () => thisStart === newestStart);
 
       if (lengthMs !== 'silent') {
         after(lengthMs, start);

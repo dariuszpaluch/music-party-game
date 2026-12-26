@@ -250,14 +250,14 @@ const main = (): void => {
     }
 
     const state = await createGameDocument(tenant.store).get();
-    const { title, artist, year, spotifyId } = state.table?.turn.card ?? {};
+    const { title, artist, year, songId } = state.table?.turn.card ?? {};
     const byId = new Map(state.players.map((player) => [player.id, player.name]));
     res.json({
       title,
       artist,
       year,
-      spotifyId,
-      cover: spotifyId && coverUrl(spotifyId),
+      songId,
+      cover: songId && coverUrl(songId),
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
       clock: state.table?.turn.clock ?? null,

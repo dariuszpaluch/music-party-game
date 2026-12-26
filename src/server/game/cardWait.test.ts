@@ -139,7 +139,7 @@ describe('a change while the Deck is empty and its next Card still loads', () =>
     });
   });
 
-  const drawn = { spotifyId: NEXT_CARD_ID };
+  const drawn = { songId: NEXT_CARD_ID };
   const NEEDS_CARD: [string, GameState, Request, object][] = [
     ['Next', revealed, byHost('/game/next', { turnId }), { phase: 'playing', table: { turn: { card: drawn } } }],
     ['a Skip', placing, byPhone(ACTIVE, '/skip'), { table: { turn: { playerId: ACTIVE, card: drawn } } }],
@@ -205,8 +205,8 @@ describe('the swap of a Song that Spotify cannot play, while the next Card still
   let skip: Promise<Response>;
   let release: () => void;
 
-  const untilTurnHas = async ({ spotifyId }: Card): Promise<void> => {
-    while (startedGame(await party.game()).table.turn.card.spotifyId !== spotifyId) {
+  const untilTurnHas = async ({ songId }: Card): Promise<void> => {
+    while (startedGame(await party.game()).table.turn.card.songId !== songId) {
       await nextEventLoopTurn();
     }
   };
@@ -228,7 +228,7 @@ describe('the swap of a Song that Spotify cannot play, while the next Card still
     const play = music.player.play;
 
     music.player.play = async (trackUri, ...rest) => {
-      if (trackUri === `spotify:track:${unavailable.spotifyId}`) {
+      if (trackUri === `spotify:track:${unavailable.songId}`) {
         throw new MusicError('song-unavailable');
       }
 
@@ -256,7 +256,7 @@ describe('the swap of a Song that Spotify cannot play, while the next Card still
 
     release();
     expect((await skip).status).toBe(204);
-    expect((await party.game()).table).toMatchObject({ turn: { card: { spotifyId: nextId }, problem: null } });
+    expect((await party.game()).table).toMatchObject({ turn: { card: { songId: nextId }, problem: null } });
     expect(playedSongs().at(-1)).toBe(`spotify:track:${nextId}`);
   });
 
@@ -269,6 +269,6 @@ describe('the swap of a Song that Spotify cannot play, while the next Card still
     expect((await undo).status).toBe(204);
     expect((await skip).status).toBe(204);
     expect((await party.game()).table).toMatchObject({ turn: { card: ready } });
-    expect(playedSongs().slice(playedBefore)).toEqual([`spotify:track:${ready.spotifyId}`]);
+    expect(playedSongs().slice(playedBefore)).toEqual([`spotify:track:${ready.songId}`]);
   });
 });

@@ -12,26 +12,26 @@ export const buildDeck = (
   random: () => number = Math.random,
   switchedOff: readonly string[] = [],
 ): { cards: Song[]; skipped: number } => {
-  const bySpotifyId = new Map<string, Song>();
+  const bySongId = new Map<string, Song>();
   let skipped = 0;
   collections
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
-      rows.forEach(({ spotifyId, title, artist, year }) => {
-        if (switchedOff.includes(spotifyId)) {
+      rows.forEach(({ songId, title, artist, year }) => {
+        if (switchedOff.includes(songId)) {
           return;
         }
 
-        const card = bySpotifyId.get(spotifyId);
+        const card = bySongId.get(songId);
 
         if (card) {
           card.collections.push(code);
         } else {
-          bySpotifyId.set(spotifyId, { spotifyId, title, artist, year, collections: [code] });
+          bySongId.set(songId, { songId, title, artist, year, collections: [code] });
         }
       });
     });
 
-  return { cards: shuffle([...bySpotifyId.values()], random), skipped };
+  return { cards: shuffle([...bySongId.values()], random), skipped };
 };

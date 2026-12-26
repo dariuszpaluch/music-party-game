@@ -10,7 +10,7 @@ import type { CheckState } from './CheckCell';
 import { SongListRow } from './SongListRow';
 
 const SONG: SongRow = {
-  spotifyId: 'T1',
+  songId: 'T1',
   title: 'Baśka',
   artist: 'Wilki',
   year: 2006,
@@ -73,7 +73,7 @@ describe('SongListRow', () => {
     expect(source()).toBe('');
     expectIconButton('Sprawdź rok: Baśka', 'calendar-search');
     act(() => button('song-check').click());
-    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
+    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ songId: 'T1' }));
   });
 
   it('offers to check an unsure song again', () => {
@@ -118,7 +118,7 @@ describe('SongListRow', () => {
     act(() => choice('Zostaw 2006 · CSV').click());
     act(() => choice('2004 · MusicBrainz').click());
     act(() => choice('2001 · AI').click());
-    expect(onConfirmYear.mock.calls.map(([{ spotifyId }, year]) => [spotifyId, year])).toEqual([
+    expect(onConfirmYear.mock.calls.map(([{ songId }, year]) => [songId, year])).toEqual([
       ['T1', 2006],
       ['T1', 2004],
       ['T1', 2001],

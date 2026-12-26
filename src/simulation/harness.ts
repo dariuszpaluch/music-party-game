@@ -61,8 +61,8 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
 
 /** The cards still to come, in order. A queued song the fake Spotify cannot play is left out. */
 export const queueIds = ({ deck, upcoming }: Table): string[] => [
-  ...deck.map(({ spotifyId }) => spotifyId),
-  ...upcoming.filter((spotifyId) => !spotifyFails(spotifyId)),
+  ...deck.map(({ songId }) => songId),
+  ...upcoming.filter((songId) => !spotifyFails(songId)),
 ];
 
 const waitOneTickForClockTimer = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -119,7 +119,7 @@ export const cardsOf = ({ table, players }: GameState): Set<string> =>
       ...(table?.deck ?? []),
       ...players.flatMap(({ timeline }) => timeline),
       ...(table ? [table.turn.card] : []),
-    ].map(({ spotifyId }) => spotifyId),
+    ].map(({ songId }) => songId),
     ...(table?.upcoming ?? []),
   ]);
 

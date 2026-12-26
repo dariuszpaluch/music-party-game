@@ -65,7 +65,7 @@ const quietPlay = (after: GameState): FakeCall[] => [
   {
     action: 'play',
     deviceId: SALON.id,
-    trackUri: `spotify:track:${startedGame(after).table.turn.card.spotifyId}`,
+    trackUri: `spotify:track:${startedGame(after).table.turn.card.songId}`,
     positionMs: 30_000,
   },
 ];
@@ -74,7 +74,7 @@ const revealPlay = (after: GameState): FakeCall[] => [
   {
     action: 'play',
     deviceId: SALON.id,
-    trackUri: `spotify:track:${startedGame(after).table.turn.card.spotifyId}`,
+    trackUri: `spotify:track:${startedGame(after).table.turn.card.songId}`,
     positionMs: 30_000,
   },
   { action: 'setVolume', deviceId: SALON.id, percent: REVEAL },

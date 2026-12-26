@@ -103,7 +103,7 @@ describe('game routes (start, Answer, next)', () => {
 
     for (const view of [started, await party.phoneView(kasia), await party.phoneView(ola)]) {
       const json = JSON.stringify(view);
-      [secret.spotifyId, secret.title, secret.artist, `"year":${secret.year}`].forEach((part) =>
+      [secret.songId, secret.title, secret.artist, `"year":${secret.year}`].forEach((part) =>
         expect(json).not.toContain(part),
       );
     }
@@ -148,14 +148,14 @@ describe('game routes (start, Answer, next)', () => {
   it('plays the Song at the Reveal volume on retry after the reveal, and shows the cover', async () => {
     const { ola } = await started();
     await party.send('/api/player/answer', { position: 0 }, ola);
-    const { spotifyId } = await secretCard();
+    const { songId } = await secretCard();
     const before = music.calls.length;
 
     expect((await party.send('/api/host/game/retry')).status).toBe(204);
 
     expect(music.calls.slice(before)).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
-      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${spotifyId}`, positionMs: 30_000 },
+      { action: 'play', deviceId: 'sonos-salon', trackUri: `spotify:track:${songId}`, positionMs: 30_000 },
     ]);
     expect((await party.phoneView(ola)).table!.turn.reveal!.cover).toBe(COVER);
   });
@@ -486,7 +486,7 @@ describe('game routes (start, Answer, next)', () => {
 
       const view = await party.tvView();
       expect(view.table!.turn).toMatchObject({ playerId: kasia.playerId, step: 'placing' });
-      expect((await secretCard()).spotifyId).not.toBe(before.spotifyId);
+      expect((await secretCard()).songId).not.toBe(before.songId);
     });
 
     it('sends resume to the speaker on a resume of a running game, e.g. after a pause in the Spotify app', async () => {
@@ -514,7 +514,7 @@ describe('game routes (start, Answer, next)', () => {
 
       expect((await party.send('/api/host/game/replay-song')).status).toBe(204);
 
-      const trackUri = `spotify:track:${(await secretCard()).spotifyId}`;
+      const trackUri = `spotify:track:${(await secretCard()).songId}`;
       expect(music.calls.slice(calls)).toEqual([
         { action: 'setVolume', ...SALON, percent: 25 },
         { action: 'play', ...SALON, trackUri, positionMs: 30_000 },
@@ -664,10 +664,10 @@ describe('game routes (start, Answer, next)', () => {
         reveal: null,
       });
       const second = await secretCard();
-      expect(second.spotifyId).not.toBe(first.spotifyId);
+      expect(second.songId).not.toBe(first.songId);
       const seen = [view, await party.phoneView(kasia), await party.phoneView(ola)].map((each) => JSON.stringify(each));
       seen.forEach((json) =>
-        [second.spotifyId, second.title, second.artist].forEach((part) => expect(json).not.toContain(part)),
+        [second.songId, second.title, second.artist].forEach((part) => expect(json).not.toContain(part)),
       );
     });
 
@@ -695,7 +695,7 @@ describe('game routes (start, Answer, next)', () => {
         expect((await party.send('/api/host/game/repeat-turn', { turnId: await songId() })).status).toBe(204);
 
         const second = await secretCard();
-        expect(second.spotifyId).not.toBe(first.spotifyId);
+        expect(second.songId).not.toBe(first.songId);
         expect(tokensOf(await party.tvView(), ola.playerId)).toBe(2);
         expect((await party.store.get<string[]>('switchedOffSongs'))?.value ?? []).toEqual([]);
       });
@@ -707,7 +707,7 @@ describe('game routes (start, Answer, next)', () => {
 
         expect((await party.send('/api/host/game/undo', { move: 'repeat-turn', depth: 1 })).status).toBe(204);
 
-        expect((await secretCard()).spotifyId).toBe(first.spotifyId);
+        expect((await secretCard()).songId).toBe(first.songId);
       });
 
       it('"+15 s" seeks the song of the turn on the speaker', async () => {
@@ -741,15 +741,15 @@ describe('game routes (start, Answer, next)', () => {
 
         expect((await party.send('/api/host/game/omit-song', { turnId: await songId() })).status).toBe(204);
 
-        expect(await switchedOffList()).toEqual([first.spotifyId]);
+        expect(await switchedOffList()).toEqual([first.songId]);
         expect(tokensOf(await party.tvView(), ola.playerId)).toBe(2);
         const second = await secretCard();
-        expect(second.spotifyId).not.toBe(first.spotifyId);
+        expect(second.songId).not.toBe(first.songId);
         await party.send('/api/host/game/end-game');
         await party.send('/api/host/game/start');
         const game = startedGame(await party.game());
         const cards = [game.table.turn.card, ...game.table.deck, ...game.players.flatMap((p) => p.timeline)];
-        expect(cards.map(({ spotifyId }) => spotifyId)).not.toContain(first.spotifyId);
+        expect(cards.map(({ songId }) => songId)).not.toContain(first.songId);
       });
 
       it('undo brings the song back into the turn and out of the switched-off songs', async () => {
@@ -760,7 +760,7 @@ describe('game routes (start, Answer, next)', () => {
         expect((await party.send('/api/host/game/undo', { move: 'omit-song', depth: 1 })).status).toBe(204);
 
         expect(await switchedOffList()).toEqual([]);
-        expect((await secretCard()).spotifyId).toBe(first.spotifyId);
+        expect((await secretCard()).songId).toBe(first.songId);
       });
 
       it('the player skip for a token leaves the song switched on', async () => {
@@ -777,7 +777,7 @@ describe('game routes (start, Answer, next)', () => {
         await party.send('/api/host/game/omit-song', { turnId: old });
 
         expect((await party.send('/api/host/game/omit-song', { turnId: old })).status).toBe(400);
-        expect(await switchedOffList()).toEqual([first.spotifyId]);
+        expect(await switchedOffList()).toEqual([first.songId]);
         expect((await party.send('/api/host/game/omit-song', {})).status).toBe(400);
       });
 
@@ -806,7 +806,7 @@ describe('game routes (start, Answer, next)', () => {
       expect(view.players.find((p) => p.id === ola.playerId)!.timeline).toHaveLength(3);
       expect(view.table!.trade).toMatchObject({ id: 1, playerId: ola.playerId });
       expect(view.table!.turn.playerId).toBe(kasia.playerId);
-      expect(JSON.stringify(view)).not.toContain((await secretCard()).spotifyId);
+      expect(JSON.stringify(view)).not.toContain((await secretCard()).songId);
       expect((await party.phoneView(kasia)).table!.trade).toEqual(view.table!.trade);
     });
 
@@ -948,12 +948,12 @@ describe('game routes (start, Answer, next)', () => {
       const first = await secretCard();
 
       expect((await phoneHost('/game/omit-song', kasia, { turnId: await songId() })).status).toBe(204);
-      expect(await switchedOffList()).toEqual([first.spotifyId]);
+      expect(await switchedOffList()).toEqual([first.songId]);
 
       const { undo } = (await party.phoneView(kasia)).phoneHost!;
       expect((await phoneHost('/game/undo', kasia, { move: undo!.move, depth: undo!.depth })).status).toBe(204);
       expect(await switchedOffList()).toEqual([]);
-      expect((await secretCard()).spotifyId).toBe(first.spotifyId);
+      expect((await secretCard()).songId).toBe(first.songId);
     });
 
     it('repeats the Turn with a new song', async () => {
@@ -962,7 +962,7 @@ describe('game routes (start, Answer, next)', () => {
 
       expect((await phoneHost('/game/repeat-turn', kasia, { turnId: await songId() })).status).toBe(204);
 
-      expect((await secretCard()).spotifyId).not.toBe(first.spotifyId);
+      expect((await secretCard()).songId).not.toBe(first.songId);
       expect(await switchedOffList()).toEqual([]);
     });
 

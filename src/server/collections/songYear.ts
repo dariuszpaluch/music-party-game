@@ -20,7 +20,7 @@ export type SongYear = {
 
 /** An empty `title` or `artist`, or no `year`: the file does not have it. The other fields are as in `SongYear`. */
 export type CollectionFileRow = Omit<SongYear, 'year'> & {
-  spotifyId: string;
+  songId: string;
   title: string;
   artist: string;
   year: number | undefined;
@@ -94,13 +94,13 @@ const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): Col
  * where `unknown` comes after every year.
  */
 export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
-  const bySpotifyId = new Map<string, CollectionFileRow>();
+  const bySongId = new Map<string, CollectionFileRow>();
   rows.forEach((row) => {
-    const first = bySpotifyId.get(row.spotifyId);
-    bySpotifyId.set(row.spotifyId, first ? withStrongerYear(first, row) : row);
+    const first = bySongId.get(row.songId);
+    bySongId.set(row.songId, first ? withStrongerYear(first, row) : row);
   });
 
-  return [...bySpotifyId.values()];
+  return [...bySongId.values()];
 };
 
 const hasSongYear = (row: CollectionFileRow, songYear: SongYear): boolean =>
@@ -110,34 +110,34 @@ const hasSongYear = (row: CollectionFileRow, songYear: SongYear): boolean =>
   row.proposedAi === songYear.proposedAi;
 
 /**
- * The year, the status and the Proposed years of the strongest row of each song, by Spotify id. A song without a year is
+ * The year, the status and the Proposed years of the strongest row of each song, by Song id. A song without a year is
  * left out.
  */
 export const findSongYears = (rows: readonly CollectionFileRow[]): Map<string, SongYear> =>
   new Map(
-    mergeRepeats(rows).flatMap(({ spotifyId, year, yearStatus, proposedMusicBrainz, proposedAi }) =>
-      year === undefined ? [] : [[spotifyId, { year, yearStatus, proposedMusicBrainz, proposedAi }] as const],
+    mergeRepeats(rows).flatMap(({ songId, year, yearStatus, proposedMusicBrainz, proposedAi }) =>
+      year === undefined ? [] : [[songId, { year, yearStatus, proposedMusicBrainz, proposedAi }] as const],
     ),
   );
 
 /**
- * The Spotify ids of the songs with `confirmed` rows of different years. Only the host can say which one is right. A row
+ * The ids of the songs with `confirmed` rows of different years. Only the host can say which one is right. A row
  * without a year does not count.
  */
 export const findDisputedSongs = (rows: readonly CollectionFileRow[]): string[] => {
   const confirmedYears = new Map<string, number>();
   const disputed = new Set<string>();
 
-  for (const { spotifyId, year, yearStatus } of rows) {
+  for (const { songId, year, yearStatus } of rows) {
     if (year === undefined || yearStatus !== 'confirmed') {
       continue;
     }
 
-    if ((confirmedYears.get(spotifyId) ?? year) !== year) {
-      disputed.add(spotifyId);
+    if ((confirmedYears.get(songId) ?? year) !== year) {
+      disputed.add(songId);
     }
 
-    confirmedYears.set(spotifyId, year);
+    confirmedYears.set(songId, year);
   }
 
   return [...disputed];
@@ -154,14 +154,14 @@ export const findUnevenSongs = (
   skippedConfirmed: readonly string[],
 ): Map<string, SongYear> => {
   const songYears = findSongYears(rows);
-  [...skippedConfirmed, ...findDisputedSongs(rows)].forEach((spotifyId) => songYears.delete(spotifyId));
+  [...skippedConfirmed, ...findDisputedSongs(rows)].forEach((songId) => songYears.delete(songId));
   const unevenRows = rows.filter((row) => {
-    const songYear = songYears.get(row.spotifyId);
+    const songYear = songYears.get(row.songId);
 
     return songYear && !hasSongYear(row, songYear);
   });
 
-  return new Map(unevenRows.map(({ spotifyId }) => [spotifyId, songYears.get(spotifyId)!]));
+  return new Map(unevenRows.map(({ songId }) => [songId, songYears.get(songId)!]));
 };
 
 /**
@@ -173,6 +173,6 @@ export const withSongYears = <T extends { rows: CollectionFileRow[] }>(collectio
 
   return collections.map((collection) => ({
     ...collection,
-    rows: collection.rows.map((row) => ({ ...row, ...songYears.get(row.spotifyId) })),
+    rows: collection.rows.map((row) => ({ ...row, ...songYears.get(row.songId) })),
   }));
 };

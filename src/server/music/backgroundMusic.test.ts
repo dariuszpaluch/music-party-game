@@ -11,8 +11,8 @@ describe('Background music', () => {
   const backgroundMusic = () =>
     createBackgroundMusic({
       songs: async () => songs,
-      play: async (spotifyId) => {
-        played.push(spotifyId);
+      play: async (songId) => {
+        played.push(songId);
 
         return lengthMs;
       },
@@ -64,8 +64,8 @@ describe('Background music', () => {
   it('plays no next song when the speaker played nothing', async () => {
     const music = createBackgroundMusic({
       songs: async () => songs,
-      play: async (spotifyId) => {
-        played.push(spotifyId);
+      play: async (songId) => {
+        played.push(songId);
 
         return 'silent';
       },
@@ -159,9 +159,9 @@ describe('Background music', () => {
       const gate = new Promise<void>((resolve) => (release = resolve));
       const music = createBackgroundMusic({
         songs: async () => songs,
-        play: async (spotifyId) => {
+        play: async (songId) => {
           await gate;
-          played.push(spotifyId);
+          played.push(songId);
 
           return SONG_MS;
         },
@@ -181,8 +181,8 @@ describe('Background music', () => {
       let lengthOfNext: BackgroundPlay = 'silent';
       const music = createBackgroundMusic({
         songs: async () => songs,
-        play: async (spotifyId) => {
-          played.push(spotifyId);
+        play: async (songId) => {
+          played.push(songId);
 
           return lengthOfNext;
         },

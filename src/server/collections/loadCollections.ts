@@ -87,7 +87,7 @@ export const savedCodes = (
 /**
  * Every row has the one year of its song, with its status and Proposed year: the strongest in all files, whatever
  * Collections are picked.
- * `unevenSongs` holds the Spotify ids of the songs whose rows in the files have different years, statuses or Proposed
+ * `unevenSongs` holds the ids of the songs whose rows in the files have different years, statuses or Proposed
  * years.
  * `skippedConfirmed` holds the songs with a `confirmed` row that the game cannot read: the Year check must not write them.
  * `disputedSongs` holds the songs with `confirmed` rows of different years. They are not in `unevenSongs`.

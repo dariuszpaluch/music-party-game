@@ -311,8 +311,8 @@ export const nextChange = (before: GameState, after: GameState): void => {
 
   const { turn } = after.table ?? {};
 
-  if (turn?.card.spotifyId === before.table?.turn.card.spotifyId || turn?.step !== 'placing') {
-    throw new Error(`the turn is still ${turn?.card.spotifyId} in step ${turn?.step}, not a new card to place`);
+  if (turn?.card.songId === before.table?.turn.card.songId || turn?.step !== 'placing') {
+    throw new Error(`the turn is still ${turn?.card.songId} in step ${turn?.step}, not a new card to place`);
   }
 };
 
@@ -331,7 +331,7 @@ export const pressNext = move('next', async (sim, state) => {
 const nextMove = fc.constant(pressNext);
 
 const stepOf = ({ phase, table }: GameState): string =>
-  `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;
+  `${phase}/${table?.turn.card.songId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
 export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 };
 

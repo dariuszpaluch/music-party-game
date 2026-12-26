@@ -83,7 +83,7 @@ export const createGameRuntime = ({
     music,
     settings: musicSettings,
     turnStep: async () => turnStepOf(await game.get()),
-    backgroundSongs: async () => (await pickedSongs()).map(({ spotifyId }) => spotifyId),
+    backgroundSongs: async () => (await pickedSongs()).map(({ songId }) => songId),
     random: Math.random,
     canPlayBackground: hub.hasTv,
   });
@@ -96,7 +96,7 @@ export const createGameRuntime = ({
 
     if (before.phase !== 'lobby' && after.phase === 'lobby') {
       await playHistory
-        .finishGame(drawnCards(before).map(({ spotifyId }) => spotifyId))
+        .finishGame(drawnCards(before).map(({ songId }) => songId))
         .catch((error: unknown) => console.error('[music-party] saving the play history failed', error));
     }
 

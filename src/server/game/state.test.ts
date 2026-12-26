@@ -126,7 +126,7 @@ describe('the saved game document', () => {
   it('drops a Selection between two Cards of the same year of an older version, also in the undo steps, and keeps a Confirmed selection there', async () => {
     const [kasia, ola, tomek] = placing.players;
     const [first] = ola.timeline;
-    const players = [kasia, { ...ola, timeline: [first, { ...first, spotifyId: 'same-year' }] }, tomek];
+    const players = [kasia, { ...ola, timeline: [first, { ...first, songId: 'same-year' }] }, tomek];
 
     const readTurns = async (position: number | null, selection: number) => {
       const sameYears = { ...withTurn(placing, { ...placing.table.turn, position, selection } as Turn), players };

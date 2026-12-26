@@ -18,7 +18,7 @@ export type SongCollectionFilter = string;
 
 /** `year` is the one a game uses. `unsure`: an Unsure year, it waits for the host. */
 export type SongRow = {
-  spotifyId: string;
+  songId: string;
   title: string;
   artist: string;
   year: number;

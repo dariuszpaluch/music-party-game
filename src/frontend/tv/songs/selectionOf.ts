@@ -17,7 +17,7 @@ const selectedPartOf = ({
   return selectedCount === visibleCount ? 'all' : 'some';
 };
 
-/** The Spotify ids of the selected songs. */
+/** The ids of the selected songs. */
 export type SelectedSongs = ReadonlySet<string>;
 
 export const NO_SELECTED_SONGS: SelectedSongs = new Set();
@@ -30,15 +30,15 @@ type SongSelection = {
 
 /** A selected song that is not in `visibleSongs` stays selected, but it is not in `selectedIds`. */
 export const selectionOf = ({ visibleSongs, selected, onChange }: SongSelection) => {
-  const visibleIds = visibleSongs.map(({ spotifyId }) => spotifyId);
+  const visibleIds = visibleSongs.map(({ songId }) => songId);
   const selectedIds = visibleIds.filter((id) => selected.has(id));
   const selectedPart = selectedPartOf({ selectedCount: selectedIds.length, visibleCount: visibleIds.length });
 
-  const toggle = ({ spotifyId }: SongRow): void => {
+  const toggle = ({ songId }: SongRow): void => {
     const next = new Set(selected);
 
-    if (!next.delete(spotifyId)) {
-      next.add(spotifyId);
+    if (!next.delete(songId)) {
+      next.add(songId);
     }
 
     onChange(next);
@@ -47,7 +47,7 @@ export const selectionOf = ({ visibleSongs, selected, onChange }: SongSelection)
   return {
     selectedIds,
     selectedPart,
-    isSelected: (spotifyId: string): boolean => selected.has(spotifyId),
+    isSelected: (songId: string): boolean => selected.has(songId),
     toggle,
     toggleAll: () => onChange(selectedPart === 'all' ? NO_SELECTED_SONGS : new Set(visibleIds)),
     clear: () => onChange(NO_SELECTED_SONGS),

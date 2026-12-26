@@ -72,7 +72,7 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
     const many = Array.from({ length: 120 }, (_, index) => ({
-      spotifyId: `MANY${index}`,
+      songId: `MANY${index}`,
       title: `Song ${index + 1}`,
       artist: 'Many',
       year: 1960 + (index % 60),

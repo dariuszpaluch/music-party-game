@@ -6,7 +6,7 @@ import { readJson } from '../shared/readJson';
 
 const POLL_MS = 1500;
 
-type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
+type SongChoice = { songIds: string[] } | { collection: SongCollectionFilter };
 
 const request = (method: 'GET' | 'POST', path: string, body?: unknown): Promise<YearsStatus> =>
   fetch(`/api/host/years${path}`, {

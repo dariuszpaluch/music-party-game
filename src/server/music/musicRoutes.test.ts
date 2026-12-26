@@ -182,7 +182,7 @@ describe('music routes (host settings, fake speaker)', () => {
       {
         action: 'play',
         deviceId: 'sonos-salon',
-        trackUri: `spotify:track:${(await party.game()).table!.turn.card.spotifyId}`,
+        trackUri: `spotify:track:${(await party.game()).table!.turn.card.songId}`,
         positionMs: 30_000,
       },
     ];

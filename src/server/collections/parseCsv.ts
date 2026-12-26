@@ -39,7 +39,7 @@ export const aiAnswerOf = (text: string): AiAnswer | undefined => (text === 'unk
 
 /**
  * Every row of the file, with the repeats of a song. Only the Spotify song link is required. A row without it, or with a
- * year that is not four digits, is left out and counted in `skipped`. `skippedConfirmed` has the Spotify id of each
+ * year that is not four digits, is left out and counted in `skipped`. `skippedConfirmed` has the Song id of each
  * left out row with the status `confirmed`. Throws when the CSV is malformed.
  */
 export const parseCollectionRows = (
@@ -53,15 +53,15 @@ export const parseCollectionRows = (
   const rows = records.flatMap((record) => {
     const cellOf = (column: string): string => record[column] ?? '';
     const year = cellOf(YEAR_COLUMN);
-    const spotifyId = spotifyIdOf(cellOf(SPOTIFY_COLUMN));
+    const songId = spotifyIdOf(cellOf(SPOTIFY_COLUMN));
     const yearStatus = yearStatusOf(cellOf(STATUS_COLUMN));
     const proposedMusicBrainz = proposedYearOf(cellOf(PROPOSED_MUSICBRAINZ_COLUMN));
     const proposedAi = aiAnswerOf(cellOf(PROPOSED_AI_COLUMN));
 
-    if (spotifyId && (year === '' || YEAR.test(year))) {
+    if (songId && (year === '' || YEAR.test(year))) {
       return [
         {
-          spotifyId,
+          songId,
           title: cellOf(TITLE_COLUMN),
           artist: cellOf(ARTIST_COLUMN),
           year: year === '' ? undefined : Number(year),
@@ -72,8 +72,8 @@ export const parseCollectionRows = (
       ];
     }
 
-    if (spotifyId && yearStatus === 'confirmed') {
-      skippedConfirmed.push(spotifyId);
+    if (songId && yearStatus === 'confirmed') {
+      skippedConfirmed.push(songId);
     }
 
     return [];

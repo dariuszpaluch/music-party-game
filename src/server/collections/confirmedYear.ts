@@ -55,21 +55,19 @@ const allSkippedConfirmed = (files: CollectionFile[]): string[] =>
   files.flatMap(({ skippedConfirmed }) => skippedConfirmed);
 
 const toSongFile = ({ name, file, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
-  const songs = mergeRepeats(rows).filter(({ spotifyId }) => songYears.has(spotifyId));
+  const songs = mergeRepeats(rows).filter(({ songId }) => songYears.has(songId));
 
   if (!songs.length) {
     return { name, file, temp: tempFileOf(file), bytes, next: bytes, yearChanges: [] };
   }
 
-  const songYearsOfFile = new Map(songs.map(({ spotifyId }) => [spotifyId, songYears.get(spotifyId)!]));
+  const songYearsOfFile = new Map(songs.map(({ songId }) => [songId, songYears.get(songId)!]));
   const { text, oldYears } = setYearsInFile({ name, text: bytes.toString('latin1') }, songYearsOfFile);
-  const yearChanges = songs.flatMap(({ spotifyId, artist, title }): YearChange[] => {
-    const oldYear = oldYears.get(spotifyId)!;
-    const newYear = songYearsOfFile.get(spotifyId)!.year;
+  const yearChanges = songs.flatMap(({ songId, artist, title }): YearChange[] => {
+    const oldYear = oldYears.get(songId)!;
+    const newYear = songYearsOfFile.get(songId)!.year;
 
-    return oldYear.length
-      ? [{ author, file: name, oldYear: oldYear.join(','), newYear, spotifyId, artist, title }]
-      : [];
+    return oldYear.length ? [{ author, file: name, oldYear: oldYear.join(','), newYear, songId, artist, title }] : [];
   });
 
   return { name, file, temp: tempFileOf(file), bytes, next: Buffer.from(text, 'latin1'), yearChanges };
@@ -184,19 +182,19 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
  */
 export const writeConfirmedYear = ({
   dir,
-  spotifyId,
+  songId,
   year,
   olderConfirmedYear = 'replace',
 }: {
   dir: string;
-  spotifyId: string;
+  songId: string;
   year: number;
   /** `keep`: writes nothing when a row of the song already has a year with the status `confirmed`. */
   olderConfirmedYear?: 'replace' | 'keep';
 }): Promise<number> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
-    const old = findSongYears(allRows(files)).get(spotifyId);
+    const old = findSongYears(allRows(files)).get(songId);
 
     if (olderConfirmedYear === 'replace' || old?.yearStatus !== 'confirmed') {
       const songYear: SongYear = {
@@ -205,10 +203,10 @@ export const writeConfirmedYear = ({
         proposedMusicBrainz: old?.proposedMusicBrainz,
         proposedAi: old?.proposedAi,
       };
-      await writeSongYears(dir, files, { author: 'host', songYears: new Map([[spotifyId, songYear]]) });
+      await writeSongYears(dir, files, { author: 'host', songYears: new Map([[songId, songYear]]) });
     }
 
-    return files.filter(({ rows }) => rows.some((row) => row.spotifyId === spotifyId)).length;
+    return files.filter(({ rows }) => rows.some((row) => row.songId === songId)).length;
   });
 
 /** The result of a Year check. `lookedUpYear` is the year of the song before the check, `year` the one it has now. */
@@ -222,17 +220,17 @@ export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'conf
  * is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws and no
  * file changed.
  */
-export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: CheckedYear): Promise<boolean> =>
+export const writeCheckedYear = (dir: string, songId: string, checkedYear: CheckedYear): Promise<boolean> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
-    const songYear = findSongYears(allRows(files)).get(spotifyId);
-    const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(spotifyId);
+    const songYear = findSongYears(allRows(files)).get(songId);
+    const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(songId);
 
     if (songYear?.year !== checkedYear.lookedUpYear || isConfirmed) {
       return false;
     }
 
-    await writeSongYears(dir, files, { author: 'year-check', songYears: new Map([[spotifyId, checkedYear]]) });
+    await writeSongYears(dir, files, { author: 'year-check', songYears: new Map([[songId, checkedYear]]) });
 
     return true;
   });

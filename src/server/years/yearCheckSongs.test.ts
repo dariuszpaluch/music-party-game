@@ -1,7 +1,7 @@
 import type { LoadedCollection } from '../collections/loadCollections';
 import { createYearCheckSongs } from './yearCheckSongs';
 
-const collectionOf = (spotifyId: string): LoadedCollection => ({
+const collectionOf = (songId: string): LoadedCollection => ({
   code: 'a',
   name: 'A',
   color: '#FFD23F',
@@ -11,7 +11,7 @@ const collectionOf = (spotifyId: string): LoadedCollection => ({
   skipped: 0,
   rows: [
     {
-      spotifyId,
+      songId,
       title: 'Song',
       artist: 'Band',
       year: 1990,
@@ -32,8 +32,7 @@ describe('the song list of the Year check', () => {
       now: () => nowMs,
     });
 
-    const cachedIds = async (): Promise<string[]> =>
-      (await yearCheckSongs.cached()).songs.map(({ spotifyId }) => spotifyId);
+    const cachedIds = async (): Promise<string[]> => (await yearCheckSongs.cached()).songs.map(({ songId }) => songId);
 
     expect(await cachedIds()).toEqual(['OLD']);
     collections = [collectionOf('NEW')];

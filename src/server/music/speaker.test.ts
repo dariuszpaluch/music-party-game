@@ -172,11 +172,11 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
 
     expect(await errorOf(preview)).toEqual({ status: 400, error: 'already-started' });
     expect(start.status).toBe(204);
-    const { spotifyId } = startedGame(await party.game()).table.turn.card;
+    const { songId } = startedGame(await party.game()).table.turn.card;
     expect(music.calls).toEqual([
       ...backgroundMusic,
       volume(25),
-      { ...play(`spotify:track:${spotifyId}`), positionMs: 30_000 },
+      { ...play(`spotify:track:${songId}`), positionMs: 30_000 },
     ]);
   });
 

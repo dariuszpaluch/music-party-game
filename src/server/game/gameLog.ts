@@ -3,8 +3,8 @@ import type { Card, GameState, Turn } from './state';
 
 export type Log = (line: string) => void;
 
-const cardText = ({ spotifyId, title, artist, year, spotify }: Card): string =>
-  spotify ? `song ${spotifyId}` : `"${title}" - ${artist} (${year})`;
+const cardText = ({ songId, title, artist, year, spotify }: Card): string =>
+  spotify ? `song ${songId}` : `"${title}" - ${artist} (${year})`;
 
 type GameChange = { prev: GameState; next: GameState };
 type NameOf = (playerId: string) => string;
@@ -48,7 +48,7 @@ const turnLines = ({ prev, next }: GameChange, nameOf: NameOf): string[] => {
     lines.push(table.paused ? 'game paused' : 'game resumed');
   }
 
-  const sameTurn = before?.playerId === turn.playerId && before.card.spotifyId === turn.card.spotifyId;
+  const sameTurn = before?.playerId === turn.playerId && before.card.songId === turn.card.songId;
 
   if (!before || !sameTurn) {
     lines.push(`round ${table.round}: ${nameOf(turn.playerId)} places ${cardText(turn.card)}`);

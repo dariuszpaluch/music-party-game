@@ -6,14 +6,14 @@ import { card as gameCard, lobby, runningGame } from '../testing/gameFixtures';
 import { buildSongsPage, listedRow, type SongListQuery } from './songsPage';
 
 describe('listedRow', () => {
-  const card = (spotifyId: string, title = `Song ${spotifyId}`): Card => ({
-    spotifyId,
+  const card = (songId: string, title = `Song ${songId}`): Card => ({
+    songId,
     title,
     artist: 'Band',
     year: 1980,
   });
-  const linkOnly = (spotifyId: string) => ({
-    spotifyId,
+  const linkOnly = (songId: string) => ({
+    songId,
     title: '',
     artist: '',
     year: undefined,
@@ -21,8 +21,8 @@ describe('listedRow', () => {
     proposedMusicBrainz: undefined,
     proposedAi: undefined,
   });
-  const fullRow = (spotifyId: string) => ({
-    ...card(spotifyId),
+  const fullRow = (songId: string) => ({
+    ...card(songId),
     yearStatus: undefined,
     proposedMusicBrainz: undefined,
     proposedAi: undefined,
@@ -64,7 +64,7 @@ describe('listedRow', () => {
 
   it('lists a song with only a link once a screen has shown it, with the text and year of the game', () => {
     expect(listedRow(linkOnly('START'), game('placing'))).toEqual({
-      spotifyId: 'START',
+      songId: 'START',
       title: 'Song START',
       artist: 'Band',
       year: 1980,
@@ -91,10 +91,10 @@ describe('listedRow', () => {
 });
 
 describe('buildSongsPage', () => {
-  const row = (spotifyId: string, change: Partial<CollectionFileRow> = {}): CollectionFileRow => ({
-    spotifyId,
-    title: `Title ${spotifyId}`,
-    artist: `Artist ${spotifyId}`,
+  const row = (songId: string, change: Partial<CollectionFileRow> = {}): CollectionFileRow => ({
+    songId,
+    title: `Title ${songId}`,
+    artist: `Artist ${songId}`,
     year: 1980,
     yearStatus: undefined,
     proposedMusicBrainz: undefined,
@@ -139,13 +139,13 @@ describe('buildSongsPage', () => {
       state,
       query: { ...QUERY, ...query },
     });
-  const idsOf = (...args: Parameters<typeof page>): string[] => page(...args).items.map(({ spotifyId }) => spotifyId);
+  const idsOf = (...args: Parameters<typeof page>): string[] => page(...args).items.map(({ songId }) => songId);
 
   it('gives the rows, the counts and the Collections of the filter', () => {
     expect(page({ collection: 'pop' })).toEqual({
       items: [
         {
-          spotifyId: 'DAWN',
+          songId: 'DAWN',
           title: 'Dawn',
           artist: 'ABBA',
           year: 1980,
@@ -156,7 +156,7 @@ describe('buildSongsPage', () => {
           switchedOn: true,
         },
         {
-          spotifyId: 'STAR',
+          songId: 'STAR',
           title: 'Star (pop)',
           artist: 'Kombi',
           year: 1980,
@@ -190,7 +190,7 @@ describe('buildSongsPage', () => {
   });
 
   it('gives a song of two Collections one row, with the text of the first one', () => {
-    expect(page().items.find(({ spotifyId }) => spotifyId === 'STAR')).toMatchObject({
+    expect(page().items.find(({ songId }) => songId === 'STAR')).toMatchObject({
       title: 'Star',
       collections: ['rock', 'pop'],
     });
@@ -222,7 +222,7 @@ describe('buildSongsPage', () => {
   });
 
   it('gives the edited song also when the search, the tab or the limit leaves it out', () => {
-    expect(page({ edited: 'SUN', q: 'kombi', tab: 'off', limit: 1 }).edited).toMatchObject({ spotifyId: 'SUN' });
+    expect(page({ edited: 'SUN', q: 'kombi', tab: 'off', limit: 1 }).edited).toMatchObject({ songId: 'SUN' });
     expect(page({ edited: 'SUN', collection: 'pop' }).edited).toBeUndefined();
   });
 
@@ -243,18 +243,18 @@ describe('buildSongsPage', () => {
       collections: [
         collection(
           'rock',
-          [started, inPlay, next].map((song) => row(song.spotifyId, song)),
+          [started, inPlay, next].map((song) => row(song.songId, song)),
         ),
       ],
     };
-    const query = { edited: inPlay.spotifyId };
+    const query = { edited: inPlay.songId };
 
     expect(placing.table.turn.card).toEqual(inPlay);
     expect(idsOf(query, { state: placing, catalog })).toEqual(['song-1', 'song-3']);
     expect(page(query, { state: placing, catalog })).toMatchObject({ edited: undefined, total: 2, scope: 2 });
     expect(idsOf(query, { state: revealed, catalog })).toEqual(['song-1', 'song-2', 'song-3']);
     expect(page(query, { state: revealed, catalog })).toMatchObject({
-      edited: { spotifyId: 'song-2' },
+      edited: { songId: 'song-2' },
       total: 3,
       scope: 3,
     });

@@ -17,9 +17,9 @@ const songYear = (
 const confirmed = (year: number): SongYear => songYear(year, 'confirmed');
 const notChecked = (year: number): SongYear => songYear(year);
 
-const setYearInCsv = (text: string, spotifyId: string, year: SongYear) => {
-  const next = setYearsInCsv(text, new Map([[spotifyId, year]]));
-  const oldYears = next.oldYears.get(spotifyId);
+const setYearInCsv = (text: string, songId: string, year: SongYear) => {
+  const next = setYearsInCsv(text, new Map([[songId, year]]));
+  const oldYears = next.oldYears.get(songId);
 
   return oldYears ? { text: next.text, oldYears } : null;
 };
@@ -174,14 +174,14 @@ describe('setYearsInCsv', () => {
 
     expect(rows).toEqual([
       {
-        spotifyId: 'T1',
+        songId: 'T1',
         title: 'One',
         artist: 'A',
         year: 1977,
         yearStatus: 'confirmed',
       },
       {
-        spotifyId: 'T2',
+        songId: 'T2',
         title: 'Two',
         artist: 'B',
         year: 1990,

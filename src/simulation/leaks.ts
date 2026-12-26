@@ -22,7 +22,7 @@ const lastRead = new WeakMap<Sim, string>();
 /** The artist and the year count only when no card that a screen may show has the same one. */
 export const secretsOf = (card: Card, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
-  const secrets = [inJson(card.title), card.spotifyId];
+  const secrets = [inJson(card.title), card.songId];
 
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(inJson(card.artist));
@@ -49,13 +49,13 @@ const follow = (memory: Memory, { table }: GameState): Memory => {
   const { card } = turn;
   const { current } = memory;
 
-  const lost = current && current.spotifyId !== card.spotifyId && !memory.revealed.has(current.spotifyId);
+  const lost = current && current.songId !== card.songId && !memory.revealed.has(current.songId);
 
   return {
     ...memory,
     current: turn.step === 'revealed' ? null : card,
     gone: lost ? [...memory.gone, current] : memory.gone,
-    revealed: turn.step === 'revealed' ? new Set(memory.revealed).add(card.spotifyId) : memory.revealed,
+    revealed: turn.step === 'revealed' ? new Set(memory.revealed).add(card.songId) : memory.revealed,
   };
 };
 
@@ -111,10 +111,10 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   const { table } = state;
   const fingerprint = JSON.stringify([
     table?.turn.step,
-    table?.turn.card.spotifyId,
+    table?.turn.card.songId,
     thiefOf(state),
     table?.paused,
-    hidden.map(({ spotifyId }) => spotifyId),
+    hidden.map(({ songId }) => songId),
     state.players.length,
     state.removed.length,
   ]);
@@ -132,7 +132,7 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   );
   const shown = shownCards(state);
   const leaks = hidden.flatMap((song) =>
-    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.spotifyId})`),
+    leaksIn(secretsOf(song, shown), views).map((leak) => `${leak} (song ${song.songId})`),
   );
 
   if (leaks.length) {

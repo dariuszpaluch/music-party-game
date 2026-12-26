@@ -25,11 +25,11 @@ import { positionsOf } from '../../shared/positions';
 import { deadlineSchema } from './deadline';
 
 export const cardSchema = z.object({
-  spotifyId: z.string(),
+  songId: z.string(),
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),
-  /** Some of the text or the year came from Spotify: the log shows the Spotify id only. */
+  /** Some of the text or the year came from Spotify: the log shows the Song id only. */
   spotify: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
@@ -64,7 +64,7 @@ const clockSchemaOf = <const Names extends readonly ClockName[]>(names: Names) =
   deadlineSchema.and(z.object({ name: z.enum(names) })).nullable();
 
 const everyStep = {
-  /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */
+  /** Random, never a hash of the Song id: the TV gets it before the reveal. */
   id: z.string(),
   playerId: z.string(),
   card: cardSchema,

@@ -106,12 +106,12 @@ describe('undo routes', () => {
     const revealed = await snapshotOf();
     await host('next');
     expect((await party.tvView()).undo).toEqual({ move: 'next', player: null, depth: 3 });
-    const song = startedGame(await party.game()).table.turn.card.spotifyId;
+    const song = startedGame(await party.game()).table.turn.card.songId;
 
     expect((await host('undo')).status).toBe(204);
 
     expect(await snapshotOf()).toEqual(revealed);
-    expect(startedGame(await party.game()).table.turn.card.spotifyId).not.toBe(song);
+    expect(startedGame(await party.game()).table.turn.card.songId).not.toBe(song);
   });
 
   it('removing a player clears the steps and the player stays removed', async () => {

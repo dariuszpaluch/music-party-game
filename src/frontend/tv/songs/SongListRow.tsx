@@ -13,7 +13,7 @@ import { SourceCell } from './SourceCell';
 import { YearChoices } from './YearChoices';
 
 /** The id of the first control of a row. */
-export const songRowInputId = (spotifyId: string): string => `song-select-${spotifyId}`;
+export const songRowInputId = (songId: string): string => `song-select-${songId}`;
 
 export type SongListRowProps = {
   song: SongRow;
@@ -57,7 +57,7 @@ export const SongListRow = ({
       data-testid="song-row"
     >
       <Checkbox
-        id={songRowInputId(song.spotifyId)}
+        id={songRowInputId(song.songId)}
         checked={isSelected}
         aria-label={t.songsSelect(song.title)}
         data-testid="song-select"

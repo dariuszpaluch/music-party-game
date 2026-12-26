@@ -97,7 +97,7 @@ describe('allYearsConfirmed of a Collection', () => {
     ['one year is not checked', [CONFIRMED, NOT_CHECKED], [], false],
     ['the only year not checked is of a Switched-off song', [CONFIRMED, NOT_CHECKED], ['AAAAAAAAAAAAAAAAAAAAA3'], true],
     ['every song is switched off', [CONFIRMED], ['AAAAAAAAAAAAAAAAAAAAA1'], false],
-  ])('when %s', async (_name, rows, spotifyIds, expected) => {
+  ])('when %s', async (_name, rows, songIds, expected) => {
     const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
     writeFileSync(path.join(dir, 'rock.csv'), ['artist,title,year,spotify,status', ...rows].join('\n'));
     const party = await startTestParty({ collectionsDir: dir });
@@ -106,7 +106,7 @@ describe('allYearsConfirmed of a Collection', () => {
       await fetch(`${party.url}/api/host/songs/switch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ spotifyIds, switchedOn: false }),
+        body: JSON.stringify({ songIds, switchedOn: false }),
       });
       const status = (await (await fetch(`${party.url}/api/host/collections`)).json()) as CollectionPickStatus;
 
@@ -167,7 +167,7 @@ describe('createCollections with the host edits', () => {
     chances: async () => () => 1,
   });
   const EDITED = {
-    spotifyId: 'AAAAAAAAAAAAAAAAAAAAA1',
+    songId: 'AAAAAAAAAAAAAAAAAAAAA1',
     title: 'Edited Title',
     artist: 'Edited Artist',
     year: 1973,
@@ -175,12 +175,12 @@ describe('createCollections with the host edits', () => {
 
   it('current() returns the edited title and artist', async () => {
     const { collections } = await edited.catalog();
-    const row = collections.flatMap(({ rows }) => rows).find(({ spotifyId }) => spotifyId === EDITED.spotifyId);
+    const row = collections.flatMap(({ rows }) => rows).find(({ songId }) => songId === EDITED.songId);
     expect(row).toMatchObject({ title: EDITED.title, artist: EDITED.artist });
   });
 
   it('the game deck has the edited text and the year of the file', async () => {
     const { cards } = await edited.buildGameDeck(() => 0);
-    expect(cards.find(({ spotifyId }) => spotifyId === EDITED.spotifyId)).toMatchObject(EDITED);
+    expect(cards.find(({ songId }) => songId === EDITED.songId)).toMatchObject(EDITED);
   });
 });

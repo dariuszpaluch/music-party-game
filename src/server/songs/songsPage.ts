@@ -20,7 +20,7 @@ import type { Card, GameState } from '../game/state';
 import { plain } from '../text/normalize';
 
 export const MAX_SONGS_LIMIT = 10_000;
-export const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
+export const songIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 
 const shownCards = (state: GameState): Card[] => [
   ...state.players.flatMap(({ timeline }) => timeline),
@@ -35,7 +35,7 @@ export const listedRow = (
   if (
     state.phase === 'playing' &&
     state.table.turn.step !== 'revealed' &&
-    state.table.turn.card.spotifyId === row.spotifyId
+    state.table.turn.card.songId === row.songId
   ) {
     return undefined;
   }
@@ -44,7 +44,7 @@ export const listedRow = (
     return { ...row, year: row.year };
   }
 
-  const shown = shownCards(state).find(({ spotifyId }) => spotifyId === row.spotifyId);
+  const shown = shownCards(state).find(({ songId }) => songId === row.songId);
 
   return (
     shown && {
@@ -65,14 +65,14 @@ const sourceOf = (row: CollectionFileRow): SongSource => {
 };
 
 type SongListInput = {
-  /** The Spotify ids of the Switched-off songs. */
+  /** The ids of the Switched-off songs. */
   switchedOff: readonly string[];
   state: GameState;
 };
 
 const listSongs = (collections: readonly LoadedCollection[], { switchedOff, state }: SongListInput): SongRow[] => {
   const switchedOffIds = new Set(switchedOff);
-  const bySpotifyId = new Map<string, SongRow>();
+  const bySongId = new Map<string, SongRow>();
   collections.forEach(({ code, rows }) =>
     rows.forEach((fileRow) => {
       const listed = listedRow(fileRow, state);
@@ -81,8 +81,8 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         return;
       }
 
-      const { spotifyId, title, artist, year } = listed;
-      const song = bySpotifyId.get(spotifyId);
+      const { songId, title, artist, year } = listed;
+      const song = bySongId.get(songId);
 
       if (song) {
         song.collections.push(code);
@@ -90,8 +90,8 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         return;
       }
 
-      bySpotifyId.set(spotifyId, {
-        spotifyId,
+      bySongId.set(songId, {
+        songId,
         title,
         artist,
         year,
@@ -101,12 +101,12 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         proposedMusicBrainz: fileRow.proposedMusicBrainz,
         proposedAi: fileRow.proposedAi,
         collections: [code],
-        switchedOn: !switchedOffIds.has(spotifyId),
+        switchedOn: !switchedOffIds.has(songId),
       });
     }),
   );
 
-  return [...bySpotifyId.values()];
+  return [...bySongId.values()];
 };
 
 const isInTab = ({ switchedOn, unsure }: SongRow, tab: SongTab): boolean => {
@@ -132,12 +132,12 @@ const findSongsWithWords = (songs: readonly SongRow[], search: string): SongRow[
   });
 };
 
-/** `q`: every word must be in the title, the artist or the year. `edited`: a Spotify id. `limit`: how many rows. */
+/** `q`: every word must be in the title, the artist or the year. `edited`: a Song id. `limit`: how many rows. */
 export const songListQuerySchema = z.object({
   q: z.string().trim().max(100).default(''),
   collection: collectionFilterSchema.default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
-  edited: spotifyIdText.optional(),
+  edited: songIdText.optional(),
   limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
 });
 export type SongListQuery = z.infer<typeof songListQuerySchema>;
@@ -154,7 +154,7 @@ export const buildSongsPage = ({
   query: { q, collection, tab, edited, limit },
 }: SongListInput & {
   catalog: PickedCollections;
-  /** The Spotify ids of the songs that a Year check of all Collections would take now. */
+  /** The ids of the songs that a Year check of all Collections would take now. */
   songsToCheck: ReadonlySet<string>;
   query: SongListQuery;
 }): SongsPage => {
@@ -164,12 +164,12 @@ export const buildSongsPage = ({
 
   return {
     items: matching.slice(0, limit),
-    edited: songs.find(({ spotifyId }) => spotifyId === edited),
+    edited: songs.find(({ songId }) => songId === edited),
     total: matching.length,
     scope: songs.length,
     switchedOff: songs.filter(({ switchedOn }) => !switchedOn).length,
     unsure: songs.filter(({ unsure }) => unsure).length,
-    toCheck: [...findFilteredIds(catalog, collection)].filter((spotifyId) => songsToCheck.has(spotifyId)).length,
+    toCheck: [...findFilteredIds(catalog, collection)].filter((songId) => songsToCheck.has(songId)).length,
     picked: catalog.picked,
     available: catalog.collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
   };
