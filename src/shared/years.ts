@@ -7,7 +7,8 @@ export type YearProvider = 'musicBrainz' | 'ai';
 export type YearAiState = 'on' | 'no-api-key' | 'no-host-key';
 
 /**
- * `look-up-failed`: MusicBrainz gave no real answer. `ai-failed`: the same for AI. `ai-limit-reached`: the run asked AI
+ * `look-up-failed`: an unexpected error in the look-up; a MusicBrainz that gives no answer is asked again instead.
+ * `ai-failed`: AI gave no real answer. `ai-limit-reached`: the run asked AI
  * as often as it may. `year-not-written`: any write error that is not a read-only folder. The server log has the error.
  */
 export type YearCheckStop =
@@ -24,7 +25,7 @@ export type YearCheckStop =
  * that AI did not see. `stopped`: the reason that ended the last run early. `run` counts only the
  * songs of the current run, or of the last one: `done` the finished ones, `left` the queue and the song in progress.
  * `provider`: the Year provider that the run asks now, or asks first. `null`: no check runs, or the run has no song to look up.
- * `isRetrying`: MusicBrainz is busy, and the check asks it again.
+ * `isRetrying`: MusicBrainz is busy or gives no answer, and the check asks it again.
  */
 export type YearCheckStatus = {
   running: boolean;

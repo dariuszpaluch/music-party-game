@@ -857,7 +857,7 @@ describe('the AI second opinion of the Year check', () => {
     const seen: boolean[] = [];
 
     musicBrainz.searchRecordings = async (_title, _artist, options) => {
-      options?.onRetry?.();
+      options?.onRetry?.({ error: new Error('503'), waitMs: 1_000 });
       seen.push((await job()).isRetrying);
 
       return [];

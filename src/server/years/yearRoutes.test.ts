@@ -320,6 +320,52 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(again.job).toMatchObject({ done: 4, stopped: null, queued: [] });
   });
 
+  it('waits for a MusicBrainz that does not answer, goes on by itself, and a stop ends the wait at once', async () => {
+    const until = async (isTrue: () => Promise<boolean>): Promise<void> => {
+      for (let i = 0; i < 100 && !(await isTrue()); i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    };
+
+    const endWaits: (() => void)[] = [];
+    let isDown = true;
+    let requests = 0;
+    const client = createMusicBrainz({
+      contact: undefined,
+      now: () => requests * 2_000,
+      fetch: async () => {
+        requests += 1;
+
+        if (isDown) {
+          throw new TypeError('fetch failed');
+        }
+
+        return new Response(JSON.stringify({ recordings: [] }));
+      },
+      sleep: (_ms, signal) =>
+        new Promise((resolve, reject) => {
+          endWaits.push(resolve);
+          signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError')));
+        }),
+    });
+    musicBrainz.searchRecordings = client.searchRecordings;
+
+    await call('POST', 'years/check');
+    await until(async () => (await years()).job.isRetrying);
+    expect((await years()).job).toMatchObject({ running: true, stopped: null, done: 0 });
+    isDown = false;
+    endWaits.forEach((endWait) => endWait());
+    expect((await untilIdle()).job).toMatchObject({ done: 4, stopped: null });
+
+    isDown = true;
+    await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] });
+    await until(async () => (await years()).job.isRetrying);
+    const asked = requests;
+    await call('POST', 'years/stop');
+    expect((await untilIdle()).job).toMatchObject({ done: 4, stopped: null, isRetrying: false, queued: [] });
+    expect(requests).toBe(asked);
+  });
+
   it('reads the CSV files once for the polls of the TV, and again at a check', async () => {
     await years();
     appendFileSync(path.join(dir, 'fx-mixed.csv'), `New,New Song,2001,${link('NEW')}\n`);
@@ -730,12 +776,20 @@ describe('year routes (fake MusicBrainz)', () => {
         expect(read('a.csv')).toBe(WITH_PROPOSAL + newer(`,${cells}`));
       });
 
-      it('stops and changes no file when MusicBrainz refuses the app (403)', async () => {
+      it('changes no file while MusicBrainz refuses the app (403), and asks again', async () => {
         useOnly({});
         writeFileSync(path.join(dir, 'a.csv'), WITH_PROPOSAL + newer(',to-confirm,1970'));
         const refused = async (): Promise<Response> => new Response('{}', { status: 403 });
         musicBrainz.searchRecordings = createMusicBrainz({ contact: undefined, fetch: refused }).searchRecordings;
-        expect((await runCheck(['NEWER'])).job).toMatchObject({ stopped: 'look-up-failed', queued: [], current: null });
+        await call('POST', 'years/check', { spotifyIds: ['NEWER'] });
+
+        for (let i = 0; i < 100 && !(await years()).job.isRetrying; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+
+        expect((await years()).job).toMatchObject({ running: true, isRetrying: true, stopped: null });
+        await call('POST', 'years/stop');
+        await untilIdle();
         expect(read('a.csv')).toBe(WITH_PROPOSAL + newer(',to-confirm,1970'));
       });
 

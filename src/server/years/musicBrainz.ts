@@ -1,27 +1,33 @@
 import { constants } from 'http2';
+import { promisify } from 'util';
 
 import { normalizeTitle, primaryArtistWords } from '../text/normalize';
 
 const API = 'https://musicbrainz.org/ws/2/recording';
 const MIN_GAP_MS = 1100;
+const FIRST_RETRY_WAIT_MS = 1_000;
 // A busy MusicBrainz refuses many requests in a row, and asks for a new one after 1 s.
-const FIRST_RETRY_WAITS_MS = [1_000, 1_000, 1_000, 2_000, 4_000, 8_000];
-const NEXT_RETRY_WAIT_MS = 10_000;
-const MAX_RETRY_AFTER_MS = 60_000;
-const MAX_RETRIES = 20;
-const RETRYABLE = new Set([constants.HTTP_STATUS_TOO_MANY_REQUESTS, constants.HTTP_STATUS_SERVICE_UNAVAILABLE]);
+const SHORT_RETRIES = 3;
+const MAX_RETRY_WAIT_MS = 3_600_000;
 const SEARCH_LIMIT = 25;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /** `year` is undefined when the hit has no `first-release-date`. */
 export type MbRecording = { title: string; artist: string; score: number; year: number | undefined };
 
-/** `retry: false`: a 429 or 503 fails at once. `onRetry` runs before each wait for a new try. */
+/**
+ * `retry: false`: a failure throws at once. `onRetry` runs before each wait for a new try. `signal` ends such a wait with
+ * an `AbortError`, and lets a request in progress end.
+ */
 export type MusicBrainzClient = {
   searchRecordings: (title: string, artist: string, options?: SearchOptions) => Promise<MbRecording[]>;
 };
 
-type SearchOptions = { retry?: boolean; onRetry?: () => void };
+type SearchOptions = {
+  retry?: boolean;
+  onRetry?: (failure: { error: unknown; waitMs: number }) => void;
+  signal?: AbortSignal;
+};
 
 type RawRecording = {
   title?: string;
@@ -46,29 +52,39 @@ const toRecording = (raw: RawRecording): MbRecording => {
   };
 };
 
-const retryWaitOf = (res: Response, attempt: number): number => {
-  const askedMs = Number(res.headers.get('Retry-After')) * 1000 || 0;
+class RefusedRequest extends Error {
+  constructor(res: Response) {
+    super(`MusicBrainz answered ${res.status}`);
+    this.retryAfterMs = Number(res.headers.get('Retry-After')) * 1000 || 0;
+  }
 
-  return Math.max(FIRST_RETRY_WAITS_MS[attempt] ?? NEXT_RETRY_WAIT_MS, Math.min(askedMs, MAX_RETRY_AFTER_MS));
+  readonly retryAfterMs: number;
+}
+
+const retryWaitOf = (error: unknown, attempt: number): number => {
+  const growingMs = FIRST_RETRY_WAIT_MS * 2 ** Math.max(0, attempt - SHORT_RETRIES + 1);
+  const askedMs = error instanceof RefusedRequest ? error.retryAfterMs : 0;
+
+  return Math.min(Math.max(growingMs, askedMs), MAX_RETRY_WAIT_MS);
 };
 
 type Options = {
   contact: string | undefined;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
   timeoutMs?: number;
 };
 
 /**
- * One request at a time, at least 1.1 s apart. A 429 or 503 waits as long as
- * MusicBrainz asks (at most a minute), and retries 20 times. A bad query (empty text, 400) gives no
- * hits. Any other error status, an answer without a list of recordings, a timeout or a network failure throws.
+ * One request at a time, at least 1.1 s apart. A bad query (empty text, 400) gives no hits. Any other failure (an error
+ * status, an answer without a list of recordings, a timeout, no network) is tried again with no limit: the wait grows
+ * from 1 s to an hour, or is as long as MusicBrainz asks.
  */
 export const createMusicBrainz = ({
   contact,
   fetch: doFetch = fetch,
-  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep = (ms, signal) => promisify(setTimeout)(ms, undefined, { signal, ref: false }),
   now = Date.now,
   timeoutMs = REQUEST_TIMEOUT_MS,
 }: Options): MusicBrainzClient => {
@@ -76,37 +92,46 @@ export const createMusicBrainz = ({
   let lastRequest = Number.NEGATIVE_INFINITY;
   let queue: Promise<unknown> = Promise.resolve();
 
-  const request = async (url: string, { retry = true, onRetry }: SearchOptions): Promise<RawRecording[]> => {
+  const requestOnce = async (url: string): Promise<RawRecording[]> => {
+    const pauseMs = lastRequest + MIN_GAP_MS - now();
+
+    if (pauseMs > 0) {
+      await sleep(pauseMs);
+    }
+
+    lastRequest = now();
+    const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+
+    if (res.status === constants.HTTP_STATUS_BAD_REQUEST) {
+      return [];
+    }
+
+    if (!res.ok) {
+      throw new RefusedRequest(res);
+    }
+
+    const body = (await res.json()) as { recordings?: RawRecording[] } | null;
+
+    if (!Array.isArray(body?.recordings)) {
+      throw new Error(`MusicBrainz answered ${res.status} with no recordings list`);
+    }
+
+    return body.recordings;
+  };
+
+  const request = async (url: string, { retry = true, onRetry, signal }: SearchOptions): Promise<RawRecording[]> => {
     for (let attempt = 0; ; attempt += 1) {
-      const wait = lastRequest + MIN_GAP_MS - now();
-
-      if (wait > 0) {
-        await sleep(wait);
-      }
-
-      lastRequest = now();
-      const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
-
-      if (res.status === constants.HTTP_STATUS_BAD_REQUEST) {
-        return [];
-      }
-
-      if (res.ok) {
-        const body = (await res.json()) as { recordings?: RawRecording[] } | null;
-
-        if (!Array.isArray(body?.recordings)) {
-          throw new Error(`MusicBrainz answered ${res.status} with no recordings list`);
+      try {
+        return await requestOnce(url);
+      } catch (error) {
+        if (!retry) {
+          throw error;
         }
 
-        return body.recordings;
+        const waitMs = retryWaitOf(error, attempt);
+        onRetry?.({ error, waitMs });
+        await sleep(waitMs, signal);
       }
-
-      if (!retry || !RETRYABLE.has(res.status) || attempt >= MAX_RETRIES) {
-        throw new Error(`MusicBrainz answered ${res.status}`);
-      }
-
-      onRetry?.();
-      await sleep(retryWaitOf(res, attempt));
     }
   };
 
