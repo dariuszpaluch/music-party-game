@@ -176,7 +176,7 @@ describe('turn effects (fake speaker)', () => {
     expect((await turn()).step).toBe('placing');
   });
 
-  it('keeps the first cover when a second search of the same Reveal ends after it without one', async () => {
+  it('keeps the first cover when a second search of the same Reveal ends after it', async () => {
     const answers: ((address: string | null) => void)[] = [];
     const effects = await setUp([card('start', 1980), card('song', 1990)], {
       find: () => new Promise((resolve) => void answers.push(resolve)),
@@ -188,7 +188,7 @@ describe('turn effects (fake speaker)', () => {
     await Promise.all([effects.loadCover(), effects.loadCover()]);
     answers[0]('/api/covers/first');
     await new Promise((resolve) => setTimeout(resolve, 20));
-    answers[1](null);
+    answers[1]('/api/covers/second');
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(await turn()).toMatchObject({ cover: '/api/covers/first' });
