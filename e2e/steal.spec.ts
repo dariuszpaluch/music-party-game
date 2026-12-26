@@ -77,8 +77,13 @@ test(
     await table.thief.getByTestId('steal-confirm').click();
 
     await expectTokens(table.thief, 1);
-    await expect(table.tv.getByTestId('reveal')).toBeVisible();
     const steal = table.tv.getByTestId('steal-position');
+    await expect(steal).toHaveAttribute('data-state', 'confirmed');
+    await expect(table.tv.getByTestId('mystery-card')).toBeVisible();
+    await expect(table.tv.getByTestId('reveal')).toHaveCount(0);
+
+    await party.endStealWindow();
+    await expect(table.tv.getByTestId('reveal')).toBeVisible();
     await expect(steal).toHaveAttribute('data-state', 'won');
     await expect(steal).toContainText(table.thiefName);
     await expect(steal).toContainText('+1 karta');
@@ -133,6 +138,10 @@ test(
     await expect(table.tv.getByTestId('reveal-answer-text')).toHaveText('bez odpowiedzi');
     await expect(table.tv.getByTestId('verdict-give')).toHaveCount(0);
     await expectTokens(table.active, 2);
+
+    await table.tv.getByTestId('verdict-accept').click();
+    await expectTokens(table.active, 3);
+    await expect(table.tv.getByTestId('verdict-accept')).toHaveCount(0);
   },
 );
 

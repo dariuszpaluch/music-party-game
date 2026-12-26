@@ -36,9 +36,9 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 
 **Phone host** ("Host na telefonie", lobby and game)
 - A select in the settings window: "Nikt" or one player with a phone. "Nikt" is the default: the game works with the TV only. The host can change it at any time.
-- The Phone host gives the Verdict on their phone, also in their own Turn (`turn.md`). The TV can still give it. The first Verdict counts; the other side sees it closed.
+- The Phone host gives the Verdict on their phone, also in their own Turn (`turn.md`). The TV can still give it. The first Verdict counts; the other side sees it closed. A "+1 żeton" can still replace a "Nie" (`turn.md`).
 - Removing the Phone host sets "Nikt". The choice stays for the next game, as the other settings.
-- Host sheet: only the Phone host's phone has a "Host" button in its header. It opens a sheet from the bottom with the TV's host actions: "Następny" (the same four states), "Pauza" / "Wznów", "Cofnij ruch", "Pomiń i wyłącz piosenkę", and the windows "Gracze" and "Ustawienia". Each action has the same rules and refusals as on the TV. The sheet closes after an action the server took; the game screen under it stays as for any player.
+- Host sheet: only the Phone host's phone has a "Host" button in its header. It opens a sheet from the bottom with the TV's host actions: "Następny" (the same four states), "Pauza" / "Wznów", "Cofnij ruch", "Pomiń i wyłącz piosenkę", after a reveal with no token "Zalicz tytuł i wykonawcę · +1 żeton" (`turn.md`), and the windows "Gracze" and "Ustawienia". Each action has the same rules and refusals as on the TV. The sheet closes after an action the server took; the game screen under it stays as for any player.
 - The phone "Ustawienia" has only the Song start, the answer mode and the times. It has no "Host na telefonie": only the TV chooses the Phone host. It has no music, no Song list, no target and no End game either.
 
 **Players window** ("Gracze"): remove a player (with a confirmation) or add a Phoneless player. It opens from the settings window, also in the lobby.

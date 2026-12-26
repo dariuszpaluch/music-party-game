@@ -247,7 +247,7 @@ _Avoid_: guess
 _PL_: odpowiedź
 
 **Verdict**:
-The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts.
+The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts, but "+1 Token" can still replace a "No" or the "no" of the **Ask step** until Next.
 _PL_: ocena
 
 **Reveal**:
@@ -319,7 +319,7 @@ _PL_: wymiana
 ### Steals
 
 **Steal window**:
-The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**.
+The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**. After the **Confirmed selection** of the **Thief** it stays for 5 s, so that everybody sees the **Position**.
 _PL_: okno kradzieży
 
 **Thief**:

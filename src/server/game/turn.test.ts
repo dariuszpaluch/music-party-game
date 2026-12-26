@@ -1,4 +1,5 @@
 import { card, lobby, refusal, runningGame, withPlayer } from '../testing/gameFixtures';
+import { giveUp } from './ask';
 import { next } from './nextTurn';
 import { newGame, type PlayingGame } from './state';
 import { startSteal } from './steal';
@@ -276,6 +277,21 @@ describe('tokens and the title and artist answer', () => {
 
     expect(refusal(() => judgeAnswer(accepted, false))).toBe('verdict-decided');
     expect(refusal(() => judgeAnswer(decided, false))).toBe('verdict-decided');
+  });
+
+  it.each<[string, () => PlayingGame]>([
+    ['the player did not say TAK', () => reveal(giveUp(confirmSelection(started, 'p2', 1)))],
+    ['the host said "Nie"', () => judgeAnswer(reveal(giveAnswer(started, 'p2', 1)), false)],
+  ])('lets the host give the Token later, once: %s', (_case, withNoToken) => {
+    const none = withNoToken();
+    const given = judgeAnswer(none, true);
+
+    expect(none.table.turn.answer).toMatchObject({ verdict: 'none' });
+    expect(tokensOf(given, 'p2')).toBe(3);
+    expect(given.table.turn.answer).toMatchObject({ verdict: 'given', tokenGranted: true });
+    expect(refusal(() => judgeAnswer(given, true))).toBe('verdict-decided');
+    expect(refusal(() => judgeAnswer(none, false))).toBe('verdict-decided');
+    expect(tokensOf(undoLast(recordUndo(none, 'verdict', 'p2', given), 0), 'p2')).toBe(2);
   });
 
   it('refuses a verdict before the reveal and for a turn without an answer', () => {

@@ -122,7 +122,10 @@ const settleAnswer = (state: PlayingGame, turn: AnsweredTurn, verdict: Exclude<V
   });
 };
 
-/** Refused unless the turn is revealed and the verdict is still open (it is decided once). */
+/**
+ * Refused unless the turn is revealed. `accepted` also works after a "no" (the player said NIE, or the host said "Nie"):
+ * the player can get the Token once. A "no" needs an open verdict.
+ */
 export const judgeAnswer = (state: PlayingGame, accepted: boolean): PlayingGame => {
   const { turn } = state.table;
 
@@ -134,7 +137,9 @@ export const judgeAnswer = (state: PlayingGame, accepted: boolean): PlayingGame 
     return refuse('no-answer');
   }
 
-  if (turn.answer.verdict !== 'pending') {
+  const { verdict } = turn.answer;
+
+  if (verdict === 'given' || (verdict === 'none' && !accepted)) {
     return refuse('verdict-decided');
   }
 

@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, type HostSheetView } from '../../../shared/game';
 import { HostControlsContext } from '../../hostControls/hostControls';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
-import { makePlayer, makeTable, makeTurn } from '../../testing/viewFixtures';
+import { makePlayer, makeReveal, makeRevealedTurn, makeTable, makeTurn } from '../../testing/viewFixtures';
 import { PhoneHostSheet } from './PhoneHostSheet';
 
 const t = DICTIONARY.en;
@@ -33,12 +33,12 @@ beforeEach(() => {
   screen = mount(null);
 });
 
-const openSheet = (sheetView = SHEET_VIEW): void =>
+const openSheet = (sheetView = SHEET_VIEW, table = TABLE): void =>
   screen.rerender(
     <HostControlsContext.Provider
       value={{ t, sender: 'phoneHost', playerKey: 'key-1', game: { ...sheetView, paused: false, isNobodyLeft: false } }}
     >
-      <PhoneHostSheet table={TABLE} players={[OLA]} sheetView={sheetView} isJudging={false} onClose={onClose} />
+      <PhoneHostSheet table={table} players={[OLA]} sheetView={sheetView} isJudging={false} onClose={onClose} />
     </HostControlsContext.Provider>,
   );
 
@@ -57,6 +57,31 @@ describe('PhoneHostSheet', () => {
     await click('confirm-yes');
 
     expect(sent()).toEqual([['POST', '/api/player/phone-host/game/undo', 'key-1']]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the Reveal, gives the Token to a player who did not say TAK, and closes', async () => {
+    const revealedWith = (verdict: 'none' | 'given' | 'pending') =>
+      makeTable({
+        order: ['ola'],
+        turn: makeRevealedTurn({
+          playerId: 'ola',
+          reveal: makeReveal({
+            answer: { title: '', artist: '', mode: 'type', verdict, tokenGranted: verdict === 'given' },
+          }),
+        }),
+      });
+
+    for (const table of [TABLE, revealedWith('given'), revealedWith('pending')]) {
+      openSheet(SHEET_VIEW, table);
+      expect(screen.byTestId('host-sheet-accept')).toBeNull();
+    }
+
+    openSheet(SHEET_VIEW, revealedWith('none'));
+    await click('host-sheet-accept');
+
+    expect(sent()).toEqual([['POST', '/api/player/phone-host/game/verdict', 'key-1']]);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ accepted: true, turnId: 'turn-1' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

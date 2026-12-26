@@ -34,7 +34,8 @@ export const PhoneHostSheet = ({
   const hostActions = useHostActions();
   const { actions, can, sending, problem } = hostActions;
   const [hostWindow, setHostWindow] = useState<'players' | 'settings' | null>(null);
-  const { paused } = table;
+  const { paused, turn } = table;
+  const canAccept = turn.step === 'revealed' && turn.reveal?.answer?.verdict === 'none';
   useEffect(() => {
     if (ref.current && !ref.current.open) {
       ref.current.showModal();
@@ -75,6 +76,16 @@ export const PhoneHostSheet = ({
         disabled={sending || isJudging || !can.next}
         onClick={closeAfter(actions.next)}
       />
+      {canAccept && (
+        <Button
+          variant="gold"
+          data-testid="host-sheet-accept"
+          disabled={isJudging}
+          onClick={closeAfter(() => actions.verdict({ accepted: true }))}
+        >
+          {t.answerAcceptLong}
+        </Button>
+      )}
       <div className={styles.actions}>
         <Button
           icon={paused ? 'play' : 'pause'}
@@ -87,6 +98,7 @@ export const PhoneHostSheet = ({
         <UndoButton undo={sheetView.undo} hostActions={hostActions} onUndone={onClose} />
         <Button
           icon="skip-forward"
+          className={styles.omitSong}
           data-testid="omit-song"
           disabled={sending || !can.omitSong}
           onClick={closeAfter(actions.omitSong)}

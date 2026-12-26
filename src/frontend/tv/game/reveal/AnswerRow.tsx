@@ -102,6 +102,17 @@ export const AnswerRow = ({
       )}
       {verdict === 'given' && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
       {verdict === 'none' && !voice && <span className={styles.answerNone}>{t.verdictNone}</span>}
+      {verdict === 'none' && (
+        <Button
+          size="sm"
+          className={styles.accept}
+          data-testid="verdict-accept"
+          disabled={isJudging}
+          onClick={() => onJudge(true)}
+        >
+          {t.answerAccept}
+        </Button>
+      )}
       {showsSign && <KnownAnswerSign playerId={playerId} onShown={onKnownAnswerShown} />}
     </div>
   );
