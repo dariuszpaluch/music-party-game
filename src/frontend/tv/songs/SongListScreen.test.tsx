@@ -35,6 +35,7 @@ const IDLE: YearCheckStatus = {
   left: 3,
   unsure: 0,
   stopped: null,
+  reachedAiLimit: null,
   providers: { musicBrainz: { state: 'idle', current: null }, ai: { state: 'idle', current: null } },
   queued: [],
   run: { done: 0, left: 0 },
@@ -112,12 +113,12 @@ describe('SongListScreen', () => {
     expect(allByTestId('year-check-progress')).toEqual([]);
   });
 
-  it('switches off, switches on and checks the years of the ticked songs only', async () => {
+  it('switches off, switches on and checks the years of the ticked songs only, in the order of the list', async () => {
     await open();
     expect(allByTestId('selected-songs-bar')).toEqual([]);
     const [first, , third] = allByTestId<HTMLInputElement>('song-select');
-    await click(first);
     await click(third);
+    await click(first);
     expect(allByTestId('songs-selected')[0].textContent).toBe('2 zaznaczone');
 
     await click(allByTestId('songs-switch-off')[0]);
@@ -242,6 +243,15 @@ describe('SongListScreen', () => {
       'Sprawdzam…',
       'W kolejce',
     ]);
+  });
+
+  it('asks at the AI limit if AI may go on, also while MusicBrainz is busy', async () => {
+    const providers = { ...IDLE.providers, musicBrainz: working('retrying', 'T1') };
+    job = { ...IDLE, running: true, providers, reachedAiLimit: 100, run: { done: 23, left: 110 } };
+    await open();
+    expect(allByTestId('ai-limit-question')[0].textContent).toContain('limitu pytań (100)');
+    await click(allByTestId('ai-limit-more')[0]);
+    expect(calls.filter(({ method }) => method === 'POST').map(({ url }) => url)).toEqual(['/api/host/years/more-ai']);
   });
 
   it('says that AI works while MusicBrainz is busy', async () => {

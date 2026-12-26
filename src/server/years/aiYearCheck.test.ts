@@ -315,6 +315,42 @@ describe('the AI second opinion of the Year check', () => {
     expect(ai.asked).toEqual([keyOf('A')]);
   });
 
+  describe('the order of the songs that the host chose', () => {
+    const fiveSongs = ['A', 'B', 'C', 'D', 'E'].map((id) => song(id, 1990)).join('');
+
+    it('is the order of the request, not of the file', async () => {
+      save(fiveSongs);
+      await start({}, { hasKey: false });
+      await runCheck(['D', 'A', 'C']);
+      expect(musicBrainz.asked).toEqual(['D', 'A', 'C'].map(keyOf));
+    });
+
+    it('stays during a run: they go before the rest, and after an earlier choice', async () => {
+      save(fiveSongs);
+      await start({}, { hasKey: false });
+      const held = holdMusicBrainz('A');
+      await post('check');
+      await held.asked;
+      await post('check', { spotifyIds: ['E', 'C'] });
+      expect(await job()).toMatchObject({ queued: ['E', 'C', 'B', 'D'], run: { done: 0, left: 5 } });
+      await post('check', { spotifyIds: ['D', 'C'] });
+      held.release();
+      expect(await untilIdle()).toMatchObject({ run: { done: 5, left: 0 } });
+      expect(musicBrainz.asked).toEqual(['A', 'E', 'C', 'D', 'B'].map(keyOf));
+    });
+
+    it('stays when AI goes on after the limit', async () => {
+      save(fiveSongs);
+      await start({}, { limit: 1 });
+      await runCheck(['D', 'C', 'A']);
+      await post('more-ai');
+      await untilIdle();
+      await post('more-ai');
+      await untilIdle();
+      expect(ai.asked).toEqual(['D', 'C', 'A'].map(keyOf));
+    });
+  });
+
   it('counts the songs that the host adds during a run to the same run', async () => {
     save(
       ids(3)
@@ -1102,6 +1138,71 @@ describe('the AI second opinion of the Year check', () => {
       await untilRows(song('A', 1990) + saved('B', 'auto-confirmed,,'));
       held.release();
       expect(await untilIdle()).toMatchObject({ stopped: null, run: { done: 2, left: 0 } });
+    });
+
+    describe('at the limit of questions the host can allow more', () => {
+      const askMore = (): Promise<Response> => post('more-ai');
+
+      it('during the run: AI asks about the songs that it missed, and each song counts once', async () => {
+        save(song('A', 1990) + song('B', 1990) + song('C', 1990));
+        await start({ aiYears: { B: 1990 } }, { limit: 1 });
+        const held = holdMusicBrainz('C');
+        await post('check');
+        await held.asked;
+        await untilRows(saved('A', 'to-confirm,,unknown') + saved('B', 'to-confirm,,') + song('C', 1990));
+        await until(async () => (await job()).run.done === 2);
+        expect(await job()).toMatchObject({ running: true, stopped: 'ai-limit-reached', reachedAiLimit: 1 });
+        await askMore();
+        await untilRows(saved('A', 'to-confirm,,unknown') + saved('B', 'auto-confirmed,,1990') + song('C', 1990));
+        expect(await job()).toMatchObject({ stopped: null, reachedAiLimit: 1, run: { done: 2, left: 1 } });
+        await askMore();
+        held.release();
+        expect(await untilIdle()).toMatchObject({ stopped: null, reachedAiLimit: null, run: { done: 3, left: 0 } });
+        expect(ai.asked).toEqual(['A', 'B', 'C'].map(keyOf));
+      });
+
+      it('asks the host also while MusicBrainz is busy, and AI goes on', async () => {
+        save(song('A', 1990) + song('B', 1990));
+        await start({ aiYears: { A: 1990, B: 1990 } }, { limit: 1 });
+        keepMusicBrainzBusy();
+        await post('check');
+        await until(async () => (await job()).reachedAiLimit === 1);
+        expect(await job()).toMatchObject({ running: true, stopped: null, providers: { ai: { state: 'idle' } } });
+        await askMore();
+        expect(await untilIdle()).toMatchObject({ stopped: null, reachedAiLimit: null, left: 0 });
+        expect(ai.asked).toEqual(['A', 'B'].map(keyOf));
+      });
+
+      it('after the run: only AI is asked, and only about the songs that it missed', async () => {
+        save(song('A', 1990) + song('B', 1990) + song('C', 1990));
+        await start({}, { limit: 1 });
+        expect(await runCheck(['A', 'B'])).toMatchObject({ stopped: 'ai-limit-reached', reachedAiLimit: 1 });
+        await askMore();
+        expect(await untilIdle()).toMatchObject({ stopped: null, reachedAiLimit: null, left: 1 });
+        expect([musicBrainz.asked, ai.asked]).toEqual([['A', 'B'].map(keyOf), ['A', 'B'].map(keyOf)]);
+      });
+
+      it('does not ask the host when they confirmed the only song that AI missed', async () => {
+        save(song('A', 1990));
+        await start({}, { limit: 1 });
+        save(song('B', 1990) + song('A', 1990));
+        expect(await runCheck()).toMatchObject({ reachedAiLimit: 1 });
+        await setYear(1990);
+        expect(await job()).toMatchObject({ reachedAiLimit: null });
+      });
+
+      it.each([
+        ['the limit is not reached', 5],
+        ['the limit is 0', 0],
+      ])('does nothing when %s', async (_, limit) => {
+        save(song('A', 1990));
+        await start({}, { limit });
+        expect(await runCheck()).toMatchObject({ reachedAiLimit: null });
+        const asked = [...ai.asked];
+        await askMore();
+        expect(await untilIdle()).toMatchObject({ reachedAiLimit: null });
+        expect(ai.asked).toEqual(asked);
+      });
     });
 
     it.each([true, false])(

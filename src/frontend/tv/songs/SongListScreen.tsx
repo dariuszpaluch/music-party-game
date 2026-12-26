@@ -5,6 +5,7 @@ import { YEAR_PROVIDERS } from '../../../shared/years';
 import { useDebounce } from '../../shared/useDebounce';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
+import { AiLimitQuestion } from '../AiLimitQuestion';
 import { useTvText } from '../tvLang';
 import { useYears } from '../useYears';
 import type { CheckState } from './CheckCell';
@@ -37,7 +38,7 @@ export const SongListScreen = ({
   const [editing, setEditing] = useState<SongRow | null>(null);
   const [selected, setSelected] = useState(NO_SELECTED_SONGS);
   const collectionRef = useRef<HTMLSelectElement>(null);
-  const { status, failed, start, stop } = useYears();
+  const { status, failed, start, stop, askMoreAi } = useYears();
   const job = status?.job;
   const checkingIds = job ? YEAR_PROVIDERS.map((provider) => job.providers[provider].current?.spotifyId) : [];
   const refreshKey = job
@@ -81,9 +82,14 @@ export const SongListScreen = ({
     return job?.queued.includes(spotifyId) ? 'queued' : 'idle';
   };
 
+  const reachedAiLimit = job?.reachedAiLimit ?? null;
+
   const yearCheckProblems = (
     <>
-      {stoppedText && (
+      {reachedAiLimit !== null && (
+        <AiLimitQuestion limit={reachedAiLimit} onAskMore={() => void askMoreAi().then(reload)} />
+      )}
+      {stoppedText && !(reachedAiLimit !== null && job?.stopped === 'ai-limit-reached') && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
           {stoppedText}
         </p>
