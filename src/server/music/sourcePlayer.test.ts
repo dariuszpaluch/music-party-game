@@ -158,6 +158,16 @@ describe('source player (fake Music sources)', () => {
     expect(logged.mock.calls).toEqual([['[music-party] music source file failed: TypeError']]);
   });
 
+  it('gives failed for an unexpected error, because its text can hold the path of the Song file', async () => {
+    const player = createSourcePlayer([
+      fakeSource('file', { afterStart: new TypeError('cannot open made-up/title.mp3') }),
+    ]);
+
+    await expect(player.play(FILE, start)).rejects.toEqual(problem('failed'));
+
+    expect(logged.mock.calls).toEqual([['[music-party] music source file failed: TypeError']]);
+  });
+
   it('tries no other source when the caller no longer wants the song', async () => {
     const player = await playerAfter(FILE, [fakeSource('file'), fakeSource('spotify')]);
     const refusal = new Error('the game was paused');

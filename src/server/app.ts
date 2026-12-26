@@ -17,6 +17,7 @@ import { createFakeMusic } from './music/fakeMusic';
 import { MusicError } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
+import { createSongFileRoutes } from './music/songFileRoutes';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHostKeyRoutes, requireHostKey } from './security/hostKey';
@@ -129,22 +130,34 @@ export const createApp = ({
   });
 
   const nowMs = (): number => now().getTime();
-  const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, startSavedGame, stop } =
-    createGameRuntime({
-      store,
-      log,
-      music,
-      musicSettings,
-      pickedSongs: async () => (await collections.buildGameDeck()).cards,
-      switchedOff: switchedOffSongs.list,
-      playHistory,
-      covers,
-      stealMs,
-      clockMs,
-      awayAfterMs,
-      now: nowMs,
-      onClockTimer,
-    });
+  const {
+    game,
+    hub,
+    tvSource,
+    speaker,
+    effects,
+    deckLoader,
+    changeGame,
+    endGame,
+    forgetSpotifyData,
+    startSavedGame,
+    stop,
+  } = createGameRuntime({
+    store,
+    log,
+    music,
+    musicSettings,
+    musicDir,
+    pickedSongs: async () => (await collections.buildGameDeck()).cards,
+    switchedOff: switchedOffSongs.list,
+    playHistory,
+    covers,
+    stealMs,
+    clockMs,
+    awayAfterMs,
+    now: nowMs,
+    onClockTimer,
+  });
   app.locals.stopTimers = stop;
   app.locals.deckIdle = deckLoader.idle;
 
@@ -214,6 +227,7 @@ export const createApp = ({
     createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
     hostActions.routers.tv,
     musicRoutes.host,
+    ...(tvSource ? [createSongFileRoutes(tvSource)] : []),
     collections.host,
     songRoutes.host,
     createYearRoutes(yearCheck, yearAiState).host,

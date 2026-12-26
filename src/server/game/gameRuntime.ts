@@ -3,7 +3,9 @@ import { createDeckLoader } from '../collections/deckLoader';
 import type { Kv } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { MusicSettingsDocument } from '../music/musicSettings';
+import { createSongFiles } from '../music/songFiles';
 import { createSpeaker } from '../music/speaker';
+import { createTvSource } from '../music/tvSource';
 import { createHub } from '../realtime/hub';
 import type { PlayHistory } from '../songs/playHistory';
 import { drawnCards } from './cardsInPlay';
@@ -24,6 +26,8 @@ export type GameRuntimeOptions = {
   log: Log;
   music: MusicBackend;
   musicSettings: MusicSettingsDocument;
+  /** Folder with the Song files. Default: none, no Song plays from a file. */
+  musicDir?: string;
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
@@ -51,6 +55,7 @@ export const createGameRuntime = ({
   log,
   music,
   musicSettings,
+  musicDir,
   pickedSongs,
   switchedOff,
   playHistory,
@@ -69,6 +74,7 @@ export const createGameRuntime = ({
     now,
     log,
     awayAfterMs,
+    songFile: () => tvSource?.current() ?? null,
     onLastTvLeft: () => {
       if (isStopped) {
         return;
@@ -79,9 +85,19 @@ export const createGameRuntime = ({
     },
   });
 
+  const tvSource =
+    musicDir === undefined
+      ? undefined
+      : createTvSource({
+          findFile: createSongFiles({ dir: musicDir }).find,
+          openTvs: hub.openTvs,
+          onChange: hub.showSongFile,
+        });
+
   const speaker = createSpeaker({
     music,
     settings: musicSettings,
+    fileSource: tvSource,
     turnStep: async () => turnStepOf(await game.get()),
     backgroundSongs: async () => (await pickedSongs()).map(({ sources }) => sources),
     random: Math.random,
@@ -142,6 +158,8 @@ export const createGameRuntime = ({
   return {
     game,
     hub,
+    /** Undefined without `musicDir`. */
+    tvSource,
     speaker,
     /** Only for the host's music commands: `changeGame` and `endGame` play the music of a change. */
     effects,

@@ -27,7 +27,7 @@ Some Band,Some Song,1999,,rock/some-song.mp3
 
 The `file` column names a music file on the server, for example `rock/some-song.mp3`. It works only when `MUSIC_DIR` is set ([setup.md](setup.md#environment)). Without `MUSIC_DIR` the app ignores the column.
 
-The app does not play the files yet. A Song with a link still plays from Spotify. A Song with only a file shows in the Song list, and the host can edit it, switch it off and check its year. When a game draws it, the game swaps the Card.
+The file plays on the TV page, not on the speaker. When the file is missing or the browser cannot play it, a Song with a link plays from Spotify. A Song with only a file is then swapped for the next Card. The server log names each missing file once. How it works: [features/music.md](features/music.md).
 
 - The path starts in `MUSIC_DIR`. `rock/song.mp3` and `rock\song.mp3` are the same path.
 - The app opens only `mp3`, `flac`, `m4a`, `aac`, `ogg`, `opus` and `wav` files inside `MUSIC_DIR`. It refuses `..`, a path from the root of the disk and a link that points outside the folder.

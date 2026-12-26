@@ -73,6 +73,24 @@ const PLACING_BUTTONS = ['retry-music', 'undo', 'seek-forward', 'omit-song', 're
 const all = (testIds: string[], state: ButtonState): Record<string, ButtonState> =>
   Object.fromEntries(testIds.map((testId) => [testId, state]));
 
+it('keeps the same audio element from the Lobby to the end of the game, so a new screen does not cut the sound', () => {
+  jest.mocked(useViewStream).mockReturnValue(undefined);
+  const { byTestId, rerender } = mount(<TvScreen />);
+  const audio = byTestId('song-file');
+  const { players, settings, undo, target } = VIEW;
+  const turns = [makeTurn(), REVEALED].map((turn) => ({ ...VIEW, table: makeTable({ turn }) }));
+  const end = { phase: 'ended', players, settings, undo, target, table: makeTable({ turn: REVEALED }), standings: [] };
+  const later = [...turns, end].map((view) => {
+    jest.mocked(useViewStream).mockReturnValue(view);
+    rerender(<TvScreen />);
+
+    return byTestId('song-file');
+  });
+
+  expect(audio).not.toBeNull();
+  expect(later.map((element) => element === audio)).toEqual([true, true, true]);
+});
+
 describe('the host buttons of the TV', () => {
   it.each<{ step: string; turn: TableView['turn']; testIds: string[] }>([
     { step: 'the placing step', turn: makeTurn(), testIds: PLACING_BUTTONS },

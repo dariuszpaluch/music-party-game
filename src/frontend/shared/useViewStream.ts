@@ -7,7 +7,7 @@ const REOPEN_MS = 2_000;
 /** A stream that is silent this long is dead: a ping comes every `PING_MS`. */
 const SILENT_MS = 2 * PING_MS;
 
-export type ViewStreamOptions = {
+export type ViewStreamOptions<Other> = {
   /** Called when the server refused the stream (an error status), before the next try. */
   onRefused?: () => void;
   /**
@@ -15,19 +15,24 @@ export type ViewStreamOptions = {
    * dead. The server also reads a player with no stream as an Away player.
    */
   closeWhenHidden?: boolean;
+  /** One more event of the stream. `onEvent` gets the data of each one. */
+  otherEvent?: { name: string; onEvent: (data: Other) => void };
 };
 
 /**
  * The last view of the stream at `url`. It opens a new stream when the stream is silent for `SILENT_MS`, and
  * `REOPEN_MS` after the server refused it. A new stream keeps the view until its first view comes.
  */
-export const useViewStream = <T>(
+export const useViewStream = <T, Other = never>(
   url: string | null,
-  { onRefused, closeWhenHidden = false }: ViewStreamOptions = {},
+  { onRefused, closeWhenHidden = false, otherEvent }: ViewStreamOptions<Other> = {},
 ): T | undefined => {
   const [view, setView] = useState<T>();
   const refused = useRef(onRefused);
   refused.current = onRefused;
+  const onOtherEvent = useRef(otherEvent?.onEvent);
+  onOtherEvent.current = otherEvent?.onEvent;
+  const otherName = otherEvent?.name;
 
   useEffect(() => {
     setView(undefined);
@@ -59,6 +64,13 @@ export const useViewStream = <T>(
       });
       source.addEventListener(PING_EVENT, () => openAfter(SILENT_MS));
 
+      if (otherName !== undefined) {
+        source.addEventListener(otherName, (event) => {
+          onOtherEvent.current?.(JSON.parse(event.data) as Other);
+          openAfter(SILENT_MS);
+        });
+      }
+
       source.onerror = () => {
         if (source?.readyState !== EventSource.CLOSED) {
           return;
@@ -83,7 +95,7 @@ export const useViewStream = <T>(
       document.removeEventListener('visibilitychange', followPage);
       close();
     };
-  }, [url, closeWhenHidden]);
+  }, [url, closeWhenHidden, otherName]);
 
   return view;
 };

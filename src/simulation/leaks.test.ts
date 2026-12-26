@@ -42,11 +42,12 @@ describe('noSongBeforeReveal', () => {
     return { ...game, table: { ...game.table, turn: step === 'placing' ? turn : endedTurn(turn, 'timeout') } };
   };
 
-  const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
+  const simWith = (phone: () => string, lastMove: () => string = () => '', songFileEvents = () => ''): Sim =>
     ({
       joinedPlayers: [{ playerId: 'p1', playerKey: 't1' }],
       read: async () => phone(),
       now: () => 0,
+      songFileEvents,
       get lastMove() {
         return lastMove();
       },
@@ -70,6 +71,16 @@ describe('noSongBeforeReveal', () => {
         simWith(() => leakingPhone),
       ),
     ).rejects.toThrow('phone p1: Song-0005');
+  });
+
+  it('fails when an event of the Song file holds the id of the song in play', async () => {
+    const sim = simWith(
+      () => '{}',
+      () => '',
+      () => '{"playId":"T001"}',
+    );
+
+    await expect(noSongBeforeReveal(stateOf(song, 'placing'), sim)).rejects.toThrow('tv song file: T001');
   });
 
   it('is off after the reveal', async () => {

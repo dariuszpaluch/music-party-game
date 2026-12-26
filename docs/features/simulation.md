@@ -6,7 +6,8 @@ How to run the simulator and the e2e tests: the test rules in [AGENTS.md](../../
 
 - `src/simulation/` plays random games through the real HTTP API in Jest, with a fake speaker and no browser. It checks the rules after every move. It finds bugs that come from combinations of moves that nobody wrote a test for.
 - The random games run with a fixed seed. The "fair" games play rare cases on purpose: tie-break, token cap, the end of the game, End game.
-- Not checked: a leak that only the HTTP or SSE layer adds, song edits during a game, and the routes `end-steal`, `settings`, `seek`, `replay-song` and `retry` outside the test of the Pause (`hostActions.test.ts`). A year leak is looked for only in the form `"year":N`.
+- A Collection of the simulator has Song files. A made-up TV page (`songFileTv.ts`) holds a real stream and says that it plays each file, and the leak check reads its `song-file` events.
+- Not checked: a leak that only the HTTP or SSE layer adds to a view, song edits during a game, and the routes `end-steal`, `settings`, `seek`, `replay-song` and `retry` outside the test of the Pause (`hostActions.test.ts`). A year leak is looked for only in the form `"year":N`.
 
 ## Decisions and limits
 

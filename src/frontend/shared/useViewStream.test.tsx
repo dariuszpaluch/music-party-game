@@ -57,7 +57,7 @@ const showPage = (visible: boolean): void => {
 
 type Stream = (() => View | undefined) & Pick<Mounted, 'unmount'> & { show: (url: string | null) => void };
 
-const mountStream = (options?: ViewStreamOptions): Stream => {
+const mountStream = (options?: ViewStreamOptions<unknown>): Stream => {
   let view: View | undefined;
 
   const Probe = ({ url }: { url: string | null }) => {
@@ -91,6 +91,21 @@ describe('useViewStream', () => {
 
     expect(view()).toEqual({ round: 2 });
     expect(FakeSource.opened.map(({ url }) => url)).toEqual(['/events']);
+  });
+
+  it('gives each other event that the caller asks for, and counts it as a sign of life', () => {
+    const onEvent = jest.fn();
+    const view = mountStream({ otherEvent: { name: 'song', onEvent } });
+    const first = lastStream();
+    first.emit('view', '{"round":1}');
+    pass(9_000);
+    first.emit('song', '{"volume":25}');
+    first.emit('song', 'null');
+    pass(9_000);
+
+    expect(onEvent.mock.calls).toEqual([[{ volume: 25 }], [null]]);
+    expect(view()).toEqual({ round: 1 });
+    expect(openStreams()).toEqual([first]);
   });
 
   it('counts a clock from the moment its view came, also on a countdown that opens later', () => {

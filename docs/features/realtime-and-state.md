@@ -20,6 +20,7 @@ How the game is saved, how views reach the screens and the invariants: [../archi
 ## Code
 
 - `src/server/realtime/hub.ts` - the SSE hub (a `ping` event every 5 s, retry 2 s, `no-transform` so the gzip middleware sends each event at once) and the Away players.
+- The TV stream also has a `song-file` event: what Song file the TV must play now ([music.md](music.md)).
 - `src/frontend/shared/useViewStream.ts` - the browser side of a stream.
 - `src/frontend/shared/useScreenAwake.ts` - keeps the screen on (Screen Wake Lock API).
 - `src/server/game/views.ts` - what each screen may see.

@@ -178,16 +178,16 @@ The service that plays the **Songs** on the **Speaker**. Today it is only Spotif
 _PL_: serwis muzyczny
 
 **Quiet volume**:
-The volume of the **Speaker** while the players choose, so that people can talk.
+The volume of the **Speaker**, or of the **TV** for a **Song file**, while the players choose, so that people can talk.
 _Avoid_: guess volume
 _PL_: głośność w tle
 
 **Reveal volume**:
-The volume of the **Speaker** at the **Reveal**. It is the highest volume of the game.
+The volume of the **Speaker**, or of the **TV** for a **Song file**, at the **Reveal**. It is the highest volume of the game.
 _PL_: głośność maksymalna
 
 **Background music**:
-Random **Songs** of the picked **Collections** that the **Speaker** plays at the **Quiet volume** when no game runs: in the **Lobby** and on the end screen. A preview of the **Song list** and the speaker test play over it.
+Random **Songs** of the picked **Collections** that play at the **Quiet volume** when no game runs: in the **Lobby** and on the end screen. A preview of the **Song list** and the speaker test play over it.
 
 **Music problem**:
 The reason why a **Song** does not play. Only the **Host** sees it and fixes it.

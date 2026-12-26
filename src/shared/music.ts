@@ -52,3 +52,22 @@ export const SEEK_STEP_MS = 15_000;
 export const LOGIN_PARAM = 'spotify';
 export const LOGIN_PROBLEMS = ['failed', 'no-public-url'] as const;
 export type LoginProblem = (typeof LOGIN_PROBLEMS)[number];
+
+/** The event of the TV stream that carries a `SongFilePlay`, or `null` for silence. */
+export const SONG_FILE_EVENT = 'song-file';
+
+export type SongFilePlay = {
+  /** Random, new for each play. It also is the address of the audio. */
+  playId: string;
+  /** Where the song is at the moment of sending. */
+  positionMs: number;
+  /** 0-100. */
+  volume: number;
+  paused: boolean;
+};
+
+/**
+ * What one TV page says about a `SongFilePlay`. `durationMs` is null when the browser does not know the length.
+ * `blocked`: the browser refuses to play sound before a click on the page.
+ */
+export type SongFileReport = { result: 'playing'; durationMs: number | null } | { result: 'blocked' | 'failed' };

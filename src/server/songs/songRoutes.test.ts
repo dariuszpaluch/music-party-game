@@ -594,14 +594,14 @@ describe('a Collection with Song files', () => {
     expect(status).toMatchObject({ deckSize: 0, skipped: 1 });
   });
 
-  it('cannot play a preview of it yet, and says that the Song is not available', async () => {
+  it('plays no preview of it while no TV is open, and says so', async () => {
     const music = createFakeMusic();
     const running = await startParty({ music });
     await running.readyToStart({ players: [], collections: ['files'] });
     const [song] = (await list(running)).items;
 
     const refused = await running.send(`/api/host/songs/${song.songId}/preview`);
-    expect(await errorOf(refused)).toEqual({ status: 409, error: 'song-unavailable' });
+    expect(await errorOf(refused)).toEqual({ status: 409, error: 'no-screen' });
     const unknown = await running.send('/api/host/songs/NOSUCHSONG/preview');
     expect(await errorOf(unknown)).toEqual({ status: 404, error: 'song-unknown' });
     expect(music.calls.filter(({ action }) => action === 'play')).toEqual([]);

@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import express, { type Express } from 'express';
-import { cpSync, mkdtempSync, rmSync } from 'fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import type { ServerResponse } from 'http';
 import { constants } from 'http2';
 import { tmpdir } from 'os';
@@ -21,6 +21,8 @@ const ROOT_DIR = path.resolve(__dirname, '../build');
 const COLLECTION_DIRS: Record<string, string> = {
   fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
   'link-only': path.resolve(__dirname, 'collections/link-only'),
+  'song-files': path.resolve(__dirname, 'collections/song-files'),
+  'song-files-missing': path.resolve(__dirname, 'collections/song-files'),
   sample: path.resolve(__dirname, '..', 'decks/sample'),
 };
 const MUSICBRAINZ_DELAY_MS = 100;
@@ -29,6 +31,7 @@ const MUSICBRAINZ_CALUJ_YEAR = 1988;
 const AI_CALUJ_YEAR = 1985;
 const KEEP_ALIVE_MS = 120_000;
 const OPEN_CLOCK_MS = 600_000;
+const SONG_FILE_S = 60;
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -44,6 +47,39 @@ type Tenant = {
   releaseSongs: () => void;
   music: FakeMusic;
   collectionsDir: string;
+  musicDir: string;
+};
+
+/** A WAV file with one byte per sample: 128 is silence. */
+const silentWav = (seconds: number): Buffer => {
+  const sampleRate = 8_000;
+  const samples = Buffer.alloc(seconds * sampleRate, 128);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + samples.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate, 28);
+  header.writeUInt16LE(1, 32);
+  header.writeUInt16LE(8, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(samples.length, 40);
+
+  return Buffer.concat([header, samples]);
+};
+
+const createMusicDir = (hasFiles: boolean): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'e2e-music-'));
+
+  if (hasFiles) {
+    mkdirSync(path.join(dir, 'made-up'));
+    writeFileSync(path.join(dir, 'made-up/silence.wav'), silentWav(SONG_FILE_S));
+  }
+
+  return dir;
 };
 
 const copyOfCollections = (source: string): string => {
@@ -85,10 +121,12 @@ const createTenant = ({
   const got: { clockTimer?: ClockTimer } = {};
   const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
   const collectionsDir = copyOfCollections(COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures);
+  const musicDir = createMusicDir(collections === 'song-files');
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
     collectionsDir,
+    musicDir,
     music,
     stealMs: () => window.ms,
     clockMs,
@@ -131,6 +169,7 @@ const createTenant = ({
     releaseSongs,
     music,
     collectionsDir,
+    musicDir,
   };
 };
 
@@ -171,6 +210,7 @@ const main = (): void => {
 
     if (tenant) {
       rmSync(tenant.collectionsDir, { recursive: true, force: true });
+      rmSync(tenant.musicDir, { recursive: true, force: true });
     }
 
     res.status(tenant ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_NOT_FOUND).end();

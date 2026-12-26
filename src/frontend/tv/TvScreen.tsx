@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 
 import type { TvView } from '../../shared/game';
+import { SONG_FILE_EVENT, type SongFilePlay } from '../../shared/music';
 import { HostControlsContext, hostedGameOf } from '../hostControls/hostControls';
 import { useViewStream } from '../shared/useViewStream';
 import { TvEnd } from './game/end/TvEnd';
 import { TvGame } from './game/TvGame';
 import { TvLobby } from './lobby/TvLobby';
+import { useSongFile } from './songFile/useSongFile';
 import { useTvText } from './tvLang';
 
 const screenOf = (view: TvView | undefined): ReactNode => {
@@ -30,10 +32,16 @@ const screenOf = (view: TvView | undefined): ReactNode => {
 
 export const TvScreen = (): ReactNode => {
   const t = useTvText();
-  const view = useViewStream<TvView>('/api/host/events');
+  const { audioRef, follow } = useSongFile();
+  const view = useViewStream<TvView, SongFilePlay | null>('/api/host/events', {
+    otherEvent: { name: SONG_FILE_EVENT, onEvent: follow },
+  });
   const game = view?.phase === 'playing' ? hostedGameOf(view, view.table) : null;
 
   return (
-    <HostControlsContext.Provider value={{ t, sender: 'tv', game }}>{screenOf(view)}</HostControlsContext.Provider>
+    <HostControlsContext.Provider value={{ t, sender: 'tv', game }}>
+      {screenOf(view)}
+      <audio ref={audioRef} preload="auto" data-testid="song-file" />
+    </HostControlsContext.Provider>
   );
 };

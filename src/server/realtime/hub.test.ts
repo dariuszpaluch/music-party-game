@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import type { TvView } from '../../shared/game';
+import type { SongFilePlay } from '../../shared/music';
 import { newGame, type GameState, type Player } from '../game/state';
 import { card, runningGame } from '../testing/gameFixtures';
 import { createHub, type Hub, type Viewer } from './hub';
@@ -68,6 +69,8 @@ const viewsOf = ({ sent }: ReturnType<typeof fakeStream>): TvView[] =>
 const awayOn = (tv: ReturnType<typeof fakeStream>): string[] =>
   (viewsOf(tv).at(-1)?.players ?? []).filter(({ away }) => away).map(({ id }) => id);
 
+const GAME = gameOf(player('ania'), player('bartek'));
+
 describe('hub', () => {
   afterEach(() => jest.useRealTimers());
 
@@ -107,9 +110,24 @@ describe('hub', () => {
     third.sent.closed();
   });
 
-  describe('Away players', () => {
-    const GAME = gameOf(player('ania'), player('bartek'));
+  it('sends the Song file of now to a TV that opens and to every open TV when it changes, never to a phone', () => {
+    let play: SongFilePlay | null = null;
+    const hub = createHub({ songFile: () => play });
+    const [first, second] = [openStream(hub, { kind: 'tv' }, GAME), openStream(hub, { kind: 'tv' }, GAME)];
+    const phone = openStream(hub, phoneOf('ania'), GAME);
+    play = { playId: 'made-up', positionMs: 30_000, volume: 25, paused: false };
+    hub.showSongFile();
+    const third = openStream(hub, { kind: 'tv' }, GAME);
 
+    const songFilesOf = ({ sent }: ReturnType<typeof fakeStream>): string[] =>
+      sent.written.filter((chunk) => chunk.startsWith('event: song-file\n'));
+    const silence = 'event: song-file\ndata: null\n\n';
+    const song = `event: song-file\ndata: ${JSON.stringify(play)}\n\n`;
+    expect([first, second, third, phone].map(songFilesOf)).toEqual([[silence, song], [silence, song], [song], []]);
+    [first, second, third, phone].forEach(({ sent }) => sent.closed());
+  });
+
+  describe('Away players', () => {
     beforeEach(() => jest.useFakeTimers());
 
     it('marks a player on the TV a minute after the last stream of the phone closed, with no change of the game', () => {

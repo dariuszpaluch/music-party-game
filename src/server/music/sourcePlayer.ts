@@ -33,9 +33,10 @@ const stopFully = async (source: MusicSource): Promise<void> => {
 /**
  * Plays each Song from the first Music source that works, in the order of `musicSources`. Only one source plays at a
  * time: the next one starts only after the last one stopped, else `play` throws `source-not-stopped`. When every source
- * fails, `play` throws the first problem that is not `song-unavailable`, else `song-unavailable`. The calls must not
- * overlap. A command goes to the source that plays. While that is not known, it goes to every source, because a song
- * from before the server start may still play.
+ * fails, `play` throws the first problem that is not `song-unavailable`, else `song-unavailable`. An unexpected error of a
+ * source counts as `failed`, because its text can hold the path of the Song file. The calls must not overlap. A command
+ * goes to the source that plays. While that is not known, it goes to every source, because a song from before the server
+ * start may still play.
  */
 export const createSourcePlayer = (musicSources: readonly MusicSource[]): SourcePlayer => {
   const maybePlayingSinceBeforeStart = new Set(musicSources);
@@ -87,9 +88,10 @@ export const createSourcePlayer = (musicSources: readonly MusicSource[]): Source
             throw error;
           }
 
-          errors.push(error);
+          const isExpected = error instanceof MusicError;
+          errors.push(isExpected ? error : new MusicError('failed'));
 
-          if (sourcesOfSong.length > 1) {
+          if (sourcesOfSong.length > 1 || !isExpected) {
             console.warn(`[music-party] music source ${source.name} failed: ${reasonOf(error)}`);
           }
         }

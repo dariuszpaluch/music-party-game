@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { constants } from 'http2';
 
 import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
+import { SONG_FILE_EVENT, type SongFilePlay } from '../../shared/music';
 import type { Log } from '../game/gameLog';
 import { findPlayer } from '../game/players';
 import type { GameState } from '../game/state';
@@ -15,7 +16,10 @@ export type Hub = {
   publish: (state: GameState) => void;
   /** Tells the TVs that the song of the Turn plays from its Song start now. */
   showNewSongPlay: () => void;
+  /** Sends the `songFile` of now to every open TV. */
+  showSongFile: () => void;
   hasTv: () => boolean;
+  openTvs: () => number;
 };
 
 export type HubOptions = {
@@ -25,6 +29,8 @@ export type HubOptions = {
   maxStreams?: number;
   /** How long a phone may hold no stream before its player is an Away player, in ms. */
   awayAfterMs?: number;
+  /** The Song file that the TVs play now, null for silence. A TV gets it when it opens. Default: always silence. */
+  songFile?: () => SongFilePlay | null;
   /** Runs when the last open TV stream closes. */
   onLastTvLeft?: () => void;
 };
@@ -39,6 +45,7 @@ export const createHub = ({
   log = () => undefined,
   maxStreams = MAX_OPEN_STREAMS,
   awayAfterMs = AWAY_AFTER_MS,
+  songFile = () => null,
   onLastTvLeft = () => undefined,
 }: HubOptions = {}): Hub => {
   const clients = new Map<Response, Viewer>();
@@ -77,7 +84,12 @@ export const createHub = ({
     }
   };
 
-  const hasTv = (): boolean => [...clients.values()].some(({ kind }) => kind === 'tv');
+  const sendSongFile = (res: Response): void =>
+    void res.write(`event: ${SONG_FILE_EVENT}\ndata: ${JSON.stringify(songFile())}\n\n`);
+
+  const openTvs = (): number => [...clients.values()].filter(({ kind }) => kind === 'tv').length;
+
+  const hasTv = (): boolean => openTvs() > 0;
 
   const hasStream = (playerId: string): boolean =>
     [...clients.values()].some((viewer) => viewer.kind === 'player' && viewer.playerId === playerId);
@@ -135,6 +147,11 @@ export const createHub = ({
       }
 
       send(res, viewer, state);
+
+      if (viewer.kind === 'tv') {
+        sendSongFile(res);
+      }
+
       const screen =
         viewer.kind === 'tv' ? 'TV' : `phone of ${findPlayer(state, viewer.playerId)?.name ?? 'a removed player'}`;
       log(`${screen} connected (${clients.size} open)`);
@@ -161,6 +178,13 @@ export const createHub = ({
       songPlayId = randomUUID();
       sendTvsLatest();
     },
+    showSongFile: () =>
+      clients.forEach((viewer, res) => {
+        if (viewer.kind === 'tv') {
+          sendSongFile(res);
+        }
+      }),
     hasTv,
+    openTvs,
   };
 };

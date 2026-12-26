@@ -128,7 +128,10 @@ export const noSongBeforeReveal: Invariant = async (state, sim, before, quick) =
   }
 
   lastRead.set(sim, fingerprint);
-  const views: Record<string, string> = { tv: JSON.stringify(tvView(state, sim.now())) };
+  const views: Record<string, string> = {
+    tv: JSON.stringify(tvView(state, sim.now())),
+    'tv song file': sim.songFileEvents(),
+  };
   await Promise.all(
     joinedPlayersInGame(sim, state).map(async ({ playerId, playerKey }) => {
       views[`phone ${playerId}`] = await sim.read('/player/view', playerKey);

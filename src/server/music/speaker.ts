@@ -3,6 +3,7 @@ import type { TurnStep } from '../../shared/game';
 import { createBackgroundMusic, type BackgroundPlay } from './backgroundMusic';
 import { MusicError, type MusicBackend } from './musicPlayer';
 import type { MusicSettingsDocument } from './musicSettings';
+import type { MusicSource } from './musicSource';
 import { createSourcePlayer } from './sourcePlayer';
 import { createSpotifySource } from './spotifySource';
 
@@ -18,6 +19,8 @@ export class SongOutdated extends Error {}
 type SpeakerOptions = {
   music: MusicBackend;
   settings: MusicSettingsDocument;
+  /** Plays the Song files, before Spotify. Default: none, only Spotify plays. */
+  fileSource?: MusicSource;
   /** The step of the Turn, null when no game runs. */
   turnStep: () => Promise<TurnStep | null>;
   /** The Songs of the Background music. */
@@ -35,12 +38,13 @@ type SpeakerOptions = {
 export const createSpeaker = ({
   music,
   settings,
+  fileSource,
   turnStep,
   backgroundSongs,
   random,
   canPlayBackground,
 }: SpeakerOptions) => {
-  const player = createSourcePlayer([createSpotifySource({ music, settings })]);
+  const player = createSourcePlayer([...(fileSource ? [fileSource] : []), createSpotifySource({ music, settings })]);
   let lastCall: Promise<unknown> = Promise.resolve();
 
   const enqueue = <T>(call: () => Promise<T>): Promise<T> => {
@@ -158,16 +162,18 @@ export const createSpeaker = ({
     changeVolume: async (name: VolumeName, percent: number): Promise<void> => {
       const { speaker } = await settings.update((current) => ({ ...current, [name]: percent }));
 
-      if (!speaker) {
-        return;
-      }
-
       await enqueue(async () => {
         if ((await volumeNow()) !== name) {
           return;
         }
 
-        await player.setVolume(volumePercentNow);
+        try {
+          await player.setVolume(volumePercentNow);
+        } catch (error) {
+          if (speaker || !(error instanceof MusicError)) {
+            throw error;
+          }
+        }
       });
     },
     /**
@@ -177,7 +183,8 @@ export const createSpeaker = ({
     /**
      * Plays a preview or the speaker test from its start, at the Reveal volume. `checkAllowed` runs just before the
      * song and throws to refuse it. `findSources` runs in the queue, so the order of the calls stays, and it may throw too.
-     * A refusal or a device problem leaves the Background music as it is.
+     * An error before the first sound leaves the Background music as it is, unless the song needed another Music source:
+     * then the Background music is silent until its next song.
      */
     playOverBackground: (findSources: () => Promise<SongSources>, checkAllowed: CheckAllowed = allow): Promise<void> =>
       enqueue(() =>

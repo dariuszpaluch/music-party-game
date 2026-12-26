@@ -25,7 +25,7 @@
 
 ## Song files
 
-- With `MUSIC_DIR` a row can have the path of a Song file in the `file` column, with or without a Spotify link ([../collections.md](../collections.md#song-files)). The game does not play the file yet.
+- With `MUSIC_DIR` a row can have the path of a Song file in the `file` column, with or without a Spotify link ([../collections.md](../collections.md#song-files)). The file plays before Spotify ([music.md](music.md)).
 - Rows with the same id bring their sources together, also from the Collections that are not picked (the same as the year). A row keeps its own file when another row names a different one.
 - The path can hold the title. So no view, event or answer has it, also not after the Reveal and not in the Song list.
 
