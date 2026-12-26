@@ -174,6 +174,9 @@ const pl = {
   yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
     `MusicBrainz jest zajęty, ponawiam${activeProviders.length ? ` · ${sourceNames(activeProviders)} sprawdza` : ''} · gotowe: ${done} · zostało: ${left}`,
   yearsStop: 'Zatrzymaj',
+  aiLimitQuestion: (limit: number) =>
+    `AI doszło do limitu pytań (${limit}) i już nie pyta. Zresetować limit? Każde pytanie kosztuje.`,
+  aiLimitMore: (limit: number) => `Resetuj, do ${limit} kolejnych pytań`,
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
     'look-up-failed': 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
@@ -808,6 +811,9 @@ const en: Dictionary = {
   yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
     `MusicBrainz is busy, trying again${activeProviders.length ? ` · ${sourceNames(activeProviders)} is checking` : ''} · done: ${done} · left: ${left}`,
   yearsStop: 'Stop',
+  aiLimitQuestion: (limit: number) =>
+    `AI reached the limit of questions (${limit}) and asks no more. Reset the limit? Each question costs money.`,
+  aiLimitMore: (limit: number) => `Reset, up to ${limit} more questions`,
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {
     'look-up-failed': 'The check stopped. Start it again - it continues where it stopped.',

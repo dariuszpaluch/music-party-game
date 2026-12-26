@@ -21,11 +21,15 @@ import {
   withKnownAnswers,
   type KeptAiAnswer,
   type SongInRun,
+  type SongOutcome,
 } from './songInRun';
 import { canCheck, type YearCheckSong, type YearCheckSongs } from './yearCheckSongs';
 
-/** `spotifyIds` checks these songs again, also with a result. `collection` takes the songs that wait for a check. */
+/** `spotifyIds` checks these songs again, in this order, also with a result. `collection` takes the songs that wait for a check. */
 export type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
+
+/** `waitingIds`: those of the songs that still wait for a check. */
+type StartChoice = SongChoice | { waitingIds: readonly string[] };
 
 /** `limit`: how many songs one run asks AI about. */
 export type YearAi = { client: AiYearClient; limit: number };
@@ -41,7 +45,7 @@ type Worker = {
 
 type Run = {
   state: 'open' | 'stopping' | 'ended';
-  /** By Spotify id, in the order of the check. A song leaves when it is settled, saved or given up. */
+  /** By Spotify id, in the order of the check: the songs that the host chose are first. A song leaves when it is settled, saved or given up. */
   songs: Map<string, SongInRun>;
   workers: Record<YearProvider, Worker>;
   /** False during the copy step: no worker may start. */
@@ -49,6 +53,8 @@ type Run = {
   /** The files cannot be read or written: no result is saved any more. */
   isBroken: boolean;
   isAiLimitReached: boolean;
+  /** The songs that got no question to AI because of the limit. */
+  missedByAi: Set<string>;
   /** The run ends when the last one ends. */
   openTasks: number;
   /** Aborted to end the wait for a new try at MusicBrainz. Each question has a new one. */
@@ -82,6 +88,7 @@ const createRun = ({
   isCopied: false,
   isBroken: false,
   isAiLimitReached: false,
+  missedByAi: new Set(),
   openTasks: 0,
   retries: new AbortController(),
   copyOnlySongs,
@@ -160,11 +167,19 @@ export const createYearCheck = ({
         left: new Set([...waitingIds, ...unevenSongs]).size,
         unsure: checked.filter(isUnsureYear).length,
         stopped: shownRun.stopReason,
+        reachedAiLimit: findReachedAiLimit(shownRun),
         providers: { musicBrainz: workOf(run, 'musicBrainz'), ai: workOf(run, 'ai') },
         queued: queuedIdsOf(shownRun),
         run: { done: shownRun.doneSongs, left: shownRun.copyOnlySongs + shownRun.songs.size },
       },
     };
+  };
+
+  const findReachedAiLimit = ({ isAiLimitReached, missedByAi, state, songs }: Run): number | null => {
+    const canUseAi =
+      missedByAi.size > 0 || (state === 'open' && [...songs.values()].some((song) => song.ai === undefined));
+
+    return ai && ai.limit > 0 && isAiLimitReached && canUseAi ? ai.limit : null;
   };
 
   const findOpenRun = (): Run | undefined => nextRun ?? (run.state === 'open' ? run : undefined);
@@ -254,10 +269,16 @@ export const createYearCheck = ({
     run.doneSongs += run.songs.delete(spotifyId) ? 1 : 0;
   };
 
-  const reportAiLimit = ({ musicBrainz, ai: answer }: SongInRun): void => {
+  const reportAiLimit = ({ spotifyId, musicBrainz, ai: answer }: SongInRun): void => {
     const missesAiAnswer = musicBrainz !== undefined && answer === undefined;
 
-    if (run.isAiLimitReached && run.state === 'open' && missesAiAnswer && run.stopReason === null) {
+    if (!run.isAiLimitReached || run.state !== 'open' || !missesAiAnswer) {
+      return;
+    }
+
+    run.missedByAi.add(spotifyId);
+
+    if (run.stopReason === null) {
       run.stopReason = 'ai-limit-reached';
       console.error('[music-party] Year check stopped:', `One run asks AI about at most ${ai?.limit} songs`);
     }
@@ -271,16 +292,19 @@ export const createYearCheck = ({
     }
   };
 
+  const findOutcomeOf = (song: SongInRun): SongOutcome =>
+    findOutcome(song, {
+      musicBrainz: canAnswer('musicBrainz', song.spotifyId),
+      ai: canAnswer('ai', song.spotifyId),
+    });
+
   /** Writes or gives up every song that no provider can still answer about, or that an answer confirms. */
   const settleSongs = async (): Promise<void> => {
     const toWrite: SongInRun[] = [];
 
     for (const song of [...run.songs.values()].filter(({ isBeingWritten }) => !isBeingWritten)) {
       const { spotifyId, musicBrainz } = song;
-      const outcome = findOutcome(song, {
-        musicBrainz: canAnswer('musicBrainz', spotifyId),
-        ai: canAnswer('ai', spotifyId),
-      });
+      const outcome = findOutcomeOf(song);
 
       if (outcome === 'wait') {
         continue;
@@ -301,7 +325,12 @@ export const createYearCheck = ({
     endUselessWait();
 
     for (const song of toWrite) {
-      await writeResult(song);
+      if (findOutcomeOf(song) === 'wait') {
+        run.songs.set(song.spotifyId, song);
+        startIdleWorkers();
+      } else {
+        await writeResult(song);
+      }
     }
   };
 
@@ -456,6 +485,12 @@ export const createYearCheck = ({
     }
   };
 
+  const startIdleWorkers = (): void => {
+    const idleProviders = YEAR_PROVIDERS.filter(isIdle);
+    idleProviders.forEach(takeNext);
+    idleProviders.forEach(startWorker);
+  };
+
   const copyYears = async (): Promise<void> => {
     await save(copySongYears(dir));
     run.doneSongs += run.copyOnlySongs;
@@ -493,7 +528,27 @@ export const createYearCheck = ({
     }
   };
 
-  const start = async (choice: SongChoice): Promise<void> => {
+  /** Puts the chosen songs before the rest of the run, also those that it has already, but after an earlier choice. */
+  const addToRun = (openRun: Run, songs: SongInRun[], chosenIds: string[] = []): void => {
+    const added = new Map(songs.map((song) => [song.spotifyId, song]));
+
+    chosenIds.forEach((id) => {
+      const song = openRun.songs.get(id);
+
+      if (song && !song.isChosen) {
+        openRun.songs.delete(id);
+        added.set(id, { ...song, isChosen: true });
+      }
+    });
+
+    const addedInOrder = chosenIds.length > 0 ? chosenIds.flatMap((id) => added.get(id) ?? []) : songs;
+    const all = [...openRun.songs.values(), ...new Set(addedInOrder)];
+    const inOrder = [...all.filter(({ isChosen }) => isChosen), ...all.filter(({ isChosen }) => !isChosen)];
+    openRun.songs.clear();
+    inOrder.forEach((song) => openRun.songs.set(song.spotifyId, song));
+  };
+
+  const start = async (choice: StartChoice): Promise<void> => {
     const stopCountBeforeRead = stopCount;
     yearCheckSongs.dropCache();
     const list = await yearCheckSongs.cached();
@@ -503,10 +558,18 @@ export const createYearCheck = ({
     }
 
     const chosenIds = 'spotifyIds' in choice ? choice.spotifyIds : undefined;
-    const filteredIds = findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
+    const filteredIds =
+      'waitingIds' in choice
+        ? new Set(choice.waitingIds)
+        : findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
     const openRun = findOpenRun();
     const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
-    const wanted = chosenIds ? [...new Set(chosenIds)] : list.waitingIds.filter((id) => filteredIds.has(id));
+    const waitingIds = new Set(list.waitingIds);
+    const wanted = chosenIds
+      ? [...new Set(chosenIds)]
+      : [...('waitingIds' in choice ? filteredIds : waitingIds)].filter(
+          (id) => filteredIds.has(id) && waitingIds.has(id),
+        );
     const songs = wanted
       .filter((id) => checkable.has(id) && !openRun?.songs.has(id))
       .map((id) => checkable.get(id)!)
@@ -515,13 +578,11 @@ export const createYearCheck = ({
       );
 
     if (openRun) {
-      songs.forEach((song) => openRun.songs.set(song.spotifyId, song));
+      addToRun(openRun, songs, chosenIds);
 
       if (openRun === run && run.isCopied) {
         void runTask(settleSongs);
-        const idleProviders = YEAR_PROVIDERS.filter(isIdle);
-        idleProviders.forEach(takeNext);
-        idleProviders.forEach(startWorker);
+        startIdleWorkers();
       }
 
       return;
@@ -546,8 +607,38 @@ export const createYearCheck = ({
     }
   };
 
+  const askMoreAi = async (): Promise<void> => {
+    const limitedRun = run;
+
+    if (nextRun || findReachedAiLimit(limitedRun) === null) {
+      return;
+    }
+
+    const waitingIds = [...limitedRun.missedByAi];
+    const finishedIds = waitingIds.filter((id) => !limitedRun.songs.has(id));
+    limitedRun.isAiLimitReached = false;
+    limitedRun.missedByAi = new Set();
+
+    if (limitedRun.state === 'open') {
+      limitedRun.askedSongs = 0;
+      limitedRun.stopReason = limitedRun.stopReason === 'ai-limit-reached' ? null : limitedRun.stopReason;
+      setWorker('ai', { isClosed: false });
+    }
+
+    await start({ waitingIds });
+
+    if (run === limitedRun) {
+      run.doneSongs -= finishedIds.filter((id) => run.songs.has(id)).length;
+    }
+  };
+
   return {
     status,
+    /**
+     * Call after the host agreed to pay for more questions: AI may ask about as many songs again, first about those that
+     * the limit left out. Does nothing when `reachedAiLimit` is null.
+     */
+    askMoreAi,
     /**
      * Adds the songs to the current run. After `stop` it makes a new run, which waits for the requests in progress. A
      * `stop` before it resolves cancels it: it takes no song.
@@ -572,6 +663,7 @@ export const createYearCheck = ({
     /** Call after the host confirmed the year: takes the song out of the check, also when a request about it runs. */
     forget: (spotifyId: string): void => {
       run.songs.delete(spotifyId);
+      run.missedByAi.delete(spotifyId);
       nextRun?.songs.delete(spotifyId);
       keptAiAnswers.delete(spotifyId);
       endUselessWait();

@@ -125,6 +125,7 @@ describe('year routes (fake MusicBrainz)', () => {
       left: 4,
       unsure: 0,
       stopped: null,
+      reachedAiLimit: null,
       providers: IDLE_PROVIDERS,
       queued: [],
       run: { done: 0, left: 0 },
@@ -227,7 +228,7 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(
       ((await (await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] })).json()) as YearsStatus).job
         .queued,
-    ).toEqual(['UNKNOWN', 'NEWER', 'SHARED']);
+    ).toEqual(['NEWER', 'UNKNOWN', 'SHARED']);
 
     const stopped = (await (await call('POST', 'years/stop')).json()) as YearsStatus;
     expect(stopped.job.queued).toEqual([]);
