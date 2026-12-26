@@ -201,6 +201,8 @@ describe('buildSongsPage', () => {
     { tab: 'all', ids: ['MOON', 'DAWN', 'STAR', 'SUN'] },
     { tab: 'on', ids: ['MOON', 'DAWN', 'SUN'] },
     { tab: 'off', ids: ['STAR'] },
+    { tab: 'confirmed', ids: ['DAWN', 'STAR'] },
+    { tab: 'unconfirmed', ids: ['MOON', 'SUN'] },
     { tab: 'unsure', ids: ['MOON'] },
   ] as const)('shows the songs of the tab "$tab", and the other counts stay', ({ tab, ids }) => {
     expect(idsOf({ tab })).toEqual(ids);

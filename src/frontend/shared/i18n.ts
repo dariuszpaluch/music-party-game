@@ -460,6 +460,8 @@ const pl = {
     all: 'Wszystkie',
     on: 'Włączone',
     off: 'Wyłączone',
+    confirmed: 'Potwierdzone',
+    unconfirmed: 'Niepotwierdzone',
     unsure: 'Niepewne',
   } satisfies Record<SongTab, string>,
   songsCount: (scope: number, off: number) =>
@@ -1095,6 +1097,8 @@ const en: Dictionary = {
     all: 'All',
     on: 'On',
     off: 'Off',
+    confirmed: 'Confirmed',
+    unconfirmed: 'Unconfirmed',
     unsure: 'Unsure',
   } satisfies Record<SongTab, string>,
   songsCount: (scope: number, off: number) => `${scope} ${scope === 1 ? 'song' : 'songs'} · ${off} switched off`,
