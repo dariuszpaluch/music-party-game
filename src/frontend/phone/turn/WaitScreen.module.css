@@ -1,18 +1,9 @@
 .clock {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  justify-content: center;
   margin-top: 8px;
 }
 
 .clock[data-frozen='true'] {
   opacity: 0.55;
-}
-
-.label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-3);
-  overflow-wrap: anywhere;
 }

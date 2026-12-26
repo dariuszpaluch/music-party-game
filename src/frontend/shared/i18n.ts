@@ -359,7 +359,6 @@ const pl = {
   theirTurn: (name: string) => `Teraz gra ${name}`,
   waitSelecting: 'Wybiera miejsce dla piosenki.',
   waitAsking: 'Myśli, czy zna tytuł.',
-  waitClock: (name: string) => `Czas: ${name}`,
   myTimeline: 'Twoja oś czasu',
   myTimelineClose: 'Zamknij',
   meBar: (cards: number, tokens: number, max: number) =>
@@ -994,7 +993,6 @@ const en: Dictionary = {
   theirTurn: (name: string) => `Now playing: ${name}`,
   waitSelecting: 'Selecting a position for the song.',
   waitAsking: 'Thinking whether they know the title.',
-  waitClock: (name: string) => `${name}'s time`,
   myTimeline: 'Your timeline',
   myTimelineClose: 'Close',
   meBar: (cards: number, tokens: number, max: number) =>

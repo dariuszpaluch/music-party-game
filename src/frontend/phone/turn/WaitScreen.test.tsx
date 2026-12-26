@@ -24,7 +24,7 @@ describe('WaitScreen', () => {
 
     expect(byTestId('their-turn')?.querySelector('h1')?.textContent).toBe(t.theirTurn('Kasia'));
     expect(byTestId('their-turn')?.textContent).toContain(t.waitSelecting);
-    expect(byTestId('watch-clock')?.textContent).toContain(t.waitClock('Kasia'));
+    expect(byTestId('watch-clock')?.textContent).toBe('42');
   });
 
   it('shows the sub of the Answer step once the position is confirmed', () => {
