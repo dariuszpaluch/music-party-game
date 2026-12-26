@@ -28,7 +28,7 @@ Some Band,Some Song,1999,,rock/some-song.mp3
 
 The `file` column names a music file on the server, for example `rock/some-song.mp3`. It works only when `MUSIC_DIR` is set ([setup.md](setup.md#environment)). Without `MUSIC_DIR` the app ignores the column.
 
-The file plays on the TV page, not on the speaker. When the file is missing or the browser cannot play it, a Song with a link plays from Spotify. A Song with only a file is then swapped for the next Card. The server log names each missing file once. How it works: [features/music.md](features/music.md).
+The file plays on the TV page, not on the speaker. The order is fixed: the file first, then Spotify. When the file is missing or the browser cannot play it, a Song with a link plays from Spotify. A Song with only a file is then swapped for the next Card. The app does not convert files. The server log names each missing file once. How it works: [features/music.md](features/music.md).
 
 - The path starts in `MUSIC_DIR`. `rock/song.mp3` and `rock\song.mp3` are the same path.
 - The app reads the title, the artist and the year from the tags of the file (for example ID3 in an MP3) when the row does not have them. A year in the tags must have four digits, else the app ignores it. The app does not write this year into the CSV. The server log names each file with broken tags once.
@@ -36,8 +36,9 @@ The file plays on the TV page, not on the speaker. When the file is missing or t
 - The tags often have the year of a remaster or a compilation, and a Year check does not take a Song without a year in the CSV. Put the year in the CSV when you want to be sure.
 - The app opens only `mp3`, `flac`, `m4a`, `aac`, `ogg`, `opus` and `wav` files inside `MUSIC_DIR`. It refuses `..`, a path from the root of the disk and a link that points outside the folder.
 - A path with Polish letters works also when the file name comes from a Mac, which stores these letters in another form.
-- The id of a Song is its Spotify id. A Song with only a file gets an id from its path. When you move or rename the file and change the path, it is a new Song: it loses its edits of title and artist, its place in the Play history and its switch.
-- When a Song is in several rows or files with the same Spotify link, one row can give the link and another one the file.
+- The id of a Song is its Spotify id. A Song with only a file gets an id from its path. When you change the path, or add a Spotify link later, it is a new Song: it loses its edits of title and artist, its place in the Play history and its switch.
+- When a Song is in several rows or files with the same Spotify link, one row can give the link and another one the file. The Song then has both.
+- A row with only a file and another row with only a link are two Songs, also when they are the same song. Both can come up in one game. To join them, put the link and the file in one row.
 
 ## The `.json` file
 

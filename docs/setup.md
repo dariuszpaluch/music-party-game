@@ -5,7 +5,7 @@ How to install and run the app at home. What you need first: [README](../README.
 ## Run with Docker
 
 ```bash
-cp .env.example .env     # then set the Spotify client id and secret and the two addresses (see below)
+cp .env.example .env     # then set the Spotify client id and secret (or see "Run without Spotify") and the two addresses
 # put your CSV files in ./decks (the folder is in the repo)
 docker compose up -d --build
 ```
@@ -22,7 +22,7 @@ Open the TV page on the laptop at `http://127.0.0.1:3007/admin`. Phones open `ht
 
 You can play with only your own music files. Then you need no Spotify account, no Spotify app and no speaker: the music plays on the TV page.
 
-1. Put the music files in a folder and set `MUSIC_DIR` to it. In Docker, set `MUSIC_DIR=/music` in `docker-compose.yml` and turn on its volume.
+1. Put the music files in a folder and set `MUSIC_DIR` to it. In Docker, turn on `MUSIC_DIR: /music` and the volume of the music in `docker-compose.yml`, and put your folder in that volume.
 2. Make Collections where every Song has a path in the `file` column ([Song files](collections.md#song-files)).
 3. Leave `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` empty in `.env`. You still set `MUSIC_PARTY_PUBLIC_URL`. You do not need `MUSIC_PARTY_LOGIN_URL`.
 
@@ -32,7 +32,7 @@ Then start the app with Docker. From source, use `NODE_ENV=production pnpm start
 - A Collection where one Song has only a link needs Spotify, so the game does not start with it. Switch the Song off in the Song list, or choose another Collection.
 - Without the keys and without `MUSIC_DIR` the app does not start in production. The error says what to set.
 
-With the keys set, a game where every Song has a file starts without the login too. When a file does not play, the TV then asks you to connect Spotify.
+With the keys set, a game where every Song has a file starts without the login too. When the file of a Song with a link does not play, the TV then asks you to connect Spotify.
 
 ## The two addresses
 
@@ -71,7 +71,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production, unless `MUSIC_DIR` is set ([Run without Spotify](#run-without-spotify)). Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
-| `MUSIC_DIR` | Optional. Folder with your music files. The `file` column of a collection file holds a path in this folder ([Song files](collections.md#song-files)). The files play on the TV page, and their tags can give the title, the artist, the year and the cover. The app only reads the folder, and opens nothing outside it. Without `HOST_KEY` anyone on the network can download the file of the song that plays. Empty: the `file` column is ignored. Docker: set `MUSIC_DIR=/music` in `docker-compose.yml` and turn on the read-only volume next to `./decks` |
+| `MUSIC_DIR` | Optional. Folder with your music files. The `file` column of a collection file holds a path in this folder ([Song files](collections.md#song-files)). The files play on the TV page, and their tags can give the title, the artist, the year and the cover. The app never writes to the folder. Who can get the files: [Security](#security). Empty: the `file` column is ignored. Docker: turn on `MUSIC_DIR: /music` and the read-only volume in `docker-compose.yml` |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks Claude about each Song that MusicBrainz did not confirm. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
 | `YEAR_CHECK_AI_MODEL` | Claude model of the Year check. Default `claude-opus-5-5` |
@@ -85,6 +85,8 @@ The app reads its variables in one place, `src/config.ts`.
 
 - Run the app only on your home network. Never put it on the internet.
 - The TV (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API. A Year check asks Claude only when `HOST_KEY` is set, because each question costs money.
+- Without `HOST_KEY`, a guest can also load the Song file that plays now, and its tags can hold the title. The address of the file is random and stops working when the song changes.
+- The app opens only music files inside `MUSIC_DIR`. A collection file from a stranger cannot make it open another file: it refuses `..`, a path from the root of the disk and a link that points outside the folder.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
 - The server answers only to an IP address, `localhost` or the host of `MUSIC_PARTY_PUBLIC_URL` or `MUSIC_PARTY_LOGIN_URL`. With a host name behind a proxy, set one of them, or requests get a 403.
 - Please set `MUSICBRAINZ_CONTACT` (an e-mail or a project URL). MusicBrainz asks for a contact in the User-Agent.
@@ -96,6 +98,8 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), the Switched-off songs, and the last game of each played Song (its id and a game number). The app writes a CSV file only to save the result of a Year check or a year you confirmed.
 
 A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
+
+Your music files stay at home: the app sends no Song file, no path and no cover from a file to another service. When the Spotify keys are set and a Song has a link but no cover in its file, the app asks Spotify for the cover at the Reveal.
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 

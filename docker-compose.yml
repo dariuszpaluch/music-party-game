@@ -20,7 +20,7 @@ services:
       # Folder with the CSV song lists. The app writes the results of a year check and the years of the host into them.
       - ./decks:/decks
       # Folder with your music files, read-only: the app never writes to it
-      # - ./music:/music:ro
+      # - /path/to/your/music:/music:ro
     ports:
       - '3007:3000'
 
