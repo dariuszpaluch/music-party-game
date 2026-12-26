@@ -3,9 +3,9 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
-import { SONG_FILE_EVENT, type SongFileEvent, type SongFilePlay } from '../../shared/music';
+import { SONG_FILE_EVENT, type MusicStatus, type SongFileEvent, type SongFilePlay } from '../../shared/music';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
-import { createFakeMusic, type FakeMusic } from './fakeMusic';
+import { createFakeMusic, fakeTrack, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
 
 const AUDIO = 'made-up audio';
@@ -338,6 +338,30 @@ describe('a game with Song files (fake TV pages)', () => {
     ).toEqual([]);
   });
 
+  it('plays the file of the next Song after a new login, when Spotify could not be stopped without one', async () => {
+    writeCollection((year) => `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},hidden-${year}.mp3`);
+    await start();
+    const { plays } = await tv(playing);
+    await party.readyToStart({ players: ['Kasia'], collections: ['files'] });
+    ['hidden-1970.mp3', 'hidden-1975.mp3', 'hidden-1980.mp3', 'hidden-1985.mp3', 'hidden-1990.mp3'].forEach((name) =>
+      rmSync(path.join(dir, 'music', name)),
+    );
+    await party.send('/api/host/game/start');
+    expect(spotifyPlays()).toHaveLength(1);
+    [1970, 1975, 1980, 1985, 1990].forEach((year) => save(`hidden-${year}.mp3`));
+    music.loseLogin();
+    await party.endDeadline();
+    await party.send('/api/host/game/next');
+    expect((await party.tvView()).problem).toBe('source-not-stopped');
+    expect(plays.at(-1) ?? null).toBeNull();
+
+    await party.loginToSpotify();
+    await until(() => !!plays.at(-1));
+
+    expect((await party.tvView()).problem).toBeNull();
+    expect(spotifyPlays()).toHaveLength(1);
+  });
+
   describe('without Spotify', () => {
     const NO_SPOTIFY = { music: null };
     const fileRow = (year: number): string => `Band,Hidden ${year},${year},,hidden-${year}.mp3`;
@@ -397,6 +421,18 @@ describe('a game with Song files (fake TV pages)', () => {
         await chooseCollections('same', 'links'),
         await chooseCollections('files'),
       ]).toEqual([false, true, false]);
+    });
+
+    it('says that files can play only while a picked Song has a file', async () => {
+      writeFileSync(path.join(dir, 'links.csv'), ['artist,title,year,spotify', 'Band,Hidden,2001,S2001'].join('\n'));
+      await start();
+      const filesCanPlay = async () =>
+        ((await (await fetch(`${party.url}/api/host/music`)).json()) as MusicStatus).filesCanPlay;
+
+      await chooseCollections('files');
+      expect(await filesCanPlay()).toBe(true);
+      await chooseCollections('links');
+      expect(await filesCanPlay()).toBe(false);
     });
 
     it('needs Spotify for every Song when the app has no folder of Song files', async () => {
@@ -460,6 +496,33 @@ describe('a game with Song files (fake TV pages)', () => {
     });
 
     it.each([
+      ['asks for the login before the login', () => ({ music }), 'not-connected'],
+      ['says that the Deck is too small with no Spotify keys', () => NO_SPOTIFY, 'deck-empty'],
+    ])('%s when no Song has its data in its file', async (_what, options, error) => {
+      writeCollection((year) => `,,,https://open.spotify.com/track/S${year},hidden-${year}.mp3`);
+
+      music.track = async (spotifyId) => {
+        if (!(await music.connected())) {
+          throw new MusicError('not-connected');
+        }
+
+        return fakeTrack(spotifyId);
+      };
+
+      await start(options());
+      await tv(playing);
+      await party.join('Kasia');
+
+      expect(await chooseCollections('files')).toBe(false);
+      expect(await startError()).toEqual({ status: 400, error });
+
+      if (error === 'not-connected') {
+        await party.loginToSpotify();
+        expect(await startStatus()).toBe(204);
+      }
+    });
+
+    it.each([
       ['with no Spotify keys', () => NO_SPOTIFY],
       ['before the login', () => ({ music })],
     ])('keeps the Card and says that no TV is open, also at the Reveal, %s', async (_when, options) => {
@@ -499,6 +562,7 @@ describe('a game with Song files (fake TV pages)', () => {
 
       expect(await (await get('/api/host/music')).json()).toEqual({
         connected: false,
+        filesCanPlay: true,
         speaker: null,
         revealVolume: 50,
         quietVolume: 25,

@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import { DEFAULT_SETTINGS } from '../../../shared/game';
+import type { MusicStatus } from '../../../shared/music';
 import { HostControlsContext } from '../../hostControls/hostControls';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount } from '../../testing/mount';
@@ -17,6 +18,7 @@ const music: ReturnType<typeof useMusic> = {
   status: undefined,
   problem: null,
   actionProblem: null,
+  refresh: () => undefined,
   pickSpeaker: async () => undefined,
   setRevealVolume: async () => undefined,
   setQuietVolume: async () => undefined,
@@ -64,6 +66,7 @@ describe('TvSettingsDialog', () => {
       <HostControlsContext.Provider value={{ t, sender: 'tv', game: null }}>
         <TvSettingsDialog
           variant="game"
+          needsLogin={false}
           settings={{ ...DEFAULT_SETTINGS, phoneHost: 'Ola' }}
           music={music}
           players={[
@@ -93,33 +96,68 @@ describe('TvSettingsDialog', () => {
     ]);
   });
 
-  it('has the volumes in a game without Spotify, with no Speaker choice and no word about the login', () => {
-    const problem = 'not-connected';
-    const status = {
+  describe('the music part of a game', () => {
+    const device = { id: 'tv-1', name: 'TV', restricted: false, supportsVolume: false };
+    const status: MusicStatus = {
       connected: false,
+      filesCanPlay: true,
       speaker: null,
       revealVolume: 50,
       quietVolume: 25,
       devices: [],
-      problem,
-    } as const;
-    const { byTestId } = mount(
-      <HostControlsContext.Provider value={{ t, sender: 'tv', game: null }}>
-        <TvSettingsDialog
-          variant="game"
-          settings={DEFAULT_SETTINGS}
-          music={{ ...music, status: { ...status, devices: [] }, problem }}
-          players={[]}
-          table={null}
-          onClose={() => undefined}
-        />
-      </HostControlsContext.Provider>,
-    );
+      problem: 'not-connected',
+    };
 
-    expect(byTestId('quiet-volume')).not.toBeNull();
-    expect(byTestId('reveal-volume')).not.toBeNull();
-    expect(byTestId('speaker')).toBeNull();
-    expect(byTestId('music-problem')).toBeNull();
+    const mountWith = (change: Partial<MusicStatus>) => {
+      const shown = { ...status, ...change };
+
+      return mount(
+        <HostControlsContext.Provider value={{ t, sender: 'tv', game: null }}>
+          <TvSettingsDialog
+            variant="game"
+            needsLogin={false}
+            settings={DEFAULT_SETTINGS}
+            music={{ ...music, status: shown, problem: shown.problem }}
+            players={[]}
+            table={null}
+            onClose={() => undefined}
+          />
+        </HostControlsContext.Provider>,
+      );
+    };
+
+    it('has the volumes in a game without Spotify, with no Speaker choice and no word about the login', () => {
+      const { byTestId } = mountWith({});
+
+      expect(byTestId('quiet-volume')).not.toBeNull();
+      expect(byTestId('reveal-volume')).not.toBeNull();
+      expect(byTestId('speaker')).toBeNull();
+      expect(byTestId('music-problem')).toBeNull();
+    });
+
+    it('says that the login is lost when no Song files can play', () => {
+      const { byTestId } = mountWith({ filesCanPlay: false, problem: 'token-invalid' });
+
+      expect(byTestId('music-problem')?.textContent).toBe(t.musicProblems['token-invalid']);
+    });
+
+    it.each([
+      ['locked', false],
+      ['open when Song files can play', true],
+    ])('the volumes of a Speaker without a volume are %s', (_state, filesCanPlay) => {
+      const { byTestId } = mountWith({
+        connected: true,
+        filesCanPlay,
+        speaker: device,
+        devices: [device],
+        problem: null,
+      });
+
+      expect(['quiet-volume', 'reveal-volume'].map((id) => byTestId<HTMLInputElement>(id)?.disabled)).toEqual([
+        !filesCanPlay,
+        !filesCanPlay,
+      ]);
+    });
   });
 
   it('opens the Unsure years of all Collections, the ones that it counts', async () => {

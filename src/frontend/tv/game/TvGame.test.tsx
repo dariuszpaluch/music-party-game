@@ -4,7 +4,7 @@
 import { act, type ReactNode } from 'react';
 
 import { DEFAULT_SETTINGS, type PlayingTvView } from '../../../shared/game';
-import { MUSIC_PROBLEMS } from '../../../shared/music';
+import { MUSIC_PROBLEMS, type MusicStatus } from '../../../shared/music';
 import { HostControlsContext, hostedGameOf } from '../../hostControls/hostControls';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
@@ -15,9 +15,17 @@ import { TvGame } from './TvGame';
 
 jest.mock('../../shared/postAction', () => ({ postAction: jest.fn() }));
 jest.mock('./turn/useFlip', () => ({ useFlip: () => undefined }));
-jest.mock('../useMusic', () => ({ useMusic: () => ({ status: undefined }) }));
+let mockStatus: Partial<MusicStatus> | undefined;
+const mockRefresh = jest.fn();
+jest.mock('../useMusic', () => ({
+  useMusic: () => ({ status: mockStatus, problem: mockStatus?.problem ?? null, refresh: mockRefresh }),
+}));
 
 const send = jest.mocked(postAction);
+
+afterEach(() => {
+  mockStatus = undefined;
+});
 
 const reveal = makeReveal({
   turnId: 'turn-1',
@@ -117,6 +125,65 @@ describe('the banner of a Music problem', () => {
     rerender(tvWith('not-connected'));
 
     expect(byTestId('game-music-problem')?.textContent).toBe(`${t.musicProblems['not-connected']}Połącz Spotify`);
+  });
+
+  describe('source-not-stopped, when Spotify cannot be stopped without a login', () => {
+    const problemText = t.musicProblems['source-not-stopped'];
+
+    it.each(LOGIN_PROBLEMS_IN_GAME)('says it and offers the login next to the retry (%s)', (problem) => {
+      mockStatus = { filesCanPlay: true, connected: false, problem, devices: [] };
+      const { byTestId } = mountWith('source-not-stopped');
+
+      expect(byTestId('game-music-problem')?.textContent).toBe(
+        `${problemText} ${t.musicProblems[problem]}Spróbuj ponowniePołącz Spotify`,
+      );
+      expect(byTestId('connect-spotify')).not.toBeNull();
+    });
+
+    it('offers no login while Spotify is connected', () => {
+      mockStatus = { filesCanPlay: true, connected: true, problem: 'speaker-offline', devices: [] };
+
+      expect(mountWith('source-not-stopped').byTestId('connect-spotify')).toBeNull();
+    });
+
+    it('reads the login again when the problem comes', () => {
+      const { rerender } = mount(gameWith(view));
+      mockRefresh.mockClear();
+      rerender(gameWith({ ...view, problem: 'source-not-stopped' }));
+
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why a new login did not finish, also after the status comes', () => {
+      window.history.replaceState(null, '', '/admin?spotify=failed');
+      const { byTestId, rerender } = mountWith('source-not-stopped');
+      mockStatus = { filesCanPlay: true, connected: false, problem: 'token-invalid', devices: [] };
+      rerender(gameWith({ ...view, problem: 'source-not-stopped' }));
+
+      expect(byTestId('game-music-problem')?.textContent).toBe(
+        `${t.loginProblems.failed}Spróbuj ponowniePołącz Spotify`,
+      );
+    });
+
+    it.each([
+      ['source-not-stopped' as const, true],
+      [null, false],
+    ])('the settings show the lost login only when the game needs it (%s)', (problem, isShown) => {
+      Object.assign(globalThis, { fetch: () => new Promise(() => undefined) });
+      mockStatus = {
+        filesCanPlay: true,
+        connected: false,
+        problem: 'token-invalid',
+        devices: [],
+        speaker: null,
+        revealVolume: 50,
+        quietVolume: 25,
+      };
+      const { byTestId } = mountWith(problem);
+      act(() => byTestId('game-settings-open')?.click());
+
+      expect(byTestId('music-problem')?.textContent).toBe(isShown ? t.musicProblems['token-invalid'] : undefined);
+    });
   });
 
   it('keeps the text of another problem after a login that did not finish', () => {

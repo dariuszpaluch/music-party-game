@@ -26,6 +26,8 @@ type MusicRouteOptions = {
   /** Null: the server has no Spotify keys. */
   music: MusicBackend | null;
   settings: MusicSettingsDocument;
+  /** A Song of the picked Collections has a Song file. */
+  filesCanPlay: () => Promise<boolean>;
   speaker: Speaker;
   game: Pick<GameDocument, 'get'>;
   publicUrl?: string;
@@ -39,6 +41,7 @@ type MusicRouteOptions = {
 export const createMusicRoutes = ({
   music,
   settings,
+  filesCanPlay,
   speaker,
   game,
   publicUrl,
@@ -51,9 +54,10 @@ export const createMusicRoutes = ({
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker: chosen, revealVolume, quietVolume } = await settings.get();
+    const common = { filesCanPlay: await filesCanPlay(), speaker: chosen, revealVolume, quietVolume };
 
     if (!music) {
-      return { connected: false, speaker: chosen, revealVolume, quietVolume, devices: [], problem: null };
+      return { ...common, connected: false, devices: [], problem: null };
     }
 
     try {
@@ -61,18 +65,16 @@ export const createMusicRoutes = ({
       const gone = chosen && !devices.some(({ id }) => id === chosen.id);
       const problem = gone ? 'speaker-offline' : null;
 
-      return { connected: true, fake: music.fake, speaker: chosen, revealVolume, quietVolume, devices, problem };
+      return { ...common, connected: true, fake: music.fake, devices, problem };
     } catch (error) {
       if (!(error instanceof MusicError)) {
         throw error;
       }
 
       return {
+        ...common,
         connected: !isLoginLost(error.code),
         fake: music.fake,
-        speaker: chosen,
-        revealVolume,
-        quietVolume,
         devices: [],
         problem: error.code,
       };

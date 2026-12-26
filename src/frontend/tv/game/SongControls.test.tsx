@@ -130,6 +130,36 @@ describe('SongControls', () => {
     expect([onTogglePause, onSeek, onOmitSong].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
   });
 
+  const SPEAKER = { id: 'tv-1', name: 'TV' };
+  const NO_VOLUME = [{ ...SPEAKER, restricted: false, supportsVolume: false }];
+  const status = {
+    connected: true,
+    filesCanPlay: false,
+    speaker: null,
+    revealVolume: 50,
+    quietVolume: 25,
+    devices: [],
+    problem: null,
+  };
+
+  it.each<[string, Partial<NonNullable<Props['status']>>, boolean]>([
+    ['locked with no Speaker', {}, true],
+    ['locked with a Speaker without a volume', { speaker: SPEAKER, devices: NO_VOLUME }, true],
+    ['open with no Speaker when Song files can play', { filesCanPlay: true }, false],
+    [
+      'open with a Speaker without a volume when Song files can play',
+      { filesCanPlay: true, speaker: SPEAKER, devices: NO_VOLUME },
+      false,
+    ],
+  ])('the volume buttons are %s', (_case, change, locked) => {
+    const { byTestId } = render({ status: { ...status, ...change } });
+
+    expect(['volume-down', 'volume-up'].map((id) => byTestId<HTMLButtonElement>(id)?.disabled)).toEqual([
+      locked,
+      locked,
+    ]);
+  });
+
   it('has the Omit song button with a sub-line, and Repeat turn, only in the placing step', () => {
     expect(render({}).byTestId('omit-song')?.textContent).toBe('Wyłącz piosenkęna stałe');
 

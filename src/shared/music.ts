@@ -32,6 +32,8 @@ export type SpeakerChoice = { id: string; name: string };
 /** `problem` is why the devices are missing. Null also when the server has no Spotify keys: then `connected` is false. */
 export type MusicStatus = {
   connected: boolean;
+  /** A Song of the picked Collections has a Song file, so it can play on the TV without a Speaker. */
+  filesCanPlay: boolean;
   /** The dev speaker without Spotify keys (`pnpm dev`). */
   fake?: boolean;
   speaker: SpeakerChoice | null;

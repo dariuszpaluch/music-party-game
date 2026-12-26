@@ -4,6 +4,7 @@ import { VOLUME_MAX, type MusicStatus, type SpeakerDevice } from '../../shared/m
 import type { Dictionary } from '../shared/i18n';
 import { RangeControl } from '../ui/RangeControl';
 import { Select } from '../ui/Select';
+import { isVolumeLocked } from './isVolumeLocked';
 import styles from './SettingsPanel.module.css';
 import { useTvText } from './tvLang';
 import type { useMusic } from './useMusic';
@@ -29,7 +30,7 @@ export const SpeakerControls = ({
   const t = useTvText();
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
-  const noVolume = status.devices.some((device) => device.id === choice?.id && !device.supportsVolume);
+  const noVolume = isVolumeLocked(status);
 
   return (
     <>

@@ -59,6 +59,7 @@ describe('music routes (host settings, fake speaker)', () => {
   it('says Spotify is not connected, with no devices', async () => {
     expect(await status()).toEqual({
       connected: false,
+      filesCanPlay: false,
       speaker: null,
       revealVolume: 50,
       quietVolume: 25,

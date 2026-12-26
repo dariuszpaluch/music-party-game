@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { constants } from 'http2';
 import path from 'path';
 
+import type { Song } from '../shared/collections';
 import { HOST_SENDER_PATHS } from '../shared/hostActions';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
@@ -134,6 +135,8 @@ export const createApp = ({
     afterCollectionChoice: tellMusicChoiceChanged,
   });
 
+  const pickedSongs = async (): Promise<Song[]> => (await collections.buildGameDeck()).cards;
+
   const nowMs = (): number => now().getTime();
   const {
     game,
@@ -156,7 +159,7 @@ export const createApp = ({
     musicDir,
     readTags,
     readCover,
-    pickedSongs: async () => (await collections.buildGameDeck()).cards,
+    pickedSongs,
     switchedOff: switchedOffSongs.list,
     playHistory,
     covers,
@@ -182,6 +185,7 @@ export const createApp = ({
   const musicRoutes = createMusicRoutes({
     music,
     settings: musicSettings,
+    filesCanPlay: async () => (await pickedSongs()).some(({ sources }) => sources.file !== undefined),
     speaker,
     game,
     publicUrl,

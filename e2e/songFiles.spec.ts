@@ -43,6 +43,8 @@ test.describe('a Song with a file', () => {
     const first = await audioOf(tv);
     expect(first).toMatchObject({ volume: 0.25, isPlaying: true });
     expect(first.seconds).toBeLessThan(SONG_START_S * 1.5);
+    await tv.getByTestId('volume-up').click();
+    await expect.poll(async () => (await audioOf(tv)).volume).toBe(0.35);
     await expect.poll(async () => (await audioOf(tv)).seconds).toBeGreaterThan(first.seconds);
 
     await tv.getByTestId('pause-toggle').click();

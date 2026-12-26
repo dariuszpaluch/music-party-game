@@ -1,18 +1,19 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PlayingTvView } from '../../../shared/game';
-import { isLoginLost } from '../../../shared/music';
+import { isLoginLost, type MusicProblem } from '../../../shared/music';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Logo } from '../../ui/Logo';
+import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
 import { TurnSoundOnButton } from '../songFile/TurnSoundOnButton';
-import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
+import { takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
@@ -56,12 +57,24 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
+  const { refresh: refreshMusic } = music;
   const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
   const hasLostLogin = view.problem !== null && isLoginLost(view.problem);
 
-  if (loginProblem && !hasLostLogin) {
+  const isNotStopped = view.problem === 'source-not-stopped';
+  const statusProblem = music.status?.problem;
+  // Without a login the app cannot stop Spotify, so the retry fails until the host logs in
+  const loginToStop = isNotStopped && statusProblem && isLoginLost(statusProblem) ? statusProblem : null;
+
+  if (loginProblem && !hasLostLogin && !isNotStopped) {
     setLoginProblem(undefined);
   }
+
+  useEffect(() => {
+    if (view.problem) {
+      refreshMusic();
+    }
+  }, [view.problem, view.turnId, refreshMusic]);
 
   const fullscreen = useFullscreen();
   const { paused, tieBreak } = table;
@@ -79,13 +92,17 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next.kind === 'turn' ? view.next.playerId : undefined;
 
+  const problemText = (problemNow: MusicProblem): string => {
+    if (loginProblem) {
+      return t.loginProblems[loginProblem];
+    }
+
+    return [problemNow, ...(loginToStop ? [loginToStop] : [])].map((code) => t.musicProblems[code]).join(' ');
+  };
+
   const problemButton = (): ReactNode => {
     if (hasLostLogin) {
-      return (
-        <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
-          {t.connectSpotify}
-        </Button>
-      );
+      return <ConnectSpotifyButton />;
     }
 
     const isRetryLocked = sending || !can.retry;
@@ -236,8 +253,9 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
       <div ref={playArea} className={styles.playArea} inert={paused}>
         {view.problem && (
           <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
-            <span>{loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
+            <span>{problemText(view.problem)}</span>
             {problemButton()}
+            {loginToStop && <ConnectSpotifyButton />}
           </div>
         )}
 
@@ -317,6 +335,7 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="game"
+          needsLogin={hasLostLogin || loginToStop !== null}
           settings={view.settings}
           music={music}
           players={players}

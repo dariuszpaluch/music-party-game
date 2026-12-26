@@ -38,6 +38,12 @@ export const LobbyPanel = ({
   const needsSpotify = collections.status?.needsSpotify;
   const shownProblem = needsSpotify === false ? music.actionProblem : problem;
 
+  // The picked Collections decide if the volumes are locked
+  const openSettings = (): void => {
+    music.refresh();
+    setDialog('settings');
+  };
+
   // The Song list, also the one in the settings, can change the counts and the years of the tiles
   const closeDialog = (): void => {
     setDialog(null);
@@ -113,7 +119,7 @@ export const LobbyPanel = ({
       <div className={styles.scroll}>
         <CollectionPicker collections={collections} onSongs={() => setDialog('songs')} />
       </div>
-      <StartButton missing={missing} target={target} settings={settings} onSettings={() => setDialog('settings')} />
+      <StartButton missing={missing} target={target} settings={settings} onSettings={openSettings} />
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="lobby"

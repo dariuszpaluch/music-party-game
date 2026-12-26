@@ -5,6 +5,7 @@ import { formatSongProgress, useSongTime } from '../../shared/songTime';
 import type { ActionResult } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Record } from '../../ui/Record';
+import { isVolumeLocked } from '../isVolumeLocked';
 import { useTvText } from '../tvLang';
 import styles from './SongControls.module.css';
 
@@ -65,8 +66,7 @@ export const SongControls = ({
   const time = formatSongProgress(song.elapsedMs, durationMs);
   const volume = (quietVolumePlays ? status?.quietVolume : status?.revealVolume) ?? 0;
   const setPlaying = quietVolumePlays ? setQuietVolume : setRevealVolume;
-  const speaker = status?.speaker;
-  const noVolume = !speaker || status.devices.some((device) => device.id === speaker.id && !device.supportsVolume);
+  const noVolume = !status || isVolumeLocked(status) || !(status.speaker || status.filesCanPlay);
 
   const seek = (): void =>
     void onSeek().then((result) => {
