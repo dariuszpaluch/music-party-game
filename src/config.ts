@@ -67,7 +67,7 @@ export const config = {
   loginUrl: urlOrIgnored('MUSIC_PARTY_LOGIN_URL'),
   /** `HOST_KEY`: when set, `/admin` and `/api/host/*` need it. Empty means no key. */
   hostKey,
-  /** The Spotify app. Without both, the app uses a fake speaker. */
+  /** The Spotify app. Without both, production has no Spotify and needs `musicDir`. Elsewhere the app uses a fake speaker. */
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || undefined,
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || undefined,
   /**
@@ -76,6 +76,8 @@ export const config = {
    */
   collectionsDir:
     process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || process.env.DEV_COLLECTIONS_DIR || DEFAULT_COLLECTIONS_DIR,
+  /** Folder with the Song files (`MUSIC_DIR`). Without it the `file` column of the Collections is ignored. */
+  musicDir: process.env.MUSIC_DIR || undefined,
   /** Contact in the User-Agent of MusicBrainz requests (`MUSICBRAINZ_CONTACT`). */
   musicBrainzContact: process.env.MUSICBRAINZ_CONTACT || undefined,
   /**

@@ -41,7 +41,7 @@ export const SongListScreen = ({
   const { status, failed, start, stop } = useYears();
   const job = status?.job;
   const refreshKey = job
-    ? `${job.running}|${job.current?.spotifyId}|${job.done}|${job.unsure}|${job.queued.length}`
+    ? `${job.running}|${job.current?.songId}|${job.done}|${job.unsure}|${job.queued.length}`
     : undefined;
   const {
     data: page,
@@ -50,7 +50,7 @@ export const SongListScreen = ({
     problem,
     reload,
     ...actions
-  } = useSongs({ q, collection, tab, limit, edited: editing?.spotifyId, refreshKey });
+  } = useSongs({ q, collection, tab, limit, edited: editing?.songId, refreshKey });
   const { sendLater: searchLater } = useDebounce(setQ, SEARCH_DEBOUNCE_MS);
   const loadMore = useCallback(() => setLimit(limit + SONGS_PAGE_SIZE), [limit]);
 
@@ -73,12 +73,12 @@ export const SongListScreen = ({
     }
   };
 
-  const checkOf = (spotifyId: string): CheckState => {
-    if (job?.current?.spotifyId === spotifyId) {
+  const checkOf = (songId: string): CheckState => {
+    if (job?.current?.songId === songId) {
       return 'checking';
     }
 
-    return job?.queued.includes(spotifyId) ? 'queued' : 'idle';
+    return job?.queued.includes(songId) ? 'queued' : 'idle';
   };
 
   const yearCheckProblems = (
@@ -132,7 +132,7 @@ export const SongListScreen = ({
           actions={actions}
           yearCheck={{
             stateOf: checkOf,
-            start: (spotifyIds) => check({ spotifyIds }),
+            start: (songIds) => check({ songIds }),
             problem: failed ? t.yearsFailed : stoppedText,
           }}
           canPreview={canPreview}

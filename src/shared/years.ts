@@ -1,4 +1,4 @@
-export type YearsCurrent = { spotifyId: string; title: string; artist: string };
+export type YearsCurrent = { songId: string; title: string; artist: string };
 
 /** Who the Year check asks for the Original year. */
 export type YearProvider = 'musicBrainz' | 'ai';

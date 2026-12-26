@@ -10,13 +10,14 @@ import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
 import { favourUnplayed } from './favourUnplayed';
 import { loadCollections, savedCodes, type LoadedCollection } from './loadCollections';
+import type { SongFilesOption } from './parseCsv';
 import { isConfirmedYear } from './songYear';
 
 const countsOf = (
   rows: LoadedCollection['rows'],
   switchedOff: readonly string[],
 ): Pick<CollectionStatus, 'cards' | 'allYearsConfirmed'> => {
-  const playable = rows.filter(({ spotifyId }) => !switchedOff.includes(spotifyId));
+  const playable = rows.filter(({ songId }) => !switchedOff.includes(songId));
 
   return { cards: playable.length, allYearsConfirmed: playable.length > 0 && playable.every(isConfirmedYear) };
 };
@@ -28,11 +29,12 @@ type CollectionPickSettings = z.infer<typeof settingsSchema>;
 export const createCollections = ({
   store,
   dir,
+  hasSongFiles,
   switchedOff,
   edits,
   chances,
   afterCollectionChoice = async () => undefined,
-}: {
+}: SongFilesOption & {
   store: Kv;
   dir: string;
   switchedOff: () => Promise<string[]>;
@@ -46,7 +48,7 @@ export const createCollections = ({
   }));
 
   const current = async () => {
-    const loaded = await loadCollections(dir);
+    const loaded = await loadCollections(dir, { hasSongFiles });
     loaded.collections = applyEdits(loaded.collections, await edits());
     const available = loaded.collections.filter((collection) => collection.available).map(({ code }) => code);
     const saved = (await settings.get()).picked;
@@ -61,7 +63,7 @@ export const createCollections = ({
   const status = async (): Promise<CollectionPickStatus> => {
     const { folderFound, collections, picked } = await current();
     const off = await switchedOff();
-    const { cards, skipped } = buildDeck(collections, picked, Math.random, off);
+    const { cards, skipped, isSpotifyNeeded } = buildDeck(collections, picked, Math.random, off);
 
     return {
       folderFound,
@@ -72,21 +74,29 @@ export const createCollections = ({
       })),
       picked,
       deckSize: cards.length,
+      isSpotifyNeeded,
       skipped,
     };
   };
 
   const buildGameDeck = async (
     random: () => number = Math.random,
-  ): Promise<{ cards: Song[]; skipped: number; picked: CollectionCode[]; names: string[] }> => {
+  ): Promise<{
+    cards: Song[];
+    skipped: number;
+    isSpotifyNeeded: boolean;
+    picked: CollectionCode[];
+    names: string[];
+  }> => {
     const { collections, picked } = await current();
     const names = collections.filter(({ code }) => picked.includes(code)).map(({ name }) => name);
 
-    const { cards, skipped } = buildDeck(collections, picked, random, await switchedOff());
+    const { cards, skipped, isSpotifyNeeded } = buildDeck(collections, picked, random, await switchedOff());
 
     return {
       cards: favourUnplayed(cards, await chances()),
       skipped,
+      isSpotifyNeeded,
       picked,
       names,
     };
@@ -96,7 +106,7 @@ export const createCollections = ({
   host.get('/collections', async (_req, res) => void res.json(await status()));
   host.post('/collections', async (req, res) => {
     const { picked } = parseWith(pickSchema, req.body);
-    const { collections } = await loadCollections(dir);
+    const { collections } = await loadCollections(dir, { hasSongFiles });
 
     const everyPickedHasAFile = picked.every((code) =>
       collections.some((collection) => collection.code === code && collection.available),

@@ -72,8 +72,8 @@ describe('the AI second opinion of the Year check', () => {
     throw new Error('check did not end');
   };
 
-  const runCheck = async (spotifyIds?: string[]): Promise<YearCheckStatus> => {
-    await post('check', { spotifyIds });
+  const runCheck = async (songIds?: string[]): Promise<YearCheckStatus> => {
+    await post('check', { songIds });
 
     return untilIdle();
   };
@@ -249,8 +249,8 @@ describe('the AI second opinion of the Year check', () => {
       return findYear(asked);
     };
 
-    await post('check', { spotifyIds: ['S0'] });
-    await post('check', { spotifyIds: ['S1', 'S2'] });
+    await post('check', { songIds: ['S0'] });
+    await post('check', { songIds: ['S1', 'S2'] });
     release();
     expect(await untilIdle()).toMatchObject({ stopped: 'ai-limit-reached' });
     expect(ai.asked).toEqual(['S0', 'S1'].map(keyOf));
@@ -332,7 +332,7 @@ describe('the AI second opinion of the Year check', () => {
     ai.findYear = async (asked) => {
       if (asked.title === 'A') {
         await post('stop');
-        await post('check', { spotifyIds: ['B'] });
+        await post('check', { songIds: ['B'] });
       }
 
       return findYear(asked);
@@ -347,7 +347,7 @@ describe('the AI second opinion of the Year check', () => {
     await start({});
     duringLookUp(async () => {
       await post('stop');
-      await post('check', { spotifyIds: ['B'] });
+      await post('check', { songIds: ['B'] });
     });
     expect(await runCheck(['A'])).toMatchObject({ stopped: null });
     expect(ai.asked).toEqual([keyOf('B')]);
@@ -405,7 +405,7 @@ describe('the AI second opinion of the Year check', () => {
     it('checks that song again when the host chose it', async () => {
       save(song('A', 2004) + song('B', 2004));
       await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
-      duringLookUp(stopAndCheck({ spotifyIds: ['A'] }));
+      duringLookUp(stopAndCheck({ songIds: ['A'] }));
       expect(await runCheck()).toMatchObject({ stopped: null, left: 1, run: { done: 1, left: 0 } });
       expect(musicBrainz.asked).toEqual([keyOf('A'), keyOf('A')]);
       expect(ai.asked).toEqual([keyOf('A')]);
@@ -419,7 +419,7 @@ describe('the AI second opinion of the Year check', () => {
       duringLookUp(
         once(async () => {
           save(song('B', 1970, 'confirmed,,'), 'b.csv');
-          await stopAndCheck({ spotifyIds: ['B'] })();
+          await stopAndCheck({ songIds: ['B'] })();
         }),
       );
       expect(await runCheck(['A'])).toMatchObject({ stopped: null, run: { done: 1, left: 0 } });
@@ -430,7 +430,7 @@ describe('the AI second opinion of the Year check', () => {
     it('runs also when the last question of the stopped run fails', async () => {
       save(song('A', 2004) + song('B', 2004));
       await start({});
-      const stopAndCheckB = stopAndCheck({ spotifyIds: ['B'] });
+      const stopAndCheckB = stopAndCheck({ songIds: ['B'] });
       duringQuestion(async () => {
         await stopAndCheckB();
 
@@ -460,7 +460,7 @@ describe('the AI second opinion of the Year check', () => {
         once(async () => {
           await stopAndCheck()();
           expect(await job()).toMatchObject({
-            current: { spotifyId: 'A' },
+            current: { songId: 'A' },
             queued: ['A', 'B'],
             run: { done: 0, left: 2 },
           });
@@ -554,14 +554,14 @@ describe('the AI second opinion of the Year check', () => {
         lookUp.open();
         await answer.opened;
       });
-      await post('check', { spotifyIds: ['A'] });
+      await post('check', { songIds: ['A'] });
       await lookUp.opened;
       const fileRead = holdNextRead();
-      const added = jobOf(post('check', { spotifyIds: ['B'] }));
+      const added = jobOf(post('check', { songIds: ['B'] }));
       await fileRead.reached;
       await post('stop');
       fileRead.release();
-      expect(await added).toMatchObject({ current: { spotifyId: 'A' }, queued: [], run: { done: 0, left: 1 } });
+      expect(await added).toMatchObject({ current: { songId: 'A' }, queued: [], run: { done: 0, left: 1 } });
 
       const lastChecked = whenChecked('A');
       answer.open();
@@ -749,8 +749,8 @@ describe('the AI second opinion of the Year check', () => {
     );
     await start({});
     expect(
-      (await unsureSongs()).map(({ spotifyId, proposedMusicBrainz, proposedAi }) => [
-        spotifyId,
+      (await unsureSongs()).map(({ songId, proposedMusicBrainz, proposedAi }) => [
+        songId,
         proposedMusicBrainz,
         proposedAi,
       ]),
@@ -780,7 +780,7 @@ describe('the AI second opinion of the Year check', () => {
     save(song('A', 2004));
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
     await runCheck();
-    expect((await unsureSongs()).map(({ spotifyId }) => spotifyId)).toEqual(['A']);
+    expect((await unsureSongs()).map(({ songId }) => songId)).toEqual(['A']);
     const chosen = await setYear(1980);
     expect(chosen.status).toBe(204);
 
@@ -789,7 +789,7 @@ describe('the AI second opinion of the Year check', () => {
     const all = (await (await fetch(hostUrl('songs?collection=all'))).json()) as SongsPage;
     expect(all).toMatchObject({
       unsure: 0,
-      items: [{ spotifyId: 'A', year: 1980, source: 'confirmed', unsure: false }],
+      items: [{ songId: 'A', year: 1980, source: 'confirmed', unsure: false }],
     });
     expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
     expect(ai.asked).toEqual([]);
@@ -840,7 +840,7 @@ describe('the AI second opinion of the Year check', () => {
     ai.findYear = () => Promise.reject(failure);
     await runCheck();
     expect(jest.mocked(captureError).mock.calls).toEqual([
-      [new Error('Year check stopped: ai-failed'), { reason: 'ai-failed', cause: '401 bad key', spotifyId: 'A' }],
+      [new Error('Year check stopped: ai-failed'), { reason: 'ai-failed', cause: '401 bad key', songId: 'A' }],
     ]);
   });
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AVATARS } from '../../shared/avatars';
+import type { SongSources } from '../../shared/collections';
 import {
   ANSWERED_OUTCOMES,
   ANSWER_MODES,
@@ -25,12 +26,19 @@ import { positionsOf } from '../../shared/positions';
 import { deadlineSchema } from './deadline';
 
 export const cardSchema = z.object({
-  spotifyId: z.string(),
+  songId: z.string(),
+  /** Never in a view: the path can hold the title. */
+  sources: z.object({
+    file: z.string().optional(),
+    spotifyId: z.string().optional(),
+  }) satisfies z.ZodType<SongSources>,
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),
-  /** Some of the text or the year came from Spotify: the log shows the Spotify id only. */
+  /** Some of the text or the year came from Spotify: the log shows the Song id only. */
   spotify: z.boolean().optional(),
+  /** The year came from the tags of the Song file: the Song list says so. */
+  isYearFromTags: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
 
@@ -64,7 +72,7 @@ const clockSchemaOf = <const Names extends readonly ClockName[]>(names: Names) =
   deadlineSchema.and(z.object({ name: z.enum(names) })).nullable();
 
 const everyStep = {
-  /** Random, never a hash of the Spotify id: the TV gets it before the reveal. */
+  /** Random, never a hash of the Song id: the TV gets it before the reveal. */
   id: z.string(),
   playerId: z.string(),
   card: cardSchema,

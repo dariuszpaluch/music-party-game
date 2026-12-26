@@ -88,8 +88,13 @@ export const test = base.extend<{
   motion: boolean;
   /** The TV page does not press "Dalej" of the show at once: a spec looks at the still show. */
   stillShow: boolean;
-  /** `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. `sample`: `decks/sample`. */
-  collections: 'fixtures' | 'link-only' | 'sample';
+  /**
+   * `link-only`: one collection with only Spotify links. Its card data waits for `releaseSongs`. `song-files`: every Song
+   * has a silent file of 60 s and a Spotify link. `song-files-missing`: the same without the files.
+   * `song-file-tags`: `files.csv` has only files, one of them broken, with the data and the cover in the tags; `links.csv`
+   * has only Spotify links. `sample`: `decks/sample`.
+   */
+  collections: 'fixtures' | 'link-only' | 'song-files' | 'song-file-tags' | 'song-files-missing' | 'sample';
   /** The length of every Clock in ms. 0 = 10 minutes, so no test waits for one. */
   clockMs: number;
   /** How long a phone may hold no stream before its player is an Away player, in ms. 0 = the minute of the app. */

@@ -99,7 +99,7 @@ describe('a Timeline with two Cards of the same year', () => {
     const revealed = reveal(giveAnswer(saved, 'p2', 2));
 
     expect(revealed.table.turn).toMatchObject({ step: 'revealed', outcome: 'right' });
-    expect(revealed.players.find(({ id }) => id === 'p2')!.timeline.map(({ spotifyId }) => spotifyId)).toEqual([
+    expect(revealed.players.find(({ id }) => id === 'p2')!.timeline.map(({ songId }) => songId)).toEqual([
       'song-11',
       'song-12',
       'song-3',

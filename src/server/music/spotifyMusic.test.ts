@@ -71,6 +71,11 @@ describe('Spotify music adapter', () => {
     expect(await build().connected()).toBe(true);
   });
 
+  it('says at once that the login is missing when card data needs it', async () => {
+    await expect(build().track('abc')).rejects.toEqual(new MusicError('not-connected'));
+    expect(waits).toEqual([]);
+  });
+
   it('refuses a player call before the login', async () => {
     await expect(build().player.devices()).rejects.toEqual(new MusicError('not-connected'));
     expect(calls).toEqual([]);
@@ -243,6 +248,21 @@ describe('Spotify music adapter', () => {
     it('says the speaker is offline when nothing plays (no playback state to seek in)', async () => {
       answers = [{ status: 204 }];
       await expect(music.player.seekBy(15_000, 'd1')).rejects.toEqual(new MusicError('speaker-offline'));
+    });
+
+    it('tells on which device Spotify plays, and null when it plays nowhere', async () => {
+      answers = [
+        { status: 200, json: { device: { id: 'd1' }, is_playing: true } },
+        { status: 200, json: { device: { id: null }, is_playing: false } },
+        { status: 204 },
+      ];
+
+      expect([await music.player.playback(), await music.player.playback(), await music.player.playback()]).toEqual([
+        { deviceId: 'd1', isPlaying: true },
+        { deviceId: null, isPlaying: false },
+        null,
+      ]);
+      expect(calls[0]).toMatchObject({ method: 'GET', url: 'https://api.spotify.com/v1/me/player' });
     });
 
     it('says the track is unavailable when the play fails and Spotify cannot play that track', async () => {

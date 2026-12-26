@@ -222,16 +222,16 @@ describe('undo: the stack', () => {
 
   it('keeps the music result of the Turn as it is now when the same song goes on', () => {
     const music = ({ table: { turn } }: PlayingGame) => ({ problem: turn.problem, durationMs: turn.durationMs });
-    const silent = playingGame(setProblem(playing(), DECK[3].spotifyId, 'speaker-offline'));
-    const played = setDuration(setProblem(answered(silent, 0), DECK[3].spotifyId, null), DECK[3].spotifyId, 225_000);
-    const failedLater = setProblem(answered(playing(), 0), DECK[3].spotifyId, 'not-connected');
+    const silent = playingGame(setProblem(playing(), DECK[3].songId, 'speaker-offline'));
+    const played = setDuration(setProblem(answered(silent, 0), DECK[3].songId, null), DECK[3].songId, 225_000);
+    const failedLater = setProblem(answered(playing(), 0), DECK[3].songId, 'not-connected');
 
     expect(music(undoLast(played, NOW))).toEqual({ problem: null, durationMs: 225_000 });
     expect(music(undoLast(failedLater, NOW))).toEqual({ problem: 'not-connected', durationMs: null });
   });
 
   it('brings back the music result of the old song with the old song', () => {
-    const before = playingGame(setProblem(playing(), DECK[3].spotifyId, 'speaker-offline'));
+    const before = playingGame(setProblem(playing(), DECK[3].songId, 'speaker-offline'));
     const after = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
 
     expect(undoLast(after, NOW).table.turn.problem).toBe('speaker-offline');
@@ -241,7 +241,7 @@ describe('undo: the stack', () => {
     const before = playing();
     const moved = recordUndo(before, 'skip', 'p2', skip(before, 'p2'));
     const unplayable = moved.table.turn.card;
-    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.spotifyId));
+    const swapped = keepDrawn(moved, skipUnavailable(moved, unplayable.songId));
 
     expect(swapped.table.turn.card).not.toEqual(unplayable);
     expect(swapped.table.droppedCards).toContainEqual(unplayable);

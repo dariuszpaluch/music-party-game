@@ -73,17 +73,29 @@ const PUBLIC_PLAYERS = [
 ];
 const NO_SPENDS = { canSkipSong: false, canTrade: false, canSteal: false };
 
-const SECRET = { spotifyId: 'SecretSpotifyId123', title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 };
+const SECRET = {
+  songId: 'SecretSpotifyId123',
+  sources: { spotifyId: 'SecretSpotifyId123', file: 'hidden/Secret path.mp3' },
+  title: 'Hidden Title',
+  artist: 'Hidden Artist',
+  year: 1966,
+};
 const COVER = 'https://i.scdn.co/image/hidden-cover';
 const STARTERS = [
-  { spotifyId: 'start-1', title: 'Baśka', artist: 'Wilki', year: 1992 },
-  { spotifyId: 'start-2', title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 },
+  { songId: 'start-1', sources: { spotifyId: 'start-1' }, title: 'Baśka', artist: 'Wilki', year: 1992 },
+  {
+    songId: 'start-2',
+    sources: { spotifyId: 'start-2' },
+    title: 'Kolorowe jarmarki',
+    artist: 'Maryla Rodowicz',
+    year: 1977,
+  },
 ];
 const playing = start(STATE, { cards: [...STARTERS, SECRET], collections: ['fx-oldies'], random: () => 0 });
 
 const expectNoSecret = (view: unknown): void => {
   const json = JSON.stringify(view);
-  [SECRET.spotifyId, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>
+  [SECRET.songId, SECRET.sources.file, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>
     expect(json).not.toContain(secret),
   );
 };
@@ -176,11 +188,11 @@ describe('views', () => {
     expectNoSecret(view);
     expectNoSecret(playerView(playing, 'p1'));
     expectNoSecret(playerView(playing, 'p2'));
-    expectNoSecret(tvView(setCover(playing, SECRET.spotifyId, COVER)));
+    expectNoSecret(tvView(setCover(playing, SECRET.songId, COVER)));
   });
 
   it('tells the TV who plays after Next, but nothing of the card of that Turn', () => {
-    const NOW = { spotifyId: 'now-1', title: 'Now', artist: 'Now Artist', year: 2001 };
+    const NOW = { songId: 'now-1', sources: { spotifyId: 'now-1' }, title: 'Now', artist: 'Now Artist', year: 2001 };
     const twoTurns = start(STATE, { cards: [...STARTERS, NOW, SECRET], collections: ['fx-oldies'], random: () => 0 });
     const revealed = reveal(giveAnswer(twoTurns, twoTurns.table.turn.playerId, 0));
     const other = revealed.table.order.find((id) => id !== revealed.table.turn.playerId);
@@ -348,7 +360,7 @@ describe('views', () => {
   it('gives only the TV the id of the turn, also before the reveal, and the id does not hold the song', () => {
     const { turnId } = tvView(playing);
     expect(turnId).toBe(playing.table?.turn.id);
-    expect(turnId).not.toContain(SECRET.spotifyId);
+    expect(turnId).not.toContain(SECRET.songId);
     expect(playerView(playing, 'p1')).not.toHaveProperty('turnId');
   });
 
@@ -357,7 +369,7 @@ describe('views', () => {
     const cards = [
       ...STARTERS,
       SECRET,
-      ...['d1', 'd2', 'd3', 'd4'].map((id, i) => ({ ...SECRET, spotifyId: id, year: 1950 + i })),
+      ...['d1', 'd2', 'd3', 'd4'].map((id, i) => ({ ...SECRET, songId: id, year: 1950 + i })),
     ];
     const rich = {
       ...start(STATE, { cards, collections: ['fx-oldies'], random: () => 0 }),
@@ -390,13 +402,13 @@ describe('views', () => {
   });
 
   it('gives only the TV the length of the song, and not for a song the turn moved past', () => {
-    expect(tvView(setDuration(playing, SECRET.spotifyId, 225_000)).songDurationMs).toBe(225_000);
+    expect(tvView(setDuration(playing, SECRET.songId, 225_000)).songDurationMs).toBe(225_000);
     expect(tvView(setDuration(playing, 'other', 225_000)).songDurationMs).toBeNull();
-    expect(playerView(setDuration(playing, SECRET.spotifyId, 225_000), 'p1')).not.toHaveProperty('songDurationMs');
+    expect(playerView(setDuration(playing, SECRET.songId, 225_000), 'p1')).not.toHaveProperty('songDurationMs');
   });
 
   it('shows the song, the cover and the outcome to everyone after the reveal', () => {
-    const revealed = setCover(reveal(giveAnswer(playing, 'p2', 0)), SECRET.spotifyId, COVER);
+    const revealed = setCover(reveal(giveAnswer(playing, 'p2', 0)), SECRET.songId, COVER);
     const shown = {
       turnId: revealed.table?.turn.id,
       card: { title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 },
@@ -410,14 +422,28 @@ describe('views', () => {
 
     expect(tvView(revealed).table?.turn.reveal).toEqual(shown);
     expect((playerView(revealed, 'p1') as PlayerView).table?.turn.reveal).toEqual(shown);
-    expect(JSON.stringify(tvView(revealed).table)).not.toContain(SECRET.spotifyId);
+    expect(JSON.stringify(tvView(revealed).table)).not.toContain(SECRET.songId);
   });
 
   it('gives the TV the Spotify id of the song only after the reveal, and never to a phone', () => {
     const revealed = reveal(giveAnswer(playing, 'p2', 0));
     expect(tvView(playing).revealedSpotifyId).toBeNull();
-    expect(tvView(revealed).revealedSpotifyId).toBe(SECRET.spotifyId);
-    expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.spotifyId);
+    expect(tvView(revealed).revealedSpotifyId).toBe(SECRET.songId);
+    expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.songId);
+  });
+
+  it('gives no screen the path of the Song file, also after the reveal, and no Spotify id of a Song without one', () => {
+    const onlyFile = { ...SECRET, songId: 'file123', sources: { file: SECRET.sources.file } };
+    const game = start(STATE, { cards: [...STARTERS, onlyFile], collections: [], random: () => 0 });
+    const revealed = reveal(giveAnswer(game, 'p2', 0));
+    const views = [game, revealed].flatMap((state) => [
+      tvView(state),
+      playerView(state, 'p1'),
+      playerView(state, 'p2'),
+    ]);
+
+    expect(JSON.stringify(views)).not.toContain(SECRET.sources.file);
+    expect(tvView(revealed).revealedSpotifyId).toBeNull();
   });
 
   it('keeps the typed answer out of every view until the reveal', () => {
@@ -447,7 +473,7 @@ describe('views', () => {
   });
 
   it('shows the music problem to the TV only', () => {
-    const failing = setProblem(playing, SECRET.spotifyId, 'speaker-offline');
+    const failing = setProblem(playing, SECRET.songId, 'speaker-offline');
 
     expect(tvView(failing).problem).toBe('speaker-offline');
     expect(JSON.stringify(playerView(failing, 'p1'))).not.toContain('speaker-offline');
@@ -483,7 +509,13 @@ describe('views', () => {
   });
 
   it('never shows the undo snapshots after a skip: the snapshot holds the hidden song and `drawn` holds the card that took its place', () => {
-    const drawn = { spotifyId: 'DrawnSong456', title: 'Drawn Title', artist: 'Drawn Artist', year: 1955 };
+    const drawn = {
+      songId: 'DrawnSong456',
+      sources: { spotifyId: 'DrawnSong456' },
+      title: 'Drawn Title',
+      artist: 'Drawn Artist',
+      year: 1955,
+    };
     const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], collections: ['fx-oldies'], random: () => 0 });
     const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));
     expect(moved.undo).toHaveLength(1);

@@ -1,10 +1,16 @@
 import type { ReactNode } from 'react';
 
+import { isFileCover } from '../../../../shared/covers';
 import { useTvText } from '../../tvLang';
 import styles from './CoverCredit.module.css';
 
-export const CoverCredit = ({ spotifyId }: { spotifyId: string | null }): ReactNode => {
+/** Shows nothing for the cover of a Song file: it is not from Spotify. */
+export const CoverCredit = ({ cover, spotifyId }: { cover: string; spotifyId: string | null }): ReactNode => {
   const t = useTvText();
+
+  if (isFileCover(cover)) {
+    return null;
+  }
 
   return spotifyId ? (
     <a

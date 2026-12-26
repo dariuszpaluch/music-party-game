@@ -1,17 +1,19 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayerWithSpends, PlayingTvView } from '../../../shared/game';
-import { isLoginLost } from '../../../shared/music';
+import { isLoginLost, type MusicProblem } from '../../../shared/music';
 import { HostNextButton } from '../../hostControls/HostNextButton';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Logo } from '../../ui/Logo';
+import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
 import { Intro } from '../Intro';
 import { RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
-import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
+import { TurnSoundOnButton } from '../songFile/TurnSoundOnButton';
+import { takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
@@ -28,7 +30,13 @@ import styles from './TvGame.module.css';
 
 const MS_PER_S = 1_000;
 
-export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
+type TvGameProps = {
+  view: PlayingTvView;
+  /** Lets this page play sound. Runs in the click, before the retry of the song. */
+  turnSoundOn: () => void;
+};
+
+export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const t = useTvText();
   const { table, players } = view;
   const { turn } = table;
@@ -49,12 +57,23 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
   const music = useMusic();
+  const { refresh: refreshMusic } = music;
   const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
   const hasLostLogin = view.problem !== null && isLoginLost(view.problem);
 
-  if (loginProblem && !hasLostLogin) {
+  const hasStopFailed = view.problem === 'source-not-stopped';
+  const statusProblem = music.status?.problem;
+  const loginToStop = hasStopFailed && statusProblem && isLoginLost(statusProblem) ? statusProblem : null;
+
+  if (loginProblem && !hasLostLogin && !hasStopFailed) {
     setLoginProblem(undefined);
   }
+
+  useEffect(() => {
+    if (view.problem) {
+      refreshMusic();
+    }
+  }, [view.problem, view.turnId, refreshMusic]);
 
   const fullscreen = useFullscreen();
   const { paused, tieBreak } = table;
@@ -71,6 +90,46 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
 
   const rowActions = (player: PlayerWithSpends) => rowActionsOf(player, hostActions);
   const nextId = view.next.kind === 'turn' ? view.next.playerId : undefined;
+
+  const problemText = (problemNow: MusicProblem): string => {
+    if (loginProblem) {
+      return t.loginProblems[loginProblem];
+    }
+
+    return [problemNow, ...(loginToStop ? [loginToStop] : [])].map((code) => t.musicProblems[code]).join(' ');
+  };
+
+  const problemButton = (): ReactNode => {
+    if (hasLostLogin) {
+      return <ConnectSpotifyButton />;
+    }
+
+    const isRetryLocked = sending || !can.retry;
+
+    if (view.problem === 'sound-blocked') {
+      return (
+        <TurnSoundOnButton
+          disabled={isRetryLocked}
+          onClick={() => {
+            turnSoundOn();
+            void actions.retry();
+          }}
+        />
+      );
+    }
+
+    return (
+      <Button
+        variant="secondary"
+        icon="rotate-ccw"
+        data-testid="retry-music"
+        disabled={isRetryLocked}
+        onClick={() => void actions.retry()}
+      >
+        {t.retryMusic}
+      </Button>
+    );
+  };
 
   const main = (): ReactNode => {
     switch (screen.kind) {
@@ -193,22 +252,9 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
       <div ref={playArea} className={styles.playArea} inert={paused}>
         {view.problem && (
           <div className={styles.musicProblem} role="alert" data-testid="game-music-problem">
-            <span>{loginProblem ? t.loginProblems[loginProblem] : t.musicProblems[view.problem]}</span>
-            {hasLostLogin ? (
-              <Button variant="primary" icon="music" data-testid="connect-spotify" onClick={openSpotifyLogin}>
-                {t.connectSpotify}
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                icon="rotate-ccw"
-                data-testid="retry-music"
-                disabled={sending || !can.retry}
-                onClick={() => void actions.retry()}
-              >
-                {t.retryMusic}
-              </Button>
-            )}
+            <span>{problemText(view.problem)}</span>
+            {problemButton()}
+            {loginToStop && <ConnectSpotifyButton />}
           </div>
         )}
 
@@ -288,6 +334,7 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="game"
+          isLoginNeeded={hasLostLogin || loginToStop !== null}
           settings={view.settings}
           music={music}
           players={players}

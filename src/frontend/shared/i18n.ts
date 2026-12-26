@@ -9,7 +9,7 @@ import {
   type Move,
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
-import type { SongSource, SongTab } from '../../shared/songs';
+import type { YearSource, SongTab } from '../../shared/songs';
 import type { YearAiState, YearCheckStop, YearProvider } from '../../shared/years';
 import type { PositionBounds } from './timeline';
 
@@ -19,13 +19,15 @@ export type JoinProblem = JoinError | 'failed';
 export type GameProblem = GameError | 'failed';
 
 /** Who gives a year of a song: the collection file, or the Year check. */
-export type YearSource = 'csv' | YearProvider;
+export type YearChoiceSource = 'csv' | YearProvider;
 
-const YEAR_SOURCE_NAMES: Record<YearSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
+const YEAR_CHOICE_SOURCE_NAMES: Record<YearChoiceSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
 
-const sourceNames = (sources: YearSource[]): string => sources.map((source) => YEAR_SOURCE_NAMES[source]).join(' + ');
+const sourceNames = (sources: YearChoiceSource[]): string =>
+  sources.map((source) => YEAR_CHOICE_SOURCE_NAMES[source]).join(' + ');
 
-const inBrackets = (provider: YearProvider | null): string => (provider ? ` (${YEAR_SOURCE_NAMES[provider]})` : '');
+const inBrackets = (provider: YearProvider | null): string =>
+  provider ? ` (${YEAR_CHOICE_SOURCE_NAMES[provider]})` : '';
 
 const LANG_KEY = 'music-party-lang';
 
@@ -132,6 +134,8 @@ const pl = {
     failed: 'Nie udało się zalogować do Spotify. Spróbuj ponownie.',
     'no-public-url':
       'Logowanie do Spotify wymaga ustawionego adresu MUSIC_PARTY_PUBLIC_URL na serwerze. Ustaw go i spróbuj ponownie.',
+    'no-keys':
+      'Serwer nie ma kluczy Spotify. Ustaw SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET albo wybierz kolekcje, w których każda piosenka ma plik.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify nie jest połączone. Połącz konto, żeby wybrać głośnik.',
@@ -142,8 +146,11 @@ const pl = {
     'no-volume': 'Ten głośnik nie pozwala zmienić głośności z aplikacji. Ustaw ją na samym głośniku.',
     'no-speaker': 'Najpierw wybierz głośnik.',
     'rate-limited': 'Spotify prosi o chwilę przerwy. Spróbuj za kilka sekund.',
-    'song-unavailable': 'Spotify nie może zagrać tej piosenki, a w talii nie ma już kart na zamianę.',
-    failed: 'Spotify nie odpowiada. Spróbuj ponownie.',
+    'song-unavailable': 'Nie da się zagrać tej piosenki, a w talii nie ma już kart na zamianę.',
+    'sound-blocked': 'Przeglądarka blokuje dźwięk na tym ekranie. Włącz dźwięk, żeby zagrać piosenkę.',
+    'no-screen': 'Żaden ekran TV nie jest otwarty, więc plik piosenki nie ma gdzie zagrać.',
+    'source-not-stopped': 'Nie udało się zatrzymać poprzedniej piosenki. Zatrzymaj ją na głośniku i spróbuj ponownie.',
+    failed: 'Źródło muzyki nie odpowiada. Spróbuj ponownie.',
   } satisfies Record<MusicProblem, string>,
   collectionsFolderMissing: 'Nie widzę folderu z kolekcjami. Sprawdź, czy folder jest dostępny dla serwera.',
   collectionsFileBroken: 'plik uszkodzony',
@@ -163,7 +170,7 @@ const pl = {
   yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
     `Sprawdzam rok${inBrackets(provider)} · gotowe: ${done} · zostało: ${left}`,
   yearProviders: 'Providery do sprawdzania roku',
-  yearProviderNames: YEAR_SOURCE_NAMES,
+  yearProviderNames: YEAR_CHOICE_SOURCE_NAMES,
   yearMusicBrainzOn: 'włączone · nie wymaga klucza',
   yearAiStates: {
     on: 'włączone · klucz API ustawiony',
@@ -188,7 +195,7 @@ const pl = {
   playersWaiting: (n: number) => `${n} ${plPlural(n, ['gracz', 'gracze', 'graczy'])} · czekamy na resztę`,
   startGame: 'Start gry',
   starting: 'Zaczynam…',
-  deckLoading: 'Wczytuję piosenki ze Spotify',
+  deckLoading: 'Wczytuję piosenki',
   deckLoadingCount: (done: number, total: number) => `${done} z ${total}`,
   lobbyRules: 'Zasady',
   lobbyPickTitle: 'Wybierz piosenki',
@@ -337,8 +344,9 @@ const pl = {
   nextIn: (seconds: number) => `za ${seconds} s`,
   autoAdvanceStop: 'Wstrzymaj automatyczne przejście',
   retryMusic: 'Spróbuj ponownie',
+  turnSoundOn: 'Włącz dźwięk',
   connectSpotify: 'Połącz Spotify',
-  coverPlaceholder: 'okładka ze Spotify',
+  coverPlaceholder: 'okładka',
   coverAlt: (title: string) => `Okładka: ${title}`,
   coverCredit: 'Okładka: Spotify',
   outcome: {
@@ -477,15 +485,16 @@ const pl = {
     csv: '',
     confirmed: 'potwierdzony',
     'auto-confirmed': 'auto confirm',
+    tags: 'z tagów pliku',
     spotify: 'Spotify',
-  } satisfies Record<SongSource, string>,
+  } satisfies Record<YearSource, string>,
   songsYearChoice: (title: string) => `Wybór roku: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: brak',
   songsNoAiYear: 'AI: nie zna roku',
   songsAiNotAsked: 'AI: nie pytano',
   songsAiNone: 'AI: brak',
-  songsKeepYear: (year: number, sources: YearSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
-  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
+  songsKeepYear: (year: number, sources: YearChoiceSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearChoiceSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Wpisz rok',
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
@@ -768,6 +777,8 @@ const en: Dictionary = {
   loginProblems: {
     failed: 'Could not log in to Spotify. Try again.',
     'no-public-url': 'Spotify login needs MUSIC_PARTY_PUBLIC_URL set on the server. Set it and try again.',
+    'no-keys':
+      'The server has no Spotify keys. Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET, or choose Collections where every Song has a file.',
   } satisfies Record<LoginProblem, string>,
   musicProblems: {
     'not-connected': 'Spotify is not connected. Connect the account to pick a speaker.',
@@ -778,8 +789,11 @@ const en: Dictionary = {
     'no-volume': 'This speaker does not let the app change the volume. Set it on the speaker.',
     'no-speaker': 'Pick a speaker first.',
     'rate-limited': 'Spotify asks for a short break. Try again in a few seconds.',
-    'song-unavailable': 'Spotify cannot play this song, and the deck has no cards left to swap in.',
-    failed: 'Spotify does not answer. Try again.',
+    'song-unavailable': 'This song cannot play, and the deck has no cards left to swap in.',
+    'sound-blocked': 'The browser blocks the sound on this screen. Turn the sound on to play the song.',
+    'no-screen': 'No TV screen is open, so the song file has nowhere to play.',
+    'source-not-stopped': 'Cannot stop the previous song. Stop it on the speaker and try again.',
+    failed: 'The music source does not answer. Try again.',
   },
   collectionsFolderMissing: 'Cannot see the collections folder. Check that the folder is available to the server.',
   collectionsFileBroken: 'file damaged',
@@ -798,7 +812,7 @@ const en: Dictionary = {
   yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
     `Checking the year${inBrackets(provider)} · done: ${done} · left: ${left}`,
   yearProviders: 'Year check providers',
-  yearProviderNames: YEAR_SOURCE_NAMES,
+  yearProviderNames: YEAR_CHOICE_SOURCE_NAMES,
   yearMusicBrainzOn: 'on · needs no key',
   yearAiStates: {
     on: 'on · API key is set',
@@ -823,7 +837,7 @@ const en: Dictionary = {
   playersWaiting: (n: number) => `${n} ${n === 1 ? 'player' : 'players'} · waiting for the rest`,
   startGame: 'Start the game',
   starting: 'Starting…',
-  deckLoading: 'Loading the songs from Spotify',
+  deckLoading: 'Loading the songs',
   deckLoadingCount: (done: number, total: number) => `${done} of ${total}`,
   lobbyRules: 'Rules',
   lobbyPickTitle: 'Choose the songs',
@@ -972,8 +986,9 @@ const en: Dictionary = {
   nextIn: (seconds: number) => `in ${seconds} s`,
   autoAdvanceStop: 'Stop the auto-advance',
   retryMusic: 'Try again',
+  turnSoundOn: 'Turn sound on',
   connectSpotify: 'Connect Spotify',
-  coverPlaceholder: 'cover from Spotify',
+  coverPlaceholder: 'cover',
   coverAlt: (title: string) => `Cover: ${title}`,
   coverCredit: 'Cover: Spotify',
   outcome: {
@@ -1111,15 +1126,16 @@ const en: Dictionary = {
     csv: '',
     confirmed: 'confirmed',
     'auto-confirmed': 'auto confirm',
+    tags: 'from file tags',
     spotify: 'Spotify',
-  } satisfies Record<SongSource, string>,
+  } satisfies Record<YearSource, string>,
   songsYearChoice: (title: string) => `Year choice: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: none',
   songsNoAiYear: 'AI: does not know the year',
   songsAiNotAsked: 'AI: not asked',
   songsAiNone: 'AI: none',
-  songsKeepYear: (year: number, sources: YearSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
-  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
+  songsKeepYear: (year: number, sources: YearChoiceSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearChoiceSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Type a year',
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',

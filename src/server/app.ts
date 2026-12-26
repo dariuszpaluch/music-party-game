@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { constants } from 'http2';
 import path from 'path';
 
+import type { Song } from '../shared/collections';
 import { HOST_SENDER_PATHS } from '../shared/hostActions';
 import { requestLog } from './actionLog';
 import { createCollections } from './collections/collectionRoutes';
@@ -13,10 +14,12 @@ import { findPlayerByKey } from './game/lobby';
 import { Refusal } from './game/refusal';
 import { createHostRoutes } from './host/hostRoutes';
 import { COVER_SOURCES } from './music/cover';
+import { createCoverRoutes } from './music/coverRoutes';
 import { createFakeMusic } from './music/fakeMusic';
 import { MusicError } from './music/musicPlayer';
 import { createMusicRoutes } from './music/musicRoutes';
 import { createMusicSettings } from './music/musicSettings';
+import { createSongFileRoutes } from './music/songFileRoutes';
 import { createHostActionRoutes } from './player/hostActionRoutes';
 import { createPlayerRoutes } from './player/playerRoutes';
 import { createHostKeyRoutes, requireHostKey } from './security/hostKey';
@@ -36,7 +39,10 @@ import { createYearRoutes } from './years/yearRoutes';
 export const NAME = 'music-party';
 
 export type AppOptions = Partial<
-  Pick<GameRuntimeOptions, 'log' | 'music' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'>
+  Pick<
+    GameRuntimeOptions,
+    'log' | 'music' | 'readTags' | 'readCover' | 'covers' | 'stealMs' | 'clockMs' | 'awayAfterMs' | 'onClockTimer'
+  >
 > & {
   store: Kv;
   rootDir: string;
@@ -49,6 +55,8 @@ export type AppOptions = Partial<
   version?: string;
   pageAssets?: () => PageAssets;
   collectionsDir: string;
+  /** Folder with the Song files (`MUSIC_DIR`). Default: none, the app ignores the `file` column of the Collections. */
+  musicDir?: string;
   musicBrainz: MusicBrainzClient;
   /** The AI second opinion of the Year check. Default: none, the check uses MusicBrainz only. */
   yearAi?: YearAi;
@@ -88,6 +96,9 @@ export const createApp = ({
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
   collectionsDir,
+  musicDir,
+  readTags,
+  readCover,
   musicBrainz,
   yearAi,
   stealMs,
@@ -112,38 +123,59 @@ export const createApp = ({
   const playHistory = createPlayHistory({ store });
   const musicSettings = createMusicSettings(store);
 
+  const hasSongFiles = musicDir !== undefined;
+
   const tellMusicChoiceChanged = (): Promise<void> => speaker.backgroundMusic.startIfIdle();
   const collections = createCollections({
     store,
     dir: collectionsDir,
+    hasSongFiles,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     chances: playHistory.chances,
     afterCollectionChoice: tellMusicChoiceChanged,
   });
 
+  const pickedSongs = async (): Promise<Song[]> => (await collections.buildGameDeck()).cards;
+
   const nowMs = (): number => now().getTime();
-  const { game, hub, speaker, effects, deckLoader, changeGame, endGame, forgetSpotifyData, startSavedGame, stop } =
-    createGameRuntime({
-      store,
-      log,
-      music,
-      musicSettings,
-      pickedSongs: async () => (await collections.buildGameDeck()).cards,
-      switchedOff: switchedOffSongs.list,
-      playHistory,
-      covers,
-      stealMs,
-      clockMs,
-      awayAfterMs,
-      now: nowMs,
-      onClockTimer,
-    });
+  const {
+    game,
+    hub,
+    tvSource,
+    speaker,
+    effects,
+    deckLoader,
+    changeGame,
+    endGame,
+    forgetSpotifyData,
+    songCovers,
+    startSavedGame,
+    stop,
+  } = createGameRuntime({
+    store,
+    log,
+    music,
+    musicSettings,
+    musicDir,
+    readTags,
+    readCover,
+    pickedSongs,
+    switchedOff: switchedOffSongs.list,
+    playHistory,
+    covers,
+    stealMs,
+    clockMs,
+    awayAfterMs,
+    now: nowMs,
+    onClockTimer,
+  });
   app.locals.stopTimers = stop;
   app.locals.deckIdle = deckLoader.idle;
 
   const yearCheck = createYearCheck({
     dir: collectionsDir,
+    hasSongFiles,
     client: musicBrainz,
     ai: yearAi,
     yearCheckSongs: createYearCheckSongs({ catalog: collections.catalog, hasAi: yearAi !== undefined, now: nowMs }),
@@ -154,6 +186,7 @@ export const createApp = ({
   const musicRoutes = createMusicRoutes({
     music,
     settings: musicSettings,
+    canPlaySongFiles: async () => (await pickedSongs()).some(({ sources }) => sources.file !== undefined),
     speaker,
     game,
     publicUrl,
@@ -161,6 +194,14 @@ export const createApp = ({
     afterLogin: effects.retryTurn,
     now: nowMs,
   });
+
+  const startMusicForOpenedTv = async (): Promise<void> => {
+    await speaker.backgroundMusic.startIfIdle();
+    await effects
+      .playForOpenedTv()
+      .catch((error: unknown) => console.error(`[${NAME}] music after a TV opened failed:`, error));
+  };
+
   const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
     hostActions,
@@ -168,7 +209,7 @@ export const createApp = ({
     changeGame,
     endGame,
     forgetSpotifyData,
-    music,
+    isSpotifyConnected: music?.connected ?? (async () => false),
     speakerPicked: musicRoutes.speakerPicked,
     buildGameDeck: collections.buildGameDeck,
     deckLoader,
@@ -180,11 +221,11 @@ export const createApp = ({
   const songRoutes = createSongRoutes({
     catalog: collections.catalog,
     findSongsToCheck: yearCheck.findSongsToCheck,
-    confirmYear: async (spotifyId, year) => {
-      const written = await writeConfirmedYear({ dir: collectionsDir, spotifyId, year });
+    confirmYear: async (songId, year) => {
+      const written = await writeConfirmedYear({ dir: collectionsDir, songId, year });
 
       if (written) {
-        yearCheck.forget(spotifyId);
+        yearCheck.forget(songId);
       }
 
       return written;
@@ -204,15 +245,17 @@ export const createApp = ({
     HOST_SENDER_PATHS.tv,
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(constants.HTTP_STATUS_NO_CONTENT).end()),
-    createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
+    createHostRoutes({ game, hub, publicUrl, afterTvOpen: startMusicForOpenedTv }),
     hostActions.routers.tv,
     musicRoutes.host,
+    ...(tvSource ? [createSongFileRoutes(tvSource)] : []),
     collections.host,
     songRoutes.host,
     createYearRoutes(yearCheck, yearAiState).host,
     gameRoutes.host,
   );
   api.get('/spotify/callback', musicRoutes.callback);
+  api.use(createCoverRoutes(songCovers));
   api.use(playerRoutes, gameRoutes.player);
   api.use(HOST_SENDER_PATHS.phoneHost, hostActions.routers.phoneHost);
   api.use((_req, res) => void res.status(constants.HTTP_STATUS_NOT_FOUND).json({ error: 'not-found' }));

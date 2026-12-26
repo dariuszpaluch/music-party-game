@@ -12,10 +12,10 @@ describe('buildDeck', () => {
   it('merges the picked collections, keeps each song once and lets the first collection win', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const { cards, skipped } = buildDeck(collections, ['fx-oldies', 'fx-mixed', 'fx-sunny'], noShuffle);
-    const ids = cards.map((card) => card.spotifyId).sort();
+    const ids = cards.map((card) => card.songId).sort();
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids).toHaveLength(13);
-    const moon = cards.find((card) => card.spotifyId === 'AAAAAAAAAAAAAAAAAAAAA2');
+    const moon = cards.find((card) => card.songId === 'AAAAAAAAAAAAAAAAAAAAA2');
     expect(moon).toMatchObject({
       title: 'The Whole of the Moon - 2004 Remaster',
       year: 1985,
@@ -34,14 +34,14 @@ describe('buildDeck', () => {
   it('shuffles with the given random function (Fisher-Yates) and a new order for each call', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const picked = ['fx-oldies', 'fx-mixed', 'fx-sunny'] as const;
-    const kept = buildDeck(collections, [...picked], noShuffle).cards.map((c) => c.spotifyId);
-    const first = buildDeck(collections, [...picked], () => 0).cards.map((c) => c.spotifyId);
+    const kept = buildDeck(collections, [...picked], noShuffle).cards.map((c) => c.songId);
+    const first = buildDeck(collections, [...picked], () => 0).cards.map((c) => c.songId);
     expect(first).not.toEqual(kept);
     expect([...first].sort()).toEqual([...kept].sort());
     const seen = new Set(
       Array.from({ length: 30 }, () =>
         buildDeck(collections, [...picked], Math.random)
-          .cards.map((c) => c.spotifyId)
+          .cards.map((c) => c.songId)
           .join(),
       ),
     );
@@ -54,9 +54,29 @@ describe('buildDeck', () => {
     const all = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle).cards;
     const { cards } = buildDeck(collections, ['fx-oldies', 'fx-mixed'], noShuffle, [gone]);
 
-    expect(all.some((card) => card.spotifyId === gone)).toBe(true);
-    expect(cards.some((card) => card.spotifyId === gone)).toBe(false);
+    expect(all.some((card) => card.songId === gone)).toBe(true);
+    expect(cards.some((card) => card.songId === gone)).toBe(false);
     expect(cards).toHaveLength(all.length - 1);
+  });
+
+  it('brings the sources of a Song together from all files, also from the files that are not picked', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'song-sources-'));
+    const songLink = 'https://open.spotify.com/track/T1';
+
+    try {
+      writeFileSync(path.join(dir, 'a-links.csv'), `artist,title,year,spotify\nA,B,1990,${songLink}\n`);
+      writeFileSync(path.join(dir, 'b-files.csv'), `spotify,file\n${songLink},\n${songLink},rock/b.mp3\n`);
+      writeFileSync(path.join(dir, 'c-files.csv'), `spotify,file\n${songLink},rock/c.mp3\n`);
+      const { collections } = await loadCollections(dir, { hasSongFiles: true });
+
+      const sourcesInDeck = (picked: string[]) => buildDeck(collections, picked).cards.map(({ sources }) => sources);
+      const withB = { spotifyId: 'T1', file: 'rock/b.mp3' };
+      expect(sourcesInDeck(['a-links', 'b-files', 'c-files'])).toEqual([withB]);
+      expect(sourcesInDeck(['a-links'])).toEqual([withB]);
+      expect(sourcesInDeck(['c-files'])).toEqual([{ spotifyId: 'T1', file: 'rock/c.mp3' }]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   describe('years', () => {
@@ -64,7 +84,7 @@ describe('buildDeck', () => {
       const { collections } = await loadCollections(FIXTURES);
       const { cards } = buildDeck(collections, ['fx-mixed'], noShuffle);
 
-      expect(cards.find((c) => c.spotifyId === 'BBBBBBBBBBBBBBBBBBBBB1')?.year).toBe(1984);
+      expect(cards.find((c) => c.songId === 'BBBBBBBBBBBBBBBBBBBBB1')?.year).toBe(1984);
     });
 
     const link = (id: string): string => `https://open.spotify.com/track/${id}`;

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
-import type { YearSource } from '../../shared/i18n';
+import type { YearChoiceSource } from '../../shared/i18n';
 import { Button } from '../../ui/Button';
 import { useTvText } from '../tvLang';
 import styles from './YearChoices.module.css';
 
-type ProposedYear = { year: number; sources: YearSource[] };
+type ProposedYear = { year: number; sources: YearChoiceSource[] };
 
 const proposedYearsOf = ({ proposedMusicBrainz, proposedAi }: SongRow): ProposedYear[] => {
   const aiYear = proposedAi === 'unknown' ? undefined : proposedAi;

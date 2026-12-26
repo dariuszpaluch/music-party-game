@@ -3,6 +3,7 @@ import express, { type Request, type RequestHandler } from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
+import type { SongSources } from '../../shared/collections';
 import { isLoginLost, LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { parseWith } from '../core';
 import type { GameDocument } from '../game/gameStore';
@@ -12,7 +13,7 @@ import { MusicError, type MusicBackend } from './musicPlayer';
 import type { MusicSettingsDocument } from './musicSettings';
 import type { Speaker, VolumeName } from './speaker';
 
-export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
+export const TEST_SONG: SongSources = { spotifyId: '1O0xeZrBDbq7HPREdmYUYK' };
 const LOGIN_STATE_BYTES = 16;
 const LOGIN_STATE_TTL_MS = 10 * 60 * 1000;
 const CALLBACK_PATH = 'api/spotify/callback';
@@ -22,8 +23,11 @@ const volumeSchema = z.object({ percent: z.number().int().min(0).max(VOLUME_MAX)
 const speakerSchema = z.object({ deviceId: z.string().min(1).max(200) });
 
 type MusicRouteOptions = {
-  music: MusicBackend;
+  /** Null: the server has no Spotify keys. */
+  music: MusicBackend | null;
   settings: MusicSettingsDocument;
+  /** A Song of the picked Collections has a Song file. */
+  canPlaySongFiles: () => Promise<boolean>;
   speaker: Speaker;
   game: Pick<GameDocument, 'get'>;
   publicUrl?: string;
@@ -37,6 +41,7 @@ type MusicRouteOptions = {
 export const createMusicRoutes = ({
   music,
   settings,
+  canPlaySongFiles,
   speaker,
   game,
   publicUrl,
@@ -49,24 +54,27 @@ export const createMusicRoutes = ({
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker: chosen, revealVolume, quietVolume } = await settings.get();
+    const common = { canPlaySongFiles: await canPlaySongFiles(), speaker: chosen, revealVolume, quietVolume };
+
+    if (!music) {
+      return { ...common, connected: false, devices: [], problem: null };
+    }
 
     try {
       const devices = await music.player.devices();
       const gone = chosen && !devices.some(({ id }) => id === chosen.id);
       const problem = gone ? 'speaker-offline' : null;
 
-      return { connected: true, fake: music.fake, speaker: chosen, revealVolume, quietVolume, devices, problem };
+      return { ...common, connected: true, fake: music.fake, devices, problem };
     } catch (error) {
       if (!(error instanceof MusicError)) {
         throw error;
       }
 
       return {
+        ...common,
         connected: !isLoginLost(error.code),
         fake: music.fake,
-        speaker: chosen,
-        revealVolume,
-        quietVolume,
         devices: [],
         problem: error.code,
       };
@@ -94,11 +102,15 @@ export const createMusicRoutes = ({
   host.post('/music/quiet-volume', volumeRoute('quietVolume'));
 
   host.post('/music/test', async (_req, res) => {
-    await playOutsideGame({ game, speaker }, TEST_TRACK_URI);
+    await playOutsideGame({ game, speaker }, async () => TEST_SONG);
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
   host.get('/spotify/login', (req, res) => {
+    if (!music) {
+      return void res.redirect(`/admin?${LOGIN_PARAM}=no-keys`);
+    }
+
     if (music.requiresPublicUrl && !loginOrigin) {
       return void res.redirect(`/admin?${LOGIN_PARAM}=no-public-url`);
     }
@@ -114,7 +126,7 @@ export const createMusicRoutes = ({
     const { state, code } = req.query;
     const expiresAt = typeof state === 'string' ? pendingStates.get(state) : undefined;
 
-    if (typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
+    if (!music || typeof state !== 'string' || expiresAt === undefined || expiresAt < now()) {
       return void res.redirect(LOGIN_FAILED_URL);
     }
 

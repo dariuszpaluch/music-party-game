@@ -58,6 +58,10 @@ const restoredTurn = (before: Turn, now: Turn, nowMs: number): Turn => {
   const { problem, durationMs } = before.id === now.id ? now : before;
   const turn: Turn = { ...before, problem, durationMs, clock: null };
 
+  if (turn.step === 'revealed' && now.step === 'revealed' && turn.card.songId === now.card.songId) {
+    return { ...turn, cover: now.cover };
+  }
+
   return turn.step === 'stealing' && !turn.thief?.selecting
     ? { ...turn, stealWindow: startDeadline(turn.stealWindow.ms, nowMs) }
     : turn;

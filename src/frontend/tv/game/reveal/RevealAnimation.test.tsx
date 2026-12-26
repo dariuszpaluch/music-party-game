@@ -76,6 +76,23 @@ describe('RevealAnimation', () => {
     expect(render(null)).toBeNull();
   });
 
+  it('gives no credit to Spotify for the cover of a Song file, also when the Song has a link', () => {
+    const { container } = mount(
+      <RevealAnimation
+        kind="hit"
+        reveal={{ ...reveal, cover: '/api/covers/made-up-id' }}
+        spotifyId="S1"
+        active={player}
+        thief={undefined}
+        positionText=""
+        onDone={() => undefined}
+      />,
+    );
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/covers/made-up-id');
+    expect(container.querySelector('[data-testid="cover-credit"]')).toBeNull();
+  });
+
   it('closes itself after the show time, although the parent re-renders it with a new callback', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();

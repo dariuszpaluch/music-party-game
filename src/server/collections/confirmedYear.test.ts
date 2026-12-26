@@ -14,6 +14,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import { copySongYears, writeCheckedYear, writeConfirmedYear, type CheckedYear } from './confirmedYear';
+import { songIdOf } from './songId';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 
@@ -36,7 +37,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'b.csv'), `year,year_source,spotify\n1985,card,${link('T1')}\n`);
     writeFileSync(path.join(dir, 'c.csv'), `year,spotify\n2000,${link('T2')}\n`);
 
-    expect(await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1983 })).toBe(2);
+    expect(await writeConfirmedYear({ dir, songId: 'T1', year: 1983 })).toBe(2);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
       `artist,title,year,spotify,status\nKombi,Ż,1983,${link('T1')},confirmed\n`,
     );
@@ -52,8 +53,8 @@ describe('writeConfirmedYear', () => {
 
     expect(
       await Promise.all([
-        writeConfirmedYear({ dir, spotifyId: 'T1', year: 1981 }),
-        writeConfirmedYear({ dir, spotifyId: 'T2', year: 1991 }),
+        writeConfirmedYear({ dir, songId: 'T1', year: 1981 }),
+        writeConfirmedYear({ dir, songId: 'T2', year: 1991 }),
       ]),
     ).toEqual([1, 1]);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
@@ -65,7 +66,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'a.csv'), `status,year,spotify\nconfirmed,1981,${link('T1')}\n`);
     chmodSync(dir, 0o555);
 
-    expect(await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1981 })).toBe(1);
+    expect(await writeConfirmedYear({ dir, songId: 'T1', year: 1981 })).toBe(1);
   });
 
   it('throws and keeps the file as it was when the folder is read only', async () => {
@@ -73,7 +74,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'a.csv'), csv);
     chmodSync(dir, 0o555);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1981 })).rejects.toMatchObject({
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1981 })).rejects.toMatchObject({
       code: expect.stringMatching(/EACCES|EROFS|EPERM/),
     });
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
@@ -85,7 +86,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'b.csv'), csv);
     chmodSync(path.join(dir, 'b.csv'), 0o000);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1981 })).rejects.toMatchObject({
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1981 })).rejects.toMatchObject({
       code: 'EACCES',
     });
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
@@ -98,7 +99,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'a.csv'), csv);
     writeFileSync(path.join(dir, 'b.csv'), withNote);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 })).rejects.toThrow(/b\.csv.*Line 3/);
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1975 })).rejects.toThrow(/b\.csv.*Line 3/);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(withNote);
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
@@ -111,7 +112,7 @@ describe('writeConfirmedYear', () => {
   ])('writes a file that has %s before the header', async (_, start) => {
     writeFileSync(path.join(dir, 'a.csv'), `${start}year,spotify\n1980,${link('T1')}\n`);
 
-    expect(await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 })).toBe(1);
+    expect(await writeConfirmedYear({ dir, songId: 'T1', year: 1975 })).toBe(1);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(
       `${start}year,spotify,status\n1975,${link('T1')},confirmed\n`,
     );
@@ -123,7 +124,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'a.csv'), csv);
     writeFileSync(path.join(dir, 'b.csv'), strayLineBreak);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 })).rejects.toThrow('b.csv');
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1975 })).rejects.toThrow('b.csv');
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(strayLineBreak);
   });
@@ -132,7 +133,7 @@ describe('writeConfirmedYear', () => {
     const csv = `spotify,title,year\n${link('T1')},One\rTwo,1980\n`;
     writeFileSync(path.join(dir, 'a.csv'), csv);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 })).rejects.toThrow('a.csv');
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1975 })).rejects.toThrow('a.csv');
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readdirSync(dir)).toEqual(['a.csv']);
   });
@@ -147,7 +148,7 @@ describe('writeConfirmedYear', () => {
     const writeFile = fsPromises.writeFile;
     jest.spyOn(fsPromises, 'writeFile').mockImplementationOnce(writeFile).mockRejectedValueOnce(readOnly);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1981 })).rejects.toBe(readOnly);
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1981 })).rejects.toBe(readOnly);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
   });
@@ -160,12 +161,12 @@ describe('writeConfirmedYear', () => {
     const { rename } = fsPromises;
     jest.spyOn(fsPromises, 'rename').mockImplementationOnce(rename).mockRejectedValueOnce(busy);
 
-    await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1980 })).rejects.toBe(busy);
+    await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1980 })).rejects.toBe(busy);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv);
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(csv);
     expect(readdirSync(dir).sort()).toEqual(['a.csv', 'b.csv']);
 
-    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1980 });
+    await writeConfirmedYear({ dir, songId: 'T1', year: 1980 });
     await copySongYears(dir);
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(csv.replace('1975', '1980'));
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(csv.replace('1975', '1980'));
@@ -176,7 +177,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(target, 'real.csv'), `year,spotify\n1980,${link('T1')}\n`);
     symlinkSync(path.join(target, 'real.csv'), path.join(dir, 'a.csv'));
 
-    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 });
+    await writeConfirmedYear({ dir, songId: 'T1', year: 1975 });
     expect(lstatSync(path.join(dir, 'a.csv')).isSymbolicLink()).toBe(true);
     expect(readFileSync(path.join(target, 'real.csv'), 'utf8')).toContain(`1975,${link('T1')},confirmed`);
     expect(readdirSync(target)).toEqual(['real.csv']);
@@ -189,7 +190,7 @@ describe('writeConfirmedYear', () => {
     writeFileSync(path.join(dir, 'a.csv'), `${head}1980,${link('T1')},to-confirm,1975\n`);
     writeFileSync(path.join(dir, 'b.csv'), `year,spotify\n1980,${link('T1')}\n`);
 
-    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1978 });
+    await writeConfirmedYear({ dir, songId: 'T1', year: 1978 });
     expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toBe(`${head}1978,${link('T1')},confirmed,1975\n`);
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(`${head}1978,${link('T1')},confirmed,1975\n`);
   });
@@ -206,12 +207,12 @@ describe('writeConfirmedYear', () => {
       writeFileSync(path.join(dir, 'a.csv'), `artist,title,year,spotify\nKombi,Żart,1984,${link('T1')}\n`);
       writeFileSync(path.join(dir, 'b.csv'), `spotify\n${link('T1')}\n`);
       writeFileSync(path.join(dir, 'c.csv'), `artist,title,year,spotify\nKombi,Żart,1983,${link('T1')}\n`);
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1983 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1983 });
 
       expect(logText()).toMatch(new RegExp(`^${TIME}\thost\ta\\.csv\t1984\t1983\tT1\tKombi\tŻart\n`));
       expect(logLines()).toEqual(['host\ta.csv\t1984\t1983\tT1\tKombi\tŻart', 'host\tb.csv\t\t1983\tT1\t\t', '']);
 
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1990 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1990 });
       expect(logLines()).toEqual([
         'host\ta.csv\t1984\t1983\tT1\tKombi\tŻart',
         'host\tb.csv\t\t1983\tT1\t\t',
@@ -227,8 +228,8 @@ describe('writeConfirmedYear', () => {
         path.join(dir, 'a.csv'),
         `artist,title,year,spotify\n=1+1,\x1b[31m\x07@One,1985,${link('T1')}\n-A,\x07+Two,1985,${link('T2')}\n`,
       );
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1970 });
-      await writeConfirmedYear({ dir, spotifyId: 'T2', year: 1970 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1970 });
+      await writeConfirmedYear({ dir, songId: 'T2', year: 1970 });
 
       expect(logLines()).toEqual([
         "host\ta.csv\t1985\t1970\tT1\t'=1+1\t[31m @One",
@@ -239,7 +240,7 @@ describe('writeConfirmedYear', () => {
 
     it('gets no line when the year stays the same', async () => {
       writeFileSync(path.join(dir, 'a.csv'), `year,spotify\n"1984",${link('T1')}\n`);
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1984 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1984 });
 
       expect(readdirSync(dir)).toEqual(['a.csv']);
     });
@@ -249,7 +250,7 @@ describe('writeConfirmedYear', () => {
         path.join(dir, 'a.csv'),
         `artist,title,year,spotify\nA,"One\t\ntwo",1985,${link('T1')}\nA,One,1980,${link('T1')}\n`,
       );
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1970 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1970 });
 
       expect(logLines()).toEqual(['host\ta.csv\t1985,1980\t1970\tT1\tA\tOne two', '']);
     });
@@ -267,7 +268,7 @@ describe('writeConfirmedYear', () => {
         .mockRejectedValueOnce(new Error('busy'))
         .mockRejectedValueOnce(new Error('still busy'));
 
-      await expect(writeConfirmedYear({ dir, spotifyId: 'T1', year: 1970 })).rejects.toThrow('1 of 3 files');
+      await expect(writeConfirmedYear({ dir, songId: 'T1', year: 1970 })).rejects.toThrow('1 of 3 files');
       expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toContain('1970');
       expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(`year,spotify\n1985,${link('T1')}\n`);
       expect(logLines()).toEqual(['host\ta.csv\t1980\t1970\tT1\t\t', '']);
@@ -276,7 +277,7 @@ describe('writeConfirmedYear', () => {
       ]);
       serverLog.mockRestore();
 
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1970 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1970 });
       expect(logLines()).toEqual([
         'host\ta.csv\t1980\t1970\tT1\t\t',
         'host\tb.csv\t1985\t1970\tT1\t\t',
@@ -291,7 +292,7 @@ describe('writeConfirmedYear', () => {
       mkdirSync(path.join(dir, 'year-changes.log'));
       const serverLog = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      expect(await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1970 })).toBe(1);
+      expect(await writeConfirmedYear({ dir, songId: 'T1', year: 1970 })).toBe(1);
       expect(readFileSync(path.join(dir, 'a.csv'), 'utf8')).toContain(`1970,${link('T1')},confirmed`);
       expect(serverLog).toHaveBeenCalledWith(
         expect.stringContaining('year-changes.log'),
@@ -499,7 +500,7 @@ describe('the writes of the Year check', () => {
       expect(read('a.csv')).toBe(first);
       expect(read('b.csv')).toBe(second.replace(`1999,${link('T2')},`, `1980,${link('T2')},confirmed`));
 
-      await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1984 });
+      await writeConfirmedYear({ dir, songId: 'T1', year: 1984 });
       expect(read('a.csv')).toBe(first);
       expect(read('b.csv')).toBe(
         `${HEAD}A,One,1984,${link('T1')},confirmed\nA,One,1984,${link('T1')},confirmed\nB,Two,1980,${link('T2')},confirmed\n`,
@@ -557,5 +558,58 @@ describe('the writes of the Year check', () => {
       expect(read('b.csv')).toBe(read('a.csv'));
       expect(read('b.csv')).toContain('auto-confirmed');
     });
+  });
+});
+
+describe('a row that has only a Song file', () => {
+  const FILE = 'zesp\u00f3\u0142\\"\u017b\u00f3\u0142\u0107", live.mp3';
+  const cell = `"${FILE.replaceAll('"', '""')}"`;
+  const BOM = '\ufeff';
+  let dir: string;
+  let csv: string;
+
+  const text = (): string => readFileSync(csv, 'utf8');
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'collection-file-'));
+    csv = path.join(dir, 'files.csv');
+  });
+  afterEach(() => rmSync(dir, { recursive: true }));
+
+  it('gets a confirmed year, and the rest of the file stays the same', async () => {
+    const rest = `Kto\u015b,"Inna, piosenka",1999,,inne/a.mp3, note \r\nX,Y,2001,${link('T1')},,\r\n`;
+    writeFileSync(csv, `${BOM}artist,title,year,spotify,file,extra\r\nA,B,1980,,${cell},"x ""y"""\r\n${rest}`);
+
+    expect(await writeConfirmedYear({ dir, songId: songIdOf({ file: FILE })!, year: 1975 })).toBe(1);
+    expect(text()).toBe(
+      `${BOM}artist,title,year,spotify,file,extra,status\r\nA,B,1975,,${cell},"x ""y""",confirmed\r\n${rest}`,
+    );
+  });
+
+  it('gets the result of a Year check, also when a no-break space follows the path', async () => {
+    writeFileSync(csv, `year,file\n1980,rock/a.mp3\u00a0\n1990,rock/b.mp3\n`);
+    const checked: CheckedYear = {
+      lookedUpYear: 1980,
+      year: 1980,
+      yearStatus: 'to-confirm',
+      proposedMusicBrainz: 1978,
+      proposedAi: 'unknown',
+    };
+
+    expect(await writeCheckedYear(dir, songIdOf({ file: 'rock/a.mp3' })!, checked)).toBe(true);
+    expect(text()).toBe(
+      'year,file,status,proposed_musicbrainz,proposed_ai\n1980,rock/a.mp3\u00a0,to-confirm,1978,unknown\n1990,rock/b.mp3\n',
+    );
+  });
+
+  it('gets the year of its repeat only when the app reads the `file` column', async () => {
+    const before = 'year,file\n1980,rock/a.mp3\n1970,rock\\a.mp3\n';
+    writeFileSync(csv, before);
+
+    await copySongYears(dir);
+    expect(text()).toBe(before);
+
+    await copySongYears(dir, { hasSongFiles: true });
+    expect(text()).toBe('year,file\n1970,rock/a.mp3\n1970,rock\\a.mp3\n');
   });
 });

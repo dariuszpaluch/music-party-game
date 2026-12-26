@@ -35,6 +35,13 @@ export const LobbyPanel = ({
   const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);
   const [testing, setTesting] = useState(false);
   const connected = status?.connected;
+  const isSpotifyNeeded = collections.status?.isSpotifyNeeded;
+  const shownProblem = isSpotifyNeeded === false ? music.actionProblem : problem;
+
+  const openSettings = (): void => {
+    music.refresh();
+    setDialog('settings');
+  };
 
   // The Song list, also the one in the settings, can change the counts and the years of the tiles
   const closeDialog = (): void => {
@@ -43,6 +50,7 @@ export const LobbyPanel = ({
   };
 
   const missing = startMissing({
+    isSpotifyNeeded,
     spotifyConnected: connected,
     speakerPicked: status?.speaker != null,
     collectionsPicked: collections.status?.picked.length,
@@ -77,7 +85,7 @@ export const LobbyPanel = ({
           </>
         )}
       </div>
-      {status && !connected && (
+      {isSpotifyNeeded && status && !connected && (
         <div className={styles.alert} role="alert" data-testid="spotify-alert">
           <Icon name="triangle-alert" size={22} />
           <span className={styles.alertText}>
@@ -102,15 +110,15 @@ export const LobbyPanel = ({
           {t.loginProblems[loginProblem]}
         </p>
       )}
-      {problem && problem !== 'not-connected' && (
+      {shownProblem && shownProblem !== 'not-connected' && (
         <p className={panelStyles.problem} role="alert" data-testid="music-problem">
-          {t.musicProblems[problem]}
+          {t.musicProblems[shownProblem]}
         </p>
       )}
       <div className={styles.scroll}>
         <CollectionPicker collections={collections} onSongs={() => setDialog('songs')} />
       </div>
-      <StartButton missing={missing} target={target} settings={settings} onSettings={() => setDialog('settings')} />
+      <StartButton missing={missing} target={target} settings={settings} onSettings={openSettings} />
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="lobby"

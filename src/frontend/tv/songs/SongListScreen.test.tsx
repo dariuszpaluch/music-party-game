@@ -8,8 +8,8 @@ import type { YearCheckStatus } from '../../../shared/years';
 import { mount, typeInto, type Mounted } from '../../testing/mount';
 import { SongListScreen } from './SongListScreen';
 
-const song = (spotifyId: string, title: string): SongRow => ({
-  spotifyId,
+const song = (songId: string, title: string): SongRow => ({
+  songId,
   title,
   artist: 'Wilki',
   year: 2006,
@@ -127,9 +127,9 @@ describe('SongListScreen', () => {
     await click(allByTestId('songs-switch-on')[0]);
     await click(allByTestId('songs-check-years')[0]);
     expect(posts()).toEqual([
-      { url: '/api/host/songs/switch', method: 'POST', body: { spotifyIds: ['T1', 'T3'], switchedOn: false } },
-      { url: '/api/host/songs/switch', method: 'POST', body: { spotifyIds: ['T1', 'T3'], switchedOn: true } },
-      { url: '/api/host/years/check', method: 'POST', body: { spotifyIds: ['T1', 'T3'] } },
+      { url: '/api/host/songs/switch', method: 'POST', body: { songIds: ['T1', 'T3'], switchedOn: false } },
+      { url: '/api/host/songs/switch', method: 'POST', body: { songIds: ['T1', 'T3'], switchedOn: true } },
+      { url: '/api/host/years/check', method: 'POST', body: { songIds: ['T1', 'T3'] } },
     ]);
   });
 
@@ -303,8 +303,8 @@ describe('SongListScreen', () => {
 
   describe('when the list changes', () => {
     const SETTLE_MS = 600;
-    const unsureSong = (spotifyId: string): SongRow => ({
-      ...song(spotifyId, spotifyId),
+    const unsureSong = (songId: string): SongRow => ({
+      ...song(songId, songId),
       unsure: true,
       isChecked: true,
       proposedMusicBrainz: 1999,
@@ -610,7 +610,7 @@ describe('SongListScreen', () => {
       page = pageOf([unsureSong('T1'), song('T2', 'T2')]);
       const editor = allByTestId('song-edit-dialog')[0];
       await click(editor.querySelector<HTMLElement>('[data-testid="song-check"]')!);
-      expect(posts()).toEqual([{ url: '/api/host/years/check', method: 'POST', body: { spotifyIds: ['T1'] } }]);
+      expect(posts()).toEqual([{ url: '/api/host/years/check', method: 'POST', body: { songIds: ['T1'] } }]);
       expect(editor.querySelector('[data-testid="song-edit-status"]')!.textContent).toBe('niepewny');
       expect(editor.querySelector('[data-testid="song-use-year"]')!.textContent).toBe('1999 · MusicBrainz');
     });

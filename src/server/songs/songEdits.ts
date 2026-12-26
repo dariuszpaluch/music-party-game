@@ -14,8 +14,8 @@ export const createSongEdits = ({ store }: { store: Kv }) => {
 
   return {
     get: (): Promise<SongEdits> => doc.get(),
-    set: async (spotifyId: string, edit: SongEdits[string]): Promise<void> => {
-      await doc.update((edits) => ({ ...edits, [spotifyId]: { ...edits[spotifyId], ...edit } }));
+    set: async (songId: string, edit: SongEdits[string]): Promise<void> => {
+      await doc.update((edits) => ({ ...edits, [songId]: { ...edits[songId], ...edit } }));
     },
   };
 };
@@ -23,5 +23,5 @@ export const createSongEdits = ({ store }: { store: Kv }) => {
 export const applyEdits = (collections: LoadedCollection[], edits: SongEdits): LoadedCollection[] =>
   collections.map((collection) => ({
     ...collection,
-    rows: collection.rows.map((row) => ({ ...row, ...edits[row.spotifyId] })),
+    rows: collection.rows.map((row) => ({ ...row, ...edits[row.songId] })),
   }));

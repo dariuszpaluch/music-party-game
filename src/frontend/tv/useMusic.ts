@@ -52,6 +52,10 @@ export const useMusic = () => {
   return {
     status,
     problem: actionProblem ?? readProblem,
+    /** Only the problem of the last action of the host. */
+    actionProblem,
+    /** Reads the status again. The same function in every render. */
+    refresh,
     pickSpeaker: (deviceId: string) => post('speaker', { deviceId }),
     setRevealVolume: (percent: number) => post('reveal-volume', { percent }),
     setQuietVolume: (percent: number) => post('quiet-volume', { percent }),

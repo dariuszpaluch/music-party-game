@@ -5,33 +5,42 @@ import type { LoadedCollection } from './loadCollections';
 export const isComplete = (card: Song): card is Song & { year: number } =>
   card.title !== '' && card.artist !== '' && card.year !== undefined;
 
-/** The first collection in the list wins for title and artist. */
+/**
+ * The first collection in the list wins for title and artist. `isSpotifyNeeded`: a card has no Song file. False with no
+ * cards.
+ */
 export const buildDeck = (
   collections: readonly LoadedCollection[],
   picked: readonly CollectionCode[],
   random: () => number = Math.random,
   switchedOff: readonly string[] = [],
-): { cards: Song[]; skipped: number } => {
-  const bySpotifyId = new Map<string, Song>();
+): { cards: Song[]; skipped: number; isSpotifyNeeded: boolean } => {
+  const bySongId = new Map<string, Song>();
   let skipped = 0;
   collections
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
-      rows.forEach(({ spotifyId, title, artist, year }) => {
-        if (switchedOff.includes(spotifyId)) {
+      rows.forEach(({ songId, sources, title, artist, year }) => {
+        if (switchedOff.includes(songId)) {
           return;
         }
 
-        const card = bySpotifyId.get(spotifyId);
+        const card = bySongId.get(songId);
 
         if (card) {
           card.collections.push(code);
         } else {
-          bySpotifyId.set(spotifyId, { spotifyId, title, artist, year, collections: [code] });
+          bySongId.set(songId, { songId, sources, title, artist, year, collections: [code] });
         }
       });
     });
 
-  return { cards: shuffle([...bySpotifyId.values()], random), skipped };
+  const songs = [...bySongId.values()];
+
+  return {
+    cards: shuffle(songs, random),
+    skipped,
+    isSpotifyNeeded: songs.some(({ sources }) => sources.file === undefined),
+  };
 };

@@ -49,6 +49,16 @@ describe('RevealMain', () => {
       />,
     ).container;
 
+  it.each([
+    ['from Spotify', 'https://i.scdn.co/image/x', 'Okładka: Spotify'],
+    ['from a Song file', '/api/covers/made-up-id', undefined],
+  ])('says where a cover %s comes from only when it is Spotify', (_from, cover, credit) => {
+    const container = show(guest, { ...RIGHT, cover });
+
+    expect(container.querySelector('[data-testid="reveal-cover"]')?.getAttribute('src')).toBe(cover);
+    expect(container.querySelector('[data-testid="cover-credit"]')?.textContent).toBe(credit);
+  });
+
   it.each<{ name: string; reveal: RevealView }>([
     { name: 'right', reveal: RIGHT },
     { name: 'wrong', reveal: { ...RIGHT, outcome: 'wrong' } },

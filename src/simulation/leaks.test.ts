@@ -4,12 +4,16 @@ import { card, lobby, runningGame } from '../server/testing/gameFixtures';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
-const song = { spotifyId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 };
-const other = { spotifyId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
+const song = { songId: 'T001', sources: { spotifyId: 'T001' }, title: 'Song-0005', artist: 'Artist-0005', year: 1990 };
+const other = { songId: 'T002', sources: { spotifyId: 'T002' }, title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
 
 describe('secretsOf', () => {
   it('holds the title and the Spotify id; the artist and the year too when no shown card shares them', () => {
     expect(secretsOf(song, [])).toEqual(['Song-0005', 'T001', 'Artist-0005', '"year":1990']);
+  });
+
+  it('holds the path of the Song file', () => {
+    expect(secretsOf({ ...song, sources: { file: 'rock/a.mp3' } }, [])).toContain('rock/a.mp3');
   });
 
   it('leaves out the year or the artist that a shown card has', () => {
@@ -38,11 +42,12 @@ describe('noSongBeforeReveal', () => {
     return { ...game, table: { ...game.table, turn: step === 'placing' ? turn : endedTurn(turn, 'timeout') } };
   };
 
-  const simWith = (phone: () => string, lastMove: () => string = () => ''): Sim =>
+  const simWith = (phone: () => string, lastMove: () => string = () => '', songFileEvents = () => ''): Sim =>
     ({
       joinedPlayers: [{ playerId: 'p1', playerKey: 't1' }],
       read: async () => phone(),
       now: () => 0,
+      songFileEvents,
       get lastMove() {
         return lastMove();
       },
@@ -66,6 +71,23 @@ describe('noSongBeforeReveal', () => {
         simWith(() => leakingPhone),
       ),
     ).rejects.toThrow('phone p1: Song-0005');
+  });
+
+  it('fails when an event of the Song file holds the id of the song in play', async () => {
+    const sim = simWith(
+      () => '{}',
+      () => '',
+      () => '{"playId":"T001"}',
+    );
+
+    await expect(noSongBeforeReveal(stateOf(song, 'placing'), sim)).rejects.toThrow('tv song file: T001');
+  });
+
+  it('fails when a screen holds the address of a cover from a Song file before the reveal', async () => {
+    const sim = simWith(() => '{"cover":"/api/covers/made-up-id"}');
+
+    await expect(noSongBeforeReveal(stateOf(song, 'placing'), sim)).rejects.toThrow('phone p1: /api/covers/');
+    await expect(noSongBeforeReveal(stateOf(song, 'revealed'), sim)).resolves.toBeUndefined();
   });
 
   it('is off after the reveal', async () => {

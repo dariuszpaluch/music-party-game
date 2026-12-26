@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import express, { type Express } from 'express';
-import { cpSync, mkdtempSync, rmSync } from 'fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import type { ServerResponse } from 'http';
 import { constants } from 'http2';
 import { tmpdir } from 'os';
@@ -11,6 +11,7 @@ import { KvStore } from '../src/server/core';
 import type { ClockTimer } from '../src/server/game/clockTimer';
 import { createGameDocument } from '../src/server/game/gameStore';
 import { createFakeMusic, type FakeMusic } from '../src/server/music/fakeMusic';
+import { readCover, readTags } from '../src/server/music/readTags';
 import { createFakeAiYears } from '../src/server/testing/fakeAiYears';
 import { createFakeMusicBrainz } from '../src/server/testing/fakeMusicBrainz';
 import { TENANT_COOKIE } from './constants';
@@ -21,6 +22,9 @@ const ROOT_DIR = path.resolve(__dirname, '../build');
 const COLLECTION_DIRS: Record<string, string> = {
   fixtures: path.resolve(__dirname, '../src/server/collections/fixtures'),
   'link-only': path.resolve(__dirname, 'collections/link-only'),
+  'song-files': path.resolve(__dirname, 'collections/song-files'),
+  'song-file-tags': path.resolve(__dirname, 'collections/song-file-tags'),
+  'song-files-missing': path.resolve(__dirname, 'collections/song-files'),
   sample: path.resolve(__dirname, '..', 'decks/sample'),
 };
 const MUSICBRAINZ_DELAY_MS = 100;
@@ -29,6 +33,10 @@ const MUSICBRAINZ_CALUJ_YEAR = 1988;
 const AI_CALUJ_YEAR = 1985;
 const KEEP_ALIVE_MS = 120_000;
 const OPEN_CLOCK_MS = 600_000;
+const SONG_FILE_S = 60;
+const TAGGED_FILES = 4;
+const SILENT_SAMPLE = 128;
+const FRONT_COVER = '\x03';
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -44,6 +52,82 @@ type Tenant = {
   releaseSongs: () => void;
   music: FakeMusic;
   collectionsDir: string;
+  musicDir: string;
+};
+
+const riffChunk = (id: string, content: Buffer): Buffer => {
+  const head = Buffer.alloc(8);
+  head.write(id, 0);
+  head.writeUInt32LE(content.length, 4);
+
+  return Buffer.concat([head, content, Buffer.alloc(content.length % 2)]);
+};
+
+const id3Frame = (id: string, content: Buffer): Buffer => {
+  const head = Buffer.alloc(10);
+  head.write(id, 0);
+  head.writeUInt32BE(content.length, 4);
+
+  return Buffer.concat([head, content]);
+};
+
+const textFrame = (id: string, text: string): Buffer => id3Frame(id, Buffer.from(`\0${text}`, 'latin1'));
+
+const coverFrame = (png: Buffer): Buffer =>
+  id3Frame('APIC', Buffer.concat([Buffer.from(`\0image/png\0${FRONT_COVER}\0`, 'latin1'), png]));
+
+const id3Size = (size: number): Buffer => Buffer.from([21, 14, 7, 0].map((shift) => (size >> shift) & 0x7f));
+
+const wavTags = ({ title, artist, year }: { title: string; artist: string; year: number }): Buffer => {
+  const frames = Buffer.concat([
+    textFrame('TIT2', title),
+    textFrame('TPE1', artist),
+    textFrame('TYER', String(year)),
+    coverFrame(PIXEL),
+  ]);
+
+  return riffChunk('ID3 ', Buffer.concat([Buffer.from('ID3\x03\0\0', 'latin1'), id3Size(frames.length), frames]));
+};
+
+const silentWav = (seconds: number, tags: Buffer = Buffer.alloc(0)): Buffer => {
+  const sampleRate = 8_000;
+  const samples = Buffer.alloc(seconds * sampleRate, SILENT_SAMPLE);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + samples.length + tags.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate, 28);
+  header.writeUInt16LE(1, 32);
+  header.writeUInt16LE(8, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(samples.length, 40);
+
+  return Buffer.concat([header, samples, tags]);
+};
+
+const createMusicDir = (collections: string): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'e2e-music-'));
+
+  mkdirSync(path.join(dir, 'made-up'));
+
+  if (collections === 'song-files') {
+    writeFileSync(path.join(dir, 'made-up/silence.wav'), silentWav(SONG_FILE_S));
+  }
+
+  if (collections === 'song-file-tags') {
+    for (let index = 1; index <= TAGGED_FILES; index += 1) {
+      const tags = wavTags({ title: `Tagged Song ${index}`, artist: `Tagged/Band ${index}`, year: 1970 + index });
+      writeFileSync(path.join(dir, `made-up/tagged-${index}.wav`), silentWav(SONG_FILE_S, tags));
+    }
+
+    writeFileSync(path.join(dir, 'made-up/broken.wav'), 'not a music file');
+  }
+
+  return dir;
 };
 
 const copyOfCollections = (source: string): string => {
@@ -85,10 +169,14 @@ const createTenant = ({
   const got: { clockTimer?: ClockTimer } = {};
   const music = createFakeMusic({ trackGate: linkOnly ? () => songsReleased : undefined });
   const collectionsDir = copyOfCollections(COLLECTION_DIRS[collections] ?? COLLECTION_DIRS.fixtures);
+  const musicDir = createMusicDir(collections);
   const app = createApp({
     store,
     rootDir: ROOT_DIR,
     collectionsDir,
+    musicDir,
+    readTags,
+    readCover,
     music,
     stealMs: () => window.ms,
     clockMs,
@@ -131,6 +219,7 @@ const createTenant = ({
     releaseSongs,
     music,
     collectionsDir,
+    musicDir,
   };
 };
 
@@ -171,6 +260,7 @@ const main = (): void => {
 
     if (tenant) {
       rmSync(tenant.collectionsDir, { recursive: true, force: true });
+      rmSync(tenant.musicDir, { recursive: true, force: true });
     }
 
     res.status(tenant ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_NOT_FOUND).end();
@@ -250,14 +340,14 @@ const main = (): void => {
     }
 
     const state = await createGameDocument(tenant.store).get();
-    const { title, artist, year, spotifyId } = state.table?.turn.card ?? {};
+    const { title, artist, year, songId } = state.table?.turn.card ?? {};
     const byId = new Map(state.players.map((player) => [player.id, player.name]));
     res.json({
       title,
       artist,
       year,
-      spotifyId,
-      cover: spotifyId && coverUrl(spotifyId),
+      songId,
+      cover: songId && coverUrl(songId),
       order: state.table?.order.map((id) => byId.get(id)),
       timelines: state.players.flatMap((player) => player.timeline),
       clock: state.table?.turn.clock ?? null,

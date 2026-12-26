@@ -147,6 +147,8 @@ export const OLD_WORDS = [
   { word: 'isYearFixed', ticket: 'YS 02', match: /\bisYearFixed\b/ },
   { word: 'fixYear', ticket: 'YS 02', match: /[fF]ixYear/ },
   { word: "source 'fixed'", ticket: 'YS 02', match: /\bsource\b\W{1,6}'fixed'/ },
+
+  { word: 'SongSource', match: /\bSongSource\b|\bSONG_SOURCES\b/ },
 ] as const satisfies readonly OldWord[];
 
 type Word = (typeof OLD_WORDS)[number]['word'];

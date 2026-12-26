@@ -9,7 +9,7 @@ import type { CheckState } from './CheckCell';
 import { SongEditDialog, yearChipOf } from './SongEditDialog';
 
 const SONG: SongRow = {
-  spotifyId: 'T1',
+  songId: 'T1',
   title: 'Newer Song',
   artist: 'Newer',
   year: 1997,
@@ -82,7 +82,7 @@ describe('SongEditDialog', () => {
     expect((el('song-edit-year') as HTMLInputElement).value).toBe('1993');
     expect(el('song-edit-status')!.dataset.status).toBe('confirmed');
     await act(async () => click('song-edit-save'));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }), {
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ songId: 'T1' }), {
       title: 'Newer Song',
       artist: 'Newer',
       year: 1993,
@@ -135,7 +135,7 @@ describe('SongEditDialog', () => {
     render({ unsure: false, isChecked: false, proposedMusicBrainz: undefined });
     expect(el('song-found-years')).toBeNull();
     click('song-check');
-    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
+    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ songId: 'T1' }));
     render({ unsure: false, isChecked: false, proposedMusicBrainz: undefined }, 'checking');
     expect((el('song-check') as HTMLButtonElement).disabled).toBe(true);
     expect(el('song-check-status')!.textContent).toBe('Sprawdzam…');

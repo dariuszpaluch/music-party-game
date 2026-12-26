@@ -45,12 +45,10 @@ export const moveFixedYears = async ({
       return;
     }
 
-    for (const [spotifyId, entry] of fixed) {
-      if (!(await writeConfirmedYear({ dir, spotifyId, year: entry.year, olderConfirmedYear: 'keep' }))) {
-        log(
-          `Fixed year ${entry.year} of ${spotifyId} has no row in a collection file: it stays in the kv key "${KEY}".`,
-        );
-        kept.push([spotifyId, entry]);
+    for (const [songId, entry] of fixed) {
+      if (!(await writeConfirmedYear({ dir, songId, year: entry.year, olderConfirmedYear: 'keep' }))) {
+        log(`Fixed year ${entry.year} of ${songId} has no row in a collection file: it stays in the kv key "${KEY}".`);
+        kept.push([songId, entry]);
       }
     }
   } catch (error) {

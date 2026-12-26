@@ -1,0 +1,6 @@
+.turnSoundOn {
+  position: fixed;
+  top: 24px;
+  left: 290px;
+  z-index: 11;
+}

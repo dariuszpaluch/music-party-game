@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { readdir, readFile, realpath, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
-import { parseCollectionRows } from './parseCsv';
+import { parseCollectionRows, type SongFilesOption } from './parseCsv';
 import { setYearsInFile } from './setYearInCsv';
 import {
   findSongYears,
@@ -22,12 +22,19 @@ export const isReadOnlyError = (error: unknown): boolean =>
 
 type FileRows = { rows: CollectionFileRow[]; skippedConfirmed: string[] };
 type CollectionFile = FileRows & { name: string; file: string; bytes: Buffer };
-type SongFile = { name: string; file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
+type CollectionFileWrite = {
+  name: string;
+  file: string;
+  temp: string;
+  bytes: Buffer;
+  next: Buffer;
+  yearChanges: YearChange[];
+};
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };
 
-const rowsOf = (text: string): FileRows => {
+const rowsOf = (text: string, options: SongFilesOption): FileRows => {
   try {
-    return parseCollectionRows(text);
+    return parseCollectionRows(text, options);
   } catch {
     return { rows: [], skippedConfirmed: [] };
   }
@@ -36,14 +43,14 @@ const rowsOf = (text: string): FileRows => {
 const tempFileOf = (file: string): string =>
   path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
 
-const readFiles = async (dir: string): Promise<CollectionFile[]> => {
+const readFiles = async (dir: string, options: SongFilesOption = { hasSongFiles: true }): Promise<CollectionFile[]> => {
   const names = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
   const files: CollectionFile[] = [];
 
   for (const name of names) {
     const file = await realpath(path.join(dir, name));
     const bytes = await readFile(file);
-    files.push({ name, file, bytes, ...rowsOf(bytes.toString('utf8')) });
+    files.push({ name, file, bytes, ...rowsOf(bytes.toString('utf8'), options) });
   }
 
   return files;
@@ -54,37 +61,38 @@ const allRows = (files: CollectionFile[]): CollectionFileRow[] => files.flatMap(
 const allSkippedConfirmed = (files: CollectionFile[]): string[] =>
   files.flatMap(({ skippedConfirmed }) => skippedConfirmed);
 
-const toSongFile = ({ name, file, bytes, rows }: CollectionFile, { author, songYears }: YearWrite): SongFile => {
-  const songs = mergeRepeats(rows).filter(({ spotifyId }) => songYears.has(spotifyId));
+const toFileWrite = (
+  { name, file, bytes, rows }: CollectionFile,
+  { author, songYears }: YearWrite,
+): CollectionFileWrite => {
+  const songs = mergeRepeats(rows).filter(({ songId }) => songYears.has(songId));
 
   if (!songs.length) {
     return { name, file, temp: tempFileOf(file), bytes, next: bytes, yearChanges: [] };
   }
 
-  const songYearsOfFile = new Map(songs.map(({ spotifyId }) => [spotifyId, songYears.get(spotifyId)!]));
+  const songYearsOfFile = new Map(songs.map(({ songId }) => [songId, songYears.get(songId)!]));
   const { text, oldYears } = setYearsInFile({ name, text: bytes.toString('latin1') }, songYearsOfFile);
-  const yearChanges = songs.flatMap(({ spotifyId, artist, title }): YearChange[] => {
-    const oldYear = oldYears.get(spotifyId)!;
-    const newYear = songYearsOfFile.get(spotifyId)!.year;
+  const yearChanges = songs.flatMap(({ songId, artist, title }): YearChange[] => {
+    const oldYear = oldYears.get(songId)!;
+    const newYear = songYearsOfFile.get(songId)!.year;
 
-    return oldYear.length
-      ? [{ author, file: name, oldYear: oldYear.join(','), newYear, spotifyId, artist, title }]
-      : [];
+    return oldYear.length ? [{ author, file: name, oldYear: oldYear.join(','), newYear, songId, artist, title }] : [];
   });
 
   return { name, file, temp: tempFileOf(file), bytes, next: Buffer.from(text, 'latin1'), yearChanges };
 };
 
-const removeTempFiles = async (files: SongFile[]): Promise<void> => {
+const removeTempFiles = async (files: CollectionFileWrite[]): Promise<void> => {
   await Promise.allSettled(files.map(({ temp }) => rm(temp, { force: true })));
 };
 
-const writeTempFile = async ({ file, temp }: SongFile, content: Buffer): Promise<void> => {
+const writeTempFile = async ({ file, temp }: CollectionFileWrite, content: Buffer): Promise<void> => {
   const { mode } = await stat(file);
   await writeFile(temp, content, { mode, flush: true });
 };
 
-const logYears = (dir: string, files: SongFile[]): Promise<void> =>
+const logYears = (dir: string, files: CollectionFileWrite[]): Promise<void> =>
   appendYearChanges(
     dir,
     files.flatMap(({ yearChanges }) => yearChanges),
@@ -92,14 +100,14 @@ const logYears = (dir: string, files: SongFile[]): Promise<void> =>
   );
 
 const replaceFilesUntilFailure = async (
-  files: SongFile[],
-): Promise<{ replaced: SongFile[]; failure?: { error: unknown } }> => {
-  const replaced: SongFile[] = [];
+  files: CollectionFileWrite[],
+): Promise<{ replaced: CollectionFileWrite[]; failure?: { error: unknown } }> => {
+  const replaced: CollectionFileWrite[] = [];
 
   try {
-    for (const songFile of files) {
-      await rename(songFile.temp, songFile.file);
-      replaced.push(songFile);
+    for (const fileWrite of files) {
+      await rename(fileWrite.temp, fileWrite.file);
+      replaced.push(fileWrite);
     }
   } catch (error) {
     return { replaced, failure: { error } };
@@ -108,33 +116,33 @@ const replaceFilesUntilFailure = async (
   return { replaced };
 };
 
-const restoreFiles = async (replaced: SongFile[]): Promise<SongFile[]> => {
-  const notRestored: SongFile[] = [];
+const restoreFiles = async (replaced: CollectionFileWrite[]): Promise<CollectionFileWrite[]> => {
+  const notRestored: CollectionFileWrite[] = [];
 
-  for (const songFile of replaced) {
+  for (const fileWrite of replaced) {
     try {
-      await writeTempFile(songFile, songFile.bytes);
-      await rename(songFile.temp, songFile.file);
+      await writeTempFile(fileWrite, fileWrite.bytes);
+      await rename(fileWrite.temp, fileWrite.file);
     } catch (error) {
-      notRestored.push(songFile);
-      console.error(`[music-party] The save failed, but ${songFile.name} keeps the new year:`, error);
+      notRestored.push(fileWrite);
+      console.error(`[music-party] The save failed, but ${fileWrite.name} keeps the new year:`, error);
     }
   }
 
   return notRestored;
 };
 
-const logHostYears = (dir: string, replaced: SongFile[]): Promise<void> =>
+const logHostYears = (dir: string, replaced: CollectionFileWrite[]): Promise<void> =>
   logYears(dir, replaced).catch((error: unknown) =>
     console.error(`[music-party] The year is saved, but ${YEAR_CHANGE_LOG} has no line for it:`, error),
   );
 
 const writeSongYears = async (dir: string, files: CollectionFile[], write: YearWrite): Promise<void> => {
-  const changed = files.map((file) => toSongFile(file, write)).filter(({ bytes, next }) => !next.equals(bytes));
+  const changed = files.map((file) => toFileWrite(file, write)).filter(({ bytes, next }) => !next.equals(bytes));
 
   try {
-    for (const songFile of changed) {
-      await writeTempFile(songFile, songFile.next);
+    for (const fileWrite of changed) {
+      await writeTempFile(fileWrite, fileWrite.next);
     }
 
     if (write.author === 'year-check') {
@@ -184,19 +192,19 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
  */
 export const writeConfirmedYear = ({
   dir,
-  spotifyId,
+  songId,
   year,
   olderConfirmedYear = 'replace',
 }: {
   dir: string;
-  spotifyId: string;
+  songId: string;
   year: number;
   /** `keep`: writes nothing when a row of the song already has a year with the status `confirmed`. */
   olderConfirmedYear?: 'replace' | 'keep';
 }): Promise<number> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
-    const old = findSongYears(allRows(files)).get(spotifyId);
+    const old = findSongYears(allRows(files)).get(songId);
 
     if (olderConfirmedYear === 'replace' || old?.yearStatus !== 'confirmed') {
       const songYear: SongYear = {
@@ -205,10 +213,10 @@ export const writeConfirmedYear = ({
         proposedMusicBrainz: old?.proposedMusicBrainz,
         proposedAi: old?.proposedAi,
       };
-      await writeSongYears(dir, files, { author: 'host', songYears: new Map([[spotifyId, songYear]]) });
+      await writeSongYears(dir, files, { author: 'host', songYears: new Map([[songId, songYear]]) });
     }
 
-    return files.filter(({ rows }) => rows.some((row) => row.spotifyId === spotifyId)).length;
+    return files.filter(({ rows }) => rows.some((row) => row.songId === songId)).length;
   });
 
 /** The result of a Year check. `lookedUpYear` is the year of the song before the check, `year` the one it has now. */
@@ -222,17 +230,17 @@ export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'conf
  * is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws and no
  * file changed.
  */
-export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: CheckedYear): Promise<boolean> =>
+export const writeCheckedYear = (dir: string, songId: string, checkedYear: CheckedYear): Promise<boolean> =>
   inWriteQueue(async () => {
     const files = await readFiles(dir);
-    const songYear = findSongYears(allRows(files)).get(spotifyId);
-    const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(spotifyId);
+    const songYear = findSongYears(allRows(files)).get(songId);
+    const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(songId);
 
     if (songYear?.year !== checkedYear.lookedUpYear || isConfirmed) {
       return false;
     }
 
-    await writeSongYears(dir, files, { author: 'year-check', songYears: new Map([[spotifyId, checkedYear]]) });
+    await writeSongYears(dir, files, { author: 'year-check', songYears: new Map([[songId, checkedYear]]) });
 
     return true;
   });
@@ -241,11 +249,12 @@ export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: Ch
  * Copies the year, the status and the Proposed years of the strongest row of each song to its rows that differ, in all
  * files. Leaves out a song with a `confirmed` row whose year is not four digits, and a song with `confirmed` rows of
  * different years. Writes each file once. The queue, the
- * errors and the change log are as in `writeCheckedYear`.
+ * errors and the change log are as in `writeCheckedYear`. Without `hasSongFiles` it leaves out a song that has only a
+ * Song file.
  */
-export const copySongYears = (dir: string): Promise<void> =>
+export const copySongYears = (dir: string, { hasSongFiles = false }: SongFilesOption = {}): Promise<void> =>
   inWriteQueue(async () => {
-    const files = await readFiles(dir);
+    const files = await readFiles(dir, { hasSongFiles });
     await writeSongYears(dir, files, {
       author: 'year-check',
       songYears: findUnevenSongs(allRows(files), allSkippedConfirmed(files)),

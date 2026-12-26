@@ -171,9 +171,9 @@ const newSongChange =
     }
 
     const [top] = was.deck;
-    const ids = (cards: readonly { spotifyId: string }[]) => cards.map(({ spotifyId }) => spotifyId);
+    const ids = (cards: readonly { songId: string }[]) => cards.map(({ songId }) => songId);
 
-    if (now.turn.card.spotifyId !== top?.spotifyId) {
+    if (now.turn.card.songId !== top?.songId) {
       throw new Error('the new song is not the top card of the deck');
     }
 
@@ -181,7 +181,7 @@ const newSongChange =
       throw new Error('the deck lost more than its top card');
     }
 
-    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.spotifyId])) {
+    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.songId])) {
       throw new Error('the old song is not the last Dropped card');
     }
 

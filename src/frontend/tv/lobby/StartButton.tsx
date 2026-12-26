@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { GameSettings } from '../../../shared/game';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
 import { Intro } from '../Intro';
 import { useTvText } from '../tvLang';
 import { useTvHostActions } from '../useTvHostActions';
@@ -34,9 +35,10 @@ export const StartButton = ({
   return (
     <div className={styles.startBox}>
       {problem && (
-        <p className={styles.problem} role="alert" data-testid="start-problem">
-          {t.gameErrors[problem]}
-        </p>
+        <div className={styles.problem} role="alert" data-testid="start-problem">
+          <span>{t.gameErrors[problem]}</span>
+          {problem === 'not-connected' && <ConnectSpotifyButton />}
+        </div>
       )}
       <div className={styles.startRow}>
         <Button variant="secondary" size="xl" icon="settings" data-testid="settings-open" onClick={onSettings}>

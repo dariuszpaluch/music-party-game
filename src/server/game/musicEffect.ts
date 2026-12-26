@@ -17,7 +17,7 @@ const sameSong = (before: GameState, after: GameState): boolean => {
   const turnBefore = playingTable(before)?.turn;
   const turnAfter = playingTable(after)?.turn;
 
-  return turnBefore?.id === turnAfter?.id && turnBefore?.card.spotifyId === turnAfter?.card.spotifyId;
+  return turnBefore?.id === turnAfter?.id && turnBefore?.card.songId === turnAfter?.card.songId;
 };
 
 /** The music effects of one change, in the order they run. Only the two states and the `request` decide. */

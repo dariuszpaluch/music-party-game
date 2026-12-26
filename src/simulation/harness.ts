@@ -9,13 +9,17 @@ import { createFakeMusic } from '../server/music/fakeMusic';
 import { startTestParty } from '../server/testing/testParty';
 import type { CollectionCode } from '../shared/collections';
 import { MAX_TARGET, MIN_TARGET, PLAYER_KEY_HEADER, type JoinedPlayer } from '../shared/game';
-import { BIG_COLLECTIONS, createFakeSongData, SMALL_COLLECTIONS, spotifyFails } from './testCollections';
+import { openTvWithSound } from './songFileTv';
+import { BIG_COLLECTIONS, createFakeSongData, musicDirOf, SMALL_COLLECTIONS, spotifyFails } from './testCollections';
 
 const CLOCK_MS = 60 * 60 * 1000;
 const STEAL_WINDOW_MS = 30 * 60 * 1000;
 const SMALL_TARGET = MIN_TARGET + 1;
 const START_MS = Date.UTC(2026, 0, 1, 20);
 const SPEAKER = 'sonos-salon';
+
+const MAX_COVER_WAIT_MS = 5_000;
+const PNG_START = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
 
 const MAX_SMALL_COLLECTION_PLAYERS = 8;
 
@@ -61,8 +65,8 @@ export const gameSetupArb: fc.Arbitrary<GameSetup> = fc
 
 /** The cards still to come, in order. A queued song the fake Spotify cannot play is left out. */
 export const queueIds = ({ deck, upcoming }: Table): string[] => [
-  ...deck.map(({ spotifyId }) => spotifyId),
-  ...upcoming.filter((spotifyId) => !spotifyFails(spotifyId)),
+  ...deck.map(({ songId }) => songId),
+  ...upcoming.filter((songId) => !spotifyFails(songId)),
 ];
 
 const waitOneTickForClockTimer = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -99,6 +103,8 @@ export type Sim = {
   setLastMove: (kind: string) => void;
   game: () => Promise<GameState>;
   read: (apiPath: string, playerKey?: string) => Promise<string>;
+  /** Every Song file event that the TV got since the start, as text. Throws when the TV lost its stream. */
+  songFileEvents: () => string;
   /** With a token it is a phone's request, without one the host's. */
   send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
   clockRunsOut: () => Promise<boolean>;
@@ -119,7 +125,7 @@ export const cardsOf = ({ table, players }: GameState): Set<string> =>
       ...(table?.deck ?? []),
       ...players.flatMap(({ timeline }) => timeline),
       ...(table ? [table.turn.card] : []),
-    ].map(({ spotifyId }) => spotifyId),
+    ].map(({ songId }) => songId),
     ...(table?.upcoming ?? []),
   ]);
 
@@ -130,9 +136,12 @@ export const startSim = async (
 ): Promise<Sim> => {
   let nowMs = START_MS;
   let clockTimer: ClockTimer | undefined;
-  const { url, game, join, loginToSpotify, whenDeckIdle, stop } = await startTestParty({
+  const closing = new AbortController();
+  const party = await startTestParty({
     music: { ...createFakeMusic(), track: createFakeSongData() },
     collectionsDir,
+    musicDir: musicDirOf(collectionsDir),
+    readCover: async () => PNG_START,
     random: seededRandom(setup.appSeed),
     stealMs: setup.stealWindow ? STEAL_WINDOW_MS : 0,
     clockMs: CLOCK_MS,
@@ -142,9 +151,42 @@ export const startSim = async (
     },
   });
 
+  const { url, game, join, loginToSpotify, whenDeckIdle } = party;
+
+  const stop = (): Promise<void> => {
+    closing.abort();
+
+    return party.stop();
+  };
+
+  const isCoverMissing = async (): Promise<boolean> => {
+    const { phase, table } = await game();
+
+    return (
+      phase === 'playing' &&
+      table?.turn.step === 'revealed' &&
+      table.order.length > 0 &&
+      table.turn.card.sources.file !== undefined &&
+      table.turn.cover === null
+    );
+  };
+
+  const waitForCover = async (): Promise<void> => {
+    const giveUpAt = Date.now() + MAX_COVER_WAIT_MS;
+
+    while (await isCoverMissing()) {
+      if (Date.now() > giveUpAt) {
+        throw new Error('simulator: the cover of the Song file did not come after the Reveal');
+      }
+
+      await waitOneTickForClockTimer();
+    }
+  };
+
   const settle = async (): Promise<void> => {
     await waitOneTickForClockTimer();
     await whenDeckIdle();
+    await waitForCover();
   };
 
   const send = (
@@ -191,6 +233,7 @@ export const startSim = async (
       await ok(send('/host/players', { name: `Stół ${i + 1}` }));
     }
 
+    const songFileEvents = await openTvWithSound(url, closing.signal);
     await loginToSpotify();
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
     await ok(send('/host/collections', { picked: setup.collections }));
@@ -247,6 +290,7 @@ export const startSim = async (
       },
       game,
       read,
+      songFileEvents,
       send,
       clockRunsOut,
       now: () => nowMs,

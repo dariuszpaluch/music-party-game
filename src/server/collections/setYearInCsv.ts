@@ -4,12 +4,12 @@ import {
   PROPOSED_MUSICBRAINZ_COLUMN,
   proposedYearOf,
   readCsvCells,
-  SPOTIFY_COLUMN,
-  spotifyIdOf,
+  rowSourcesOf,
   STATUS_COLUMN,
   YEAR_COLUMN,
   yearStatusOf,
 } from './parseCsv';
+import { songIdOf } from './songId';
 import type { SongYear } from './songYear';
 
 type Cell = { start: number; end: number };
@@ -152,7 +152,7 @@ const newCells = (columns: string[], songYear: SongYear, oldTextOf: (column: str
 
 /**
  * `text` is the file decoded as latin1, so every byte stays as it was. Sets the year, the status and the Proposed years
- * of every row of the songs in `songYears` (by Spotify id), and adds a missing column at the end of the header. For a
+ * of every row of the songs in `songYears` (by Song id), and adds a missing column at the end of the header. For a
  * song without a `yearStatus` it adds no status column, empties a status that the game knows and keeps an unknown word.
  * The same holds for the Proposed years. `oldYears` has each song it found, with the different years it replaced: empty
  * when no year changed. Throws when a column is missing and a row of any song has text after the last column.
@@ -178,10 +178,10 @@ export const setYearsInCsv = (
   };
 
   const rows = records.flatMap((record) => {
-    const spotifyId = spotifyIdOf(lastValueOf(record, SPOTIFY_COLUMN));
-    const songYear = spotifyId === undefined ? undefined : songYears.get(spotifyId);
+    const songId = songIdOf(rowSourcesOf((column) => lastValueOf(record, column)));
+    const songYear = songId === undefined ? undefined : songYears.get(songId);
 
-    return spotifyId !== undefined && songYear ? [{ record, spotifyId, songYear }] : [];
+    return songId !== undefined && songYear ? [{ record, songId, songYear }] : [];
   });
 
   if (!rows.length) {
@@ -213,11 +213,11 @@ export const setYearsInCsv = (
   );
   const oldYears = new Map<string, string[]>();
 
-  for (const { record, spotifyId, songYear } of rows) {
-    const found = oldYears.get(spotifyId) ?? [];
+  for (const { record, songId, songYear } of rows) {
+    const found = oldYears.get(songId) ?? [];
     const oldYear = lastValueOf(record, YEAR_COLUMN);
     const isNew = oldYear !== String(songYear.year) && !found.includes(oldYear);
-    oldYears.set(spotifyId, isNew ? [...found, oldYear] : found);
+    oldYears.set(songId, isNew ? [...found, oldYear] : found);
   }
 
   return { text: applyChanges(text, [...headerChanges, ...changes]), oldYears };
@@ -236,7 +236,7 @@ const areOnlyYearsChanged = (before: string, after: string, songYears: SongYears
     row.filter((_, column) => names[column] === name).at(-1) ?? '';
 
   const expectedRow = (row: string[]): string[] => {
-    const songYear = songYears.get(spotifyIdOf(lastCellOf(row, SPOTIFY_COLUMN)) ?? '');
+    const songYear = songYears.get(songIdOf(rowSourcesOf((column) => lastCellOf(row, column))) ?? '');
 
     if (!songYear) {
       return row;
@@ -265,7 +265,7 @@ const areOnlyYearsChanged = (before: string, after: string, songYears: SongYears
 export const setYearsInFile = ({ name, text }: { name: string; text: string }, songYears: SongYears) => {
   try {
     const next = setYearsInCsv(text, songYears);
-    const hasEverySong = [...songYears.keys()].every((spotifyId) => next.oldYears.has(spotifyId));
+    const hasEverySong = [...songYears.keys()].every((songId) => next.oldYears.has(songId));
 
     if (!hasEverySong) {
       throw new Error('The game reads the song from this file, but the writer does not find its row');
