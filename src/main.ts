@@ -72,6 +72,7 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     log,
     music: musicFromEnv(store),
     collectionsDir: config.collectionsDir,
+    musicDir: config.musicDir,
     musicBrainz: createMusicBrainz({ contact: config.musicBrainzContact }),
     yearAi: yearAiFromEnv(log),
     covers: createCoverLookup(),

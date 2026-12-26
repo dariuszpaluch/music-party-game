@@ -175,6 +175,7 @@ describe('setYearsInCsv', () => {
     expect(rows).toEqual([
       {
         songId: 'T1',
+        sources: { spotifyId: 'T1' },
         title: 'One',
         artist: 'A',
         year: 1977,
@@ -182,6 +183,7 @@ describe('setYearsInCsv', () => {
       },
       {
         songId: 'T2',
+        sources: { spotifyId: 'T2' },
         title: 'Two',
         artist: 'B',
         year: 1990,

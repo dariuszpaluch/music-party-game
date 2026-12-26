@@ -95,7 +95,7 @@ export const createMusicRoutes = ({
   host.post('/music/quiet-volume', volumeRoute('quietVolume'));
 
   host.post('/music/test', async (_req, res) => {
-    await playOutsideGame({ game, speaker }, TEST_SONG);
+    await playOutsideGame({ game, speaker }, async () => TEST_SONG);
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 

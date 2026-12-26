@@ -73,17 +73,29 @@ const PUBLIC_PLAYERS = [
 ];
 const NO_SPENDS = { canSkipSong: false, canTrade: false, canSteal: false };
 
-const SECRET = { songId: 'SecretSpotifyId123', title: 'Hidden Title', artist: 'Hidden Artist', year: 1966 };
+const SECRET = {
+  songId: 'SecretSpotifyId123',
+  sources: { spotifyId: 'SecretSpotifyId123', file: 'hidden/Secret path.mp3' },
+  title: 'Hidden Title',
+  artist: 'Hidden Artist',
+  year: 1966,
+};
 const COVER = 'https://i.scdn.co/image/hidden-cover';
 const STARTERS = [
-  { songId: 'start-1', title: 'Baśka', artist: 'Wilki', year: 1992 },
-  { songId: 'start-2', title: 'Kolorowe jarmarki', artist: 'Maryla Rodowicz', year: 1977 },
+  { songId: 'start-1', sources: { spotifyId: 'start-1' }, title: 'Baśka', artist: 'Wilki', year: 1992 },
+  {
+    songId: 'start-2',
+    sources: { spotifyId: 'start-2' },
+    title: 'Kolorowe jarmarki',
+    artist: 'Maryla Rodowicz',
+    year: 1977,
+  },
 ];
 const playing = start(STATE, { cards: [...STARTERS, SECRET], collections: ['fx-oldies'], random: () => 0 });
 
 const expectNoSecret = (view: unknown): void => {
   const json = JSON.stringify(view);
-  [SECRET.songId, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>
+  [SECRET.songId, SECRET.sources.file, SECRET.title, SECRET.artist, String(SECRET.year), COVER].forEach((secret) =>
     expect(json).not.toContain(secret),
   );
 };
@@ -180,7 +192,7 @@ describe('views', () => {
   });
 
   it('tells the TV who plays after Next, but nothing of the card of that Turn', () => {
-    const NOW = { songId: 'now-1', title: 'Now', artist: 'Now Artist', year: 2001 };
+    const NOW = { songId: 'now-1', sources: { spotifyId: 'now-1' }, title: 'Now', artist: 'Now Artist', year: 2001 };
     const twoTurns = start(STATE, { cards: [...STARTERS, NOW, SECRET], collections: ['fx-oldies'], random: () => 0 });
     const revealed = reveal(giveAnswer(twoTurns, twoTurns.table.turn.playerId, 0));
     const other = revealed.table.order.find((id) => id !== revealed.table.turn.playerId);
@@ -420,6 +432,20 @@ describe('views', () => {
     expect(JSON.stringify(playerView(revealed, 'p1'))).not.toContain(SECRET.songId);
   });
 
+  it('gives no screen the path of the Song file, also after the reveal, and no Spotify id of a Song without one', () => {
+    const onlyFile = { ...SECRET, songId: 'file123', sources: { file: SECRET.sources.file } };
+    const game = start(STATE, { cards: [...STARTERS, onlyFile], collections: [], random: () => 0 });
+    const revealed = reveal(giveAnswer(game, 'p2', 0));
+    const views = [game, revealed].flatMap((state) => [
+      tvView(state),
+      playerView(state, 'p1'),
+      playerView(state, 'p2'),
+    ]);
+
+    expect(JSON.stringify(views)).not.toContain(SECRET.sources.file);
+    expect(tvView(revealed).revealedSpotifyId).toBeNull();
+  });
+
   it('keeps the typed answer out of every view until the reveal', () => {
     const typed = { title: 'Typed Secret Title', artist: 'Typed Secret Artist' };
     const answered = giveAnswer(playing, 'p2', 0, typed);
@@ -483,7 +509,13 @@ describe('views', () => {
   });
 
   it('never shows the undo snapshots after a skip: the snapshot holds the hidden song and `drawn` holds the card that took its place', () => {
-    const drawn = { songId: 'DrawnSong456', title: 'Drawn Title', artist: 'Drawn Artist', year: 1955 };
+    const drawn = {
+      songId: 'DrawnSong456',
+      sources: { spotifyId: 'DrawnSong456' },
+      title: 'Drawn Title',
+      artist: 'Drawn Artist',
+      year: 1955,
+    };
     const game = start(STATE, { cards: [...STARTERS, SECRET, drawn], collections: ['fx-oldies'], random: () => 0 });
     const moved = recordUndo(game, 'skip', 'p2', skip(game, 'p2'));
     expect(moved.undo).toHaveLength(1);

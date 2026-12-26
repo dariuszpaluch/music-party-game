@@ -543,3 +543,83 @@ describe('the song editor with a deck of Spotify links only', () => {
     expect(links()).toBe(before);
   });
 });
+
+describe('a Collection with Song files', () => {
+  const HEAD = 'artist,title,year,spotify,file';
+  const ONLY_FILE = 'Zespół,Plik,1984,,"polskie\\pi\u0119\u0107, sze\u015b\u0107.mp3"';
+  const OTHERS = [1970, 1975, 1980, 1985].map((year) => `Band,Song ${year},${year},,rock/${year}.mp3`);
+  let dir: string;
+  let csv: string;
+  let party: TestParty | undefined;
+
+  const startParty = async (options: Parameters<typeof startTestParty>[0] = {}): Promise<TestParty> => {
+    party = await startTestParty({ collectionsDir: dir, musicDir: path.join(dir, 'music'), stealMs: 0, ...options });
+
+    return party;
+  };
+
+  const list = async ({ url }: TestParty): Promise<SongsPage> =>
+    (await (await fetch(`${url}/api/host/songs`)).json()) as SongsPage;
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'song-files-'));
+    csv = path.join(dir, 'files.csv');
+    writeFileSync(csv, `${HEAD}\n${ONLY_FILE}\n`);
+  });
+  afterEach(async () => {
+    await party?.stop();
+    party = undefined;
+    rmSync(dir, { recursive: true });
+  });
+
+  it('lists a Song with only a file, without its path, and the host edits it, switches it off and confirms its year', async () => {
+    const running = await startParty();
+    const [song] = (await list(running)).items;
+    expect(song).toMatchObject({ title: 'Plik', artist: 'Zespół', year: 1984, switchedOn: true });
+    expect(JSON.stringify(song)).not.toContain('.mp3');
+
+    const edit = { title: 'Nowy', artist: 'Zespół', year: 1983 };
+    expect((await running.put(`/api/host/songs/${song.songId}`, edit)).status).toBe(204);
+    const off = { songIds: [song.songId], switchedOn: false };
+    expect((await running.send('/api/host/songs/switch', off)).status).toBe(204);
+
+    expect((await list(running)).items).toMatchObject([{ ...edit, source: 'confirmed', switchedOn: false }]);
+    expect(readFileSync(csv, 'utf8')).toBe(`${HEAD},status\n${ONLY_FILE.replace('1984', '1983')},confirmed\n`);
+  });
+
+  it('skips the row without a folder with Song files', async () => {
+    const running = await startParty({ musicDir: undefined });
+    expect((await list(running)).items).toEqual([]);
+    const status = (await (await fetch(`${running.url}/api/host/collections`)).json()) as CollectionPickStatus;
+    expect(status).toMatchObject({ deckSize: 0, skipped: 1 });
+  });
+
+  it('cannot play a preview of it yet, and says that the Song is not available', async () => {
+    const music = createFakeMusic();
+    const running = await startParty({ music });
+    await running.readyToStart({ players: [], collections: ['files'] });
+    const [song] = (await list(running)).items;
+
+    const refused = await running.send(`/api/host/songs/${song.songId}/preview`);
+    expect(await errorOf(refused)).toEqual({ status: 409, error: 'song-unavailable' });
+    const unknown = await running.send('/api/host/songs/NOSUCHSONG/preview');
+    expect(await errorOf(unknown)).toEqual({ status: 404, error: 'song-unknown' });
+    expect(music.calls.filter(({ action }) => action === 'play')).toEqual([]);
+  });
+
+  it('sends Spotify no request about its Songs in a game', async () => {
+    writeFileSync(csv, `${HEAD}\n${[ONLY_FILE, ',,,,rock/no-data.mp3', ...OTHERS].join('\n')}\n`);
+    const music = createFakeMusic();
+    const songData = jest.fn(music.track);
+    music.track = songData;
+    const covers = jest.fn(async () => null);
+    const running = await startParty({ music, covers });
+    await running.startGame({ players: ['Kasia'], collections: ['files'] });
+
+    expect((await running.game()).phase).toBe('playing');
+    expect(JSON.stringify(await running.tvView())).not.toContain('.mp3');
+    expect(songData).not.toHaveBeenCalled();
+    expect(covers).not.toHaveBeenCalled();
+    expect(music.calls.filter(({ action }) => action === 'play')).toEqual([]);
+  });
+});

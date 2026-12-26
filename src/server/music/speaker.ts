@@ -176,12 +176,13 @@ export const createSpeaker = ({
     playTurnMusic: <T>(call: (music: TurnMusic) => Promise<T>): Promise<T> => enqueue(() => call(turnMusic)),
     /**
      * Plays a preview or the speaker test from its start, at the Reveal volume. `checkAllowed` runs just before the
-     * song and throws to refuse it. A refusal or a device problem leaves the Background music as it is.
+     * song and throws to refuse it. `findSources` runs in the queue, so the order of the calls stays, and it may throw too.
+     * A refusal or a device problem leaves the Background music as it is.
      */
-    playOverBackground: (sources: SongSources, checkAllowed: CheckAllowed = allow): Promise<void> =>
+    playOverBackground: (findSources: () => Promise<SongSources>, checkAllowed: CheckAllowed = allow): Promise<void> =>
       enqueue(() =>
-        backgroundMusic.hold((beginHold) =>
-          player.play(sources, async () => {
+        backgroundMusic.hold(async (beginHold) =>
+          player.play(await findSources(), async () => {
             await checkAllowed();
             beginHold();
 

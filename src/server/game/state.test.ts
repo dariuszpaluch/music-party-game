@@ -67,6 +67,15 @@ describe('the saved game document', () => {
     expect(logged).not.toHaveBeenCalled();
   });
 
+  it('opens an empty Lobby for a game whose Cards have no sources', async () => {
+    const withoutSources = JSON.parse(JSON.stringify(savedGame), (key, value: unknown) =>
+      key === 'sources' ? undefined : value,
+    ) as unknown;
+    await store.put('game', withoutSources);
+
+    expect(await readAgain()).toEqual(newGame());
+  });
+
   it('reads the saved game of the repo. When this fails, raise `oldestVersion` of `game` and save fixtures/saved-game.json in the new shape', async () => {
     await store.put('game', savedGame);
 

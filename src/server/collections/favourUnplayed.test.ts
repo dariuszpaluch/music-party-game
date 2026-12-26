@@ -5,6 +5,7 @@ import { favourUnplayed } from './favourUnplayed';
 const songs = (code: string, count: number): Song[] =>
   Array.from({ length: count }, (_, index) => ({
     songId: `${code}-${index}`,
+    sources: { spotifyId: `${code}-${index}` },
     title: '',
     artist: '',
     year: undefined,

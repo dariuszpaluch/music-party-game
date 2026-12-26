@@ -2,11 +2,12 @@ import express from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import { sourcesOf, type CollectionCode } from '../../shared/collections';
+import type { CollectionCode, SongSources } from '../../shared/collections';
 import { MAX_SONG_TEXT } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
 import type { PickedCollections } from '../collections/collectionFilter';
 import { isReadOnlyError } from '../collections/confirmedYear';
+import type { CollectionFileRow } from '../collections/songYear';
 import { HttpError, parseWith } from '../core';
 import { editCard, removeFromDeck } from '../game/cardsInPlay';
 import type { ChangeGame, GameDocument } from '../game/gameStore';
@@ -93,11 +94,14 @@ export const createSongRoutes = ({
 
   const songUnknown = (): HttpError => new HttpError(constants.HTTP_STATUS_NOT_FOUND, 'song-unknown');
 
-  const findSong = async (songId: string, collection?: CollectionCode) => {
-    const csv = (await catalog()).collections
+  const findRow = async (songId: string, collection?: CollectionCode): Promise<CollectionFileRow | undefined> =>
+    (await catalog()).collections
       .filter(({ code }) => collection === undefined || code === collection)
       .flatMap(({ rows }) => rows)
       .find((row) => row.songId === songId);
+
+  const findSong = async (songId: string, collection?: CollectionCode) => {
+    const csv = await findRow(songId, collection);
     const listed = csv && listedRow(csv, await game.get());
     const year = csv?.year ?? listed?.year;
 
@@ -106,6 +110,16 @@ export const createSongRoutes = ({
     }
 
     return { text: listed ?? csv, year, isYearInFile: csv.year !== undefined };
+  };
+
+  const findSources = async (songId: string): Promise<SongSources> => {
+    const row = await findRow(songId);
+
+    if (!row) {
+      throw songUnknown();
+    }
+
+    return row.sources;
   };
 
   const saveConfirmedYear = async (songId: string, year: number): Promise<void> => {
@@ -156,8 +170,7 @@ export const createSongRoutes = ({
 
   host.post('/songs/:songId/preview', async (req, res) => {
     const { songId } = parseWith(songIdSchema, req.params);
-
-    await playOutsideGame({ game, speaker }, sourcesOf({ songId }));
+    await playOutsideGame({ game, speaker }, () => findSources(songId));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 

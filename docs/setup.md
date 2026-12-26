@@ -55,6 +55,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `HOST_KEY` | Optional. When set, `/admin` and the host API need it: the host types it once and the browser keeps it in a cookie. Empty: the TV is open to the network |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Your Spotify app (see [the two addresses](#the-two-addresses)). Required in production. Empty elsewhere: a fake speaker |
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
+| `MUSIC_DIR` | Optional. Folder with your music files. The `file` column of a collection file holds a path in this folder ([Song files](collections.md#song-files)). The app only reads it, and opens nothing outside it. Empty: the `file` column is ignored. Docker: set `MUSIC_DIR=/music` in `docker-compose.yml` and turn on the read-only volume next to `./decks` |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks Claude about each Song that MusicBrainz did not confirm. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
 | `YEAR_CHECK_AI_MODEL` | Claude model of the Year check. Default `claude-opus-5-5` |
@@ -62,7 +63,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
-| `SENTRY_DSN` | Error tracking (GlitchTip or Sentry). It gets unexpected errors, and the reason, the error message and the Spotify id of a Song when a Year check fails. Empty: off |
+| `SENTRY_DSN` | Error tracking (GlitchTip or Sentry). It gets unexpected errors, and the reason, the error message and the id of a Song (its Spotify id, or a hash of the path of its Song file) when a Year check fails. Empty: off |
 
 ## Security
 
@@ -76,7 +77,7 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 ## Data and backups
 
-The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), the Switched-off songs, and the last game of each played Song (its Spotify id and a game number). The app writes a CSV file only to save the result of a Year check or a year you confirmed.
+The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), the Switched-off songs, and the last game of each played Song (its id and a game number). The app writes a CSV file only to save the result of a Year check or a year you confirmed.
 
 A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
 

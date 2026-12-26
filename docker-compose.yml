@@ -12,11 +12,15 @@ services:
     environment:
       NODE_ENV: production
       COLLECTIONS_DIR: /decks
+      # Folder with your music files (docs/collections.md, "Song files"). Also turn on its volume below
+      # MUSIC_DIR: /music
       # Spotify login without an https domain: set MUSIC_PARTY_LOGIN_URL=http://127.0.0.1:3007 in .env (docs/setup.md, "The two addresses")
     volumes:
       - music-party-game-data:/data
       # Folder with the CSV song lists. The app writes the results of a year check and the years of the host into them.
       - ./decks:/decks
+      # Folder with your music files, read-only: the app never writes to it
+      # - ./music:/music:ro
     ports:
       - '3007:3000'
 

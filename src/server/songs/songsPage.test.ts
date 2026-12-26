@@ -8,12 +8,14 @@ import { buildSongsPage, listedRow, type SongListQuery } from './songsPage';
 describe('listedRow', () => {
   const card = (songId: string, title = `Song ${songId}`): Card => ({
     songId,
+    sources: { spotifyId: songId },
     title,
     artist: 'Band',
     year: 1980,
   });
   const linkOnly = (songId: string) => ({
     songId,
+    sources: { spotifyId: songId },
     title: '',
     artist: '',
     year: undefined,
@@ -65,6 +67,7 @@ describe('listedRow', () => {
   it('lists a song with only a link once a screen has shown it, with the text and year of the game', () => {
     expect(listedRow(linkOnly('START'), game('placing'))).toEqual({
       songId: 'START',
+      sources: { spotifyId: 'START' },
       title: 'Song START',
       artist: 'Band',
       year: 1980,
@@ -93,6 +96,7 @@ describe('listedRow', () => {
 describe('buildSongsPage', () => {
   const row = (songId: string, change: Partial<CollectionFileRow> = {}): CollectionFileRow => ({
     songId,
+    sources: { spotifyId: songId },
     title: `Title ${songId}`,
     artist: `Artist ${songId}`,
     year: 1980,

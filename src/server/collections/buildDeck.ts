@@ -18,7 +18,7 @@ export const buildDeck = (
     .filter(({ code }) => picked.includes(code))
     .forEach(({ code, rows, skipped: left }) => {
       skipped += left;
-      rows.forEach(({ songId, title, artist, year }) => {
+      rows.forEach(({ songId, sources, title, artist, year }) => {
         if (switchedOff.includes(songId)) {
           return;
         }
@@ -28,7 +28,7 @@ export const buildDeck = (
         if (card) {
           card.collections.push(code);
         } else {
-          bySongId.set(songId, { songId, title, artist, year, collections: [code] });
+          bySongId.set(songId, { songId, sources, title, artist, year, collections: [code] });
         }
       });
     });

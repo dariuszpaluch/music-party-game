@@ -13,8 +13,9 @@ const MAX_SPOTIFY_FAILURES_IN_A_ROW = 2;
 const MAX_BUILDS_OF_A_CARD = 3;
 const MAX_READS_OF_EDITS = 3;
 
-const toCard = ({ songId, title, artist, year }: Song & { year: number }): Card => ({
+const toCard = ({ songId, sources, title, artist, year }: Song & { year: number }): Card => ({
   songId,
+  sources,
   title,
   artist,
   year,
@@ -39,7 +40,7 @@ const canLoadUpTo = (state: GameState, min: number): boolean =>
   state.phase === 'playing' && state.table.deck.length < min && state.table.upcoming.length > 0;
 
 /**
- * A Song that Spotify cannot play leaves the Deck, so the rules only ever see complete Cards. A Song whose request
+ * A Song that Spotify cannot play, or that has no Spotify link and no complete data, leaves the Deck, so the rules only ever see complete Cards. A Song whose request
  * failed stays queued. A Song without a year in its Collection file gets the Spotify year.
  */
 export const createDeckLoader = ({
@@ -55,7 +56,7 @@ export const createDeckLoader = ({
   cards: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   songData: MusicBackend['track'];
-  /** Runs when Spotify cannot play a Song, before the Song leaves the Deck. */
+  /** Runs when a Song has no data for a Card, before the Song leaves the Deck. */
   afterUnplayable: (songId: string) => Promise<void>;
 }) => {
   let progress: { done: number; total: number } | null = null;
@@ -67,7 +68,8 @@ export const createDeckLoader = ({
       return toCard(card);
     }
 
-    const data = await songDataOf(card.songId);
+    const { spotifyId } = card.sources;
+    const data = spotifyId === undefined ? null : await songDataOf(spotifyId);
 
     if (!data) {
       await afterUnplayable(card.songId);
@@ -77,6 +79,7 @@ export const createDeckLoader = ({
 
     return {
       songId: card.songId,
+      sources: card.sources,
       title: card.title || data.title,
       artist: card.artist || data.artist,
       year: card.year ?? data.year,

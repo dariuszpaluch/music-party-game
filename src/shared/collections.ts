@@ -11,15 +11,14 @@ export type SongSources = { file?: string; spotifyId?: string };
  * An empty title or artist, or no year: the collection file does not have it, Spotify gives it in a game.
  */
 export type Song = {
+  /** The Spotify id, else an id from the path of the Song file. */
   songId: string;
+  sources: SongSources;
   title: string;
   artist: string;
   year: number | undefined;
   collections: CollectionCode[];
 };
-
-/** Today the id of every Song is its Spotify id. */
-export const sourcesOf = ({ songId }: Pick<Song, 'songId'>): SongSources => ({ spotifyId: songId });
 
 /**
  * `cards`: unique valid rows that are not switched off. `allYearsConfirmed`: each of these cards has a Confirmed year;

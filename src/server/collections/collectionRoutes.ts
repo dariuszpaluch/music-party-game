@@ -10,6 +10,7 @@ import { applyEdits } from '../songs/songEdits';
 import { buildDeck } from './buildDeck';
 import { favourUnplayed } from './favourUnplayed';
 import { loadCollections, savedCodes, type LoadedCollection } from './loadCollections';
+import type { SongFilesOption } from './parseCsv';
 import { isConfirmedYear } from './songYear';
 
 const countsOf = (
@@ -28,11 +29,12 @@ type CollectionPickSettings = z.infer<typeof settingsSchema>;
 export const createCollections = ({
   store,
   dir,
+  hasSongFiles,
   switchedOff,
   edits,
   chances,
   afterCollectionChoice = async () => undefined,
-}: {
+}: SongFilesOption & {
   store: Kv;
   dir: string;
   switchedOff: () => Promise<string[]>;
@@ -46,7 +48,7 @@ export const createCollections = ({
   }));
 
   const current = async () => {
-    const loaded = await loadCollections(dir);
+    const loaded = await loadCollections(dir, { hasSongFiles });
     loaded.collections = applyEdits(loaded.collections, await edits());
     const available = loaded.collections.filter((collection) => collection.available).map(({ code }) => code);
     const saved = (await settings.get()).picked;
@@ -96,7 +98,7 @@ export const createCollections = ({
   host.get('/collections', async (_req, res) => void res.json(await status()));
   host.post('/collections', async (req, res) => {
     const { picked } = parseWith(pickSchema, req.body);
-    const { collections } = await loadCollections(dir);
+    const { collections } = await loadCollections(dir, { hasSongFiles });
 
     const everyPickedHasAFile = picked.every((code) =>
       collections.some((collection) => collection.code === code && collection.available),

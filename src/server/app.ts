@@ -49,6 +49,8 @@ export type AppOptions = Partial<
   version?: string;
   pageAssets?: () => PageAssets;
   collectionsDir: string;
+  /** Folder with the Song files (`MUSIC_DIR`). Default: none, the app ignores the `file` column of the Collections. */
+  musicDir?: string;
   musicBrainz: MusicBrainzClient;
   /** The AI second opinion of the Year check. Default: none, the check uses MusicBrainz only. */
   yearAi?: YearAi;
@@ -88,6 +90,7 @@ export const createApp = ({
   pageAssets = () => readBuiltAssets(path.join(rootDir, 'public')),
   music = createFakeMusic(),
   collectionsDir,
+  musicDir,
   musicBrainz,
   yearAi,
   stealMs,
@@ -112,10 +115,13 @@ export const createApp = ({
   const playHistory = createPlayHistory({ store });
   const musicSettings = createMusicSettings(store);
 
+  const hasSongFiles = musicDir !== undefined;
+
   const tellMusicChoiceChanged = (): Promise<void> => speaker.backgroundMusic.startIfIdle();
   const collections = createCollections({
     store,
     dir: collectionsDir,
+    hasSongFiles,
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     chances: playHistory.chances,
@@ -144,6 +150,7 @@ export const createApp = ({
 
   const yearCheck = createYearCheck({
     dir: collectionsDir,
+    hasSongFiles,
     client: musicBrainz,
     ai: yearAi,
     yearCheckSongs: createYearCheckSongs({ catalog: collections.catalog, hasAi: yearAi !== undefined, now: nowMs }),

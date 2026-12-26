@@ -25,6 +25,7 @@ import { createDeckLoader } from './deckLoader';
 
 const linkOnly = (songId: string): Song => ({
   songId,
+  sources: { spotifyId: songId },
   title: '',
   artist: '',
   year: undefined,
@@ -32,6 +33,7 @@ const linkOnly = (songId: string): Song => ({
 });
 const full = (songId: string, year: number): Song => ({
   songId,
+  sources: { spotifyId: songId },
   title: `Title ${songId}`,
   artist: `Artist ${songId}`,
   year,
@@ -68,13 +70,19 @@ const playing = (deck: Card[], upcoming: string[]): PlayingGame => ({
     turnIndex: 0,
     round: 1,
     target: 10,
-    turn: newTurn('p1', { songId: 'TURN', title: 't', artist: 'a', year: 2000 }),
+    turn: newTurn('p1', { songId: 'TURN', sources: { spotifyId: 'TURN' }, title: 't', artist: 'a', year: 2000 }),
     tieBreak: null,
     lastTrade: null,
   },
 });
 
-const card = (songId: string): Card => ({ songId, title: 't', artist: 'a', year: 2000 });
+const card = (songId: string): Card => ({
+  songId,
+  sources: { spotifyId: songId },
+  title: 't',
+  artist: 'a',
+  year: 2000,
+});
 
 const revealed = (state: PlayingGame): PlayingGame => ({
   ...state,
@@ -155,9 +163,9 @@ describe('deck loader', () => {
     deck = [full('A', 1970), full('B', 1980), full('C', 1990)];
     expect(await loader.deal(deck)).toEqual({
       cards: [
-        { songId: 'A', title: 'Title A', artist: 'Artist A', year: 1970 },
-        { songId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
-        { songId: 'C', title: 'Title C', artist: 'Artist C', year: 1990 },
+        { songId: 'A', sources: { spotifyId: 'A' }, title: 'Title A', artist: 'Artist A', year: 1970 },
+        { songId: 'B', sources: { spotifyId: 'B' }, title: 'Title B', artist: 'Artist B', year: 1980 },
+        { songId: 'C', sources: { spotifyId: 'C' }, title: 'Title C', artist: 'Artist C', year: 1990 },
       ],
       upcoming: [],
     });
@@ -171,8 +179,30 @@ describe('deck loader', () => {
     expect(cards.map(({ songId }) => songId)).toEqual(['A', 'B', 'C', 'D', 'E']);
     expect(upcoming).toEqual(['F', 'G']);
     expect(asked).toEqual(['A', 'B', 'C', 'D', 'E']);
-    expect(cards[0]).toEqual({ songId: 'A', title: 'Song A', artist: 'Band A', year: 1990, spotify: true });
+    expect(cards[0]).toEqual({
+      songId: 'A',
+      sources: { spotifyId: 'A' },
+      title: 'Song A',
+      artist: 'Band A',
+      year: 1990,
+      spotify: true,
+    });
     expect(loader.progress()).toBeNull();
+  });
+
+  it('asks Spotify for the data with the Spotify id, and never for a Song that has only a file', async () => {
+    const { loader } = setUp();
+    const onlyFile = { ...linkOnly('file1'), sources: { file: 'rock/a.mp3' } };
+    const completeFile = { ...full('file2', 1980), sources: { file: 'rock/b.mp3' } };
+    const both = { ...linkOnly('A'), sources: { file: 'rock/c.mp3', spotifyId: 'A' } };
+    await game.set(lobby('Kasia'));
+    const { cards } = await loader.deal([onlyFile, completeFile, both]);
+    expect(asked).toEqual(['A']);
+    expect(unplayable).toEqual(['file1']);
+    expect(cards.map(({ songId, sources }) => ({ songId, sources }))).toEqual([
+      { songId: 'file2', sources: { file: 'rock/b.mp3' } },
+      { songId: 'A', sources: { file: 'rock/c.mp3', spotifyId: 'A' } },
+    ]);
   });
 
   it('drops a card whose fetch fails, and the next card takes its place', async () => {
@@ -203,12 +233,19 @@ describe('deck loader', () => {
 
   it('keeps the text and year of the file and asks Spotify only for what is missing', async () => {
     const { loader } = setUp();
-    const partial: Song = { songId: 'A', title: 'My title', artist: '', year: 1975, collections: ['x'] };
+    const partial: Song = {
+      songId: 'A',
+      sources: { spotifyId: 'A' },
+      title: 'My title',
+      artist: '',
+      year: 1975,
+      collections: ['x'],
+    };
     await game.set(lobby('Kasia'));
     const { cards } = await loader.deal([partial, full('B', 1980)]);
     expect(cards).toEqual([
-      { songId: 'A', title: 'My title', artist: 'Band A', year: 1975, spotify: true },
-      { songId: 'B', title: 'Title B', artist: 'Artist B', year: 1980 },
+      { songId: 'A', sources: { spotifyId: 'A' }, title: 'My title', artist: 'Band A', year: 1975, spotify: true },
+      { songId: 'B', sources: { spotifyId: 'B' }, title: 'Title B', artist: 'Artist B', year: 1980 },
     ]);
   });
 
@@ -297,10 +334,10 @@ describe('deck loader', () => {
     const { cards, upcoming } = await loader.deal(deck);
 
     expect(cards).toEqual([
-      { songId: 'A', title: 'Song A', artist: 'Band A', year: 1971, spotify: true },
-      { songId: 'B', title: 'Song B', artist: 'Band B', year: 1972, spotify: true },
-      { songId: 'C', title: 'Title C', artist: 'Artist C', year: 1973, spotify: true },
-      { songId: 'D', title: 'My D', artist: 'Band D', year: 1990, spotify: true },
+      { songId: 'A', sources: { spotifyId: 'A' }, title: 'Song A', artist: 'Band A', year: 1971, spotify: true },
+      { songId: 'B', sources: { spotifyId: 'B' }, title: 'Song B', artist: 'Band B', year: 1972, spotify: true },
+      { songId: 'C', sources: { spotifyId: 'C' }, title: 'Title C', artist: 'Artist C', year: 1973, spotify: true },
+      { songId: 'D', sources: { spotifyId: 'D' }, title: 'My D', artist: 'Band D', year: 1990, spotify: true },
     ]);
     expect(upcoming).toEqual(['E']);
     expect(asked).toEqual(['A', 'B', 'C', 'D']);
@@ -379,6 +416,7 @@ describe('deck loader', () => {
     await loader.idle();
     expect(startedGame(await game.get()).table.deck[1]).toEqual({
       songId: 'B',
+      sources: { spotifyId: 'B' },
       title: 'New title',
       artist: 'Artist B',
       year: 1999,
@@ -401,7 +439,7 @@ describe('deck loader', () => {
       await changeGame(unchanged);
       await loader.idle();
       expect(startedGame(await game.get()).table).toMatchObject({
-        deck: [{ songId: 'A', title: 'Song A', artist: 'Band A', year: 1999 }],
+        deck: [{ songId: 'A', sources: { spotifyId: 'A' }, title: 'Song A', artist: 'Band A', year: 1999 }],
         upcoming: [],
       });
       expect(asked).toEqual(['A']);
@@ -640,7 +678,9 @@ describe('a game with a deck of Spotify links only (routes)', () => {
     const dealt = [...players.flatMap(({ timeline }) => timeline), table.turn.card, ...table.deck];
     expect(dealt.map(({ songId }) => songId).sort()).toEqual(shuffled.slice(0, 5).sort());
     expect(
-      dealt.every(({ songId, spotify, ...data }) => JSON.stringify(data) === JSON.stringify(fakeTrack(songId))),
+      dealt.every(
+        ({ songId, sources, spotify, ...data }) => JSON.stringify(data) === JSON.stringify(fakeTrack(songId)),
+      ),
     ).toBe(true);
     expect(table.deck).toHaveLength(2);
     expect(table.upcoming).toEqual(shuffled.slice(5));

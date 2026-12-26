@@ -14,6 +14,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import { copySongYears, writeCheckedYear, writeConfirmedYear, type CheckedYear } from './confirmedYear';
+import { songIdOf } from './songId';
 
 const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 
@@ -557,5 +558,58 @@ describe('the writes of the Year check', () => {
       expect(read('b.csv')).toBe(read('a.csv'));
       expect(read('b.csv')).toContain('auto-confirmed');
     });
+  });
+});
+
+describe('a row that has only a Song file', () => {
+  const FILE = 'zesp\u00f3\u0142\\"\u017b\u00f3\u0142\u0107", live.mp3';
+  const cell = `"${FILE.replaceAll('"', '""')}"`;
+  const BOM = '\ufeff';
+  let dir: string;
+  let csv: string;
+
+  const text = (): string => readFileSync(csv, 'utf8');
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'collection-file-'));
+    csv = path.join(dir, 'files.csv');
+  });
+  afterEach(() => rmSync(dir, { recursive: true }));
+
+  it('gets a confirmed year, and the rest of the file stays the same', async () => {
+    const rest = `Kto\u015b,"Inna, piosenka",1999,,inne/a.mp3, note \r\nX,Y,2001,${link('T1')},,\r\n`;
+    writeFileSync(csv, `${BOM}artist,title,year,spotify,file,extra\r\nA,B,1980,,${cell},"x ""y"""\r\n${rest}`);
+
+    expect(await writeConfirmedYear({ dir, songId: songIdOf({ file: FILE })!, year: 1975 })).toBe(1);
+    expect(text()).toBe(
+      `${BOM}artist,title,year,spotify,file,extra,status\r\nA,B,1975,,${cell},"x ""y""",confirmed\r\n${rest}`,
+    );
+  });
+
+  it('gets the result of a Year check, also when a no-break space follows the path', async () => {
+    writeFileSync(csv, `year,file\n1980,rock/a.mp3\u00a0\n1990,rock/b.mp3\n`);
+    const checked: CheckedYear = {
+      lookedUpYear: 1980,
+      year: 1980,
+      yearStatus: 'to-confirm',
+      proposedMusicBrainz: 1978,
+      proposedAi: 'unknown',
+    };
+
+    expect(await writeCheckedYear(dir, songIdOf({ file: 'rock/a.mp3' })!, checked)).toBe(true);
+    expect(text()).toBe(
+      'year,file,status,proposed_musicbrainz,proposed_ai\n1980,rock/a.mp3\u00a0,to-confirm,1978,unknown\n1990,rock/b.mp3\n',
+    );
+  });
+
+  it('gets the year of its repeat only when the app reads the `file` column', async () => {
+    const before = 'year,file\n1980,rock/a.mp3\n1970,rock\\a.mp3\n';
+    writeFileSync(csv, before);
+
+    await copySongYears(dir);
+    expect(text()).toBe(before);
+
+    await copySongYears(dir, { hasSongFiles: true });
+    expect(text()).toBe('year,file\n1970,rock/a.mp3\n1970,rock\\a.mp3\n');
   });
 });

@@ -7,14 +7,44 @@
       "turnSkip": [],
       "collections": ["Testowa"],
       "deck": [
-        { "songId": "song-11", "title": "Song 11", "artist": "Artist 11", "year": 1999 },
-        { "songId": "song-12", "title": "Song 12", "artist": "Artist 12", "year": 2015 }
+        {
+          "songId": "song-11",
+          "sources": { "spotifyId": "song-11" },
+          "title": "Song 11",
+          "artist": "Artist 11",
+          "year": 1999
+        },
+        {
+          "songId": "song-12",
+          "sources": { "spotifyId": "song-12" },
+          "title": "Song 12",
+          "artist": "Artist 12",
+          "year": 2015
+        }
       ],
       "upcoming": ["song-13", "song-14"],
       "droppedCards": [
-        { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-        { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
-        { "songId": "song-9", "title": "Song 9", "artist": "Artist 9", "year": 2011 }
+        {
+          "songId": "song-3",
+          "sources": { "spotifyId": "song-3" },
+          "title": "Song 3",
+          "artist": "Artist 3",
+          "year": 2000
+        },
+        {
+          "songId": "song-5",
+          "sources": { "spotifyId": "song-5" },
+          "title": "Song 5",
+          "artist": "Artist 5",
+          "year": 1985
+        },
+        {
+          "songId": "song-9",
+          "sources": { "spotifyId": "song-9" },
+          "title": "Song 9",
+          "artist": "Artist 9",
+          "year": 2011
+        }
       ],
       "order": ["p2", "p3", "p1", "p5"],
       "turnIndex": 0,
@@ -23,7 +53,13 @@
       "turn": {
         "id": "6b768017-d688-4f2e-9bb9-0f8b4fd956f6",
         "playerId": "p2",
-        "card": { "songId": "song-10", "title": "Song 10", "artist": "Artist 10", "year": 1977 },
+        "card": {
+          "songId": "song-10",
+          "sources": { "spotifyId": "song-10" },
+          "title": "Song 10",
+          "artist": "Artist 10",
+          "year": 1977
+        },
         "step": "placing",
         "position": null,
         "selection": null,
@@ -37,7 +73,13 @@
       "lastTrade": {
         "id": 1,
         "playerId": "p1",
-        "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+        "card": {
+          "songId": "song-7",
+          "sources": { "spotifyId": "song-7" },
+          "title": "Song 7",
+          "artist": "Artist 7",
+          "year": 1968
+        }
       }
     },
     "result": null,
@@ -52,8 +94,20 @@
         "phone": true,
         "tokens": 0,
         "timeline": [
-          { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-          { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+          {
+            "songId": "song-7",
+            "sources": { "spotifyId": "song-7" },
+            "title": "Song 7",
+            "artist": "Artist 7",
+            "year": 1968
+          },
+          {
+            "songId": "song-4",
+            "sources": { "spotifyId": "song-4" },
+            "title": "Song 4",
+            "artist": "Artist 4",
+            "year": 1990
+          }
         ],
         "stats": { "steals": 0, "right": 0 }
       },
@@ -66,7 +120,15 @@
         "joinedAt": "2026-12-07T18:00:00.000Z",
         "phone": true,
         "tokens": 3,
-        "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+        "timeline": [
+          {
+            "songId": "song-1",
+            "sources": { "spotifyId": "song-1" },
+            "title": "Song 1",
+            "artist": "Artist 1",
+            "year": 1980
+          }
+        ],
         "stats": { "steals": 0, "right": 0 }
       },
       {
@@ -79,8 +141,20 @@
         "phone": false,
         "tokens": 2,
         "timeline": [
-          { "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 },
-          { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }
+          {
+            "songId": "song-2",
+            "sources": { "spotifyId": "song-2" },
+            "title": "Song 2",
+            "artist": "Artist 2",
+            "year": 1970
+          },
+          {
+            "songId": "song-8",
+            "sources": { "spotifyId": "song-8" },
+            "title": "Song 8",
+            "artist": "Artist 8",
+            "year": 2004
+          }
         ],
         "stats": { "steals": 0, "right": 1 }
       },
@@ -93,7 +167,15 @@
         "joinedAt": "2026-12-07T18:00:00.000Z",
         "phone": true,
         "tokens": 2,
-        "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+        "timeline": [
+          {
+            "songId": "song-6",
+            "sources": { "spotifyId": "song-6" },
+            "title": "Song 6",
+            "artist": "Artist 6",
+            "year": 1994
+          }
+        ],
         "stats": { "steals": 0, "right": 0 }
       }
     ],
@@ -124,7 +206,15 @@
             "collections": ["Testowa"],
             "deck": [],
             "upcoming": [],
-            "droppedCards": [{ "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 }],
+            "droppedCards": [
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              }
+            ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 0,
             "round": 1,
@@ -132,7 +222,13 @@
             "turn": {
               "id": "cd314794-0091-419f-8997-51677a17e93e",
               "playerId": "p2",
-              "card": { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "card": {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              },
               "problem": null,
               "durationMs": null,
               "step": "placing",
@@ -156,7 +252,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 4,
-              "timeline": [{ "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }],
+              "timeline": [
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -168,7 +272,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -180,7 +292,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -192,12 +312,28 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
         },
-        "drawn": [{ "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }]
+        "drawn": [
+          {
+            "songId": "song-7",
+            "sources": { "spotifyId": "song-7" },
+            "title": "Song 7",
+            "artist": "Artist 7",
+            "year": 1968
+          }
+        ]
       },
       {
         "move": "answer",
@@ -210,7 +346,15 @@
             "collections": ["Testowa"],
             "deck": [],
             "upcoming": [],
-            "droppedCards": [{ "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 }],
+            "droppedCards": [
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              }
+            ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 0,
             "round": 1,
@@ -218,7 +362,13 @@
             "turn": {
               "id": "cd314794-0091-419f-8997-51677a17e93e",
               "playerId": "p2",
-              "card": { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "card": {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              },
               "problem": null,
               "durationMs": null,
               "step": "placing",
@@ -232,7 +382,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -247,8 +403,20 @@
               "phone": true,
               "tokens": 1,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -261,7 +429,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -273,7 +449,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -285,7 +469,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
@@ -303,7 +495,15 @@
             "collections": ["Testowa"],
             "deck": [],
             "upcoming": [],
-            "droppedCards": [{ "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 }],
+            "droppedCards": [
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              }
+            ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 0,
             "round": 1,
@@ -311,7 +511,13 @@
             "turn": {
               "id": "cd314794-0091-419f-8997-51677a17e93e",
               "playerId": "p2",
-              "card": { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "card": {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              },
               "problem": null,
               "durationMs": null,
               "position": 0,
@@ -328,7 +534,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -343,8 +555,20 @@
               "phone": true,
               "tokens": 1,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -357,7 +581,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -369,7 +601,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -381,7 +621,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
@@ -400,8 +648,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 0,
@@ -410,7 +670,13 @@
             "turn": {
               "id": "cd314794-0091-419f-8997-51677a17e93e",
               "playerId": "p2",
-              "card": { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "card": {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              },
               "problem": null,
               "durationMs": 215000,
               "step": "revealed",
@@ -428,7 +694,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -443,8 +715,20 @@
               "phone": true,
               "tokens": 1,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -457,7 +741,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -469,7 +761,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -481,7 +781,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
@@ -500,8 +808,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 0,
@@ -510,7 +830,13 @@
             "turn": {
               "id": "cd314794-0091-419f-8997-51677a17e93e",
               "playerId": "p2",
-              "card": { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
+              "card": {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              },
               "problem": null,
               "durationMs": 215000,
               "step": "revealed",
@@ -528,7 +854,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -543,8 +875,20 @@
               "phone": true,
               "tokens": 1,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -557,7 +901,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -569,7 +921,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -581,12 +941,28 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
         },
-        "drawn": [{ "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }]
+        "drawn": [
+          {
+            "songId": "song-8",
+            "sources": { "spotifyId": "song-8" },
+            "title": "Song 8",
+            "artist": "Artist 8",
+            "year": 2004
+          }
+        ]
       },
       {
         "move": "answer",
@@ -600,8 +976,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 1,
@@ -610,7 +998,13 @@
             "turn": {
               "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
               "playerId": "p3",
-              "card": { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "card": {
+                "songId": "song-8",
+                "sources": { "spotifyId": "song-8" },
+                "title": "Song 8",
+                "artist": "Artist 8",
+                "year": 2004
+              },
               "problem": null,
               "durationMs": null,
               "step": "placing",
@@ -624,7 +1018,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -639,8 +1039,20 @@
               "phone": true,
               "tokens": 1,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -653,7 +1065,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -665,7 +1085,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -677,7 +1105,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
@@ -696,8 +1132,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 1,
@@ -706,7 +1154,13 @@
             "turn": {
               "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
               "playerId": "p3",
-              "card": { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "card": {
+                "songId": "song-8",
+                "sources": { "spotifyId": "song-8" },
+                "title": "Song 8",
+                "artist": "Artist 8",
+                "year": 2004
+              },
               "problem": null,
               "durationMs": null,
               "position": 1,
@@ -723,7 +1177,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -738,8 +1198,20 @@
               "phone": true,
               "tokens": 1,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -752,7 +1224,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -764,7 +1244,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -776,7 +1264,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
@@ -795,8 +1291,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 1,
@@ -805,7 +1313,13 @@
             "turn": {
               "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
               "playerId": "p3",
-              "card": { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "card": {
+                "songId": "song-8",
+                "sources": { "spotifyId": "song-8" },
+                "title": "Song 8",
+                "artist": "Artist 8",
+                "year": 2004
+              },
               "problem": null,
               "durationMs": null,
               "position": 1,
@@ -822,7 +1336,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null,
@@ -837,8 +1357,20 @@
               "phone": true,
               "tokens": 0,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -851,7 +1383,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -863,7 +1403,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -875,7 +1423,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ]
@@ -898,8 +1454,20 @@
               "phone": true,
               "tokens": 0,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -912,7 +1480,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -924,7 +1500,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": false,
               "tokens": 2,
-              "timeline": [{ "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 }],
+              "timeline": [
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -936,7 +1520,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ],
@@ -947,8 +1539,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 1,
@@ -957,7 +1561,13 @@
             "turn": {
               "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
               "playerId": "p3",
-              "card": { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "card": {
+                "songId": "song-8",
+                "sources": { "spotifyId": "song-8" },
+                "title": "Song 8",
+                "artist": "Artist 8",
+                "year": 2004
+              },
               "problem": null,
               "durationMs": null,
               "position": 1,
@@ -974,7 +1584,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null
@@ -997,8 +1613,20 @@
               "phone": true,
               "tokens": 0,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -1011,7 +1639,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -1024,8 +1660,20 @@
               "phone": false,
               "tokens": 2,
               "timeline": [
-                { "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 },
-                { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                },
+                {
+                  "songId": "song-8",
+                  "sources": { "spotifyId": "song-8" },
+                  "title": "Song 8",
+                  "artist": "Artist 8",
+                  "year": 2004
+                }
               ],
               "stats": { "steals": 0, "right": 1 }
             },
@@ -1038,7 +1686,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ],
@@ -1049,8 +1705,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 1,
@@ -1059,7 +1727,13 @@
             "turn": {
               "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
               "playerId": "p3",
-              "card": { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "card": {
+                "songId": "song-8",
+                "sources": { "spotifyId": "song-8" },
+                "title": "Song 8",
+                "artist": "Artist 8",
+                "year": 2004
+              },
               "problem": null,
               "durationMs": null,
               "clock": null,
@@ -1077,7 +1751,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null
@@ -1100,8 +1780,20 @@
               "phone": true,
               "tokens": 0,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -1114,7 +1806,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -1127,8 +1827,20 @@
               "phone": false,
               "tokens": 2,
               "timeline": [
-                { "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 },
-                { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                },
+                {
+                  "songId": "song-8",
+                  "sources": { "spotifyId": "song-8" },
+                  "title": "Song 8",
+                  "artist": "Artist 8",
+                  "year": 2004
+                }
               ],
               "stats": { "steals": 0, "right": 1 }
             },
@@ -1141,7 +1853,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ],
@@ -1152,8 +1872,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 1,
@@ -1162,7 +1894,13 @@
             "turn": {
               "id": "b024ba73-3f1b-469c-87c4-241c1de3a189",
               "playerId": "p3",
-              "card": { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 },
+              "card": {
+                "songId": "song-8",
+                "sources": { "spotifyId": "song-8" },
+                "title": "Song 8",
+                "artist": "Artist 8",
+                "year": 2004
+              },
               "problem": null,
               "durationMs": null,
               "clock": { "name": "autoAdvance", "endsAt": 1796668262000, "leftMs": null, "ms": 20000 },
@@ -1180,12 +1918,26 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null
         },
-        "drawn": [{ "songId": "song-9", "title": "Song 9", "artist": "Artist 9", "year": 2011 }]
+        "drawn": [
+          {
+            "songId": "song-9",
+            "sources": { "spotifyId": "song-9" },
+            "title": "Song 9",
+            "artist": "Artist 9",
+            "year": 2011
+          }
+        ]
       },
       {
         "move": "reveal",
@@ -1203,8 +1955,20 @@
               "phone": true,
               "tokens": 0,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -1217,7 +1981,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -1230,8 +2002,20 @@
               "phone": false,
               "tokens": 2,
               "timeline": [
-                { "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 },
-                { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                },
+                {
+                  "songId": "song-8",
+                  "sources": { "spotifyId": "song-8" },
+                  "title": "Song 8",
+                  "artist": "Artist 8",
+                  "year": 2004
+                }
               ],
               "stats": { "steals": 0, "right": 1 }
             },
@@ -1244,7 +2028,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ],
@@ -1255,8 +2047,20 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 2,
@@ -1265,7 +2069,13 @@
             "turn": {
               "id": "ad92c698-2b22-4872-869a-e3b65d2129cb",
               "playerId": "p1",
-              "card": { "songId": "song-9", "title": "Song 9", "artist": "Artist 9", "year": 2011 },
+              "card": {
+                "songId": "song-9",
+                "sources": { "spotifyId": "song-9" },
+                "title": "Song 9",
+                "artist": "Artist 9",
+                "year": 2011
+              },
               "step": "placing",
               "position": null,
               "selection": null,
@@ -1279,7 +2089,13 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null
@@ -1302,8 +2118,20 @@
               "phone": true,
               "tokens": 0,
               "timeline": [
-                { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 },
-                { "songId": "song-4", "title": "Song 4", "artist": "Artist 4", "year": 1990 }
+                {
+                  "songId": "song-7",
+                  "sources": { "spotifyId": "song-7" },
+                  "title": "Song 7",
+                  "artist": "Artist 7",
+                  "year": 1968
+                },
+                {
+                  "songId": "song-4",
+                  "sources": { "spotifyId": "song-4" },
+                  "title": "Song 4",
+                  "artist": "Artist 4",
+                  "year": 1990
+                }
               ],
               "stats": { "steals": 0, "right": 0 }
             },
@@ -1316,7 +2144,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 3,
-              "timeline": [{ "songId": "song-1", "title": "Song 1", "artist": "Artist 1", "year": 1980 }],
+              "timeline": [
+                {
+                  "songId": "song-1",
+                  "sources": { "spotifyId": "song-1" },
+                  "title": "Song 1",
+                  "artist": "Artist 1",
+                  "year": 1980
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             },
             {
@@ -1329,8 +2165,20 @@
               "phone": false,
               "tokens": 2,
               "timeline": [
-                { "songId": "song-2", "title": "Song 2", "artist": "Artist 2", "year": 1970 },
-                { "songId": "song-8", "title": "Song 8", "artist": "Artist 8", "year": 2004 }
+                {
+                  "songId": "song-2",
+                  "sources": { "spotifyId": "song-2" },
+                  "title": "Song 2",
+                  "artist": "Artist 2",
+                  "year": 1970
+                },
+                {
+                  "songId": "song-8",
+                  "sources": { "spotifyId": "song-8" },
+                  "title": "Song 8",
+                  "artist": "Artist 8",
+                  "year": 2004
+                }
               ],
               "stats": { "steals": 0, "right": 1 }
             },
@@ -1343,7 +2191,15 @@
               "joinedAt": "2026-12-07T18:00:00.000Z",
               "phone": true,
               "tokens": 2,
-              "timeline": [{ "songId": "song-6", "title": "Song 6", "artist": "Artist 6", "year": 1994 }],
+              "timeline": [
+                {
+                  "songId": "song-6",
+                  "sources": { "spotifyId": "song-6" },
+                  "title": "Song 6",
+                  "artist": "Artist 6",
+                  "year": 1994
+                }
+              ],
               "stats": { "steals": 0, "right": 0 }
             }
           ],
@@ -1354,9 +2210,27 @@
             "deck": [],
             "upcoming": [],
             "droppedCards": [
-              { "songId": "song-3", "title": "Song 3", "artist": "Artist 3", "year": 2000 },
-              { "songId": "song-5", "title": "Song 5", "artist": "Artist 5", "year": 1985 },
-              { "songId": "song-9", "title": "Song 9", "artist": "Artist 9", "year": 2011 }
+              {
+                "songId": "song-3",
+                "sources": { "spotifyId": "song-3" },
+                "title": "Song 3",
+                "artist": "Artist 3",
+                "year": 2000
+              },
+              {
+                "songId": "song-5",
+                "sources": { "spotifyId": "song-5" },
+                "title": "Song 5",
+                "artist": "Artist 5",
+                "year": 1985
+              },
+              {
+                "songId": "song-9",
+                "sources": { "spotifyId": "song-9" },
+                "title": "Song 9",
+                "artist": "Artist 9",
+                "year": 2011
+              }
             ],
             "order": ["p2", "p3", "p1"],
             "turnIndex": 2,
@@ -1365,7 +2239,13 @@
             "turn": {
               "id": "ad92c698-2b22-4872-869a-e3b65d2129cb",
               "playerId": "p1",
-              "card": { "songId": "song-9", "title": "Song 9", "artist": "Artist 9", "year": 2011 },
+              "card": {
+                "songId": "song-9",
+                "sources": { "spotifyId": "song-9" },
+                "title": "Song 9",
+                "artist": "Artist 9",
+                "year": 2011
+              },
               "problem": null,
               "durationMs": null,
               "clock": { "name": "autoAdvance", "endsAt": 1796668324000, "leftMs": null, "ms": 20000 },
@@ -1381,12 +2261,26 @@
             "lastTrade": {
               "id": 1,
               "playerId": "p1",
-              "card": { "songId": "song-7", "title": "Song 7", "artist": "Artist 7", "year": 1968 }
+              "card": {
+                "songId": "song-7",
+                "sources": { "spotifyId": "song-7" },
+                "title": "Song 7",
+                "artist": "Artist 7",
+                "year": 1968
+              }
             }
           },
           "result": null
         },
-        "drawn": [{ "songId": "song-10", "title": "Song 10", "artist": "Artist 10", "year": 1977 }]
+        "drawn": [
+          {
+            "songId": "song-10",
+            "sources": { "spotifyId": "song-10" },
+            "title": "Song 10",
+            "artist": "Artist 10",
+            "year": 1977
+          }
+        ]
       }
     ]
   }

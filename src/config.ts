@@ -76,6 +76,8 @@ export const config = {
    */
   collectionsDir:
     process.env.COLLECTIONS_DIR || process.env.DECKS_DIR || process.env.DEV_COLLECTIONS_DIR || DEFAULT_COLLECTIONS_DIR,
+  /** Folder with the Song files (`MUSIC_DIR`). Without it the `file` column of the Collections is ignored. */
+  musicDir: process.env.MUSIC_DIR || undefined,
   /** Contact in the User-Agent of MusicBrainz requests (`MUSICBRAINZ_CONTACT`). */
   musicBrainzContact: process.env.MUSICBRAINZ_CONTACT || undefined,
   /**

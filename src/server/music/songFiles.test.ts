@@ -1,0 +1,109 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
+
+import { createSongFiles } from './songFiles';
+
+const COMPOSED = 'zesp\u00f3\u0142/\u017c\u00f3\u0142\u0107.mp3';
+const DECOMPOSED = 'zespo\u0301\u0142/z\u0307o\u0301\u0142c\u0301.mp3';
+
+describe('find a Song file', () => {
+  let root: string;
+  let dir: string;
+  let warn: jest.SpyInstance;
+
+  const save = (file: string, folder = dir): string => {
+    const saved = path.join(folder, file);
+    mkdirSync(path.dirname(saved), { recursive: true });
+    writeFileSync(saved, 'x');
+
+    return saved;
+  };
+
+  const find = (file: string): Promise<string | null> => createSongFiles({ dir }).find(file);
+
+  beforeEach(() => {
+    root = realpathSync(mkdtempSync(path.join(tmpdir(), 'song-files-')));
+    dir = path.join(root, 'music');
+    mkdirSync(dir);
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    rmSync(root, { recursive: true });
+  });
+
+  it.each(['mp3', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'MP3'])('finds a file of the type %s', async (type) => {
+    const saved = save(`rock/song.${type}`);
+    expect(await find(`rock/song.${type}`)).toBe(saved);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('finds a path with `\\`', async () => {
+    const saved = save('rock/song.mp3');
+    expect(await find('rock\\song.mp3')).toBe(saved);
+  });
+
+  it('finds a name whose letters have the other Unicode form', async () => {
+    const saved = save(DECOMPOSED);
+    expect(await find(COMPOSED)).toBe(saved);
+    rmSync(saved);
+    rmSync(path.dirname(saved), { recursive: true });
+    const other = save(COMPOSED);
+    expect(await find(DECOMPOSED)).toBe(other);
+  });
+
+  it('finds a link that stays in the folder, also when the folder itself is a link', async () => {
+    const saved = save('rock/song.mp3');
+    symlinkSync(saved, path.join(dir, 'link.mp3'));
+    symlinkSync(dir, path.join(root, 'music-link'));
+    expect(await createSongFiles({ dir: path.join(root, 'music-link') }).find('link.mp3')).toBe(saved);
+  });
+
+  it('refuses every way out of the folder', async () => {
+    const outside = save('outside.mp3', root);
+    save('music-2/song.mp3', root);
+    save('rock/song.mp3');
+    symlinkSync(outside, path.join(dir, 'link.mp3'));
+    symlinkSync(path.join(root, 'music-2'), path.join(dir, 'folder'));
+    const paths = [
+      '../outside.mp3',
+      '..\\outside.mp3',
+      'rock/../../outside.mp3',
+      '../music-2/song.mp3',
+      outside,
+      path.join(dir, 'rock/song.mp3'),
+      'link.mp3',
+      'folder/song.mp3',
+    ];
+    expect(await Promise.all(paths.map(find))).toEqual(paths.map(() => null));
+  });
+
+  it('refuses what is not a music file', async () => {
+    save('notes.txt');
+    save('mp3');
+    mkdirSync(path.join(dir, 'folder.mp3'));
+    symlinkSync(path.join(dir, 'notes.txt'), path.join(dir, 'notes.mp3'));
+    const paths = ['notes.txt', 'mp3', 'folder.mp3', 'notes.mp3', 'notes.txt\0.mp3', '', '.'];
+    expect(await Promise.all(paths.map(find))).toEqual(paths.map(() => null));
+  });
+
+  it('gives null for each file when the folder is missing', async () => {
+    expect(await createSongFiles({ dir: path.join(root, 'none') }).find('song.mp3')).toBeNull();
+  });
+
+  it('logs each missing or refused path once, in one line, and finds the file when it comes later', async () => {
+    const songFiles = createSongFiles({ dir });
+    await songFiles.find('rock/late.mp3');
+    await songFiles.find('rock\\late.mp3');
+    await songFiles.find('../a\nfake line.mp3');
+    await songFiles.find('../a\nfake line.mp3');
+    expect(warn.mock.calls).toEqual([
+      ['[music-party] Song file "rock/late.mp3" is not used: ENOENT'],
+      ['[music-party] Song file "../a\\nfake line.mp3" is not used: it is outside MUSIC_DIR or is not a music file'],
+    ]);
+
+    const saved = save('rock/late.mp3');
+    expect(await songFiles.find('rock/late.mp3')).toBe(saved);
+  });
+});

@@ -152,7 +152,7 @@ const tvTurn = ({ table: { turn } }: StartedGame) => ({
   turnId: turn.id,
   problem: turn.problem,
   songDurationMs: turn.durationMs,
-  revealedSpotifyId: turn.step === 'revealed' ? turn.card.songId : null,
+  revealedSpotifyId: turn.step === 'revealed' ? (turn.card.sources.spotifyId ?? null) : null,
 });
 
 type UnsavedData = {

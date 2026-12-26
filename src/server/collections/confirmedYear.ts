@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { readdir, readFile, realpath, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
 
-import { parseCollectionRows } from './parseCsv';
+import { parseCollectionRows, type SongFilesOption } from './parseCsv';
 import { setYearsInFile } from './setYearInCsv';
 import {
   findSongYears,
@@ -25,9 +25,9 @@ type CollectionFile = FileRows & { name: string; file: string; bytes: Buffer };
 type SongFile = { name: string; file: string; temp: string; bytes: Buffer; next: Buffer; yearChanges: YearChange[] };
 type YearWrite = { author: YearChange['author']; songYears: ReadonlyMap<string, SongYear> };
 
-const rowsOf = (text: string): FileRows => {
+const rowsOf = (text: string, options: SongFilesOption): FileRows => {
   try {
-    return parseCollectionRows(text);
+    return parseCollectionRows(text, options);
   } catch {
     return { rows: [], skippedConfirmed: [] };
   }
@@ -36,14 +36,14 @@ const rowsOf = (text: string): FileRows => {
 const tempFileOf = (file: string): string =>
   path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
 
-const readFiles = async (dir: string): Promise<CollectionFile[]> => {
+const readFiles = async (dir: string, options: SongFilesOption = { hasSongFiles: true }): Promise<CollectionFile[]> => {
   const names = (await readdir(dir)).filter((name) => name.endsWith('.csv')).sort();
   const files: CollectionFile[] = [];
 
   for (const name of names) {
     const file = await realpath(path.join(dir, name));
     const bytes = await readFile(file);
-    files.push({ name, file, bytes, ...rowsOf(bytes.toString('utf8')) });
+    files.push({ name, file, bytes, ...rowsOf(bytes.toString('utf8'), options) });
   }
 
   return files;
@@ -239,11 +239,12 @@ export const writeCheckedYear = (dir: string, songId: string, checkedYear: Check
  * Copies the year, the status and the Proposed years of the strongest row of each song to its rows that differ, in all
  * files. Leaves out a song with a `confirmed` row whose year is not four digits, and a song with `confirmed` rows of
  * different years. Writes each file once. The queue, the
- * errors and the change log are as in `writeCheckedYear`.
+ * errors and the change log are as in `writeCheckedYear`. Without `hasSongFiles` it leaves out a song that has only a
+ * Song file.
  */
-export const copySongYears = (dir: string): Promise<void> =>
+export const copySongYears = (dir: string, { hasSongFiles = false }: SongFilesOption = {}): Promise<void> =>
   inWriteQueue(async () => {
-    const files = await readFiles(dir);
+    const files = await readFiles(dir, { hasSongFiles });
     await writeSongYears(dir, files, {
       author: 'year-check',
       songYears: findUnevenSongs(allRows(files), allSkippedConfirmed(files)),

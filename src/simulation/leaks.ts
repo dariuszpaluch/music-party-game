@@ -22,7 +22,11 @@ const lastRead = new WeakMap<Sim, string>();
 /** The artist and the year count only when no card that a screen may show has the same one. */
 export const secretsOf = (card: Card, shown: readonly Card[]): string[] => {
   const inJson = (text: string): string => JSON.stringify(text).slice(1, -1);
-  const secrets = [inJson(card.title), card.songId];
+  const secrets = [
+    inJson(card.title),
+    card.songId,
+    ...(card.sources.file === undefined ? [] : [inJson(card.sources.file)]),
+  ];
 
   if (!shown.some(({ artist }) => artist === card.artist)) {
     secrets.push(inJson(card.artist));

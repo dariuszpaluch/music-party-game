@@ -4,12 +4,16 @@ import { card, lobby, runningGame } from '../server/testing/gameFixtures';
 import type { Sim } from './harness';
 import { leaksIn, noSongBeforeReveal, secretsOf } from './leaks';
 
-const song = { songId: 'T001', title: 'Song-0005', artist: 'Artist-0005', year: 1990 };
-const other = { songId: 'T002', title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
+const song = { songId: 'T001', sources: { spotifyId: 'T001' }, title: 'Song-0005', artist: 'Artist-0005', year: 1990 };
+const other = { songId: 'T002', sources: { spotifyId: 'T002' }, title: 'Song-0007', artist: 'Artist-0007', year: 1990 };
 
 describe('secretsOf', () => {
   it('holds the title and the Spotify id; the artist and the year too when no shown card shares them', () => {
     expect(secretsOf(song, [])).toEqual(['Song-0005', 'T001', 'Artist-0005', '"year":1990']);
+  });
+
+  it('holds the path of the Song file', () => {
+    expect(secretsOf({ ...song, sources: { file: 'rock/a.mp3' } }, [])).toContain('rock/a.mp3');
   });
 
   it('leaves out the year or the artist that a shown card has', () => {

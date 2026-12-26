@@ -13,6 +13,7 @@ const collection: LoadedCollection = {
   rows: [
     {
       songId: 'A',
+      sources: { spotifyId: 'A' },
       title: 'Old',
       artist: 'Band',
       year: 1990,
@@ -22,6 +23,7 @@ const collection: LoadedCollection = {
     },
     {
       songId: 'B',
+      sources: { spotifyId: 'B' },
       title: 'Other',
       artist: 'Group',
       year: 1991,
@@ -38,6 +40,7 @@ describe('song edits', () => {
     expect(result.rows).toEqual([
       {
         songId: 'A',
+        sources: { spotifyId: 'A' },
         title: 'New',
         artist: 'The Band',
         year: 1990,

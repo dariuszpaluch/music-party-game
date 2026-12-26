@@ -166,7 +166,7 @@ One place a **Song** can play from: a **Song file** or a **Music service**. The 
 _PL_: źródło muzyki
 
 **Song file**:
-A music file on the server that the **TV** plays.
+A music file in the `MUSIC_DIR` folder of the server that the **TV** plays. The `file` column of the CSV names it.
 _PL_: plik piosenki
 
 **Speaker**:

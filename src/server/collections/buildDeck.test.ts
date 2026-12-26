@@ -59,6 +59,26 @@ describe('buildDeck', () => {
     expect(cards).toHaveLength(all.length - 1);
   });
 
+  it('brings the sources of a Song together from all files, also from the files that are not picked', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'song-sources-'));
+    const songLink = 'https://open.spotify.com/track/T1';
+
+    try {
+      writeFileSync(path.join(dir, 'a-links.csv'), `artist,title,year,spotify\nA,B,1990,${songLink}\n`);
+      writeFileSync(path.join(dir, 'b-files.csv'), `spotify,file\n${songLink},\n${songLink},rock/b.mp3\n`);
+      writeFileSync(path.join(dir, 'c-files.csv'), `spotify,file\n${songLink},rock/c.mp3\n`);
+      const { collections } = await loadCollections(dir, { hasSongFiles: true });
+
+      const sourcesInDeck = (picked: string[]) => buildDeck(collections, picked).cards.map(({ sources }) => sources);
+      const withB = { spotifyId: 'T1', file: 'rock/b.mp3' };
+      expect(sourcesInDeck(['a-links', 'b-files', 'c-files'])).toEqual([withB]);
+      expect(sourcesInDeck(['a-links'])).toEqual([withB]);
+      expect(sourcesInDeck(['c-files'])).toEqual([{ spotifyId: 'T1', file: 'rock/c.mp3' }]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   describe('years', () => {
     it('uses the year of the collection file', async () => {
       const { collections } = await loadCollections(FIXTURES);

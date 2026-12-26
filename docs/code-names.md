@@ -114,7 +114,7 @@ These keep the old word:
 
 ## Song keys
 
-`songEdits`, `switchedOffSongs` and `years` find a song by its `songId`: today the Spotify id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the `songId` as the key. `playHistory` has an object of this kind too. `switchedOffSongs` is a list of `songId`s. So the renames of `trackId` and `spotifyId` need no step for their keys. Their values: an entry of `songEdits` holds only `title` and `artist` (no step). An entry of `years` held `csvYear`, `mbYear` and the reason `later-than-csv` (step 1 of `years`). The key `years` is now read only once, by `moveFixedYears`, and then deleted. The kv key `disabledSongs` is now `switchedOffSongs` (`formerKey`).
+`songEdits`, `switchedOffSongs` and `years` find a song by its `songId` (`songId.ts`): the Spotify id in the `spotify` link of the collection file, or a hash of the path in its `file` column. `songEdits` and `years` are objects with the `songId` as the key. `playHistory` has an object of this kind too. `switchedOffSongs` is a list of `songId`s. So the renames of `trackId` and `spotifyId` need no step for their keys. Their values: an entry of `songEdits` holds only `title` and `artist` (no step). An entry of `years` held `csvYear`, `mbYear` and the reason `later-than-csv` (step 1 of `years`). The key `years` is now read only once, by `moveFixedYears`, and then deleted. The kv key `disabledSongs` is now `switchedOffSongs` (`formerKey`).
 
 ## Name check
 

@@ -15,8 +15,8 @@ export const refuseWhileGameRuns = async (game: ReadGame): Promise<void> => {
 /** Refused while a game runs, also when the host starts it while the song waits for the speaker. */
 export const playOutsideGame = async (
   { game, speaker }: { game: ReadGame; speaker: Pick<Speaker, 'playOverBackground'> },
-  sources: SongSources,
+  findSources: () => Promise<SongSources>,
 ): Promise<void> => {
   await refuseWhileGameRuns(game);
-  await speaker.playOverBackground(sources, () => refuseWhileGameRuns(game));
+  await speaker.playOverBackground(findSources, () => refuseWhileGameRuns(game));
 };

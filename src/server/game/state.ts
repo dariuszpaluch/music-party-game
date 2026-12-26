@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AVATARS } from '../../shared/avatars';
+import type { SongSources } from '../../shared/collections';
 import {
   ANSWERED_OUTCOMES,
   ANSWER_MODES,
@@ -26,6 +27,11 @@ import { deadlineSchema } from './deadline';
 
 export const cardSchema = z.object({
   songId: z.string(),
+  /** Never in a view: the path can hold the title. */
+  sources: z.object({
+    file: z.string().optional(),
+    spotifyId: z.string().optional(),
+  }) satisfies z.ZodType<SongSources>,
   title: z.string(),
   artist: z.string(),
   year: z.number().int(),

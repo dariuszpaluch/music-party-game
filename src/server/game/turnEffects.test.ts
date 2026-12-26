@@ -22,7 +22,13 @@ import { confirmSelection, giveAnswer, reveal } from './turn';
 import { createTurnEffects } from './turnEffects';
 
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
-const card = (songId: string, year: number): Card => ({ songId, title: songId, artist: 'x', year });
+const card = (songId: string, year: number): Card => ({
+  songId,
+  sources: { spotifyId: songId },
+  title: songId,
+  artist: 'x',
+  year,
+});
 const UNAVAILABLE_ID = FAKE_UNAVAILABLE_TRACK.split(':')[2];
 
 describe('turn effects (fake speaker)', () => {
@@ -129,6 +135,30 @@ describe('turn effects (fake speaker)', () => {
 
     expect(music.calls).toEqual([{ action: 'setVolume', deviceId: 'sonos-salon', percent: 70 }]);
     expect(await turn()).toMatchObject({ cover: 'https://i.scdn.co/image/song' });
+  });
+
+  it('asks for no cover of a Song that has only a file', async () => {
+    const onlyFile = { ...card('song', 1990), sources: { file: 'rock/song.mp3' } };
+    const effects = await setUp([card('start', 1980), onlyFile]);
+    await game.update((state) => reveal(giveAnswer(playingGame(state), 'p1', 1)));
+
+    await effects.revealTurn();
+
+    expect(covers).toEqual([]);
+    expect(await turn()).toMatchObject({ cover: null, problem: null });
+  });
+
+  it('plays the Spotify id of the sources, and swaps a Song that has only a file', async () => {
+    const onlyFile = { ...card('fileSong', 1990), sources: { file: 'rock/song.mp3' } };
+    const both = { ...card('nextSong', 1995), sources: { file: 'rock/next.mp3', spotifyId: 'realSpotifyId' } };
+    const effects = await setUp([card('start', 1980), onlyFile, both]);
+
+    await effects.playTurn();
+
+    expect(music.calls.filter(({ action }) => action === 'play')).toMatchObject([
+      { trackUri: 'spotify:track:realSpotifyId' },
+    ]);
+    expect((await turn()).card).toEqual(both);
   });
 
   it('does not turn the volume up for a song that "Next" already replaced (slow speaker)', async () => {
@@ -468,7 +498,10 @@ describe('turn effects (fake speaker)', () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     await game.update(endGame);
 
-    await Promise.all([effects.backgroundMusic.start(), chosenSpeaker.playOverBackground({ spotifyId: 'preview' })]);
+    await Promise.all([
+      effects.backgroundMusic.start(),
+      chosenSpeaker.playOverBackground(async () => ({ spotifyId: 'preview' })),
+    ]);
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 70 },
@@ -480,7 +513,7 @@ describe('turn effects (fake speaker)', () => {
     await setUp([card('start', 1980), card('song', 1990)]);
     const placing = await game.get();
     await game.update(endGame);
-    await chosenSpeaker.playOverBackground({ spotifyId: 'preview' });
+    await chosenSpeaker.playOverBackground(async () => ({ spotifyId: 'preview' }));
     await game.set(placing);
     music.calls.length = 0;
 
@@ -497,7 +530,7 @@ describe('turn effects (fake speaker)', () => {
     const placing = await game.get();
     const revealed = reveal(giveAnswer(playingGame(placing), 'p1', 1));
     await game.update(endGame);
-    await chosenSpeaker.playOverBackground({ spotifyId: 'preview' });
+    await chosenSpeaker.playOverBackground(async () => ({ spotifyId: 'preview' }));
     await game.set(revealed);
     speaker = async () => Promise.reject(new MusicError('speaker-offline'));
     await effects.replaySong();

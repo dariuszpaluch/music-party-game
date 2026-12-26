@@ -3,8 +3,15 @@ import path from 'path';
 import { z } from 'zod';
 
 import type { CollectionCode, CollectionInfo } from '../../shared/collections';
-import { parseCollectionRows } from './parseCsv';
-import { findDisputedSongs, findUnevenSongs, mergeRepeats, withSongYears, type CollectionFileRow } from './songYear';
+import { parseCollectionRows, type SongFilesOption } from './parseCsv';
+import {
+  findDisputedSongs,
+  findUnevenSongs,
+  mergeRepeats,
+  withSongSources,
+  withSongYears,
+  type CollectionFileRow,
+} from './songYear';
 
 const DEFAULT_COLOR = '#B8B8C8';
 const DEFAULT_ICON = 'disc';
@@ -52,7 +59,7 @@ type FileRows = Pick<LoadedCollection, 'available' | 'broken' | 'skipped'> & {
   skippedConfirmed: string[];
 };
 
-const readRows = async (dir: string, file: string): Promise<FileRows> => {
+const readRows = async (dir: string, file: string, options: SongFilesOption): Promise<FileRows> => {
   const text = await readFile(path.join(dir, file), 'utf8').catch(() => '');
 
   if (text === '') {
@@ -60,7 +67,7 @@ const readRows = async (dir: string, file: string): Promise<FileRows> => {
   }
 
   try {
-    const { rows: fileRows, ...counts } = parseCollectionRows(text);
+    const { rows: fileRows, ...counts } = parseCollectionRows(text, options);
 
     return { available: true, broken: false, fileRows, ...counts };
   } catch (error) {
@@ -86,7 +93,7 @@ export const savedCodes = (
 
 /**
  * Every row has the one year of its song, with its status and Proposed year: the strongest in all files, whatever
- * Collections are picked.
+ * Collections are picked. It also has the sources of its song from all files.
  * `unevenSongs` holds the ids of the songs whose rows in the files have different years, statuses or Proposed
  * years.
  * `skippedConfirmed` holds the songs with a `confirmed` row that the game cannot read: the Year check must not write them.
@@ -94,6 +101,7 @@ export const savedCodes = (
  */
 export const loadCollections = async (
   dir: string,
+  options: SongFilesOption = {},
 ): Promise<{
   folderFound: boolean;
   collections: LoadedCollection[];
@@ -108,7 +116,7 @@ export const loadCollections = async (
       const base = file.slice(0, -'.csv'.length);
       const [info, { fileRows, skippedConfirmed, ...state }] = await Promise.all([
         readInfo(dir, `${base}.json`),
-        readRows(dir, file),
+        readRows(dir, file, options),
       ]);
       const collection: LoadedCollection = {
         code: base,
@@ -122,7 +130,9 @@ export const loadCollections = async (
       return { order: info.order ?? ORDER_WHEN_MISSING, collection, fileRows, skippedConfirmed };
     }),
   );
-  const collections = withSongYears(loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection));
+  const collections = withSongSources(
+    withSongYears(loaded.sort((a, b) => a.order - b.order).map(({ collection }) => collection)),
+  );
   const skippedConfirmed = loaded.flatMap((file) => file.skippedConfirmed);
   const allRows = loaded.flatMap(({ fileRows }) => fileRows);
 

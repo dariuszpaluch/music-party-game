@@ -1,4 +1,3 @@
-import { sourcesOf } from '../../shared/collections';
 import type { MusicProblem } from '../../shared/music';
 import { MusicError } from '../music/musicPlayer';
 import { SongOutdated, type Speaker } from '../music/speaker';
@@ -69,7 +68,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
 
       try {
         const { settings } = await game.get();
-        const reportedMs = await music.play(sourcesOf(turn.card), {
+        const reportedMs = await music.play(turn.card.sources, {
           positionMs: settings.songStart * MS_PER_S,
           checkAllowed: async () => {
             if ((await playableTurn())?.card.songId !== songId) {
@@ -118,8 +117,16 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       return;
     }
 
-    const { songId } = turn.card;
-    const url = await cover(songId);
+    const {
+      songId,
+      sources: { spotifyId },
+    } = turn.card;
+
+    if (spotifyId === undefined) {
+      return;
+    }
+
+    const url = await cover(spotifyId);
 
     if (url) {
       await changeGame((state) => setCover(state, songId, url));

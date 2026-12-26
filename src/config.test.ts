@@ -94,3 +94,10 @@ describe('config collections folder', () => {
     expect(load({ COLLECTIONS_DIR: '', DECKS_DIR: '', DEV_COLLECTIONS_DIR: '' }).collectionsDir).toBe('./decks');
   });
 });
+
+describe('config folder of the Song files', () => {
+  it('reads MUSIC_DIR, and has none when it is empty', () => {
+    expect(load({ MUSIC_DIR: '/music' }).musicDir).toBe('/music');
+    expect(load({ MUSIC_DIR: '' }).musicDir).toBeUndefined();
+  });
+});

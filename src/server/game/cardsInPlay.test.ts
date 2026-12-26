@@ -9,7 +9,13 @@ import { undoLast } from './undo';
 
 const NOW = 1_000_000;
 const NEW_DATA = { title: 'New Title', artist: 'New Band', year: 1970 };
-const card = (id: string, year: number): Card => ({ songId: id, title: `Song ${id}`, artist: 'Band', year });
+const card = (id: string, year: number): Card => ({
+  songId: id,
+  sources: { spotifyId: id },
+  title: `Song ${id}`,
+  artist: 'Band',
+  year,
+});
 const START_KASIA = card('start-kasia', 1980);
 const START_OLA = card('start-ola', 1960);
 const IN_PLAY = card('in-play', 1990);

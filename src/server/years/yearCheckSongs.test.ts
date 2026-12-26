@@ -12,6 +12,7 @@ const collectionOf = (songId: string): LoadedCollection => ({
   rows: [
     {
       songId,
+      sources: { spotifyId: songId },
       title: 'Song',
       artist: 'Band',
       year: 1990,

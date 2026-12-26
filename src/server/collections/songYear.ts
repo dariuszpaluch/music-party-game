@@ -1,3 +1,4 @@
+import type { SongSources } from '../../shared/collections';
 import type { AiAnswer } from '../../shared/years';
 
 /**
@@ -21,6 +22,7 @@ export type SongYear = {
 /** An empty `title` or `artist`, or no `year`: the file does not have it. The other fields are as in `SongYear`. */
 export type CollectionFileRow = Omit<SongYear, 'year'> & {
   songId: string;
+  sources: SongSources;
   title: string;
   artist: string;
   year: number | undefined;
@@ -87,17 +89,22 @@ const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): Col
       }
     : row;
 
+const withSourcesOf = (other: CollectionFileRow, row: CollectionFileRow): CollectionFileRow => ({
+  ...row,
+  sources: { ...other.sources, ...row.sources },
+});
+
 /**
  * One row for each song: the first one, with the year, the status and the Proposed years of the strongest repeat. A row
  * without a year is the weakest. Then the strongest Year status wins, then the earliest year. Of two rows with the same
  * year and status, the one with a Proposed year of MusicBrainz is stronger, then the earliest one. Then the same for AI,
- * where `unknown` comes after every year.
+ * where `unknown` comes after every year. A repeat adds a source that the rows before it do not have.
  */
 export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
   const bySongId = new Map<string, CollectionFileRow>();
   rows.forEach((row) => {
     const first = bySongId.get(row.songId);
-    bySongId.set(row.songId, first ? withStrongerYear(first, row) : row);
+    bySongId.set(row.songId, first ? withSourcesOf(row, withStrongerYear(first, row)) : row);
   });
 
   return [...bySongId.values()];
@@ -174,5 +181,18 @@ export const withSongYears = <T extends { rows: CollectionFileRow[] }>(collectio
   return collections.map((collection) => ({
     ...collection,
     rows: collection.rows.map((row) => ({ ...row, ...songYears.get(row.songId) })),
+  }));
+};
+
+/**
+ * Gives every row the sources of its song in all `collections`. A row keeps its own Song file when another row names a
+ * different one.
+ */
+export const withSongSources = <T extends { rows: CollectionFileRow[] }>(collections: readonly T[]): T[] => {
+  const songs = new Map(mergeRepeats(collections.flatMap(({ rows }) => rows)).map((song) => [song.songId, song]));
+
+  return collections.map((collection) => ({
+    ...collection,
+    rows: collection.rows.map((row) => withSourcesOf(songs.get(row.songId) ?? row, row)),
   }));
 };

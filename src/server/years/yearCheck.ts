@@ -2,6 +2,7 @@ import type { SongCollectionFilter } from '../../shared/songs';
 import type { AiAnswer, YearCheckStatus, YearCheckStop, YearProvider, YearsCurrent } from '../../shared/years';
 import { findFilteredIds } from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear, type CheckedYear } from '../collections/confirmedYear';
+import type { SongFilesOption } from '../collections/parseCsv';
 import { hasYearStatus, isUnsureYear } from '../collections/songYear';
 import { captureError } from '../core/errorTracking';
 import type { AiYearClient } from './claudeYears';
@@ -92,10 +93,11 @@ const messagesOf = (error: unknown): string => {
 /** It writes every result into the collection files and keeps none in memory. */
 export const createYearCheck = ({
   dir,
+  hasSongFiles,
   client,
   ai,
   yearCheckSongs,
-}: {
+}: SongFilesOption & {
   dir: string;
   client: MusicBrainzClient;
   /** None: the check uses MusicBrainz only. */
@@ -244,7 +246,7 @@ export const createYearCheck = ({
 
     try {
       let queued = takeNext();
-      await save(copySongYears(dir));
+      await save(copySongYears(dir, { hasSongFiles }));
       run.doneSongs += run.copyOnlySongs;
       run.copyOnlySongs = 0;
 

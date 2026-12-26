@@ -43,9 +43,9 @@ describe('year routes (fake MusicBrainz)', () => {
   let store: KvStore;
   let musicBrainz: ReturnType<typeof createFakeMusicBrainz>;
 
-  const start = async (): Promise<void> => {
+  const start = async (musicDir?: string): Promise<void> => {
     musicBrainz = createFakeMusicBrainz(ANSWERS);
-    party = await startTestParty({ store, collectionsDir: dir, musicBrainz });
+    party = await startTestParty({ store, collectionsDir: dir, musicDir, musicBrainz });
   };
 
   const call = (method: string, route: string, body?: unknown, headers: Record<string, string> = HOST) =>
@@ -226,6 +226,21 @@ describe('year routes (fake MusicBrainz)', () => {
     const idle = await untilIdle();
     expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
     expect(idle.job).toMatchObject({ done: 1, running: false, stopped: null, current: null });
+  });
+
+  it('saves the result in a row that has only a Song file, and copies it to a repeat of the row', async () => {
+    const file = path.join(dir, 'files.csv');
+    writeFileSync(
+      file,
+      'artist,title,year,file\nNewer,Newer Song,1995,rock/newer.mp3\nNewer,Newer Song,1999,rock\\newer.mp3\n',
+    );
+    await party.stop();
+    await start(path.join(dir, 'music'));
+    await call('POST', 'years/check', { collection: 'files' });
+    await untilIdle();
+    expect(readFileSync(file, 'utf8')).toBe(
+      'artist,title,year,file,status\nNewer,Newer Song,1995,rock/newer.mp3,auto-confirmed\nNewer,Newer Song,1995,rock\\newer.mp3,auto-confirmed\n',
+    );
   });
 
   it('keeps every result and warning after a server restart, and checks nothing again by itself', async () => {

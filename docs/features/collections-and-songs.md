@@ -2,7 +2,7 @@
 
 ## What it does
 
-- The host chooses one or more Collections in the lobby. At the game start the app builds one Deck from them: songs are unique by Spotify id (the first Collection gives the title and the artist, `years.md` has the rule for the year) and shuffled.
+- The host chooses one or more Collections in the lobby. At the game start the app builds one Deck from them: songs are unique by their id: the Spotify id, or a hash of the path for a Song with only a Song file (the first Collection gives the title and the artist, `years.md` has the rule for the year) and shuffled.
 - A Song that was in an earlier game has a lower chance in the next one. A Song from the last game has almost no chance. The chance grows with each game, up to half the chance of a Song that was in no game. So most Songs are new while the Collection has new ones, but a few played Songs come too.
 - Each Collection keeps its share of the Deck. A new Collection next to a played one does not take over the game.
 - Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
@@ -17,22 +17,30 @@
 
 ## Collections with only Spotify links
 
-- A row of a collection file needs only the Spotify link. Title, artist and year can be empty: the game gets them from Spotify (`GET /tracks/{id}`: name, artists, album release year). The file's text and year win over Spotify's. A row with all three makes no Spotify call for data.
+- A row of such a collection file has only the Spotify link. Title, artist and year can be empty: the game gets them from Spotify (`GET /tracks/{id}`: name, artists, album release year). The file's text and year win over Spotify's. A row with all three makes no Spotify call for data.
 - After "Start gry" (and the intro) a loading screen shows "N z M" while the server gets the data of one start card per player, the first turn card and 2 cards ahead, in the shuffled order. During the game the deck keeps 2 cards ready in the background.
-- A Song that Spotify cannot play leaves the Deck. A failed request keeps it queued. The rules only ever get complete Cards.
+- A Song that Spotify cannot play leaves the Deck. So does a Song with only a Song file and without title, artist or year: Spotify gets no request about it. A failed request keeps it queued. The rules only ever get complete Cards.
 - A row without a year gets the Spotify year when it is loaded. The game does not look it up in MusicBrainz (`years.md`).
 - The Song list shows such a song only after a screen has shown it (a timeline, or the reveal of its turn), with the game's text and year. A song of a Dropped card is not listed: it was skipped or removed unrevealed, or it was missed and its turn is over. In the lobby the list shows none of them.
+
+## Song files
+
+- With `MUSIC_DIR` a row can have the path of a Song file in the `file` column, with or without a Spotify link ([../collections.md](../collections.md#song-files)). The game does not play the file yet.
+- Rows with the same id bring their sources together, also from the Collections that are not picked (the same as the year). A row keeps its own file when another row names a different one.
+- The path can hold the title. So no view, event or answer has it, also not after the Reveal and not in the Song list.
 
 ## Design
 
 Design notes:
 - The Song list is a window over the TV, not a page. "Wróć" is in the footer (canvas F8 has a close button in the header).
+- A Song with only a Song file and the same Song with a Spotify link in another row are two Songs: nothing says that they are the same.
 - The edit dialog has no cover upload. The "Zapisano w bazie" badge is not shown.
 
 ## Code
 
 - Collection files: [../collections.md](../collections.md).
 - `src/server/collections/buildDeck.ts` - `buildDeck`, `isComplete`. `collectionRoutes.ts` - `createCollections`; `current()` is the one place that feeds the Deck builder, the Song list and the status (it applies edits).
+- `src/server/collections/songId.ts` - `songIdOf`: the id of a Song from its sources. The reader and the writer of a collection file both use `rowSourcesOf` (`parseCsv.ts`), so they find the same rows. `src/server/music/songFiles.ts` - `createSongFiles`: the safe path of a Song file. Nothing calls it yet: the file source will.
 - `src/server/collections/favourUnplayed.ts` - `favourUnplayed` moves played Songs back in the shuffled Deck. `src/server/songs/playHistory.ts` - `createPlayHistory`: the Play history and the chance of each Song.
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`deal` for the start of a game, `keepCardsReady` around every change). `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
 - `src/server/songs/songsPage.ts` - `buildSongsPage`: the rows and the counts of the Song list. `listedRow`: what the Song list shows during a game. `songRoutes.ts` reads the game last, so a turn that starts during the request is still hidden.
@@ -43,7 +51,7 @@ Design notes:
 ## Decisions and limits
 
 - Storage (kv keys): `collections` (the chosen Collections, `null` = first Collection), `switchedOffSongs`, `songEdits`, `playHistory`. The app writes the CSV files only for the year, the Year status and the Proposed year of a Song (`years.md`). A list of Switched-off songs saved under the old key `disabledSongs` still loads; the next save writes it under `switchedOffSongs`. A choice saved under the old key `decks` still loads; the next save writes it under `collections`.
-- The Collection code is the file name without `.csv`, so two files never share a code. The choice is saved by code (kv key `collections`). Do not rename a file: the saved choice loses it. A choice saved when the code was the file name up to the first `-` still works: an unknown code is read as the first Collection whose file name starts with `<code>-`. A running game stores the names of the picked Collections (`table.collections`), not the codes. Song keys (`switchedOffSongs`, `songEdits`) use the `songId` (today the Spotify id) and do not hold a code.
+- The Collection code is the file name without `.csv`, so two files never share a code. The choice is saved by code (kv key `collections`). Do not rename a file: the saved choice loses it. A choice saved when the code was the file name up to the first `-` still works: an unknown code is read as the first Collection whose file name starts with `<code>-`. A running game stores the names of the picked Collections (`table.collections`), not the codes. Song keys (`switchedOffSongs`, `songEdits`) use the `songId` and do not hold a code.
 - The Play history is saved when a game goes back to the Lobby, from every Card that left the Deck: also Starting cards, traded Cards and Dropped cards, because the players saw or heard them. A Song that Spotify cannot play counts too, or it would come early in every game. Songs of the Background music and of the preview do not count. A Song in two Collections belongs to the first picked one. The chance looks at how many games ago the Song was played, not at how often: with one lower chance for all played Songs, the effect ends when every Song was played once. A small Collection still repeats Songs from the last game.
 - The Deck is built on each read, not saved. The game start copies the cards it needs.
 - Spotify's Developer Terms forbid keeping its data. The data of a game lives in the game document (the cards, marked `spotify`) and goes with the table when the host leaves the game ("Zakończ grę"), starts a new one, or when the server starts with a finished game (it leaves the end screen the same way). The end screen of a running server keeps it: it shows the last song, and its undo can go back into the game. The log shows only the Spotify id of such a card. The song editor saves only the text and the year the host changed. Kept after the game: Spotify ids (also in the Play history), `songEdits` and the Switched-off songs. A Confirmed year goes into the CSV file; a year from Spotify is written there only when the host types it in the song editor.

@@ -7,20 +7,33 @@ How to make the song lists of the game. A Collection is one CSV file, with an op
 The app reads every `*.csv` file of `COLLECTIONS_DIR` as one Collection ([setup.md](setup.md#environment)). A new Collection needs only new files in the folder, no code change. The repo has only a sample Collection for `pnpm dev` (`decks/sample/`). You make your own, or you convert a list you already have.
 
 ```csv
-artist,title,year,spotify
-Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
-,,,https://open.spotify.com/track/<id>
+artist,title,year,spotify,file
+Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>,
+,,,https://open.spotify.com/track/<id>,
+Some Band,Some Song,1999,,rock/some-song.mp3
 ```
 
-- The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the Song) is required. `artist`, `title`, `year`, `status`, `proposed_musicbrainz` and `proposed_ai` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
+- The CSV has a header row (column names ignore case). A row needs one source: `spotify` (a Spotify link of the Song), `file` (a music file, see [Song files](#song-files)) or both. `artist`, `title`, `year`, `status`, `proposed_musicbrainz` and `proposed_ai` are optional, other columns are ignored. A row without a source is skipped, and so is a year that is not four digits.
 - `status` says who settled the year. `confirmed`: you confirmed or changed it in the Song list. `auto-confirmed`: a Year check confirmed it. `to-confirm`: you must decide. Empty: not checked.
 - `proposed_musicbrainz` is the other year that MusicBrainz gave. `proposed_ai` is the answer of Claude: a year or `unknown`. When both give the same other year, the check changes `year` and leaves `proposed_musicbrainz` empty.
 - The check asks Claude only with `ANTHROPIC_API_KEY` and `HOST_KEY`. `YEAR_CHECK_AI_MODEL` and `YEAR_CHECK_AI_LIMIT` set the model and the number of Songs ([setup.md](setup.md#environment)).
 - The app writes only these four columns: `year`, `status`, `proposed_musicbrainz` and `proposed_ai`. It adds a missing one at the end, and keeps the rest of the file as it is.
-- A row without title, artist or year gets them from Spotify when a game starts. A row with all three makes no Spotify call for data: Spotify only plays it.
+- A row with a Spotify link and without title, artist or year gets them from Spotify when a game starts. A row with only a file needs all three for now: without them the Song does not come up in a game. A row with all three makes no Spotify call for data: Spotify only plays it.
 - The Collection code is the file name without `.csv` (`rock-classics.csv` -> `rock-classics`). The saved choice of Collections uses it, so do not rename a file.
 - Each year the app changes in a CSV file adds a line to `year-changes.log` in the same folder, with the old and the new year. The app never reads this file.
 - A Song has one year, also when it is in several files. The year with the strongest status wins: `confirmed`, then `auto-confirmed`, then `to-confirm`, then no status. Between equal statuses the earliest year wins. A Year check copies the winning year to the other files. When two files have different `confirmed` years for one Song, the check changes neither: save the right year in the Song list.
+
+## Song files
+
+The `file` column names a music file on the server, for example `rock/some-song.mp3`. It works only when `MUSIC_DIR` is set ([setup.md](setup.md#environment)). Without `MUSIC_DIR` the app ignores the column.
+
+The app does not play the files yet. A Song with a link still plays from Spotify. A Song with only a file shows in the Song list, and the host can edit it, switch it off and check its year. When a game draws it, the game swaps the Card.
+
+- The path starts in `MUSIC_DIR`. `rock/song.mp3` and `rock\song.mp3` are the same path.
+- The app opens only `mp3`, `flac`, `m4a`, `aac`, `ogg`, `opus` and `wav` files inside `MUSIC_DIR`. It refuses `..`, a path from the root of the disk and a link that points outside the folder.
+- A path with Polish letters works also when the file name comes from a Mac, which stores these letters in another form.
+- The id of a Song is its Spotify id. A Song with only a file gets an id from its path. When you move or rename the file and change the path, it is a new Song: it loses its edits of title and artist, its place in the Play history and its switch.
+- When a Song is in several rows or files with the same Spotify link, one row can give the link and another one the file.
 
 ## The `.json` file
 
