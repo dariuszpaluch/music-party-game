@@ -23,9 +23,11 @@ const answerSchema = z.object({ thumbnail_url: z.string() });
 
 /** `clear` drops the cache: Spotify data must not outlive the game. */
 export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
-  const cache = new Map<string, string>();
+  let cache = new Map<string, string>();
 
   const lookup = async (spotifyId: string): Promise<string | null> => {
+    // A search that ends after `clear` writes to the old map, which nobody reads any more
+    const cacheAtStart = cache;
     const cached = cache.get(spotifyId);
 
     if (cached) {
@@ -49,7 +51,7 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
       }
 
       const cover = largeCover(parsed.data.thumbnail_url);
-      cache.set(spotifyId, cover);
+      cacheAtStart.set(spotifyId, cover);
 
       return cover;
     } catch {
@@ -57,5 +59,9 @@ export const createCoverLookup = (fetchFn: typeof fetch = fetch) => {
     }
   };
 
-  return Object.assign(lookup, { clear: () => cache.clear() });
+  return Object.assign(lookup, {
+    clear: (): void => {
+      cache = new Map();
+    },
+  });
 };

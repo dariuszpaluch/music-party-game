@@ -16,6 +16,7 @@ type SongCoversOptions = {
 /** The covers of the Reveal: from the Song file, else from Spotify. The covers from files are only in memory. */
 export const createSongCovers = ({ fileCover, spotifyCover }: SongCoversOptions) => {
   const kept = new Map<string, SongFileCover>();
+  let clears = 0;
 
   const keep = (cover: SongFileCover): string => {
     const address = `${FILE_COVER_PATH}${randomUUID()}`;
@@ -26,9 +27,17 @@ export const createSongCovers = ({ fileCover, spotifyCover }: SongCoversOptions)
   };
 
   return {
-    /** The address of the cover, null without one. Call it only after the Reveal: a cover from a file is public from now on. */
+    /**
+     * The address of the cover. Null without one, and when `clear` ran before the file answered. Call it only after the
+     * Reveal: a cover from a file is public from now on.
+     */
     find: async ({ file, spotifyId }: SongSources): Promise<string | null> => {
+      const clearsAtStart = clears;
       const cover = file === undefined ? null : await fileCover(file);
+
+      if (clears !== clearsAtStart) {
+        return null;
+      }
 
       if (cover) {
         return keep(cover);
@@ -43,6 +52,7 @@ export const createSongCovers = ({ fileCover, spotifyCover }: SongCoversOptions)
     read: (coverId: string): SongFileCover | null => kept.get(`${FILE_COVER_PATH}${coverId}`) ?? null,
     /** Forgets every cover, also the cached addresses of Spotify. */
     clear: (): void => {
+      clears += 1;
       kept.clear();
       spotifyCover.clear?.();
     },

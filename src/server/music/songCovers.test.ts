@@ -218,6 +218,19 @@ describe('the cover of the Reveal in a game with Song files', () => {
     expect(await statusOf(address)).toBe(404);
   });
 
+  it('asks Spotify for nothing when the file answers after "End game"', async () => {
+    let finish = (_bytes: null): void => undefined;
+    readCover.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    await start();
+    await party.endDeadline();
+    await until(async () => readCover.mock.calls.length > 0);
+    await party.send('/api/host/game/end-game');
+    finish(null);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(spotifyCovers).not.toHaveBeenCalled();
+  });
+
   it('does not hold the game while the file is slow, and never shows on a later Turn', async () => {
     let finish = (_bytes: Uint8Array): void => undefined;
     readCover.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
