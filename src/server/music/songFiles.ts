@@ -1,6 +1,7 @@
 import { readdir, realpath, stat } from 'fs/promises';
 import path from 'path';
 
+import { MAX_SONG_TEXT } from '../../shared/songs';
 import { songFilePathOf } from '../collections/songId';
 
 /** What the tags of a Song file give. A missing field: the tags do not have it. */
@@ -59,11 +60,25 @@ const codeOf = (error: unknown): string =>
 const isFourDigitYear = (year: number | undefined): boolean =>
   year !== undefined && Number.isInteger(year) && year >= YEAR_MIN && year <= YEAR_MAX;
 
-const toSongFileData = ({ title, artist, year }: SongFileData): SongFileData => ({
-  ...(title?.trim() && { title: title.trim() }),
-  ...(artist?.trim() && { artist: artist.trim() }),
-  ...(isFourDigitYear(year) && { year }),
-});
+/** One line of at most `MAX_SONG_TEXT`: a file from a stranger can have any text. `Cs` is half of a cut character. */
+const cleanText = (text = ''): string =>
+  text
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .slice(0, MAX_SONG_TEXT)
+    .replace(/\p{Cs}/gu, '')
+    .trim();
+
+const toSongFileData = (tags: SongFileData): SongFileData => {
+  const title = cleanText(tags.title);
+  const artist = cleanText(tags.artist);
+
+  return {
+    ...(title && { title }),
+    ...(artist && { artist }),
+    ...(isFourDigitYear(tags.year) && { year: tags.year }),
+  };
+};
 
 /** The Song files in `dir` (`MUSIC_DIR`). */
 export const createSongFiles = ({ dir, readTags }: { dir: string; readTags: ReadTags }) => {

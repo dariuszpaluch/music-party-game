@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'os';
 import path from 'path';
 
+import { MAX_SONG_TEXT } from '../../shared/songs';
 import { createSongFiles, type ReadTags, type SongFileData } from './songFiles';
 
 const noTags: ReadTags = async () => ({});
@@ -145,6 +146,23 @@ describe('the data from the tags of a Song file', () => {
 
   it('leaves out an empty title and artist', async () => {
     expect(await dataOf({ title: '', artist: '  ', year: 1984 })).toEqual({ year: 1984 });
+  });
+
+  it('makes one line of a text with line breaks and control characters', async () => {
+    expect(await dataOf({ title: '\0Made-up\r\nSong\u001b', artist: '\tMade-up\u2028\u0085Band\n' })).toEqual({
+      title: 'Made-up Song',
+      artist: 'Made-up Band',
+    });
+    expect(await dataOf({ title: '\0\n', artist: '\u0007' })).toEqual({});
+  });
+
+  it('cuts a long text, and leaves no half of a character or space at the end', async () => {
+    const start = 'x'.repeat(MAX_SONG_TEXT - 1);
+    expect(await dataOf({ title: `\n${start}yz`, artist: `${start}y` })).toEqual({
+      title: `${start}y`,
+      artist: `${start}y`,
+    });
+    expect(await dataOf({ title: `${start}\u{1f3b5}`, artist: `${start} z` })).toEqual({ title: start, artist: start });
   });
 
   it('gives null for a missing file, and does not read tags', async () => {
