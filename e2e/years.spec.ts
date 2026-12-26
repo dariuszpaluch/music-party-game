@@ -174,7 +174,7 @@ test.describe('with an AI key', () => {
       await row.getByTestId('song-check').click();
       await expect(row.getByTestId('song-source')).toHaveText('niepewny');
       await songs.getByRole('radio', { name: /Niepewne/ }).click();
-      await expect(row.getByTestId('song-year')).toHaveText('1986');
+      await expect(row.getByTestId('song-year')).toHaveText('1988');
       await expect(row.getByTestId('song-year-choice').getByRole('button')).toHaveText([
         'Zostaw 1986 · CSV',
         '1988 · MusicBrainz',

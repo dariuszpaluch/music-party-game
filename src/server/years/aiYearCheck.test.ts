@@ -1138,8 +1138,8 @@ describe('the AI second opinion of the Year check', () => {
       ]),
     ).toEqual([
       ['A', 1973, 1980],
-      ['B', undefined, 'unknown'],
       ['C', 1985, undefined],
+      ['B', undefined, 'unknown'],
     ]);
   });
 

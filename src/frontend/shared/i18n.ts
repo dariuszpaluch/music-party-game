@@ -154,7 +154,7 @@ const pl = {
   yearCheckRunning: 'Sprawdzam…',
   yearsHintLabel: 'Jak działa sprawdzanie lat',
   yearsHint:
-    'Dotyczy piosenek z rokiem w pliku CSV. Gra pyta MusicBrainz i AI (jeśli serwer ma klucz API). Gdy jedno z nich podaje ten sam rok, piosenka jest sprawdzona. Gdy oba podają ten sam inny rok, piosenka dostaje ten rok. W innym razie ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
+    'Dotyczy piosenek z rokiem w pliku CSV. Gra pyta MusicBrainz i AI (jeśli serwer ma klucz API). Gdy jedno z nich podaje ten sam rok, piosenka jest sprawdzona. Gdy oba podają ten sam inny rok, piosenka dostaje ten rok. W innym razie ma ostrzeżenie, a do Twojej decyzji gra używa roku z MusicBrainz, potem z AI. Wynik zostaje w pliku.',
   yearsProgress: (done: number, total: number) =>
     `Sprawdzono ${done} z ${total} ${total === 1 ? 'piosenki' : 'piosenek'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
@@ -789,7 +789,7 @@ const en: Dictionary = {
   yearCheckRunning: 'Checking…',
   yearsHintLabel: 'How the year check works',
   yearsHint:
-    'Applies to songs with a year in the CSV file. The game asks MusicBrainz and AI (if the server has an API key). When one of them gives the same year, the song is checked. When both give the same other year, the song gets that year. If not, the song has a warning until you decide. The file keeps the result.',
+    'Applies to songs with a year in the CSV file. The game asks MusicBrainz and AI (if the server has an API key). When one of them gives the same year, the song is checked. When both give the same other year, the song gets that year. If not, the song has a warning, and until you decide the game uses the MusicBrainz year, then the AI year. The file keeps the result.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
   yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
   yearsShowUnsure: 'Show on the song list',

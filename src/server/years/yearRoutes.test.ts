@@ -133,12 +133,13 @@ describe('year routes (fake MusicBrainz)', () => {
     expect(after.job).toEqual({ ...before.job, done: 4, left: 0, unsure: 3, run: { done: 4, left: 0 } });
     const rows = (await songs()).items;
     expect(rows.filter(({ unsure }) => unsure).map(({ spotifyId }) => spotifyId)).toEqual([
-      'NEWER',
       'CLEAR',
+      'NEWER',
       'UNKNOWN',
     ]);
     expect(rows.find(({ spotifyId }) => spotifyId === 'CLEAR')).toMatchObject({
-      year: 2004,
+      year: 1973,
+      collectionYear: 2004,
       source: 'csv',
       proposedMusicBrainz: 1973,
       isChecked: true,
@@ -246,8 +247,8 @@ describe('year routes (fake MusicBrainz)', () => {
     expect((await years()).job).toMatchObject({ done: 4, total: 4, left: 0, unsure: 2 });
     const unsure = (await songs('?collection=all&tab=unsure')).items;
     expect(unsure.map(({ spotifyId, proposedMusicBrainz }) => [spotifyId, proposedMusicBrainz])).toEqual([
-      ['NEWER', 1995],
       ['CLEAR', 1973],
+      ['NEWER', 1995],
     ]);
     await runCheck();
     expect(musicBrainz.asked).toEqual([]);
@@ -626,10 +627,12 @@ describe('year routes (fake MusicBrainz)', () => {
     const save = (spotifyId: string, body: object) => call('PUT', `songs/${spotifyId}`, body);
     const csv = (): string => readFileSync(path.join(dir, 'fx-mixed.csv'), 'utf8');
 
-    it('shows the Proposed year; the year of the file stays the year of the game', async () => {
+    it('uses the Proposed year in the game, and keeps the year of the file', async () => {
       await runCheck();
+      expect(csv()).toContain(`Newer,Newer Song,1990,${link('NEWER')},to-confirm,1995`);
       expect(await row('NEWER')).toMatchObject({
-        year: 1990,
+        year: 1995,
+        collectionYear: 1990,
         proposedMusicBrainz: 1995,
         unsure: true,
         isChecked: true,

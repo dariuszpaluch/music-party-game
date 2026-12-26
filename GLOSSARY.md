@@ -79,7 +79,7 @@ A service that a **Year check** asks for the **Original year**: MusicBrainz or A
 _PL_: provider
 
 **Collection year**:
-The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it, except for an **Unsure year**.
 _PL_: rok z CSV
 
 **Original year**:
@@ -87,13 +87,13 @@ The year of the first release of a **Song**. A **Year check** asks MusicBrainz a
 _PL_: rok z MusicBrainz
 
 **Proposed year**:
-The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too.
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too. A game uses it for a **Song** with an **Unsure year**: the one of MusicBrainz, then the one of AI.
 
 **AI answer**:
 What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
 
 **Unsure year**:
-The **Collection year** of a **Song** with the **Year status** `to-confirm`: MusicBrainz gave another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
+The year of a **Song** with the **Year status** `to-confirm`: MusicBrainz gave another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
 **Year status**:

@@ -15,7 +15,7 @@ import {
   type PickedCollections,
 } from '../collections/collectionFilter';
 import type { LoadedCollection } from '../collections/loadCollections';
-import { hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
+import { findGameYear, hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
 import type { Card, GameState } from '../game/state';
 import { plain } from '../text/normalize';
 
@@ -81,7 +81,8 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         return;
       }
 
-      const { spotifyId, title, artist, year } = listed;
+      const { spotifyId, title, artist } = listed;
+      const year = findGameYear(listed) ?? listed.year;
       const song = bySpotifyId.get(spotifyId);
 
       if (song) {
@@ -95,6 +96,7 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         title,
         artist,
         year,
+        ...(year !== listed.year && { collectionYear: listed.year }),
         source: sourceOf(fileRow),
         unsure: isUnsureYear(fileRow),
         isChecked: hasCheckResult(fileRow),

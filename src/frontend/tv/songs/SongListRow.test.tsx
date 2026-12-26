@@ -126,6 +126,14 @@ describe('SongListRow', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the year of the game, and keeps the Collection year as a choice', () => {
+    render({ isChecked: true, unsure: true, year: 2004, collectionYear: 2006, proposedMusicBrainz: 2004 });
+    expect(screen.byTestId('song-year')?.textContent).toBe('2004');
+    expect(choices()).toEqual(['Zostaw 2006 · CSV', '2004 · MusicBrainz', 'Wpisz rok']);
+    act(() => choice('Zostaw 2006 · CSV').click());
+    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
+  });
+
   it.each<[string, Partial<SongRow>, string[]]>([
     [
       'the same year from both',
@@ -154,7 +162,7 @@ describe('SongListRow', () => {
 
   it.each<[string, Partial<SongRow>, string | undefined]>([
     ['MusicBrainz confirmed the year', { source: 'auto-confirmed' }, 'MusicBrainz 2006 · AI: nie pytano'],
-    ['AI agreed with MusicBrainz', { source: 'auto-confirmed', proposedAi: 2006 }, 'MusicBrainz 2006 · AI 2006'],
+    ['AI confirmed the year, alone or with MusicBrainz', { source: 'auto-confirmed', proposedAi: 2006 }, 'AI 2006'],
     [
       'the host chose the year',
       { source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 2001 },

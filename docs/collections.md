@@ -13,7 +13,7 @@ Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
 ```
 
 - The CSV has a header row (column names ignore case). Only the `spotify` column (a Spotify link of the Song) is required. `artist`, `title`, `year`, `status`, `proposed_musicbrainz` and `proposed_ai` are optional, other columns are ignored. A row without a Spotify link is skipped, and so is a year that is not four digits.
-- `status` says who settled the year. `confirmed`: you confirmed or changed it in the Song list. `auto-confirmed`: a Year check confirmed it. `to-confirm`: you must decide. Empty: not checked.
+- `status` says who settled the year. `confirmed`: you confirmed or changed it in the Song list. `auto-confirmed`: a Year check confirmed it. `to-confirm`: you must decide, and until then the game uses `proposed_musicbrainz`, then `proposed_ai`, then `year`. Empty: not checked.
 - `proposed_musicbrainz` is the other year that MusicBrainz gave. `proposed_ai` is the answer of Claude: a year or `unknown`. When both give the same other year, the check changes `year` and leaves `proposed_musicbrainz` empty.
 - The check asks Claude only with `ANTHROPIC_API_KEY` and `HOST_KEY`. `YEAR_CHECK_AI_MODEL` and `YEAR_CHECK_AI_LIMIT` set the model and the number of Songs ([setup.md](setup.md#environment)).
 - The app writes only these four columns: `year`, `status`, `proposed_musicbrainz` and `proposed_ai`. It adds a missing one at the end, and keeps the rest of the file as it is.
