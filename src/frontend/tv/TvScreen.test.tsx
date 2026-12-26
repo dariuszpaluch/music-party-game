@@ -1,8 +1,11 @@
 /**
  * @jest-environment jsdom
  */
+import { act } from 'react';
+
 import { DEFAULT_SETTINGS, type NextView, type PlayingTvView, type TableView } from '../../shared/game';
 import { useViewStream } from '../shared/useViewStream';
+import { installWakeLock, removeWakeLock } from '../testing/fakeWakeLock';
 import { mount } from '../testing/mount';
 import {
   makeReveal,
@@ -132,5 +135,22 @@ describe('the host buttons of the TV', () => {
     const testIds = ['omit-song', 'repeat-turn'];
 
     expect(buttonsOf({ table: makeTable({ turn }), canChangeSong: false }, testIds)).toEqual(all(testIds, 'not there'));
+  });
+});
+
+describe('the screen of the TV', () => {
+  afterEach(removeWakeLock);
+
+  it('stays on from the Lobby into the game, with one lock', async () => {
+    const wakeLock = installWakeLock();
+    jest.mocked(useViewStream).mockReturnValue(undefined);
+    const screen = mount(<TvScreen />);
+    await act(async () => undefined);
+    expect(wakeLock.held()).toBe(1);
+
+    jest.mocked(useViewStream).mockReturnValue(VIEW);
+    await act(async () => screen.rerender(<TvScreen />));
+    expect(wakeLock.held()).toBe(1);
+    expect(wakeLock.requests).toHaveLength(1);
   });
 });

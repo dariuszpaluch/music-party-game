@@ -27,7 +27,7 @@ Two addresses matter in production, and they can differ:
 
 With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
 
-The phones keep their screen on during the party only when they open an `https` address. A browser does not allow it on `http`. There the game works the same, but a phone goes dark after its usual time.
+The phones keep their screen on during the party only when they open an `https` address. A browser does not allow it on `http`. There the game works the same, but a phone goes dark after its usual time. The TV page follows the same rule, but it also stays on at `http://127.0.0.1:3007`.
 
 The TV must stay on one address, also after the login. So open it on `127.0.0.1`, not on `localhost` (`pnpm dev` redirects `localhost` there).
 
