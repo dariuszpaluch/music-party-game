@@ -193,6 +193,14 @@ export const createApp = ({
     afterLogin: effects.retryTurn,
     now: nowMs,
   });
+
+  const startMusicForOpenedTv = async (): Promise<void> => {
+    await speaker.backgroundMusic.startIfIdle();
+    await effects
+      .playForOpenedTv()
+      .catch((error: unknown) => console.error(`[${NAME}] music after a TV opened failed:`, error));
+  };
+
   const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
     hostActions,
@@ -236,7 +244,7 @@ export const createApp = ({
     HOST_SENDER_PATHS.tv,
     requireHostKey(hostKey),
     express.Router().get('/session', (_req, res) => void res.status(constants.HTTP_STATUS_NO_CONTENT).end()),
-    createHostRoutes({ game, hub, publicUrl, afterTvOpen: speaker.backgroundMusic.startIfIdle }),
+    createHostRoutes({ game, hub, publicUrl, afterTvOpen: startMusicForOpenedTv }),
     hostActions.routers.tv,
     musicRoutes.host,
     ...(tvSource ? [createSongFileRoutes(tvSource)] : []),

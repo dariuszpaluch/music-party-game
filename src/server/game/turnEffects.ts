@@ -241,6 +241,12 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     }
   };
 
+  const playForOpenedTvNow = async (music: TurnMusic): Promise<void> => {
+    if ((await playableTurn())?.problem === 'no-screen') {
+      await playNow(music, true);
+    }
+  };
+
   return {
     backgroundMusic: speaker.backgroundMusic,
     seekTurn: (deltaMs: number) => speaker.playTurnMusic((music) => seekNow(music, deltaMs)),
@@ -252,6 +258,8 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
      * cover. Does nothing when the game is paused, when nobody is left or when no game runs.
      */
     retryTurn: () => speaker.playTurnMusic((music) => playNow(music, true)).then(loadCoverUnlessPaused),
+    /** Plays the song of the Turn, at any step, only when it had no open TV to play on. Does nothing in a Pause. */
+    playForOpenedTv: () => speaker.playTurnMusic(playForOpenedTvNow),
     revealTurn: async (): Promise<void> => {
       await Promise.all([speaker.playTurnMusic(revealNow), loadCover()]);
     },

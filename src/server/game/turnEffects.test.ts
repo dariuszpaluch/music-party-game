@@ -644,11 +644,11 @@ describe('turn effects (fake speaker)', () => {
       };
     };
 
-    const withProblemIn = async (step: string) => {
+    const withProblemIn = async (step: string, problem: MusicProblem | null = 'speaker-offline') => {
       const effects = await setUp([card('start', 1980), card('song', 1990)]);
       const cards = [card('start-1', 1980), card('start-2', 1985), card('song', 1990), card('next', 1999)];
       const started = setSettings(runningGame(lobby('Kasia', 'Ola'), cards), { songStart: 45 });
-      await game.set(setProblem(STEPS[step](started), 'song', 'speaker-offline'));
+      await game.set(setProblem(STEPS[step](started), 'song', problem));
 
       return effects;
     };
@@ -747,6 +747,46 @@ describe('turn effects (fake speaker)', () => {
       await effects.retryTurn();
 
       expect(music.calls).toEqual([]);
+    });
+
+    describe('when a TV opens', () => {
+      it.each([...BEFORE_REVEAL.map((step) => [step, 35] as const), ['Reveal', 70] as const])(
+        '%s: plays the song that had no TV at %i%%, once for two TVs',
+        async (step, percent) => {
+          const effects = await withProblemIn(step, 'no-screen');
+
+          await Promise.all([effects.playForOpenedTv(), effects.playForOpenedTv()]);
+
+          expect(music.calls).toEqual(songFrom45(percent));
+          expect((await turn()).problem).toBeNull();
+        },
+      );
+
+      it.each([null, 'speaker-offline', 'sound-blocked', 'failed'] as const)(
+        'plays nothing when the problem is %s',
+        async (problem) => {
+          const effects = await withProblemIn('Reveal', problem);
+
+          await effects.playForOpenedTv();
+
+          expect(music.calls).toEqual([]);
+          expect((await turn()).problem).toBe(problem);
+        },
+      );
+
+      it.each<[string, (state: GameState) => GameState]>([
+        ['in a Pause', (state) => setPaused(state, true)],
+        ['on the end screen', (state) => finishGame(playingGame(state))],
+        ['in the Lobby', endGame],
+        ['with no player left', (state) => removePlayer(removePlayer(state, 'p1'), 'p2')],
+      ])('plays nothing %s', async (_place, change) => {
+        const effects = await withProblemIn('Reveal', 'no-screen');
+        await game.update(change);
+
+        await effects.playForOpenedTv();
+
+        expect(music.calls).toEqual([]);
+      });
     });
   });
 

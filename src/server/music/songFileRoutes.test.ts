@@ -3,7 +3,13 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
-import { SONG_FILE_EVENT, type MusicStatus, type SongFileEvent, type SongFilePlay } from '../../shared/music';
+import {
+  SONG_FILE_EVENT,
+  type MusicProblem,
+  type MusicStatus,
+  type SongFileEvent,
+  type SongFilePlay,
+} from '../../shared/music';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { createFakeMusic, fakeTrack, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
@@ -99,6 +105,16 @@ describe('a game with Song files (fake TV pages)', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
+  };
+
+  const waitForProblem = async (problem: MusicProblem | null): Promise<void> => {
+    const giveUpAt = Date.now() + 2_000;
+
+    while ((await party.game()).table!.turn.problem !== problem && Date.now() < giveUpAt) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+
+    expect((await party.game()).table!.turn.problem).toBe(problem);
   };
 
   const spotifyPlays = () => music.calls.filter(({ action }) => action === 'play');
@@ -360,6 +376,39 @@ describe('a game with Song files (fake TV pages)', () => {
 
     expect((await party.tvView()).problem).toBeNull();
     expect(spotifyPlays()).toHaveLength(1);
+  });
+
+  it('plays the only file of a Song once when the login closed the one TV page and the TV comes back', async () => {
+    writeCollection((year) =>
+      year === 1980
+        ? `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},`
+        : `Band,Hidden ${year},${year},,hidden-${year}.mp3`,
+    );
+    await start();
+    const beforeLogin = await tv(playing);
+    await party.startGame({ players: ['Kasia'], collections: ['files'] });
+    expect((await party.game()).table!.turn.card.sources).toEqual({ spotifyId: 'S1980' });
+    const playsBeforeLogin = spotifyPlays();
+    expect(playsBeforeLogin.at(-1)).toMatchObject({ trackUri: 'spotify:track:S1980', positionMs: 30_000 });
+    music.loseLogin();
+    await party.endDeadline();
+    await party.send('/api/host/game/next');
+    expect((await party.game()).table!.turn.problem).toBe('source-not-stopped');
+
+    beforeLogin.close();
+    await until(() => logged.some((line) => line.includes('TV left')));
+    await party.loginToSpotify();
+    await waitForProblem('no-screen');
+
+    const [first, second] = [await tv(playing), await tv(playing)];
+    await until(() => !!first.plays.at(-1) && !!second.plays.at(-1));
+    await waitForProblem(null);
+    await party.send('/api/host/game/pause');
+    await until(() => [first, second].every(({ plays }) => plays.at(-1)?.paused === true));
+
+    const playIds = [first, second].flatMap(({ plays }) => plays.flatMap((play) => (play ? [play.playId] : [])));
+    expect(new Set(playIds).size).toBe(1);
+    expect(spotifyPlays()).toEqual(playsBeforeLogin);
   });
 
   describe('without Spotify', () => {
