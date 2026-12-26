@@ -15,7 +15,13 @@ import {
   type PickedCollections,
 } from '../collections/collectionFilter';
 import type { LoadedCollection } from '../collections/loadCollections';
-import { findGameYear, hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
+import {
+  compareInListOrder,
+  findGameYear,
+  hasCheckResult,
+  isUnsureYear,
+  type CollectionFileRow,
+} from '../collections/songYear';
 import type { Card, GameState } from '../game/state';
 import { plain } from '../text/normalize';
 
@@ -181,7 +187,7 @@ export const buildSongsPage = ({
 }): SongsPage => {
   const songs = listSongs(findFilteredCollections(catalog, collection), { switchedOff, state });
   const songsInTab = songs.filter((song) => isInTab(song, tab));
-  const matching = findSongsWithWords(songsInTab, q).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  const matching = findSongsWithWords(songsInTab, q).sort(compareInListOrder);
 
   return {
     items: matching.slice(0, limit),

@@ -173,6 +173,7 @@ const pl = {
   yearProviderFailed: 'błąd w ostatnim sprawdzaniu',
   yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
     `MusicBrainz jest zajęty, ponawiam${activeProviders.length ? ` · ${sourceNames(activeProviders)} sprawdza` : ''} · gotowe: ${done} · zostało: ${left}`,
+  yearCheckAiIdle: { off: 'AI wyłączone', failed: 'AI: błąd', limit: 'AI: limit pytań' },
   yearsStop: 'Zatrzymaj',
   aiLimitQuestion: (limit: number) =>
     `AI doszło do limitu pytań (${limit}) i już nie pyta. Zresetować limit? Każde pytanie kosztuje.`,
@@ -809,6 +810,7 @@ const en: Dictionary = {
   yearProviderFailed: 'error in the last check',
   yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
     `MusicBrainz is busy, trying again${activeProviders.length ? ` · ${sourceNames(activeProviders)} is checking` : ''} · done: ${done} · left: ${left}`,
+  yearCheckAiIdle: { off: 'AI is off', failed: 'AI: error', limit: 'AI: question limit' },
   yearsStop: 'Stop',
   aiLimitQuestion: (limit: number) =>
     `AI reached the limit of questions (${limit}) and asks no more. Reset the limit? Each question costs money.`,

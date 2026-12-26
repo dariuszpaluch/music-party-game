@@ -60,8 +60,8 @@ describe('createClaudeYears', () => {
       tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct'] }],
     });
     const question = JSON.stringify(bodies[0].messages);
-    [SONG.title, SONG.artist, 'first release', 'remaster', 'compilation', 'live version', 'unknown'].forEach((part) =>
-      expect(question).toContain(part),
+    [SONG.title, SONG.artist, 'first released', 'remaster', 'compilation', 'live version', 'cover', 'unknown'].forEach(
+      (part) => expect(question).toContain(part),
     );
   });
 

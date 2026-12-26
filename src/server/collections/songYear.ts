@@ -51,6 +51,12 @@ export const findGameYear = (row: CollectionFileRow): number | undefined => {
   return row.proposedMusicBrainz ?? aiYear ?? row.year;
 };
 
+/** The order of the Song list: by the year that a game uses, then by title. */
+export const compareInListOrder = (
+  song: { year: number; title: string },
+  other: { year: number; title: string },
+): number => song.year - other.year || song.title.localeCompare(other.title);
+
 /** The file has the result of a Year check, and the host did not confirm the year since. */
 export const hasCheckResult = (row: CollectionFileRow): boolean =>
   row.yearStatus === 'auto-confirmed' || isUnsureYear(row);
