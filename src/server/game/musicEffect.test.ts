@@ -211,7 +211,7 @@ describe('music effect of a change (fake speaker)', () => {
       music,
       settings,
       turnStep: async () => turnStepOf(await game.get()),
-      backgroundSongs: async () => [BACKGROUND_SONG],
+      backgroundSongs: async () => [{ spotifyId: BACKGROUND_SONG }],
       random: () => 0,
       canPlayBackground: () => true,
     });

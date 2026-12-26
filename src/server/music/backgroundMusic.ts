@@ -4,11 +4,11 @@ export const SONG_LENGTH_FALLBACK_MS = 180_000;
 /** The song length in ms, null when the speaker does not say it, `silent` when nothing plays. */
 export type BackgroundPlay = number | null | 'silent';
 
-type BackgroundMusicOptions = {
-  /** The ids of the Songs that may play. */
-  songs: () => Promise<readonly string[]>;
+type BackgroundMusicOptions<Song> = {
+  /** The Songs that may play. */
+  songs: () => Promise<readonly Song[]>;
   /** `isNewest` is false when a newer start came: then this song must not play. */
-  play: (songId: string, isNewest: () => boolean) => Promise<BackgroundPlay>;
+  play: (song: Song, isNewest: () => boolean) => Promise<BackgroundPlay>;
   random: () => number;
   /** False: no new song starts (no TV is open). */
   canPlay: () => boolean;
@@ -18,7 +18,7 @@ type BackgroundMusicOptions = {
  * The Background music: a random song, and the next one when it ends. `hold` lets another song (a preview, the speaker
  * test) play until it ends or until `release`. A failure of its own random song is logged, never thrown.
  */
-export const createBackgroundMusic = ({ songs, play, random, canPlay }: BackgroundMusicOptions) => {
+export const createBackgroundMusic = <Song>({ songs, play, random, canPlay }: BackgroundMusicOptions<Song>) => {
   let nextSong: ReturnType<typeof setTimeout> | undefined;
   let isHeld = false;
   let runningStarts = 0;
@@ -53,14 +53,14 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
     const thisStart = ++newestStart;
 
     try {
-      const songIds = await songs();
-      const songId = songIds[Math.floor(random() * songIds.length)];
+      const playable = await songs();
+      const song = playable[Math.floor(random() * playable.length)];
 
-      if (songId === undefined) {
+      if (song === undefined) {
         return;
       }
 
-      const lengthMs = await play(songId, () => thisStart === newestStart);
+      const lengthMs = await play(song, () => thisStart === newestStart);
 
       if (lengthMs !== 'silent') {
         after(lengthMs, start);
@@ -88,15 +88,27 @@ export const createBackgroundMusic = ({ songs, play, random, canPlay }: Backgrou
     /** Starts only when no song of its own or of a hold plays or waits, and no other start still runs. */
     startIfIdle: (): Promise<void> => (isIdle() ? start() : Promise.resolve()),
     release,
-    /** Throws what `playOther` throws, and then holds nothing. */
-    hold: async (playOther: () => Promise<number | null>): Promise<void> => {
-      cancelNextSong();
-      isHeld = true;
+    /**
+     * The hold begins when `playOther` calls `beginHold`, at the latest when its song plays. Throws what `playOther`
+     * throws. After an error before `beginHold` everything stays as it was, after a later one nothing is held.
+     */
+    hold: async (playOther: (beginHold: () => void) => Promise<number | null>): Promise<void> => {
+      let hasBegun = false;
+
+      const beginHold = (): void => {
+        hasBegun = true;
+        cancelNextSong();
+        isHeld = true;
+      };
 
       try {
-        after(await playOther(), release);
+        const lengthMs = await playOther(beginHold);
+        beginHold();
+        after(lengthMs, release);
       } catch (error) {
-        isHeld = false;
+        if (hasBegun) {
+          isHeld = false;
+        }
 
         throw error;
       }

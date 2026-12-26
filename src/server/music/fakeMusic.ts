@@ -92,6 +92,11 @@ export const createFakeMusic = ({ trackGate }: { trackGate?: () => Promise<void>
       seekBy: (deltaMs, deviceId) => command({ action: 'seek', deviceId, deltaMs }),
       pause: (deviceId) => command({ action: 'pause', deviceId }),
       resume: (deviceId) => command({ action: 'resume', deviceId }),
+      playback: async () => {
+        const last = calls.filter(({ action }) => ['play', 'pause', 'resume'].includes(action)).at(-1);
+
+        return last ? { deviceId: last.deviceId, isPlaying: last.action !== 'pause' } : null;
+      },
     },
   };
 };

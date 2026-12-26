@@ -161,8 +161,16 @@ _PL_: telewizor
 The screen of one **Player**.
 _PL_: telefon
 
+**Music source**:
+One place a **Song** can play from: a **Song file** or a **Music service**. The app tries the Music sources of a **Song** in a fixed order and plays the first one that works. It is not the source of a year.
+_PL_: źródło muzyki
+
+**Song file**:
+A music file on the server that the **TV** plays.
+_PL_: plik piosenki
+
 **Speaker**:
-The device that plays the music of the game.
+The device of the **Music service**. A **Song file** does not play on it: it plays on the **TV**.
 _PL_: głośnik
 
 **Music service**:

@@ -3,6 +3,7 @@ import express, { type Request, type RequestHandler } from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
+import type { SongSources } from '../../shared/collections';
 import { isLoginLost, LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { parseWith } from '../core';
 import type { GameDocument } from '../game/gameStore';
@@ -12,7 +13,7 @@ import { MusicError, type MusicBackend } from './musicPlayer';
 import type { MusicSettingsDocument } from './musicSettings';
 import type { Speaker, VolumeName } from './speaker';
 
-export const TEST_TRACK_URI = 'spotify:track:1O0xeZrBDbq7HPREdmYUYK';
+export const TEST_SONG: SongSources = { spotifyId: '1O0xeZrBDbq7HPREdmYUYK' };
 const LOGIN_STATE_BYTES = 16;
 const LOGIN_STATE_TTL_MS = 10 * 60 * 1000;
 const CALLBACK_PATH = 'api/spotify/callback';
@@ -94,7 +95,7 @@ export const createMusicRoutes = ({
   host.post('/music/quiet-volume', volumeRoute('quietVolume'));
 
   host.post('/music/test', async (_req, res) => {
-    await playOutsideGame({ game, speaker }, TEST_TRACK_URI);
+    await playOutsideGame({ game, speaker }, TEST_SONG);
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 

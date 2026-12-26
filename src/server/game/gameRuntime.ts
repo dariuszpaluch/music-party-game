@@ -1,4 +1,4 @@
-import type { Song } from '../../shared/collections';
+import { sourcesOf, type Song } from '../../shared/collections';
 import { createDeckLoader } from '../collections/deckLoader';
 import type { Kv } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
@@ -83,7 +83,7 @@ export const createGameRuntime = ({
     music,
     settings: musicSettings,
     turnStep: async () => turnStepOf(await game.get()),
-    backgroundSongs: async () => (await pickedSongs()).map(({ songId }) => songId),
+    backgroundSongs: async () => (await pickedSongs()).map(sourcesOf),
     random: Math.random,
     canPlayBackground: hub.hasTv,
   });

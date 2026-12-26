@@ -28,6 +28,10 @@ const playbackSchema = z.object({
   progress_ms: z.number(),
   item: z.object({ duration_ms: z.number() }).nullish(),
 });
+const playbackDeviceSchema = z.object({
+  is_playing: z.boolean(),
+  device: z.object({ id: z.string().nullable() }),
+});
 const SEEK_END_MARGIN_MS = 1000;
 
 const RELEASE_DATE_STARTING_WITH_YEAR = /^[1-9]\d{3}/;
@@ -185,6 +189,17 @@ export const createSpotifyMusic = ({
       },
       resume: async (deviceId) => {
         await call('PUT', '/play', { device_id: deviceId });
+      },
+      playback: async () => {
+        const res = await call('GET', '');
+
+        if (res.status === constants.HTTP_STATUS_NO_CONTENT) {
+          return null;
+        }
+
+        const { is_playing, device } = await requiredBodyOf(res, playbackDeviceSchema);
+
+        return { deviceId: device.id, isPlaying: is_playing };
       },
     },
   };

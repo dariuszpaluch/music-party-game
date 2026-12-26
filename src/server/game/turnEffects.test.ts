@@ -44,7 +44,7 @@ describe('turn effects (fake speaker)', () => {
       music,
       settings,
       turnStep: async () => turnStepOf(await game.get()),
-      backgroundSongs: async () => ['background'],
+      backgroundSongs: async () => [{ spotifyId: 'background' }],
       random: () => 0,
       canPlayBackground: () => tvOpen,
     });
@@ -468,7 +468,7 @@ describe('turn effects (fake speaker)', () => {
     const effects = await setUp([card('start', 1980), card('song', 1990)]);
     await game.update(endGame);
 
-    await Promise.all([effects.backgroundMusic.start(), chosenSpeaker.playOverBackground('spotify:track:preview')]);
+    await Promise.all([effects.backgroundMusic.start(), chosenSpeaker.playOverBackground({ spotifyId: 'preview' })]);
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 70 },
@@ -480,11 +480,11 @@ describe('turn effects (fake speaker)', () => {
     await setUp([card('start', 1980), card('song', 1990)]);
     const placing = await game.get();
     await game.update(endGame);
-    await chosenSpeaker.playOverBackground('spotify:track:preview');
+    await chosenSpeaker.playOverBackground({ spotifyId: 'preview' });
     await game.set(placing);
     music.calls.length = 0;
 
-    await chosenSpeaker.playTurnMusic(async (findDevice) => (await findDevice()).play('spotify:track:song', 0));
+    await chosenSpeaker.playTurnMusic((turnMusic) => turnMusic.play({ spotifyId: 'song' }, { positionMs: 0 }));
 
     expect(music.calls).toEqual([
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
@@ -497,7 +497,7 @@ describe('turn effects (fake speaker)', () => {
     const placing = await game.get();
     const revealed = reveal(giveAnswer(playingGame(placing), 'p1', 1));
     await game.update(endGame);
-    await chosenSpeaker.playOverBackground('spotify:track:preview');
+    await chosenSpeaker.playOverBackground({ spotifyId: 'preview' });
     await game.set(revealed);
     speaker = async () => Promise.reject(new MusicError('speaker-offline'));
     await effects.replaySong();
@@ -717,6 +717,26 @@ describe('turn effects (fake speaker)', () => {
       const effects = await setUp([card('start', 1980), card('song', 1990)]);
       await pause(true);
       await effects.playTurn();
+      await pause(false);
+
+      await effects.resumeTurn();
+
+      expect(music.calls).toEqual(songFromStart);
+    });
+
+    it('plays the song from its start when the host paused while a Replay song asked for the speaker', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+
+      speaker = async () => {
+        await pause(true);
+
+        return SALON;
+      };
+
+      await effects.replaySong();
+      speaker = async () => SALON;
+      music.calls.length = 0;
       await pause(false);
 
       await effects.resumeTurn();

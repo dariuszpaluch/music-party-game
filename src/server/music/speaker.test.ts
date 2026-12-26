@@ -2,7 +2,7 @@ import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeCall, type FakeMusic } from './fakeMusic';
-import { TEST_TRACK_URI } from './musicRoutes';
+import { TEST_SONG } from './musicRoutes';
 import * as speakerModule from './speaker';
 
 const SPOTIFY_ID = 'AAAAAAAAAAAAAAAAAAAAA1';
@@ -116,7 +116,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
 
   it.each([
     ['a preview', PREVIEW, `spotify:track:${SPOTIFY_ID}`],
-    ['the speaker test', SPEAKER_TEST, TEST_TRACK_URI],
+    ['the speaker test', SPEAKER_TEST, `spotify:track:${TEST_SONG.spotifyId}`],
   ])(
     'plays %s after the Background music call that still runs, at the Reveal volume',
     async (_name, route, trackUri) => {

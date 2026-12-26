@@ -6,6 +6,9 @@ export class MusicError extends Error {
   }
 }
 
+/** `deviceId` is null when the device has no id. */
+export type Playback = { deviceId: string | null; isPlaying: boolean };
+
 /** Every method may throw `MusicError`. */
 export type MusicPlayer = {
   devices: () => Promise<SpeakerDevice[]>;
@@ -16,6 +19,8 @@ export type MusicPlayer = {
   /** Jumps forward, never past the end of the song. */
   seekBy: (deltaMs: number, deviceId: string) => Promise<void>;
   resume: (deviceId: string) => Promise<void>;
+  /** What the account plays now, on any device. Null when it plays nowhere. */
+  playback: () => Promise<Playback | null>;
 };
 
 export type SpotifyTrack = { title: string; artist: string; year: number };

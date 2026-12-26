@@ -1,4 +1,8 @@
-/** `song-unavailable`: Spotify cannot play that song. */
+/**
+ * `song-unavailable`: no Music source can play that song. `sound-blocked`: the browser of the TV refuses to play sound.
+ * `no-screen`: no TV is open to play a Song file. `source-not-stopped`: the last Music source may still play, so the next
+ * one stays silent.
+ */
 export const MUSIC_PROBLEMS = [
   'not-connected',
   'token-invalid',
@@ -9,6 +13,9 @@ export const MUSIC_PROBLEMS = [
   'no-speaker',
   'rate-limited',
   'song-unavailable',
+  'sound-blocked',
+  'no-screen',
+  'source-not-stopped',
   'failed',
 ] as const;
 export type MusicProblem = (typeof MUSIC_PROBLEMS)[number];

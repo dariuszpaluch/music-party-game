@@ -1,6 +1,7 @@
+import { sourcesOf } from '../../shared/collections';
 import type { MusicProblem } from '../../shared/music';
 import { MusicError } from '../music/musicPlayer';
-import type { Speaker } from '../music/speaker';
+import { SongOutdated, type Speaker } from '../music/speaker';
 import type { ChangeGame, GameChange, GameDocument } from './gameStore';
 import { setCover, setDuration, setProblem, skipUnavailable } from './musicResults';
 import { Refusal } from './refusal';
@@ -21,7 +22,7 @@ type TurnEffectsOptions = {
   onSongPlay: () => void;
 };
 
-type FindDevice = Parameters<Parameters<Speaker['playTurnMusic']>[0]>[0];
+type TurnMusic = Parameters<Parameters<Speaker['playTurnMusic']>[0]>[0];
 
 const problemOf = (error: unknown): MusicProblem => {
   if (error instanceof MusicError) {
@@ -55,7 +56,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       return changeGame((current) => setProblem(current, songId, 'song-unavailable'));
     });
 
-  const playNow = async (findDevice: FindDevice, anyStep = false): Promise<void> => {
+  const playNow = async (music: TurnMusic, anyStep = false): Promise<void> => {
     for (let attempt = 0; attempt <= MAX_SKIPS; attempt += 1) {
       const turn = await playableTurn();
 
@@ -67,14 +68,15 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       speaker.backgroundMusic.stop();
 
       try {
-        const device = await findDevice();
-
-        if ((await playableTurn())?.card.songId !== songId) {
-          return;
-        }
-
         const { settings } = await game.get();
-        const reportedMs = await device.play(`spotify:track:${songId}`, settings.songStart * MS_PER_S);
+        const reportedMs = await music.play(sourcesOf(turn.card), {
+          positionMs: settings.songStart * MS_PER_S,
+          checkAllowed: async () => {
+            if ((await playableTurn())?.card.songId !== songId) {
+              throw new SongOutdated();
+            }
+          },
+        });
         const durationMs = reportedMs ?? turn.durationMs;
         startedSongId = songId;
         onSongPlay();
@@ -86,6 +88,11 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
         return;
       } catch (error) {
         startedSongId = undefined;
+
+        if (error instanceof SongOutdated) {
+          return;
+        }
+
         const problem = problemOf(error);
 
         if (problem !== 'song-unavailable' || attempt === MAX_SKIPS) {
@@ -119,7 +126,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
     }
   };
 
-  const revealNow = async (findDevice: FindDevice): Promise<void> => {
+  const revealNow = async (music: TurnMusic): Promise<void> => {
     const turn = turnOf(await game.get());
 
     if (!turn || turn.step !== 'revealed') {
@@ -129,15 +136,18 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
     const { songId } = turn.card;
 
     try {
-      const device = await findDevice();
-      const now = await playableTurn();
+      await music.applyVolume(async () => {
+        const now = await playableTurn();
 
-      if (now?.step !== 'revealed' || now.card.songId !== songId) {
+        if (now?.step !== 'revealed' || now.card.songId !== songId) {
+          throw new SongOutdated();
+        }
+      });
+    } catch (error) {
+      if (error instanceof SongOutdated) {
         return;
       }
 
-      await device.applyVolume();
-    } catch (error) {
       const problem = problemOf(error);
       await changeGame((state) => setProblem(state, songId, problem));
     }
@@ -145,15 +155,15 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
     await loadCover();
   };
 
-  const retryNow = async (findDevice: FindDevice): Promise<void> => {
-    await playNow(findDevice, true);
+  const retryNow = async (music: TurnMusic): Promise<void> => {
+    await playNow(music, true);
 
     if (await playableTurn()) {
       await loadCover();
     }
   };
 
-  const levelNow = async (findDevice: FindDevice): Promise<void> => {
+  const levelNow = async (music: TurnMusic): Promise<void> => {
     const turn = await playableTurn();
 
     if (!turn || turn.step === 'revealed') {
@@ -163,7 +173,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
     const { songId } = turn.card;
 
     try {
-      await (await findDevice()).applyVolume();
+      await music.applyVolume();
     } catch (error) {
       const problem = problemOf(error);
       await changeGame((state) => setProblem(state, songId, problem));
@@ -172,12 +182,11 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
 
   const setSpeakerPaused =
     (paused: boolean) =>
-    async (findDevice: FindDevice): Promise<void> => {
+    async (music: TurnMusic): Promise<void> => {
       const turn = turnOf(await game.get());
 
       try {
-        const device = await findDevice();
-        await (paused ? device.pause() : device.resume());
+        await (paused ? music.pause() : music.resume());
 
         if (turn?.problem) {
           await changeGame((state) => setProblem(state, turn.card.songId, null));
@@ -192,13 +201,13 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
       }
     };
 
-  const resumeNow = async (findDevice: FindDevice): Promise<void> => {
+  const resumeNow = async (music: TurnMusic): Promise<void> => {
     const hasStarted = turnOf(await game.get())?.card.songId === startedSongId;
 
-    await (hasStarted ? setSpeakerPaused(false)(findDevice) : retryNow(findDevice));
+    await (hasStarted ? setSpeakerPaused(false)(music) : retryNow(music));
   };
 
-  const seekNow = async (findDevice: FindDevice, deltaMs: number): Promise<void> => {
+  const seekNow = async (music: TurnMusic, deltaMs: number): Promise<void> => {
     const turn = await playableTurn();
 
     if (!turn) {
@@ -208,7 +217,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
     const { songId } = turn.card;
 
     try {
-      await (await findDevice()).seekBy(deltaMs);
+      await music.seekBy(deltaMs);
     } catch (error) {
       const problem = problemOf(error);
       await changeGame((state) => setProblem(state, songId, problem));
@@ -217,9 +226,9 @@ export const createTurnEffects = ({ game, changeGame, speaker, cover, onSongPlay
 
   return {
     backgroundMusic: speaker.backgroundMusic,
-    seekTurn: (deltaMs: number) => speaker.playTurnMusic((findDevice) => seekNow(findDevice, deltaMs)),
-    playTurn: () => speaker.playTurnMusic((findDevice) => playNow(findDevice)),
-    replaySong: () => speaker.playTurnMusic((findDevice) => playNow(findDevice, true)),
+    seekTurn: (deltaMs: number) => speaker.playTurnMusic((music) => seekNow(music, deltaMs)),
+    playTurn: () => speaker.playTurnMusic((music) => playNow(music)),
+    replaySong: () => speaker.playTurnMusic((music) => playNow(music, true)),
     levelTurn: () => speaker.playTurnMusic(levelNow),
     /**
      * Plays the song of the Turn again after a Music problem, at any step. After the Reveal it also loads a missing

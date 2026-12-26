@@ -2,7 +2,7 @@ import express from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import type { CollectionCode } from '../../shared/collections';
+import { sourcesOf, type CollectionCode } from '../../shared/collections';
 import { MAX_SONG_TEXT } from '../../shared/songs';
 import { CONFIRMED_YEAR_MAX, CONFIRMED_YEAR_MIN } from '../../shared/years';
 import type { PickedCollections } from '../collections/collectionFilter';
@@ -157,7 +157,7 @@ export const createSongRoutes = ({
   host.post('/songs/:songId/preview', async (req, res) => {
     const { songId } = parseWith(songIdSchema, req.params);
 
-    await playOutsideGame({ game, speaker }, `spotify:track:${songId}`);
+    await playOutsideGame({ game, speaker }, sourcesOf({ songId }));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
