@@ -94,16 +94,16 @@ describe('find a Song file', () => {
 
   it('logs each missing or refused path once, in one line, and finds the file when it comes later', async () => {
     const songFiles = createSongFiles({ dir });
-    await songFiles.find('rock/late.mp3');
-    await songFiles.find('rock\\late.mp3');
+    await songFiles.find('rock/added.mp3');
+    await songFiles.find('rock\\added.mp3');
     await songFiles.find('../a\nfake line.mp3');
     await songFiles.find('../a\nfake line.mp3');
     expect(warn.mock.calls).toEqual([
-      ['[music-party] Song file "rock/late.mp3" is not used: ENOENT'],
+      ['[music-party] Song file "rock/added.mp3" is not used: ENOENT'],
       ['[music-party] Song file "../a\\nfake line.mp3" is not used: it is outside MUSIC_DIR or is not a music file'],
     ]);
 
-    const saved = save('rock/late.mp3');
-    expect(await songFiles.find('rock/late.mp3')).toBe(saved);
+    const saved = save('rock/added.mp3');
+    expect(await songFiles.find('rock/added.mp3')).toBe(saved);
   });
 });
