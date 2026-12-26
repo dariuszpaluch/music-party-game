@@ -62,7 +62,7 @@ A Year check runs only when you start it. "Sprawdź rok" on the selected songs c
 
 Two cards of the same year have no Position between them: the places before and after them are both right for that year.
 
-The TV shows each tap of the active player on the phone. The "?" card goes into that Position and pulses, and its label says "Kasia wybiera". The next tap moves it. After "Zatwierdź" the card stops pulsing and the label says only "Kasia".
+The TV shows each tap of the active player on the phone. The "?" card goes into that Position and pulses, and its label has the avatar and the name of the player. The next tap moves it. After "Zatwierdź" the card stops pulsing.
 
 The settings keep their values between games. "Czasy" has 6 clocks in seconds (5 to 180): "Wybór miejsca" (60), "Czas na odpowiedź · na głos" (10), "Czas na odpowiedź · wpisywanie" (20), "Okno kradzieży" (10), "Złodziej na wybór miejsca" (10) and "Automatyczne przejście po odsłonie" (20). A time changed during a game applies from the next turn; a clock that already runs keeps its time. Each clock runs when its step comes (only one of the two Answer step clocks runs in a turn). The question "Znasz tytuł i wykonawcę?" has its own clock of 10 s, with no setting.
 

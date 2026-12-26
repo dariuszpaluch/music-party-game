@@ -312,18 +312,18 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
 
-    for (const { name, turn, text } of [
-      { name: 'Kasia', turn: { selection: 0 }, text: 'Kasia wybiera' },
-      { name: 'Aleksandra', turn: { selection: 0 }, text: 'Aleksandra wybiera' },
-      { name: 'Kasia', turn: { confirmedSelection: 0 }, text: 'Kasia' },
-      { name: 'Wmmmmmmmmm', turn: { confirmedSelection: 0 }, text: 'Wmmmmmmmmm' },
+    for (const { name, turn } of [
+      { name: 'Kasia', turn: { selection: 0 } },
+      { name: 'Aleksandra', turn: { selection: 0 } },
+      { name: 'Kasia', turn: { confirmedSelection: 0 } },
+      { name: 'Wmmmmmmmmm', turn: { confirmedSelection: 0 } },
     ]) {
-      await test.step(text, async () => {
+      await test.step(`${name}, ${Object.keys(turn)[0]}`, async () => {
         await showTurn(tv, withActiveName(view(turn), name, true));
         const card = tv.getByTestId('mystery-card');
         await expect(card).toContainText('gra teraz');
         const chip = card.getByTestId('mystery-player');
-        await expect(chip).toHaveText(text);
+        await expect(chip).toHaveText(name);
         const [cardBox, chipBox, avatarBox] = [
           (await card.boundingBox())!,
           (await chip.boundingBox())!,
@@ -332,7 +332,7 @@ test(
         expect({ width: avatarBox.width, height: avatarBox.height }).toEqual({ width: 24, height: 24 });
         expect(chipBox.y < cardBox.y && chipBox.y + chipBox.height > cardBox.y).toBe(true);
         expect(await isWholeInTimelineWindow(tv, 'mystery-player')).toBe(true);
-        await tv.screenshot({ path: test.info().outputPath(`chip-${text}.png`) });
+        await tv.screenshot({ path: test.info().outputPath(`chip-${name}-${Object.keys(turn)[0]}.png`) });
         const isNameWhole = await chip
           .getByText(name, { exact: true })
           .evaluate((element) => element.scrollWidth <= element.clientWidth);
