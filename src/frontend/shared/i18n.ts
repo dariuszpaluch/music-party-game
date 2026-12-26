@@ -9,7 +9,7 @@ import {
   type Move,
 } from '../../shared/game';
 import type { LoginProblem, MusicProblem } from '../../shared/music';
-import type { SongSource, SongTab } from '../../shared/songs';
+import type { YearSource, SongTab } from '../../shared/songs';
 import type { YearAiState, YearCheckStop, YearProvider } from '../../shared/years';
 import type { PositionBounds } from './timeline';
 
@@ -19,13 +19,15 @@ export type JoinProblem = JoinError | 'failed';
 export type GameProblem = GameError | 'failed';
 
 /** Who gives a year of a song: the collection file, or the Year check. */
-export type YearSource = 'csv' | YearProvider;
+export type YearChoiceSource = 'csv' | YearProvider;
 
-const YEAR_SOURCE_NAMES: Record<YearSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
+const YEAR_CHOICE_SOURCE_NAMES: Record<YearChoiceSource, string> = { csv: 'CSV', musicBrainz: 'MusicBrainz', ai: 'AI' };
 
-const sourceNames = (sources: YearSource[]): string => sources.map((source) => YEAR_SOURCE_NAMES[source]).join(' + ');
+const sourceNames = (sources: YearChoiceSource[]): string =>
+  sources.map((source) => YEAR_CHOICE_SOURCE_NAMES[source]).join(' + ');
 
-const inBrackets = (provider: YearProvider | null): string => (provider ? ` (${YEAR_SOURCE_NAMES[provider]})` : '');
+const inBrackets = (provider: YearProvider | null): string =>
+  provider ? ` (${YEAR_CHOICE_SOURCE_NAMES[provider]})` : '';
 
 const LANG_KEY = 'music-party-lang';
 
@@ -168,7 +170,7 @@ const pl = {
   yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
     `Sprawdzam rok${inBrackets(provider)} · gotowe: ${done} · zostało: ${left}`,
   yearProviders: 'Providery do sprawdzania roku',
-  yearProviderNames: YEAR_SOURCE_NAMES,
+  yearProviderNames: YEAR_CHOICE_SOURCE_NAMES,
   yearMusicBrainzOn: 'włączone · nie wymaga klucza',
   yearAiStates: {
     on: 'włączone · klucz API ustawiony',
@@ -485,14 +487,14 @@ const pl = {
     'auto-confirmed': 'auto confirm',
     tags: 'z tagów pliku',
     spotify: 'Spotify',
-  } satisfies Record<SongSource, string>,
+  } satisfies Record<YearSource, string>,
   songsYearChoice: (title: string) => `Wybór roku: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: brak',
   songsNoAiYear: 'AI: nie zna roku',
   songsAiNotAsked: 'AI: nie pytano',
   songsAiNone: 'AI: brak',
-  songsKeepYear: (year: number, sources: YearSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
-  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
+  songsKeepYear: (year: number, sources: YearChoiceSource[]) => `Zostaw ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearChoiceSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Wpisz rok',
   songsYearProblems: {
     'collections-read-only': 'Nie zapisano roku: folder z plikami CSV jest tylko do odczytu. Rok się nie zmienił.',
@@ -810,7 +812,7 @@ const en: Dictionary = {
   yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
     `Checking the year${inBrackets(provider)} · done: ${done} · left: ${left}`,
   yearProviders: 'Year check providers',
-  yearProviderNames: YEAR_SOURCE_NAMES,
+  yearProviderNames: YEAR_CHOICE_SOURCE_NAMES,
   yearMusicBrainzOn: 'on · needs no key',
   yearAiStates: {
     on: 'on · API key is set',
@@ -1126,14 +1128,14 @@ const en: Dictionary = {
     'auto-confirmed': 'auto confirm',
     tags: 'from file tags',
     spotify: 'Spotify',
-  } satisfies Record<SongSource, string>,
+  } satisfies Record<YearSource, string>,
   songsYearChoice: (title: string) => `Year choice: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: none',
   songsNoAiYear: 'AI: does not know the year',
   songsAiNotAsked: 'AI: not asked',
   songsAiNone: 'AI: none',
-  songsKeepYear: (year: number, sources: YearSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
-  songsUseYear: (year: number, sources: YearSource[]) => `${year} · ${sourceNames(sources)}`,
+  songsKeepYear: (year: number, sources: YearChoiceSource[]) => `Keep ${year} · ${sourceNames(sources)}`,
+  songsUseYear: (year: number, sources: YearChoiceSource[]) => `${year} · ${sourceNames(sources)}`,
   songsTypeYear: 'Type a year',
   songsYearProblems: {
     'collections-read-only': 'The year was not saved: the CSV folder is read only. The year did not change.',

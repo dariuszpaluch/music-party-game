@@ -72,6 +72,8 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 | Printed year (`printedYears`, `printedYear`, `isPrinted`, the error `year-printed`, `source: 'printed'`, i18n `collectionsPrintedTitle`, `collectionsPrintedGroup`, `collectionsPrintedSource`) | - | YS 01 | The game has no Printed year: every Song has a Collection year. |
 | Fixed year (`fixedYear.ts`, `writeFixedYear`, `saveFixedYear`, `isYearFixed`, `FIXED_YEAR_MIN`, `fixYear`, `onFixYear`, `source: 'fixed'`) | Confirmed year (`confirmedYear.ts`, `writeConfirmedYear`, `saveConfirmedYear`, `yearStatus`, `CONFIRMED_YEAR_MIN`, `confirmYear`, `onConfirmYear`, `source: 'confirmed'`) | YS 02 | The bare word `fixed` is not an old word. The kv key `years` saved the status `fixed`: `moveFixedYears` reads it. |
 | `spotifyId` for the id of a Song or a Card (`spotifyIds`, `bySpotifyId`, `/songs/:spotifyId`) | `songId` (`songIds`, `bySongId`, `/songs/:songId`) | - | `spotifyId` stays for the real Spotify id: `MusicBackend.track`, the cover lookup, `spotifyIdOf`, `revealedSpotifyId` and the Spotify link of `CoverCredit`. The values did not change. |
+| `SongSource`, `SONG_SOURCES` (where the year of a Song comes from) | `YearSource`, `YEAR_SOURCES` | - | `SongSources` is where a Song plays from. The values and the field `source` of `SongRow` did not change. |
+| `YearSource` of the texts (`YEAR_SOURCE_NAMES`: CSV, MusicBrainz, AI) | `YearChoiceSource` (`YEAR_CHOICE_SOURCE_NAMES`) | - | Who gives a year that the host can choose in the Song list. |
 
 ## Exceptions
 
@@ -137,6 +139,7 @@ The tickets renamed these old names by hand:
 - The new code uses the same word in its new sense: `endGame` of `ending.ts`, `answer` and `answerSchema` for the Verdict, the saved field `token` of a Player key (`players[].token`, `removed[].token`), `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`, a `picked` Position, the simulator's `locked`.
 - The word stays in another sense: `deck`, the start reason `'deck'` and the test id `deck-<code>` (the Deck of a game), `years` (the years of a song), the song source `card` (a Card), `volume`, `setVolume` and the test id `volume-value` (the speaker and the song controls), `replay` (in `replay-song`) and the bare `host` (the person).
 - `spotifyId`, `spotifyIds`, `bySpotifyId` and `/songs/:spotifyId`: `spotifyId` is still the word for the real Spotify id.
+- `YearSource` and `YEAR_SOURCE_NAMES` of the texts: `YearSource` is now where the year of a Song comes from.
 - The moves `disable` and `repeat`: the check finds them only in quotes (`'disable'`, `'repeat'`).
 
 ## Old saved data

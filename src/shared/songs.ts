@@ -6,8 +6,8 @@ import type { AiAnswer } from './years';
  * confirmed it. `tags` and `spotify`: the collection file has no year, the year is from the Card in the game, which got
  * it from the tags of the Song file or from Spotify.
  */
-export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'tags', 'spotify'] as const;
-export type SongSource = (typeof SONG_SOURCES)[number];
+export const YEAR_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'tags', 'spotify'] as const;
+export type YearSource = (typeof YEAR_SOURCES)[number];
 
 export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
 export type SongTab = (typeof SONG_TABS)[number];
@@ -26,7 +26,7 @@ export type SongRow = {
   title: string;
   artist: string;
   year: number;
-  source: SongSource;
+  source: YearSource;
   unsure: boolean;
   /** The file has the result of a Year check, and the host did not confirm the year since. */
   isChecked: boolean;

@@ -4,7 +4,7 @@ import {
   SONG_TABS,
   SONGS_PAGE_SIZE,
   type SongRow,
-  type SongSource,
+  type YearSource,
   type SongsPage,
   type SongTab,
 } from '../../shared/songs';
@@ -56,7 +56,7 @@ export const listedRow = (row: CollectionFileRow, state: GameState): ListedRow |
   );
 };
 
-const sourceOf = (row: CollectionFileRow, { isYearFromTags }: ListedRow): SongSource => {
+const sourceOf = (row: CollectionFileRow, { isYearFromTags }: ListedRow): YearSource => {
   if (row.yearStatus === 'confirmed' || row.yearStatus === 'auto-confirmed') {
     return row.yearStatus;
   }
