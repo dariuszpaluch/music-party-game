@@ -173,7 +173,11 @@ const pl = {
   yearProviderFailed: 'błąd w ostatnim sprawdzaniu',
   yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
     `MusicBrainz jest zajęty, ponawiam${activeProviders.length ? ` · ${sourceNames(activeProviders)} sprawdza` : ''} · gotowe: ${done} · zostało: ${left}`,
+  yearCheckAiIdle: { off: 'AI wyłączone', failed: 'AI: błąd', limit: 'AI: limit pytań' },
   yearsStop: 'Zatrzymaj',
+  aiLimitQuestion: (limit: number) =>
+    `AI doszło do limitu pytań (${limit}) i już nie pyta. Zresetować limit? Każde pytanie kosztuje.`,
+  aiLimitMore: (limit: number) => `Resetuj, do ${limit} kolejnych pytań`,
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
     'look-up-failed': 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
@@ -352,7 +356,6 @@ const pl = {
     timeout: () => 'Czas na wybór miejsca minął. Karta odpada, bez żetonu.',
     ended: () => 'Host zakończył turę. Karta odpada.',
   },
-  falls: 'odpada',
   whereFitsSong: 'Gdzie pasuje piosenka?',
   selectionGroup: 'Wybierz miejsce na osi czasu',
   answerSending: 'Wysyłam…',
@@ -379,7 +382,7 @@ const pl = {
   answerSpokenLabel: 'Podane na głos',
   answerSpokenAsk: 'Tytuł i wykonawca zgadzają się?',
   verdictGiven: 'Żeton przyznany: +1',
-  knownAnswerCaption: 'Tytuł i wykonawca: dobrze · +1 żeton',
+  knownAnswerCaption: 'Tytuł i wykonawca: dobrze',
   verdictNone: 'Bez żetonu',
   answerFull: 'bez żetonu (maks.)',
   answerJudging: 'Host ocenia odpowiedź.',
@@ -553,7 +556,7 @@ const pl = {
     },
     thiefSelection: {
       label: 'Złodziej na wybór miejsca',
-      hint: 'Nie zdąży? Traci żeton',
+      hint: 'Czas minął? Liczy się ostatnie dotknięte miejsce',
     },
     autoAdvance: {
       label: 'Automatyczne przejście po odsłonie',
@@ -807,7 +810,11 @@ const en: Dictionary = {
   yearProviderFailed: 'error in the last check',
   yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
     `MusicBrainz is busy, trying again${activeProviders.length ? ` · ${sourceNames(activeProviders)} is checking` : ''} · done: ${done} · left: ${left}`,
+  yearCheckAiIdle: { off: 'AI is off', failed: 'AI: error', limit: 'AI: question limit' },
   yearsStop: 'Stop',
+  aiLimitQuestion: (limit: number) =>
+    `AI reached the limit of questions (${limit}) and asks no more. Reset the limit? Each question costs money.`,
+  aiLimitMore: (limit: number) => `Reset, up to ${limit} more questions`,
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {
     'look-up-failed': 'The check stopped. Start it again - it continues where it stopped.',
@@ -986,7 +993,6 @@ const en: Dictionary = {
     timeout: () => 'The time for the position is up. The card is out, no token.',
     ended: () => 'The host ended the turn. The card is out.',
   },
-  falls: 'out',
   whereFitsSong: 'Where does the song fit?',
   selectionGroup: 'Select a position on the timeline',
   answerSending: 'Sending…',
@@ -1013,7 +1019,7 @@ const en: Dictionary = {
   answerSpokenLabel: 'Said out loud',
   answerSpokenAsk: 'Do the title and artist match?',
   verdictGiven: 'Token given: +1',
-  knownAnswerCaption: 'Title and artist: right · +1 token',
+  knownAnswerCaption: 'Title and artist: right',
   verdictNone: 'No token',
   answerFull: 'no token (max)',
   answerJudging: 'The host is judging your answer.',
@@ -1184,7 +1190,7 @@ const en: Dictionary = {
     },
     thiefSelection: {
       label: "Thief's selection",
-      hint: 'Too slow? The thief loses the token',
+      hint: 'Time is up? The last tapped position counts',
     },
     autoAdvance: {
       label: 'Auto-advance after the reveal',
@@ -1272,7 +1278,7 @@ const en: Dictionary = {
   stealSavedLead: (position: string) => `Your position: ${position}. Waiting for the reveal.`,
   stealSomeone: 'Someone steals',
   stealTimeoutTitle: 'Time is up',
-  stealTimeout: 'No position confirmed. The token is gone.',
+  stealTimeout: 'No position selected. The token is gone.',
   stealingName: (name: string) => `${name} steals`,
   stealStill: 'Time stands still. The reveal is next.',
   stealSoon: 'The reveal is next.',

@@ -31,6 +31,8 @@ export type YearProviderWork = { state: 'idle' | 'asking' | 'retrying'; current:
  * with a year status, `unsure` the Unsure years among them. `left` counts the
  * songs that a check of all songs still has to take, also a song whose rows differ, and with an AI key an Unsure year
  * that AI did not see. `stopped`: the reason that stopped the last run or one of its Year providers.
+ * `reachedAiLimit`: how many songs the run may ask AI about, when it did and more songs could use AI. null: nothing to
+ * ask the host about.
  * `queued`: the songs that wait for a Year provider. `run` counts only the songs of the current run, or of the last one:
  * `done` the settled, saved and given up ones, `left` the others.
  */
@@ -41,6 +43,7 @@ export type YearCheckStatus = {
   left: number;
   unsure: number;
   stopped: YearCheckStop | null;
+  reachedAiLimit: number | null;
   providers: Record<YearProvider, YearProviderWork>;
   queued: string[];
   run: { done: number; left: number };

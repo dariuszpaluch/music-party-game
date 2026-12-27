@@ -63,7 +63,13 @@ test(
   { tag: '@desktop-only' },
   async ({ party }) => {
     const tv = await party.openTv();
-    await expect(tv.getByTestId('fullscreen-toggle')).toHaveText('Pełny ekran');
+    const fullscreen = tv.getByTestId('fullscreen-toggle');
+    await expect(fullscreen).toHaveText('Pełny ekran');
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAccessibleName('Wyjdź z pełnego ekranu');
+    await expect(fullscreen).not.toHaveAttribute('aria-pressed');
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAccessibleName('Pełny ekran');
     await tv.getByTestId('rules-open').click();
     await expect(tv.getByTestId('rules-screen')).toBeVisible();
     await tv.getByTestId('rules-close').click();

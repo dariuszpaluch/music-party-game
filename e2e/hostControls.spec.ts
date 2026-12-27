@@ -100,9 +100,12 @@ test(
     await tv.getByTestId('rules-close').click();
     await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
 
-    await tv.getByTestId('fullscreen-toggle').click();
-    await expect(tv.getByTestId('fullscreen-toggle')).toHaveAttribute('aria-pressed', 'true');
-    await tv.getByTestId('fullscreen-toggle').click();
+    const fullscreen = tv.getByTestId('fullscreen-toggle');
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAccessibleName('Wyjdź z pełnego ekranu');
+    await expect(fullscreen).not.toHaveAttribute('aria-pressed');
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAccessibleName('Pełny ekran');
 
     await openPlayers(tv);
     await tv.getByTestId('players-close').click();

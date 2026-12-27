@@ -5,7 +5,7 @@ import { STEAL_COST } from '../shared/game';
 import type { Invariant, Sent } from './harness';
 import { isCountedAsPassed, noOneLeftAfterThief, revealGivesCardOnce, windowMustEnd } from './reveals';
 import { tokensOf } from './tokenRules';
-import { activeTimeline, isBetweenEqualYears } from './turnMoves';
+import { activeTimeline, clockCounts, isBetweenEqualYears } from './turnMoves';
 
 export const passCounts = { early: 0, afterThief: 0 };
 
@@ -252,9 +252,17 @@ export const stealIsOn =
     }
   };
 
-/** A thief who runs out of time gets no Confirmed selection and no token back. */
+/** The Selection of a thief at the table counts when the time runs out. With none: no steal and no token back. */
 export const thiefClockChange: NonNullable<Sent['changes']> = (before, after) => {
   const now = after.table?.turn;
+  const thief = thiefOf(before);
+
+  if (thief && thief.selection !== null && before.players.some(({ id }) => id === thief.playerId)) {
+    clockCounts.thiefSelectionTaken += 1;
+    confirmedStealChange(thief.playerId, thief.selection)(before, after);
+
+    return;
+  }
 
   if (windowEndsAfterThief(before)) {
     passCounts.afterThief += 1;
@@ -273,7 +281,7 @@ export const thiefClockChange: NonNullable<Sent['changes']> = (before, after) =>
   }
 
   if (now.steals.length) {
-    throw new Error('a thief who ran out of time got a Confirmed selection');
+    throw new Error('a thief who selected nothing got a Confirmed selection');
   }
 
   const thiefId = thiefIdOf(before) ?? '';

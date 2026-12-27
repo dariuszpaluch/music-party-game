@@ -58,7 +58,7 @@ The app reads its variables in one place, `src/config.ts`.
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
 | `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks MusicBrainz and Claude at the same time. Claude gets first the Songs that MusicBrainz did not confirm, and then others that are not settled yet. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
 | `YEAR_CHECK_AI_MODEL` | Claude model of the Year check. Default `claude-opus-5-5` |
-| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. After the limit the check goes on with MusicBrainz only. Claude can get a question about a Song that MusicBrainz confirms a moment later, so count on the full limit for a run with many Songs. With `0` Claude gets no question |
+| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. After the limit the check goes on with MusicBrainz only, and the TV asks if Claude may get as many questions again. Claude can get a question about a Song that MusicBrainz confirms a moment later, so count on the full limit for a run with many Songs. With `0` Claude gets no question |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |

@@ -19,7 +19,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 - In a pause a dark cover with "Pauza" lies over the TV: the header, the board and the player list, in every step and in the Reveal. Nothing under it takes a click or the keyboard focus. The bottom bar stays in view with "Wznów". The info and full screen buttons of the header stay above the cover. The rules, the settings window and the windows it opens also open above it.
 - An open Verdict waits for "Wznów": the buttons are under the cover, and the phone of the Phone host shows the pause screen. The server still takes a Verdict in a pause, so a click sent just before the pause counts.
 - "Pomiń i wyłącz piosenkę" (Omit song): the song is bad (wrong year, does not play). It works in every step of the Turn, also after the reveal. The song is switched off for good, and the same player starts the Turn again with a new Card, for free. All effects of the song are taken back: the Card on a Timeline, the Token from the Verdict and the Tokens paid for a Steal (`takeBackSong.ts`). A Trade and an earlier Skip stay.
-- Full screen: a button in the header of the TV and of the phones. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
+- Full screen: a button in the header of the TV and of the phones. In full screen the TV button changes only its icon, with no highlight. Where the browser has no Fullscreen API (iPhone Safari) there is no button.
 
 **TV header** (in the game)
 - Before the Reveal it shows the Round and the names of the Collections. The Reveal shows neither: the song part and the Player tab already say what happened.

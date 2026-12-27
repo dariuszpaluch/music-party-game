@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { PlayerWithSpends, PublicPlayer, RevealResult, TableView, TvPlayer } from '../../../../shared/game';
+import { useReducedMotion } from '../../../ui/useReducedMotion';
 import { useTvText } from '../../tvLang';
 import { PlayerBoard } from '../PlayerBoard';
 import { PlayerList, type FailedSteal, type RowActionProps } from '../PlayerList';
@@ -63,6 +64,14 @@ export const RevealMain = ({
     missedPlace,
   });
 
+  const still = useReducedMotion();
+  const isTokenFlying = reveal.answer?.tokenGranted && onKnownAnswerShown !== undefined && !still;
+  const playersBeforeLanding = isTokenFlying
+    ? players.map((player) =>
+        player.id === active.id ? { ...player, tokens: Math.max(0, player.tokens - 1) } : player,
+      )
+    : players;
+
   const failedStealOf = (): FailedSteal | undefined => {
     if (timedOutThief) {
       return { id: timedOutThief, label: t.outcome.timeout };
@@ -94,7 +103,7 @@ export const RevealMain = ({
 
       <PlayerList
         active={active}
-        players={players}
+        players={playersBeforeLanding}
         table={table}
         nextId={nextId}
         rowActions={rowActions}

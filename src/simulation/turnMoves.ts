@@ -333,10 +333,10 @@ const nextMove = fc.constant(pressNext);
 const stepOf = ({ phase, table }: GameState): string =>
   `${phase}/${table?.turn.card.spotifyId}/${table?.turn.step}/${table?.turn.clock?.name}`;
 
-export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 };
+export const clockCounts = { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, thiefSelectionTaken: 0 };
 
 export const resetClockCounts = (): void => {
-  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0 });
+  Object.assign(clockCounts, { selectionTaken: 0, selectionEmpty: 0, askTimeout: 0, thiefSelectionTaken: 0 });
 };
 
 const clockRuleHolds = (before: GameState, after: GameState): void => {
