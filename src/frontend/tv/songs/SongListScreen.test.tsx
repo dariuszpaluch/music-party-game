@@ -23,7 +23,7 @@ const PAGE: SongsPage = {
   items: [song('T1', 'Baśka'), song('T2', 'Urke'), song('T3', 'Eli lama sabachtani')],
   matchingIds: ['T1', 'T2', 'T3'],
   total: 3,
-  tabCounts: { all: 3, on: 3, off: 0, confirmed: 1, unconfirmed: 2, unsure: 0 },
+  tabCounts: { all: 3, on: 3, off: 0, confirmed: 1, unchecked: 2, unsure: 0 },
   toCheck: 2,
   picked: ['fx-mixed'],
   available: [{ code: 'fx-mixed', name: 'Mixed' }],

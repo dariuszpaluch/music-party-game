@@ -123,8 +123,8 @@ const isInTab = (song: SongRow, tab: SongTab): boolean => {
       return !song.switchedOn;
     case 'confirmed':
       return hasConfirmedYear(song);
-    case 'unconfirmed':
-      return !hasConfirmedYear(song);
+    case 'unchecked':
+      return !hasConfirmedYear(song) && !song.unsure;
     case 'unsure':
       return song.unsure;
   }
@@ -138,7 +138,7 @@ const countTabs = (songs: readonly SongRow[]): SongsPage['tabCounts'] => {
     on: countOf('on'),
     off: countOf('off'),
     confirmed: countOf('confirmed'),
-    unconfirmed: countOf('unconfirmed'),
+    unchecked: countOf('unchecked'),
     unsure: countOf('unsure'),
   };
 };
