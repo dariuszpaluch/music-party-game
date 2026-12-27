@@ -1228,6 +1228,7 @@ describe('the AI second opinion of the Year check', () => {
         expect(await job()).toMatchObject({ running: true, stopped: 'ai-limit-reached', reachedAiLimit: 1 });
         await askMore();
         await untilRows(saved('A', 'to-confirm,,unknown') + saved('B', 'auto-confirmed,,1990') + song('C', 1990));
+        await until(async () => (await job()).reachedAiLimit === 1);
         expect(await job()).toMatchObject({ stopped: null, reachedAiLimit: 1, run: { done: 2, left: 1 } });
         await askMore();
         held.release();
