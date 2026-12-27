@@ -556,7 +556,7 @@ const pl = {
     },
     thiefSelection: {
       label: 'Złodziej na wybór miejsca',
-      hint: 'Nie zdąży? Traci żeton',
+      hint: 'Czas minął? Liczy się ostatnie dotknięte miejsce',
     },
     autoAdvance: {
       label: 'Automatyczne przejście po odsłonie',
@@ -1190,7 +1190,7 @@ const en: Dictionary = {
     },
     thiefSelection: {
       label: "Thief's selection",
-      hint: 'Too slow? The thief loses the token',
+      hint: 'Time is up? The last tapped position counts',
     },
     autoAdvance: {
       label: 'Auto-advance after the reveal',
@@ -1278,7 +1278,7 @@ const en: Dictionary = {
   stealSavedLead: (position: string) => `Your position: ${position}. Waiting for the reveal.`,
   stealSomeone: 'Someone steals',
   stealTimeoutTitle: 'Time is up',
-  stealTimeout: 'No position confirmed. The token is gone.',
+  stealTimeout: 'No position selected. The token is gone.',
   stealingName: (name: string) => `${name} steals`,
   stealStill: 'Time stands still. The reveal is next.',
   stealSoon: 'The reveal is next.',

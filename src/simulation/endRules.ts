@@ -148,6 +148,11 @@ export const endsByTheRules: Invariant = async (state, sim, before) => {
     endCounts.tieBreakStarted += 1;
   }
 
+  // Omit song after a reveal takes the Card back and gives the same player a new one: the Turn goes on.
+  if (sim.lastMove === 'omitSong' && state.phase === 'playing') {
+    return;
+  }
+
   const movedOn = state.phase === 'ended' || state.table.turn.step !== 'revealed';
 
   if (was.turn.step !== 'revealed' || !movedOn) {
