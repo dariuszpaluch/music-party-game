@@ -145,7 +145,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Kradzież',
           title: 'Kradzież',
-          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefSelection} s wskaż miejsce i zapłać ${STEAL_COST} żeton. Gdy czas minie, liczy się ostatnie dotknięte miejsce. Masz rację? Karta jest Twoja. „Nie kradnę” kończy Twoją szansę w tej turze. Gdy nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu. Przy graczu bez telefonu okno może trwać do końca czasu.`,
+          text: `Myślisz, że gracz się myli? Masz ${times.steal} s: kliknij „Kradnę!” pierwszy, potem w ${times.thiefSelection} s wskaż miejsce i zapłać ${STEAL_COST} żeton. Koniec czasu? Liczy się ostatni wybór. Masz rację? Karta jest Twoja. „Nie kradnę” kończy Twoją szansę w tej turze. Gdy nikt już nie może kraść (każdy kliknął „Nie kradnę” lub nie ma żetonu, albo ktoś już kradł), odsłona przychodzi od razu. Przy graczu bez telefonu okno może trwać do końca czasu.`,
         },
         {
           id: 'trade',
@@ -189,7 +189,7 @@ export const buildIntroScenes = (lang: Lang, times: Times, target: number): Intr
           id: 'steal',
           step: 'Steal',
           title: 'Steal',
-          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then select a position in ${times.thiefSelection} s and pay ${STEAL_COST} token. When the time runs out, the last tapped position counts. Right? The card is yours. "I do not steal" ends your chance in this turn. When nobody can steal any more (everyone tapped "I do not steal" or has no token, or someone already stole), the reveal comes at once. With a player without a phone at the table, the window can run its full time.`,
+          text: `Think a player is wrong? You have ${times.steal} s: press "Steal!" first, then select a position in ${times.thiefSelection} s and pay ${STEAL_COST} token. Time is up? Your last tap counts. Right? The card is yours. "I do not steal" ends your chance in this turn. When nobody can steal any more (everyone tapped "I do not steal" or has no token, or someone already stole), the reveal comes at once. With a player without a phone at the table, the window can run its full time.`,
         },
         {
           id: 'trade',
