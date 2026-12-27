@@ -127,7 +127,7 @@ describe('buildSongsPage', () => {
     picked: ['rock'],
   };
   /** Of all Collections. */
-  const TAB_COUNTS = { all: 4, on: 3, off: 1, confirmed: 2, unconfirmed: 2, unsure: 1 };
+  const TAB_COUNTS = { all: 4, on: 3, off: 1, confirmed: 2, unchecked: 1, unsure: 1 };
   const QUERY: SongListQuery = { q: '', collection: 'all', tab: 'all', limit: 50 };
 
   const page = (
@@ -171,7 +171,7 @@ describe('buildSongsPage', () => {
       ],
       matchingIds: ['DAWN', 'STAR'],
       total: 2,
-      tabCounts: { all: 2, on: 1, off: 1, confirmed: 2, unconfirmed: 0, unsure: 0 },
+      tabCounts: { all: 2, on: 1, off: 1, confirmed: 2, unchecked: 0, unsure: 0 },
       toCheck: 2,
       picked: ['rock'],
       available: [
@@ -206,7 +206,7 @@ describe('buildSongsPage', () => {
     { tab: 'on', ids: ['MOON', 'DAWN', 'SUN'] },
     { tab: 'off', ids: ['STAR'] },
     { tab: 'confirmed', ids: ['DAWN', 'STAR'] },
-    { tab: 'unconfirmed', ids: ['MOON', 'SUN'] },
+    { tab: 'unchecked', ids: ['SUN'] },
     { tab: 'unsure', ids: ['MOON'] },
   ] as const)('shows the songs of the tab "$tab", and the other counts stay', ({ tab, ids }) => {
     expect(idsOf({ tab })).toEqual(ids);

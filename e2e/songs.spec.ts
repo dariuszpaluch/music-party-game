@@ -92,7 +92,7 @@ test(
           items: many.slice(0, limit),
           matchingIds: many.map(({ spotifyId }) => spotifyId),
           total: many.length,
-          tabCounts: { all: many.length, on: many.length, off: 0, confirmed: 0, unconfirmed: many.length, unsure: 0 },
+          tabCounts: { all: many.length, on: many.length, off: 0, confirmed: 0, unchecked: many.length, unsure: 0 },
           toCheck: 0,
           picked: ['fx-sunny'],
           available: [{ code: 'fx-sunny', name: 'Sunny' }],
