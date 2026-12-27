@@ -96,7 +96,7 @@ test(
 );
 
 test(
-  'a thief who does not confirm in time loses the token and the reveal comes at once',
+  'a thief who selects nothing in time loses the token and the reveal comes at once',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const table = await startThree(page, party);
@@ -104,9 +104,6 @@ test(
 
     await table.thief.getByTestId('steal-button').click();
     await expect(table.tv.getByTestId('thief-countdown')).toBeVisible();
-    await table.thief.getByTestId(`steal-position-${table.wrong === 0 ? 1 : 0}`).click();
-    await expect(table.thief.getByTestId('steal-confirm')).toBeEnabled();
-    await expect(table.tv.getByTestId('steal-position')).toBeVisible();
     await party.endClock();
 
     await expect(table.tv.getByTestId('reveal')).toBeVisible();
@@ -115,6 +112,30 @@ test(
     await expect(table.tv.getByTestId('thief-countdown')).toBeHidden();
     await expect(table.tv.getByTestId('steal-position')).toHaveCount(0);
     await expect(table.tv.getByTestId('tv-failed-steal-tag')).toHaveText('czas minął');
+  },
+);
+
+test(
+  'the last tapped Position of a thief counts when the time runs out',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const table = await startThree(page, party);
+    await giveAnswer(table.active, table.wrong);
+
+    await table.thief.getByTestId('steal-button').click();
+    await table.thief.getByTestId(`steal-position-${table.right}`).click();
+    const steal = table.tv.getByTestId('steal-position');
+    await expect(steal).toHaveAttribute('data-state', 'selection');
+    await party.endClock();
+
+    await expect(steal).toHaveAttribute('data-state', 'confirmed');
+    await expect(table.thief.getByTestId('steal-done')).toBeVisible();
+    await expect(table.tv.getByTestId('reveal')).toHaveCount(0);
+
+    await party.endStealWindow();
+    await expect(steal).toHaveAttribute('data-state', 'won');
+    await expectTokens(table.thief, 1);
+    expect(await myTimelineYears(table.thief)).toHaveLength(2);
   },
 );
 

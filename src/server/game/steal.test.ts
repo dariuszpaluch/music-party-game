@@ -450,11 +450,33 @@ describe('a tap of the Thief', () => {
     expect(refusal(() => thiefConfirms(playingGame(state()), playerId, position, at))).toBe(code);
   });
 
-  it('is no Steal when the time runs out: the Token is lost and the Selection goes away', () => {
-    const after = playingGame(playMove(tap(claimed(), 1), { kind: 'clock-end' }, T + 10_000));
+  const runOut = (state: PlayingGame): PlayingGame =>
+    playingGame(settleGame(playMove(state, { kind: 'clock-end' }, T + 10_000), T + 10_000));
 
-    expect(turnOf(after)).toMatchObject({ steals: [], thief: { selecting: false, selection: null } });
+  it('becomes the Confirmed selection when the time runs out, and the TV shows it for its full time', () => {
+    const after = runOut(tap(claimed(), 1));
+
+    expect(turnOf(after)).toMatchObject({
+      steals: [{ playerId: 'p3', position: 1 }],
+      thief: { selecting: false, selection: null },
+      stealWindow: { endsAt: T + 10_000 + STEAL_SHOWN_MS },
+      clock: null,
+    });
     expect(playerOf(after, 'p3').tokens).toBe(1);
+    expect(after.undo.at(-1)).toMatchObject({ move: 'steal', player: playerOf(after, 'p3').name });
+  });
+
+  it('comes back with an Undo of the timeout', () => {
+    expect(turnOf(undoLast(runOut(tap(claimed(), 1)), T + 11_000))).toMatchObject({
+      steals: [],
+      thief: { selecting: true, selection: 1 },
+    });
+  });
+
+  it('is no Steal when the host removed the Thief before the time ran out', () => {
+    const after = runOut(playingGame(removePlayer(tap(claimed(), 1), 'p3')));
+
+    expect(turnOf(after)).toMatchObject({ step: 'stealing', steals: [], thief: { selecting: false, selection: null } });
   });
 
   it('gives way to the Confirmed selection, which has its own Position, and comes back with an Undo', () => {
