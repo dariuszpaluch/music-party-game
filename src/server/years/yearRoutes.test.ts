@@ -34,11 +34,12 @@ const IDLE_PROVIDERS: YearCheckStatus['providers'] = {
   musicBrainz: { state: 'idle', current: null },
   ai: { state: 'idle', current: null },
 };
+/** In the order of the Song list: by year. */
 const ALL_ASKED = [
+  'Shared Song|Both',
+  'Newer Song|Newer',
   'Bad Bad Leroy Brown - 2004 Remaster|Jim Croce',
   'Unknown Song|Nobody',
-  'Newer Song|Newer',
-  'Shared Song|Both',
 ];
 
 describe('year routes (fake MusicBrainz)', () => {
@@ -220,21 +221,21 @@ describe('year routes (fake MusicBrainz)', () => {
 
     const running = (await years()).job;
     expect(running.providers.musicBrainz.current).toEqual({
-      spotifyId: 'CLEAR',
-      title: 'Bad Bad Leroy Brown - 2004 Remaster',
-      artist: 'Jim Croce',
+      spotifyId: 'SHARED',
+      title: 'Shared Song',
+      artist: 'Both',
     });
-    expect(running.queued).toEqual(['UNKNOWN', 'NEWER', 'SHARED']);
+    expect(running.queued).toEqual(['NEWER', 'CLEAR', 'UNKNOWN']);
     expect(
-      ((await (await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'NEWER'] })).json()) as YearsStatus).job
+      ((await (await call('POST', 'years/check', { spotifyIds: ['SHARED', 'UNKNOWN'] })).json()) as YearsStatus).job
         .queued,
-    ).toEqual(['NEWER', 'UNKNOWN', 'SHARED']);
+    ).toEqual(['UNKNOWN', 'NEWER', 'CLEAR']);
 
     const stopped = (await (await call('POST', 'years/stop')).json()) as YearsStatus;
     expect(stopped.job.queued).toEqual([]);
     release();
     const idle = await untilIdle();
-    expect(musicBrainz.asked).toEqual(['Bad Bad Leroy Brown - 2004 Remaster|Jim Croce']);
+    expect(musicBrainz.asked).toEqual(['Shared Song|Both']);
     expect(idle.job).toMatchObject({ done: 1, running: false, stopped: null, providers: IDLE_PROVIDERS });
   });
 
@@ -271,11 +272,11 @@ describe('year routes (fake MusicBrainz)', () => {
     };
 
     const stopped = await runCheck();
-    expect(stopped.job).toMatchObject({ done: 2, total: 4, stopped: 'look-up-failed' });
+    expect(stopped.job).toMatchObject({ done: 1, total: 4, stopped: 'look-up-failed' });
     musicBrainz.asked.length = 0;
     musicBrainz.searchRecordings = answer;
     const finished = await runCheck();
-    expect(musicBrainz.asked).toEqual(['Newer Song|Newer', 'Shared Song|Both']);
+    expect(musicBrainz.asked).toEqual(ALL_ASKED.slice(1));
     expect(finished.job).toMatchObject({ done: 4, stopped: null });
   });
 
@@ -411,7 +412,7 @@ describe('year routes (fake MusicBrainz)', () => {
       return [];
     };
 
-    await call('POST', 'years/check');
+    await call('POST', 'years/check', { spotifyIds: ['CLEAR', 'UNKNOWN', 'NEWER', 'SHARED'] });
 
     for (let i = 0; i < 100 && !(await years()).job.providers.musicBrainz.current; i += 1) {
       await new Promise((r) => setTimeout(r, 5));

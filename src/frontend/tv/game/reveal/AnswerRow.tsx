@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import type { AnswerView } from '../../../../shared/game';
 import type { Dictionary } from '../../../shared/i18n';
 import { Button } from '../../../ui/Button';
-import { Tokens } from '../../../ui/Tokens';
 import { useTvText } from '../../tvLang';
 import { KnownAnswerSign } from './KnownAnswerSign';
 import styles from './RevealMain.module.css';
@@ -43,7 +42,7 @@ export const AnswerRow = ({
   isJudging: boolean;
   hostPlays: boolean;
   playerId: string;
-  /** Set while the sign of a right Answer was not shown yet. Called when the sign ends. */
+  /** Set until the Token flew to the player. Called after the flight. */
   onKnownAnswerShown?: () => void;
 }): ReactNode => {
   const t = useTvText();
@@ -55,23 +54,30 @@ export const AnswerRow = ({
   const { verdict, mode } = answer;
   const voice = mode === 'voice';
   const shown = shownAnswerOf(t, answer);
-  const showsSign = answer.tokenGranted && onKnownAnswerShown !== undefined;
+
+  const rowData = {
+    'data-testid': 'reveal-answer',
+    'data-verdict': verdict,
+    'data-mode': mode,
+    'data-correct': verdict === 'given',
+  };
+
+  if (answer.tokenGranted) {
+    return (
+      <div className={`${styles.answer} ${styles.answerRight}`} {...rowData}>
+        <KnownAnswerSign playerId={playerId} onShown={onKnownAnswerShown}>
+          {mode === 'type' && (answer.title || answer.artist) && (
+            <span className={styles.answerTyped} data-testid="reveal-answer-text">
+              {shown.text}
+            </span>
+          )}
+        </KnownAnswerSign>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={[
-        styles.answer,
-        verdict === 'pending' && styles.answerOpen,
-        answer.tokenGranted && styles.answerRight,
-        showsSign && styles.answerBehindSign,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      data-testid="reveal-answer"
-      data-verdict={verdict}
-      data-mode={mode}
-      data-correct={verdict === 'given'}
-    >
+    <div className={`${styles.answer} ${verdict === 'pending' ? styles.answerOpen : ''}`} {...rowData}>
       <div className={styles.answerText}>
         <span className={styles.answerLabel}>{voice ? t.answerSpokenLabel : t.answerRowLabel}</span>
         <span className={shown.className} data-testid="reveal-answer-text">
@@ -94,13 +100,7 @@ export const AnswerRow = ({
           </Button>
         </>
       )}
-      {verdict === 'given' && answer.tokenGranted && (
-        <span className={styles.plusOne} data-testid="reveal-token-won">
-          <Tokens count={1} max={1} size="md" lang={t.lang} />
-          +1
-        </span>
-      )}
-      {verdict === 'given' && !answer.tokenGranted && <span className={styles.answerNone}>{t.answerFull}</span>}
+      {verdict === 'given' && <span className={styles.answerNone}>{t.answerFull}</span>}
       {verdict === 'none' && !voice && <span className={styles.answerNone}>{t.verdictNone}</span>}
       {verdict === 'none' && (
         <Button
@@ -113,7 +113,6 @@ export const AnswerRow = ({
           {t.answerAccept}
         </Button>
       )}
-      {showsSign && <KnownAnswerSign playerId={playerId} onShown={onKnownAnswerShown} />}
     </div>
   );
 };

@@ -46,7 +46,8 @@ export const TvLobby = ({
             <Button
               variant="secondary"
               icon={fullscreen.active ? 'minimize' : 'maximize'}
-              pressed={fullscreen.active}
+              aria-label={fullscreen.active ? t.fullscreenExit : t.fullscreen}
+              title={fullscreen.active ? t.fullscreenExit : t.fullscreen}
               data-testid="fullscreen-toggle"
               onClick={fullscreen.toggle}
             >

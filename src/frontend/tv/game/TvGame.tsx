@@ -182,7 +182,6 @@ export const TvGame = ({ view }: { view: PlayingTvView }): ReactNode => {
               icon={fullscreen.active ? 'minimize' : 'maximize'}
               aria-label={fullscreen.active ? t.fullscreenExit : t.fullscreen}
               title={fullscreen.active ? t.fullscreenExit : t.fullscreen}
-              pressed={fullscreen.active}
               data-testid="fullscreen-toggle"
               onClick={fullscreen.toggle}
             />

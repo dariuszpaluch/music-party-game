@@ -113,23 +113,9 @@
   color: var(--text-3);
 }
 
-.plusOne {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--yellow);
-}
-
 .answerRight {
-  position: relative;
   min-height: 68px;
-}
-
-.answerBehindSign > :not(:last-child) {
-  visibility: hidden;
+  padding: 0;
 }
 
 .answerOpen {
@@ -175,10 +161,6 @@
 .tagText {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.fallsTag {
-  text-transform: uppercase;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -240,6 +222,7 @@
 
   .answerRight {
     min-height: 60px;
+    padding: 0;
   }
 
   /* The row keeps the height of its text: a higher row cuts the cards */

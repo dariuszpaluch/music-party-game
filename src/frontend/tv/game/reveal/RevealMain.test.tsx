@@ -4,7 +4,6 @@
 import { act } from 'react';
 
 import type { RevealView, TvPlayer } from '../../../../shared/game';
-import { DICTIONARY } from '../../../shared/i18n';
 import { mount } from '../../../testing/mount';
 import {
   makeReveal,
@@ -76,14 +75,14 @@ describe('RevealMain', () => {
     expect(hostTrade.mock.calls).toEqual([[{ playerId: 'p1' }]]);
   });
 
-  it.each<[string, RevealView, string]>([
-    ['landed', RIGHT, 'Babcia'],
-    ['falling', { ...RIGHT, outcome: 'wrong' }, DICTIONARY.pl.falls],
-  ])('shows the avatar of the Active player on the tag of the %s card', (_role, reveal, text) => {
+  it.each<[string, RevealView]>([
+    ['landed', RIGHT],
+    ['falling', { ...RIGHT, outcome: 'wrong' }],
+  ])('shows the avatar and the name of the Active player on the tag of the %s card', (_role, reveal) => {
     const tag = show({ ...guest, avatar: 'avatar-2' }, reveal).querySelector<HTMLElement>('[data-testid="reveal-tag"]');
 
     expect(tag?.querySelector('img')?.getAttribute('src')).toBe('/public/avatars/avatar-2.svg');
-    expect(tag?.textContent).toBe(text);
+    expect(tag?.textContent).toBe('Babcia');
   });
 
   it.each(['type', 'voice'] as const)('lets the host give the Token after a "no" (%s)', (mode) => {

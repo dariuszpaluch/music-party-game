@@ -15,7 +15,7 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
     await checkHidden();
     await giveAnswer(winner);
     await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
+    await expect(tv.getByTestId('known-answer-sign')).toBeVisible();
     await next(card);
   };
 
