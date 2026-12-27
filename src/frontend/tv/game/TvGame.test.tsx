@@ -3,7 +3,7 @@
  */
 import { act, type ReactNode } from 'react';
 
-import { DEFAULT_SETTINGS, type PlayingTvView } from '../../../shared/game';
+import { DEFAULT_SETTINGS, MAX_TOKENS, type PlayingTvView } from '../../../shared/game';
 import { MUSIC_PROBLEMS } from '../../../shared/music';
 import { HostControlsContext, hostedGameOf } from '../../hostControls/hostControls';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
@@ -160,6 +160,19 @@ describe('the sign of a right Answer', () => {
     wait(60_000);
     expect(byTestId('known-answer-sign')).not.toBeNull();
     expect(byTestId('reveal-answer-text')).toBeNull();
+  });
+
+  it('shows the new Token in the player list only when the flying one lands', () => {
+    const { container, rerender } = mount(answered('pending', false));
+    const tokensOf = (id: string) =>
+      container.querySelector(`[data-player-id="${id}"] [data-tokens]`)?.getAttribute('aria-label');
+    const { tokensOf: textOf } = DICTIONARY.pl;
+
+    rerender(answered('given', true));
+    wait(KNOWN_ANSWER_SHOW_MS - 1);
+    expect([tokensOf('Kasia'), tokensOf('Ola')]).toEqual([textOf(1, MAX_TOKENS), textOf(2, MAX_TOKENS)]);
+    wait(1);
+    expect([tokensOf('Kasia'), tokensOf('Ola')]).toEqual([textOf(2, MAX_TOKENS), textOf(2, MAX_TOKENS)]);
   });
 
   it.each([
