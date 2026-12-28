@@ -39,9 +39,11 @@ export type SongChoice = { spotifyIds: string[] } | { collection: SongCollection
 
 /**
  * `waitingIds`: those of the songs that still wait for a check, in this order. `askedSongs`: how many questions to AI
- * count already.
+ * count already. `missedByAi`: the songs that keep the answer of MusicBrainz from the run that left them out.
  */
-type StartChoice = SongChoice | { spotifyIds?: string[]; waitingIds: string[]; askedSongs?: number };
+type StartChoice =
+  | SongChoice
+  | { spotifyIds?: string[]; waitingIds: string[]; askedSongs?: number; missedByAi?: Run['missedByAi'] };
 
 /** `limit`: how many songs one run asks AI about. */
 export type YearAi = { client: AiYearClient; limit: number };
@@ -638,10 +640,19 @@ export const createYearCheck = ({
     // After a restart, `pending` in the file means that AI answered already.
     const asksAgain = ({ spotifyId, waitsFor }: YearCheckSong): boolean =>
       chosen.has(spotifyId) && !('waitingIds' in choice && waitsFor === 'musicBrainz');
+
+    const findKeptMusicBrainz = (file: YearCheckSong): SongInRun['musicBrainz'] => {
+      const missed = 'waitingIds' in choice ? choice.missedByAi?.get(file.spotifyId) : undefined;
+
+      return missed && isSameSong(missed, file) ? missed.musicBrainz : undefined;
+    };
+
     const songs = [...new Set([...chosenIds, ...findWaitingIds(list, choice)])]
       .filter((id) => checkable.has(id) && !openRun?.songs.has(id))
       .map((id) => checkable.get(id)!)
-      .map((file) => withKnownAnswers(toSongInRun(file, asksAgain(file)), file));
+      .map((file) =>
+        withKnownAnswers({ ...toSongInRun(file, asksAgain(file)), musicBrainz: findKeptMusicBrainz(file) }, file),
+      );
 
     if (openRun) {
       addToRun(openRun, songs, chosenIds);
@@ -683,7 +694,8 @@ export const createYearCheck = ({
       return;
     }
 
-    const missed = [...limitedRun.missedByAi.values()];
+    const { missedByAi } = limitedRun;
+    const missed = [...missedByAi.values()];
     const waitingIds = missed.map(({ spotifyId }) => spotifyId);
     const finishedIds = waitingIds.filter((id) => !limitedRun.songs.has(id));
     // The file kept the old result of these songs, so they do not wait for a check: they have to be chosen again.
@@ -699,7 +711,7 @@ export const createYearCheck = ({
       setWorker('ai', { isClosed: false });
     }
 
-    await start({ spotifyIds: chosenIds, waitingIds });
+    await start({ spotifyIds: chosenIds, waitingIds, missedByAi });
 
     if (run === limitedRun) {
       run.doneSongs -= finishedIds.filter((id) => run.songs.has(id)).length;

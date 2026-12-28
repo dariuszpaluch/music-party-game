@@ -510,16 +510,13 @@ describe('the AI second opinion of the Year check', () => {
       ].flatMap(([setup, options]) =>
         ['auto-confirmed,,', 'to-confirm,1970,1980'].map((cells) => [setup, cells, options] as const),
       ),
-    )(
-      'a chosen song with a finished result gets the result of MusicBrainz alone %s: %s',
-      async (_, cells, options) => {
-        save(song('A', 2004, cells));
-        await start({ musicBrainzYears: { A: 1973 } }, options);
-        await runCheck(['A']);
-        expect(ai.asked).toEqual([]);
-        expect(read()).toBe(song('A', 2004, 'to-confirm,1973,'));
-      },
-    );
+    )('a chosen song with a finished result gets the result of MusicBrainz alone %s: %s', async (_, cells, options) => {
+      save(song('A', 2004, cells));
+      await start({ musicBrainzYears: { A: 1973 } }, options);
+      await runCheck(['A']);
+      expect(ai.asked).toEqual([]);
+      expect(read()).toBe(song('A', 2004, 'to-confirm,1973,'));
+    });
 
     it('a chosen `auto-confirmed` song that the AI limit left out is checked when the host allows more', async () => {
       save(song('X', 1990) + song('A', 2004, 'auto-confirmed,,'));
@@ -1656,6 +1653,30 @@ describe('the AI second opinion of the Year check', () => {
         held.release();
         expect(await untilIdle()).toMatchObject({ stopped: null, reachedAiLimit: null, run: { done: 3, left: 0 } });
         expect(ai.asked).toEqual(['A', 'B', 'C'].map(keyOf));
+      });
+
+      it('during the run: AI asks first about the chosen songs that kept their finished result', async () => {
+        save(['X', 'A', 'C', 'B'].map((id) => song(id, 1990, 'auto-confirmed,,')).join(''));
+        await start({ musicBrainzYears: { A: 1973, C: 1974 }, aiYears: { A: 1973, C: 1980 } }, { limit: 1 });
+        const held = holdMusicBrainz('B');
+        await post('check', { spotifyIds: ['X', 'A', 'C', 'B'] });
+        await held.asked;
+        await until(async () => (await job()).run.done === 3);
+        await askMore();
+        await until(async () => (await job()).reachedAiLimit === 1);
+        expect(ai.asked).toEqual(['X', 'A'].map(keyOf));
+        await askMore();
+        await until(() => ai.asked.length === 3);
+        held.release();
+        expect(await untilIdle()).toMatchObject({ run: { done: 4, left: 0 } });
+        expect(ai.asked).toEqual(['X', 'A', 'C'].map(keyOf));
+        expect(musicBrainz.asked).toEqual(['X', 'A', 'C', 'B'].map(keyOf));
+        expect(read()).toBe(
+          saved('X', 'to-confirm,,unknown') +
+            song('A', 1973, 'auto-confirmed,,1973') +
+            saved('C', 'to-confirm,1974,1980') +
+            saved('B', 'auto-confirmed,,'),
+        );
       });
 
       it('asks the host also while MusicBrainz is busy, and AI goes on', async () => {
