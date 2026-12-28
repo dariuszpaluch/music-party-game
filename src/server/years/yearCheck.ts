@@ -337,7 +337,7 @@ export const createYearCheck = ({
         musicBrainz: canAnswer('musicBrainz', song.spotifyId),
         ai: canAnswer('ai', song.spotifyId),
       },
-      hasAi,
+      hasAi: ai !== undefined && ai.limit > 0,
     });
 
   /** Writes or gives up every song that no provider can still answer about, or that an answer confirms. */

@@ -503,12 +503,23 @@ describe('the AI second opinion of the Year check', () => {
       },
     );
 
-    it('a chosen `auto-confirmed` song gets the result of MusicBrainz alone without an API key', async () => {
-      save(song('A', 2004, 'auto-confirmed,,'));
-      await start({ musicBrainzYears: { A: 1973 } }, { hasKey: false });
-      await runCheck(['A']);
-      expect(read()).toBe(song('A', 2004, 'to-confirm,1973,'));
-    });
+    it.each(
+      [
+        ['without an API key', { hasKey: false }] as const,
+        ['with a limit of 0 AI questions', { limit: 0 }] as const,
+      ].flatMap(([setup, options]) =>
+        ['auto-confirmed,,', 'to-confirm,1970,1980'].map((cells) => [setup, cells, options] as const),
+      ),
+    )(
+      'a chosen song with a finished result gets the result of MusicBrainz alone %s: %s',
+      async (_, cells, options) => {
+        save(song('A', 2004, cells));
+        await start({ musicBrainzYears: { A: 1973 } }, options);
+        await runCheck(['A']);
+        expect(ai.asked).toEqual([]);
+        expect(read()).toBe(song('A', 2004, 'to-confirm,1973,'));
+      },
+    );
 
     it('a chosen `auto-confirmed` song that the AI limit left out is checked when the host allows more', async () => {
       save(song('X', 1990) + song('A', 2004, 'auto-confirmed,,'));

@@ -80,8 +80,8 @@ export const withSavedAi = (song: SongInRun, canAiAnswer: boolean): SongInRun =>
 export type SongOutcome = 'wait' | 'write' | 'give-up';
 
 /**
- * `canAnswer`: the providers that can still answer about the song in this run. `hasAi`: false when AI is not set up, so
- * MusicBrainz decides alone.
+ * `canAnswer`: the providers that can still answer about the song in this run. `hasAi`: false when AI is not set up or
+ * its limit is 0, so MusicBrainz decides alone.
  */
 export const findOutcome = (
   { year, musicBrainz, ai, hasOldResult }: SongInRun,
