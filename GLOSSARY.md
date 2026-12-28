@@ -87,13 +87,13 @@ The year of the first release of a **Song**. A **Year check** asks MusicBrainz a
 _PL_: rok z MusicBrainz
 
 **Proposed year**:
-The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too. A game uses it for a **Song** with an **Unsure year**: the one of MusicBrainz, then the one of AI.
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The word `pending` in that column is not a year: MusicBrainz did not answer yet. The host can choose a Proposed year. The year of an **AI answer** is a Proposed year too. A game uses it for a **Song** with an **Unsure year**: the one of MusicBrainz, then the one of AI.
 
 **AI answer**:
 What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
 
 **Unsure year**:
-The year of a **Song** with the **Year status** `to-confirm`: MusicBrainz gave another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
+The year of a **Song** with the **Year status** `to-confirm`: MusicBrainz gave another year, no match or no answer yet, and AI did not settle it. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
 **Year status**:

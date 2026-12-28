@@ -1,6 +1,6 @@
 import { parse } from 'csv-parse/sync';
 
-import type { AiAnswer } from '../../shared/years';
+import type { AiAnswer, ProposedMusicBrainz } from '../../shared/years';
 import { SONG_YEAR_STATUSES, type CollectionFileRow, type SongYearStatus } from './songYear';
 
 const ARTIST_COLUMN = 'artist';
@@ -31,8 +31,11 @@ export const readCsvCells = (text: string): { names: string[]; rows: string[][] 
 export const yearStatusOf = (text: string): SongYearStatus | undefined =>
   SONG_YEAR_STATUSES.find((status) => status === text);
 
-/** Undefined for an empty cell or a text that is not four digits: there is no Proposed year. */
-export const proposedYearOf = (text: string): number | undefined => (YEAR.test(text) ? Number(text) : undefined);
+const proposedYearOf = (text: string): number | undefined => (YEAR.test(text) ? Number(text) : undefined);
+
+/** Undefined for an empty cell or a text that is not an answer: MusicBrainz has no other year, or no match. */
+export const musicBrainzAnswerOf = (text: string): ProposedMusicBrainz | undefined =>
+  text === 'pending' ? text : proposedYearOf(text);
 
 /** Undefined for an empty cell or a text that is not an answer: AI was not asked. */
 export const aiAnswerOf = (text: string): AiAnswer | undefined => (text === 'unknown' ? text : proposedYearOf(text));
@@ -55,7 +58,7 @@ export const parseCollectionRows = (
     const year = cellOf(YEAR_COLUMN);
     const spotifyId = spotifyIdOf(cellOf(SPOTIFY_COLUMN));
     const yearStatus = yearStatusOf(cellOf(STATUS_COLUMN));
-    const proposedMusicBrainz = proposedYearOf(cellOf(PROPOSED_MUSICBRAINZ_COLUMN));
+    const proposedMusicBrainz = musicBrainzAnswerOf(cellOf(PROPOSED_MUSICBRAINZ_COLUMN));
     const proposedAi = aiAnswerOf(cellOf(PROPOSED_AI_COLUMN));
 
     if (spotifyId && (year === '' || YEAR.test(year))) {

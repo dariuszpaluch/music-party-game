@@ -4,6 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
+import { DICTIONARY } from '../../shared/i18n';
 import { ICONS } from '../../shared/lucide';
 import { mount, type Mounted } from '../../testing/mount';
 import type { CheckState } from './CheckCell';
@@ -160,7 +161,24 @@ describe('SongListRow', () => {
     expect(text).toContain('AI: nie zna roku');
   });
 
+  it.each<[string, Partial<SongRow>, string[]]>([
+    ['a year', { year: 1967, collectionYear: 2008, proposedAi: 1967 }, ['Zostaw 2008 · CSV', '1967 · AI', 'Wpisz rok']],
+    ['`unknown`', { year: 2008, proposedAi: 'unknown' }, ['Zostaw 2008 · CSV', 'Wpisz rok']],
+  ])('says that MusicBrainz did not answer yet, next to the AI answer: %s', (_, song, expected) => {
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 'pending', ...song }, 'queued');
+    expect(choices()).toEqual(expected);
+    const text = screen.byTestId('song-year-choice')!.textContent;
+    expect(text).toContain('MusicBrainz: czeka');
+    expect(text).not.toContain('MusicBrainz: brak');
+    expect(text!.includes('AI: nie zna roku')).toBe(song.proposedAi === 'unknown');
+  });
+
+  it('says it in English too', () => {
+    expect(DICTIONARY.en.songsMusicBrainzWaiting).toBe('MusicBrainz: waiting');
+  });
+
   it.each<[string, Partial<SongRow>, string | undefined]>([
+    ['a `pending` left by hand is no year', { source: 'confirmed', proposedMusicBrainz: 'pending' }, undefined],
     ['MusicBrainz confirmed the year', { source: 'auto-confirmed' }, 'MusicBrainz 2006 · AI: nie pytano'],
     ['AI confirmed the year, alone or with MusicBrainz', { source: 'auto-confirmed', proposedAi: 2006 }, 'AI 2006'],
     [

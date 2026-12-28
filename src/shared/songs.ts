@@ -1,5 +1,5 @@
 import type { CollectionCode } from './collections';
-import type { AiAnswer } from './years';
+import type { AiAnswer, ProposedMusicBrainz } from './years';
 
 /** `csv`: the year of the collection file. `confirmed` and `auto-confirmed`: the same, and the host or the Year check confirmed it. `spotify`: the file has no year, the year is from the Card in the game. */
 export const SONG_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'spotify'] as const;
@@ -29,8 +29,8 @@ export type SongRow = {
   unsure: boolean;
   /** The file has the result of a Year check, and the host did not confirm the year since. */
   isChecked: boolean;
-  /** The other year that MusicBrainz gave. Without it, an Unsure year has no match in MusicBrainz. */
-  proposedMusicBrainz?: number;
+  /** The other year that MusicBrainz gave, or `pending`. Without it, an Unsure year has no match in MusicBrainz. */
+  proposedMusicBrainz?: ProposedMusicBrainz;
   /** Without it, AI was not asked. */
   proposedAi?: AiAnswer;
   /** The first one gives the title and the artist. */

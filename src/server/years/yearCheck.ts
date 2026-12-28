@@ -8,7 +8,13 @@ import {
 } from '../../shared/years';
 import { findFilteredIds } from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear } from '../collections/confirmedYear';
-import { compareInListOrder, findGameYear, hasYearStatus, isUnsureYear } from '../collections/songYear';
+import {
+  compareInListOrder,
+  findGameYear,
+  hasYearStatus,
+  hasOnlyAiAnswer,
+  isUnsureYear,
+} from '../collections/songYear';
 import type { KvDocument } from '../core';
 import { captureError } from '../core/errorTracking';
 import type { AiYearClient } from './claudeYears';
@@ -19,9 +25,9 @@ import {
   findOutcome,
   isSameSong,
   toCheckedYear,
+  toAiOnlyYear,
   toSongInRun,
   withKnownAnswers,
-  type KeptAiAnswer,
   type SongInRun,
   type SongOutcome,
 } from './songInRun';
@@ -140,7 +146,7 @@ const messagesOf = (error: unknown): string => {
 
 /**
  * One worker asks MusicBrainz and one asks AI, at the same time. The first answer that confirms the year of a song
- * settles it. The files get every result. Only a paid AI answer that still waits for MusicBrainz stays in memory.
+ * settles it. The files get every result, and also an AI answer that still waits for MusicBrainz.
  */
 export const createYearCheck = ({
   dir,
@@ -159,7 +165,6 @@ export const createYearCheck = ({
   saved: Pick<KvDocument<SavedYearCheck>, 'get' | 'set'>;
 }) => {
   const hasAi = ai !== undefined;
-  const keptAiAnswers = new Map<string, KeptAiAnswer>();
   let run = createRun({ state: 'ended', hasAi });
   let nextRun: Run | undefined;
   let stopCount = 0;
@@ -167,7 +172,7 @@ export const createYearCheck = ({
 
   const status = async (): Promise<{ job: YearCheckStatus }> => {
     const { songs, waitingIds, unevenSongs } = await yearCheckSongs.cached();
-    const checked = songs.filter(hasYearStatus);
+    const checked = songs.filter((song) => hasYearStatus(song) && !hasOnlyAiAnswer(song));
     const shownRun = nextRun ?? run;
 
     return {
@@ -176,7 +181,7 @@ export const createYearCheck = ({
         done: checked.length,
         total: songs.length,
         left: new Set([...waitingIds, ...unevenSongs]).size,
-        unsure: checked.filter(isUnsureYear).length,
+        unsure: songs.filter(isUnsureYear).length,
         stopped: shownRun.stopReason,
         reachedAiLimit: findReachedAiLimit(shownRun),
         providers: { musicBrainz: workOf(run, 'musicBrainz'), ai: workOf(run, 'ai') },
@@ -268,11 +273,7 @@ export const createYearCheck = ({
     return isAsked || (run.state === 'open' && !isClosed);
   };
 
-  const giveUp = ({ spotifyId, title, artist, year, musicBrainz, ai: answer }: SongInRun): void => {
-    if (musicBrainz === undefined && answer !== undefined && answer !== 'failed') {
-      keptAiAnswers.set(spotifyId, { title, artist, year, answer });
-    }
-
+  const giveUp = ({ spotifyId }: SongInRun): void => {
     run.songs.delete(spotifyId);
     run.doneSongs += run.state === 'open' ? 1 : 0;
   };
@@ -291,8 +292,17 @@ export const createYearCheck = ({
     }
 
     await save(writeCheckedYear(dir, spotifyId, toCheckedYear(song)), spotifyId);
-    keptAiAnswers.delete(spotifyId);
     run.doneSongs += run.songs.delete(spotifyId) ? 1 : 0;
+  };
+
+  /** Saves the paid answer. The song stays in the run and waits for MusicBrainz. */
+  const writeAiAnswer = async (spotifyId: string): Promise<void> => {
+    const song = run.songs.get(spotifyId);
+    const aiOnlyYear = song && !song.isBeingWritten && !run.isBroken ? toAiOnlyYear(song) : undefined;
+
+    if (aiOnlyYear) {
+      await save(writeCheckedYear(dir, spotifyId, aiOnlyYear), spotifyId);
+    }
   };
 
   const reportAiLimit = ({ spotifyId, musicBrainz, ai: answer }: SongInRun): void => {
@@ -391,9 +401,7 @@ export const createYearCheck = ({
   };
 
   const withFile = (song: SongInRun, file: YearCheckSong | undefined): SongInRun | undefined =>
-    file && canCheck(file) && (song.isChosen || file.waitsFor !== null)
-      ? withKnownAnswers(song, file, keptAiAnswers.get(song.spotifyId))
-      : undefined;
+    file && canCheck(file) && (song.isChosen || file.waitsFor !== null) ? withKnownAnswers(song, file) : undefined;
 
   const addAnswer = (asked: SongInRun, answer: Partial<Pick<SongInRun, YearProvider>>): void => {
     const song = run.songs.get(asked.spotifyId);
@@ -407,6 +415,7 @@ export const createYearCheck = ({
     const { title, artist, spotifyId } = song;
     run.retries = new AbortController();
     const { signal } = run.retries;
+    let loggedWaitMs = 0;
 
     if (run.state !== 'open') {
       run.retries.abort();
@@ -418,7 +427,8 @@ export const createYearCheck = ({
         onRetry: ({ error, waitMs }) => {
           setWorker('musicBrainz', { step: 'retrying' });
 
-          if (waitMs >= LOGGED_WAIT_MS) {
+          if (waitMs >= LOGGED_WAIT_MS && waitMs > loggedWaitMs) {
+            loggedWaitMs = waitMs;
             const minutes = Math.round(waitMs / 60_000);
             console.error(`[music-party] MusicBrainz fails, next try in ${minutes} min:`, messagesOf(error));
           }
@@ -457,6 +467,8 @@ export const createYearCheck = ({
       closeProvider('ai', 'ai-failed');
       logProviderStop('ai-failed', error, spotifyId);
     }
+
+    await writeAiAnswer(spotifyId);
   };
 
   const ask: Record<YearProvider, (song: SongInRun) => Promise<void>> = { musicBrainz: askMusicBrainz, ai: askAi };
@@ -617,12 +629,13 @@ export const createYearCheck = ({
     const openRun = findOpenRun();
     const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
     const chosen = new Set(chosenIds);
+    // After a restart, `pending` in the file means that AI answered already.
+    const asksAgain = ({ spotifyId, waitsFor }: YearCheckSong): boolean =>
+      chosen.has(spotifyId) && !('waitingIds' in choice && waitsFor === 'musicBrainz');
     const songs = [...new Set([...chosenIds, ...findWaitingIds(list, choice)])]
       .filter((id) => checkable.has(id) && !openRun?.songs.has(id))
       .map((id) => checkable.get(id)!)
-      .map((file) =>
-        withKnownAnswers(toSongInRun(file, chosen.has(file.spotifyId)), file, keptAiAnswers.get(file.spotifyId)),
-      );
+      .map((file) => withKnownAnswers(toSongInRun(file, asksAgain(file)), file));
 
     if (openRun) {
       addToRun(openRun, songs, chosenIds);
@@ -696,7 +709,7 @@ export const createYearCheck = ({
     start,
     /**
      * The requests in progress still give their results, but no new one starts. A song that waits for a new try at
-     * MusicBrainz gets no result. A song that MusicBrainz answered and that waits for AI is saved without an AI answer.
+     * MusicBrainz gets no result of it: the file keeps `pending` when AI answered. A song that MusicBrainz answered and that waits for AI is saved without an AI answer.
      */
     stop: (): void => {
       stopCount += 1;
@@ -736,7 +749,6 @@ export const createYearCheck = ({
       run.songs.delete(spotifyId);
       run.missedByAi.delete(spotifyId);
       nextRun?.songs.delete(spotifyId);
-      keptAiAnswers.delete(spotifyId);
       endUselessWait();
       yearCheckSongs.dropCache();
     },

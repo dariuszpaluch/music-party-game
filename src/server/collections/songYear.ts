@@ -1,4 +1,4 @@
-import type { AiAnswer } from '../../shared/years';
+import type { AiAnswer, ProposedMusicBrainz } from '../../shared/years';
 
 /**
  * The Year statuses, the strongest first. `confirmed`: the host chose the year. `auto-confirmed`: the Year check
@@ -14,7 +14,7 @@ export type SongYearStatus = (typeof SONG_YEAR_STATUSES)[number];
 export type SongYear = {
   year: number;
   yearStatus: SongYearStatus | undefined;
-  proposedMusicBrainz: number | undefined;
+  proposedMusicBrainz: ProposedMusicBrainz | undefined;
   proposedAi: AiAnswer | undefined;
 };
 
@@ -37,6 +37,10 @@ export const isConfirmedYear = ({ year, yearStatus }: CollectionFileRow): boolea
 export const isUnsureYear = ({ year, yearStatus }: CollectionFileRow): boolean =>
   year !== undefined && yearStatus === 'to-confirm';
 
+/** The file has only the AI answer: the song still waits for MusicBrainz. */
+export const hasOnlyAiAnswer = (row: CollectionFileRow): boolean =>
+  isUnsureYear(row) && row.proposedMusicBrainz === 'pending';
+
 /**
  * The year that a game uses. For an Unsure year it is the Proposed year of MusicBrainz, then the one of AI, then the
  * Collection year. For any other song it is the Collection year. Undefined: the file has no year.
@@ -46,9 +50,7 @@ export const findGameYear = (row: CollectionFileRow): number | undefined => {
     return row.year;
   }
 
-  const aiYear = row.proposedAi === 'unknown' ? undefined : row.proposedAi;
-
-  return row.proposedMusicBrainz ?? aiYear ?? row.year;
+  return [row.proposedMusicBrainz, row.proposedAi].find((answer) => typeof answer === 'number') ?? row.year;
 };
 
 /** The order of the Song list: by the year that a game uses, then by title. */
@@ -64,7 +66,11 @@ export const hasCheckResult = (row: CollectionFileRow): boolean =>
 const rankOf = (status: SongYearStatus | undefined): number =>
   status ? SONG_YEAR_STATUSES.indexOf(status) : SONG_YEAR_STATUSES.length;
 
-const orderOf = (proposed: AiAnswer | undefined): number => {
+/** A finished result, also no match, comes before `pending`. */
+const orderOfMusicBrainz = (proposed: ProposedMusicBrainz | undefined): number =>
+  proposed === 'pending' ? Infinity : (proposed ?? Number.MAX_SAFE_INTEGER);
+
+const orderOfAi = (proposed: AiAnswer | undefined): number => {
   if (proposed === undefined) {
     return Infinity;
   }
@@ -90,10 +96,10 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
   }
 
   if (row.proposedMusicBrainz !== other.proposedMusicBrainz) {
-    return orderOf(row.proposedMusicBrainz) < orderOf(other.proposedMusicBrainz);
+    return orderOfMusicBrainz(row.proposedMusicBrainz) < orderOfMusicBrainz(other.proposedMusicBrainz);
   }
 
-  return orderOf(row.proposedAi) < orderOf(other.proposedAi);
+  return orderOfAi(row.proposedAi) < orderOfAi(other.proposedAi);
 };
 
 const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): CollectionFileRow =>
@@ -110,8 +116,8 @@ const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): Col
 /**
  * One row for each song: the first one, with the year, the status and the Proposed years of the strongest repeat. A row
  * without a year is the weakest. Then the strongest Year status wins, then the earliest year. Of two rows with the same
- * year and status, the one with a Proposed year of MusicBrainz is stronger, then the earliest one. Then the same for AI,
- * where `unknown` comes after every year.
+ * year and status, the one with a Proposed year of MusicBrainz is stronger, then the earliest one. No match comes after
+ * every year, and `pending` after no match. Then the same for AI, where `unknown` comes after every year.
  */
 export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
   const bySpotifyId = new Map<string, CollectionFileRow>();

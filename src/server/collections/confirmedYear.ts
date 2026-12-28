@@ -172,7 +172,7 @@ const inWriteQueue = <T>(write: () => Promise<T>): Promise<T> => {
 
 /**
  * Writes the year and the status `confirmed` into every collection file that holds the song, except broken ones. The
- * Proposed years stay. Each file is written to a temp file in the same folder and renamed over the old one. A link
+ * Proposed years stay, but a `pending` of MusicBrainz goes away. Each file is written to a temp file in the same folder and renamed over the old one. A link
  * keeps pointing to its file. Writes run one at a time, in call order. Each file where the year changed gets a line in
  * the change log. When the log write fails, the year stays saved and only the server log has the error.
  *
@@ -202,7 +202,7 @@ export const writeConfirmedYear = ({
       const songYear: SongYear = {
         year,
         yearStatus: 'confirmed',
-        proposedMusicBrainz: old?.proposedMusicBrainz,
+        proposedMusicBrainz: old?.proposedMusicBrainz === 'pending' ? undefined : old?.proposedMusicBrainz,
         proposedAi: old?.proposedAi,
       };
       await writeSongYears(dir, files, { author: 'host', songYears: new Map([[spotifyId, songYear]]) });
@@ -219,7 +219,8 @@ export type CheckedYear = SongYear & { yearStatus: Exclude<SongYearStatus, 'conf
  * same errors. It replaces an older status and older Proposed years. A write that fails part-way is not undone: the next
  * `copySongYears` makes the rows equal. An older, stronger result can then come back: repeat the check. Writes nothing
  * and gives false when the files have another year than `lookedUpYear` by now, or a `confirmed` row, also one with a year that
- * is not four digits. The change log gets its lines before a file changes: when the log write fails, it throws and no
+ * is not four digits. The same for an answer of AI alone (`pending`) about an `auto-confirmed` song: only a full result
+ * may lower that status. The change log gets its lines before a file changes: when the log write fails, it throws and no
  * file changed.
  */
 export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: CheckedYear): Promise<boolean> =>
@@ -228,7 +229,9 @@ export const writeCheckedYear = (dir: string, spotifyId: string, checkedYear: Ch
     const songYear = findSongYears(allRows(files)).get(spotifyId);
     const isConfirmed = songYear?.yearStatus === 'confirmed' || allSkippedConfirmed(files).includes(spotifyId);
 
-    if (songYear?.year !== checkedYear.lookedUpYear || isConfirmed) {
+    const isTooEarly = checkedYear.proposedMusicBrainz === 'pending' && songYear?.yearStatus === 'auto-confirmed';
+
+    if (songYear?.year !== checkedYear.lookedUpYear || isConfirmed || isTooEarly) {
       return false;
     }
 

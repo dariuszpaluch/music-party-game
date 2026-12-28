@@ -101,7 +101,7 @@ These keep the old word:
 - The TV page address `/admin`.
 - `host` for the HTTP `Host` header (`req.get('host')`, `isAllowedHost`).
 - `pick` of a speaker (`pickSpeaker`, `speakerPick`, "pick a speaker"), of an avatar ("pick an avatar", "picks a free one") and of the picked Collections (`CollectionPickStatus`, `CollectionPickSettings`, `lobbyPickTitle`, `pickSchema` of `collectionRoutes.ts`, the `pick` function of `useCollections`), "the Host picks" in `GLOSSARY.md`, and the TypeScript `Pick<>` type. Other plain-English uses of "pick" now say "choose".
-- `pending` in other senses: a Verdict, a login token of Spotify and a font that loads (`NeonSign`).
+- `pending` in other senses: a Verdict, a value of the `proposed_musicbrainz` column, a login token of Spotify and a font that loads (`NeonSign`).
 - `late` for too late: "a late click" (`src/shared/game.ts`).
 - `restart` of the server, the app or a shown time (`app.test.ts`, `musicRoutes.test.ts`, `SongControls.tsx`, `docs/party.md`, `docs/architecture.md`), and the Docker `restart: unless-stopped` of `docker-compose.yml`.
 - `replay` of a simulator run: `SIM_REPLAY`, `replayPath`.
