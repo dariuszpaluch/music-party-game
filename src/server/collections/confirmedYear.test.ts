@@ -194,6 +194,16 @@ describe('writeConfirmedYear', () => {
     expect(readFileSync(path.join(dir, 'b.csv'), 'utf8')).toBe(`${head}1978,${link('T1')},confirmed,1975\n`);
   });
 
+  it('removes the `pending` of MusicBrainz, and keeps the AI answer, in every row of the song', async () => {
+    const head = 'year,spotify,status,proposed_musicbrainz,proposed_ai\n';
+    writeFileSync(path.join(dir, 'a.csv'), `${head}1980,${link('T1')},to-confirm,pending,1975\n`);
+    writeFileSync(path.join(dir, 'b.csv'), `${head}1980,${link('T1')},,,\n`);
+
+    await writeConfirmedYear({ dir, spotifyId: 'T1', year: 1975 });
+    const written = `${head}1975,${link('T1')},confirmed,,1975\n`;
+    expect(['a.csv', 'b.csv'].map((name) => readFileSync(path.join(dir, name), 'utf8'))).toEqual([written, written]);
+  });
+
   describe('the change log', () => {
     const TIME = '\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z';
     const logText = (): string => readFileSync(path.join(dir, 'year-changes.log'), 'utf8');
@@ -406,6 +416,20 @@ describe('the writes of the Year check', () => {
       expect(read('a.csv')).toBe(HEAD + rows);
     });
 
+    it.each([
+      ['an `auto-confirmed` song', 'auto-confirmed,,'],
+      ['a year of MusicBrainz', 'to-confirm,1960,unknown'],
+      ['no match', 'to-confirm,,unknown'],
+    ])('writes no answer that waits for MusicBrainz over %s, but writes the full result', async (_, cells) => {
+      save('a.csv', `${WITH_AI}A,One,1970,${link('T1')},${cells}\n`);
+      const aiOnly: CheckedYear = { ...toConfirm(1970), proposedMusicBrainz: 'pending', proposedAi: 1965 };
+
+      expect(await writeCheckedYear(dir, 'T1', aiOnly)).toBe(false);
+      expect(read('a.csv')).toBe(`${WITH_AI}A,One,1970,${link('T1')},${cells}\n`);
+      expect(await writeCheckedYear(dir, 'T1', { ...aiOnly, proposedMusicBrainz: undefined })).toBe(true);
+      expect(read('a.csv')).toBe(`${WITH_AI}A,One,1970,${link('T1')},to-confirm,,1965\n`);
+    });
+
     it('changes no file and leaves no temp file when the log cannot be written', async () => {
       const rows = `A,One,1970,${link('T1')},\nA,One,1999,${link('T1')},\n`;
       save('a.csv', HEAD + rows);
@@ -469,6 +493,49 @@ describe('the writes of the Year check', () => {
         expect([read('a.csv'), read('b.csv'), read('c.csv')]).toEqual(Array(3).fill(file(strong)));
       },
     );
+
+    it.each([
+      ['a year of MusicBrainz', 'to-confirm,1960,'],
+      ['no match', 'to-confirm,,1965'],
+      ['a confirmed year', 'auto-confirmed,,'],
+    ])('copies %s over a `pending`, whatever file comes first', async (_, finished) => {
+      const file = (cells: string): string => `${WITH_AI}A,One,1970,${link('T1')},${cells}\n`;
+      save('a.csv', file('to-confirm,pending,1950'));
+      save('b.csv', file(finished));
+      save('c.csv', file('to-confirm,pending,1950'));
+      await copySongYears(dir);
+
+      expect([read('a.csv'), read('b.csv'), read('c.csv')]).toEqual(Array(3).fill(file(finished)));
+    });
+
+    it.each([
+      ['a year of MusicBrainz', 'to-confirm,1973,unknown'],
+      ['no match', 'to-confirm,,1965'],
+    ])('copies %s over a `pending` of an earlier Collection year, in every order of the files', async (_, cells) => {
+      const file = (year: number, rowCells: string): string => `${WITH_AI}A,One,${year},${link('T1')},${rowCells}\n`;
+      const finished = file(2004, cells);
+      const later = file(2010, 'to-confirm,1950,1950');
+      const waiting = file(1990, 'to-confirm,pending,1980');
+
+      for (const files of [
+        [finished, later, waiting],
+        [later, waiting, finished],
+        [waiting, finished, later],
+      ]) {
+        files.forEach((text, index) => save(`${index}.csv`, text));
+        await copySongYears(dir);
+        expect(files.map((_text, index) => read(`${index}.csv`))).toEqual(Array(3).fill(finished));
+      }
+    });
+
+    it('copies a `pending` with its AI answer to a row that is not checked', async () => {
+      const file = (cells: string): string => `${WITH_AI}A,One,1970,${link('T1')},${cells}\n`;
+      save('a.csv', file(',,'));
+      save('b.csv', file('to-confirm,pending,1950'));
+      await copySongYears(dir);
+
+      expect(read('a.csv')).toBe(file('to-confirm,pending,1950'));
+    });
 
     it('does not make a year `confirmed` because the row without a year has that status', async () => {
       save('a.csv', `${HEAD}A,One,,${link('T1')},confirmed\nA,One,1984,${link('T1')},\n`);

@@ -45,6 +45,11 @@ describe('YearsPanel', () => {
     expect(textOf('years-left')).toBe('Do sprawdzenia: 5');
   });
 
+  it('counts the Unsure years among all songs, also while they wait for MusicBrainz', async () => {
+    await render({ done: 0, left: 13, unsure: 4 });
+    expect(textOf('years-unsure')).toBe('Niepewne · 4 z 13');
+  });
+
   const lightOf = (provider: string): string | null | undefined =>
     screen.byTestId(`year-provider-${provider}`)?.getAttribute('data-light');
 

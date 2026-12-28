@@ -12,7 +12,7 @@ test(
     await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 13 piosenek');
     await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 13');
     await expect(tv.getByTestId('years-percent')).toHaveText('0%');
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 13');
 
     await tv.getByTestId('year-check').click();
     await expect(tv.getByTestId('year-check')).toBeDisabled();

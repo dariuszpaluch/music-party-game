@@ -1,15 +1,18 @@
 import type { YearProvider } from '../../shared/years';
 import type { PickedCollections } from '../collections/collectionFilter';
-import { hasYearStatus, type CollectionFileRow } from '../collections/songYear';
+import { hasYearStatus, hasOnlyAiAnswer, type CollectionFileRow } from '../collections/songYear';
 
 const CACHE_LIFETIME_MS = 60_000;
 
 /**
- * `waitsFor`: what a check has to do. `musicBrainz`: ask both Year providers. `ai`: ask only AI. `saved-answer`: ask
- * nobody, the AI answer in the file confirms the year. null: the song waits for no check, but the host can still choose
- * it for a new one.
+ * `waitsFor`: what a check has to do. `both`: ask both Year providers. `musicBrainz` or `ai`: ask only this one, the file
+ * has the answer of the other. `saved-answer`: ask nobody, the AI answer in the file confirms the year. null: the song
+ * waits for no check, but the host can still choose it for a new one.
  */
-export type YearCheckSong = CollectionFileRow & { year: number; waitsFor: YearProvider | 'saved-answer' | null };
+export type YearCheckSong = CollectionFileRow & {
+  year: number;
+  waitsFor: 'both' | YearProvider | 'saved-answer' | null;
+};
 
 /** False when the host confirmed the year. */
 export const canCheck = ({ yearStatus }: YearCheckSong): boolean => yearStatus !== 'confirmed';
@@ -42,7 +45,7 @@ export const createYearCheckSongs = ({
 
   const findWaitsFor = (row: CollectionFileRow): YearCheckSong['waitsFor'] => {
     if (!hasYearStatus(row)) {
-      return 'musicBrainz';
+      return 'both';
     }
 
     if (row.yearStatus !== 'to-confirm') {
@@ -51,6 +54,10 @@ export const createYearCheckSongs = ({
 
     if (row.proposedAi === row.year) {
       return 'saved-answer';
+    }
+
+    if (hasOnlyAiAnswer(row)) {
+      return row.proposedAi === undefined ? 'both' : 'musicBrainz';
     }
 
     return hasAi && row.proposedAi === undefined ? 'ai' : null;

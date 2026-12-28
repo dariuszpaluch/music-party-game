@@ -60,7 +60,7 @@ export const YearsPanel = ({ onShowUnsure, refreshKey }: YearsPanelProps): React
       )}
       <div className={styles.unsureRow}>
         <h3 className={styles.legendInline} data-testid="years-unsure">
-          {t.yearsUnsureHeading(job.unsure, job.done)}
+          {t.yearsUnsureHeading(job.unsure, job.total)}
         </h3>
         <Button variant="tonal" iconRight="chevron-right" data-testid="years-show-unsure" onClick={onShowUnsure}>
           {t.yearsShowUnsure}

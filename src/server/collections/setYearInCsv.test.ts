@@ -6,7 +6,7 @@ const link = (id: string): string => `https://open.spotify.com/track/${id}`;
 const songYear = (
   year: number,
   yearStatus?: SongYear['yearStatus'],
-  proposedMusicBrainz?: number,
+  proposedMusicBrainz?: SongYear['proposedMusicBrainz'],
   proposedAi?: SongYear['proposedAi'],
 ): SongYear => ({
   year,
@@ -232,6 +232,28 @@ describe('setYearsInCsv', () => {
     expect(setYearInCsv(csv, 'T1', songYear(1980, 'auto-confirmed'))?.text).toBe(
       `year,proposed_musicbrainz,spotify,status\n1980,,${link('T1')},auto-confirmed\n1980,maybe,${link('T1')},auto-confirmed\n`,
     );
+  });
+
+  it.each<[string, SongYear]>([
+    ['a year', songYear(1980, 'to-confirm', 1975)],
+    ['no match', songYear(1980, 'to-confirm')],
+    ['nothing for a year that is confirmed', songYear(1980, 'auto-confirmed')],
+  ])('replaces an old `pending` of MusicBrainz with %s', (_, year) => {
+    const csv = `year,proposed_musicbrainz,spotify,status\n1980,pending,${link('T1')},to-confirm\n`;
+
+    expect(setYearInCsv(csv, 'T1', year)?.text).toBe(
+      `year,proposed_musicbrainz,spotify,status\n1980,${year.proposedMusicBrainz ?? ''},${link('T1')},${year.yearStatus}\n`,
+    );
+  });
+
+  it('writes `pending`, and the reader takes it back', () => {
+    const aiOnly = songYear(1980, 'to-confirm', 'pending', 1975);
+    const { text } = setYearInCsv(`year,spotify\n1980,${link('T1')}\n`, 'T1', aiOnly)!;
+
+    expect(text).toBe(
+      `year,spotify,status,proposed_musicbrainz,proposed_ai\n1980,${link('T1')},to-confirm,pending,1975\n`,
+    );
+    expect(parseCollectionRows(text).rows).toMatchObject([aiOnly]);
   });
 
   it.each([

@@ -65,7 +65,7 @@ describe('createMusicBrainz', () => {
     expect(sleeps.reduce((sum, ms) => sum + ms, 0)).toBeGreaterThanOrEqual(1000);
   });
 
-  it('asks again with no limit, with waits that grow from 1 s to an hour', async () => {
+  it('asks again with no limit, with waits that grow from 1 s to a minute', async () => {
     const { client, fetchMock } = setup([...Array.from({ length: 30 }, () => answer(503)), answer(200, HIT)]);
     const waits: number[] = [];
     const onRetry = ({ waitMs }: { waitMs: number }): void => void waits.push(waitMs / 1_000);
@@ -73,8 +73,20 @@ describe('createMusicBrainz', () => {
     await expect(client.searchRecordings('a', 'b', { onRetry })).resolves.toHaveLength(2);
 
     expect(fetchMock).toHaveBeenCalledTimes(31);
-    expect(waits.slice(0, 16)).toEqual([1, 1, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 3600, 3600]);
-    expect(waits.at(-1)).toBe(3600);
+    expect(waits.slice(0, 10)).toEqual([1, 1, 1, 2, 4, 8, 16, 32, 60, 60]);
+    expect(waits.at(-1)).toBe(60);
+  });
+
+  it('obeys a wait longer than a minute that MusicBrainz asks for, also after many failures', async () => {
+    const { client } = setup([
+      ...Array.from({ length: 10 }, () => answer(503)),
+      answer(503, {}, { 'Retry-After': '300' }),
+      answer(503, {}, { 'Retry-After': '5' }),
+      answer(200, HIT),
+    ]);
+    const waits: number[] = [];
+    await client.searchRecordings('a', 'b', { onRetry: ({ waitMs }) => void waits.push(waitMs / 1_000) });
+    expect(waits.slice(-3)).toEqual([60, 300, 60]);
   });
 
   it('a new search starts again with the short wait', async () => {

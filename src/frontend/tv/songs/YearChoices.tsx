@@ -9,14 +9,15 @@ import styles from './YearChoices.module.css';
 type ProposedYear = { year: number; sources: YearSource[] };
 
 const proposedYearsOf = ({ proposedMusicBrainz, proposedAi }: SongRow): ProposedYear[] => {
+  const musicBrainzYear = proposedMusicBrainz === 'pending' ? undefined : proposedMusicBrainz;
   const aiYear = proposedAi === 'unknown' ? undefined : proposedAi;
 
-  if (proposedMusicBrainz !== undefined && proposedMusicBrainz === aiYear) {
+  if (musicBrainzYear !== undefined && musicBrainzYear === aiYear) {
     return [{ year: aiYear, sources: ['musicBrainz', 'ai'] }];
   }
 
   return [
-    ...(proposedMusicBrainz === undefined ? [] : [{ year: proposedMusicBrainz, sources: ['musicBrainz' as const] }]),
+    ...(musicBrainzYear === undefined ? [] : [{ year: musicBrainzYear, sources: ['musicBrainz' as const] }]),
     ...(aiYear === undefined ? [] : [{ year: aiYear, sources: ['ai' as const] }]),
   ];
 };
@@ -86,6 +87,7 @@ export const YearChoices = ({
       ))}
       {children}
       {song.proposedMusicBrainz === undefined && <span className={styles.noYear}>{t.songsNoMusicBrainzYear}</span>}
+      {song.proposedMusicBrainz === 'pending' && <span className={styles.noYear}>{t.songsMusicBrainzWaiting}</span>}
       {song.proposedAi === 'unknown' && <span className={styles.noYear}>{t.songsNoAiYear}</span>}
     </div>
   );

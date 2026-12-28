@@ -28,6 +28,8 @@ describe('findGameYear', () => {
   it.each<[string, Partial<CollectionFileRow>, number | undefined]>([
     ['MusicBrainz before AI', { proposedMusicBrainz: 1973, proposedAi: 1980 }, 1973],
     ['AI without a MusicBrainz year', { proposedAi: 1980 }, 1980],
+    ['AI while MusicBrainz did not answer', { proposedMusicBrainz: 'pending', proposedAi: 1980 }, 1980],
+    ['the file while only AI answered', { proposedMusicBrainz: 'pending', proposedAi: 'unknown' }, 2004],
     ['the file when AI does not know the year', { proposedAi: 'unknown' }, 2004],
     ['the file without a Proposed year', {}, 2004],
     ['the file for a year that the host chose', { yearStatus: 'confirmed', proposedMusicBrainz: 1973 }, 2004],

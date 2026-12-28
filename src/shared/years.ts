@@ -28,9 +28,9 @@ export type YearProviderWork = { state: 'idle' | 'asking' | 'retrying'; current:
 
 /**
  * `total` counts the songs with a year in the files, also those with a year that the host confirmed. `done` counts those
- * with a year status, `unsure` the Unsure years among them. `left` counts the
- * songs that a check of all songs still has to take, also a song whose rows differ, and with an AI key an Unsure year
- * that AI did not see. `stopped`: the reason that stopped the last run or one of its Year providers.
+ * with a year status, but not those that still wait for MusicBrainz. `unsure` counts all the Unsure years. `left` counts
+ * the songs that a check of all songs still has to take, also a song whose rows differ, an Unsure year that waits for
+ * MusicBrainz, and with an AI key an Unsure year that AI did not see. `stopped`: the reason that stopped the last run or one of its Year providers.
  * `reachedAiLimit`: how many songs the run may ask AI about, when it did and more songs could use AI. null: nothing to
  * ask the host about.
  * `queued`: the songs that wait for a Year provider. `run` counts only the songs of the current run, or of the last one:
@@ -53,6 +53,9 @@ export type YearsStatus = { job: YearCheckStatus; ai: YearAiState };
 
 /** The answer of AI to the question for the Original year. `unknown`: AI gave no year. */
 export type AiAnswer = number | 'unknown';
+
+/** What a file keeps of the answer of MusicBrainz. `pending`: only AI answered, and MusicBrainz did not answer yet. */
+export type ProposedMusicBrainz = number | 'pending';
 
 export const CONFIRMED_YEAR_MIN = 1900;
 export const CONFIRMED_YEAR_MAX = 2100;

@@ -18,7 +18,8 @@ export const FoundYears = ({ song }: { song: SongRow }): ReactNode => {
   const t = useTvText();
   // The file does not say who confirmed the year. Only without the same AI year it was MusicBrainz for sure.
   const isConfirmedByMusicBrainz = song.source === 'auto-confirmed' && song.proposedAi !== song.year;
-  const musicBrainzYear = isConfirmedByMusicBrainz ? song.year : song.proposedMusicBrainz;
+  const proposedYear = song.proposedMusicBrainz === 'pending' ? undefined : song.proposedMusicBrainz;
+  const musicBrainzYear = isConfirmedByMusicBrainz ? song.year : proposedYear;
 
   if (musicBrainzYear === undefined && song.proposedAi === undefined) {
     return null;
