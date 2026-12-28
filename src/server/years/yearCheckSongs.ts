@@ -6,8 +6,8 @@ const CACHE_LIFETIME_MS = 60_000;
 
 /**
  * `waitsFor`: what a check has to do. `both`: ask both Year providers. `musicBrainz` or `ai`: ask only this one, the file
- * has the answer of the other. `saved-answer`: ask nobody, the AI answer in the file confirms the year. null: the song waits for no check, but the host can still choose
- * it for a new one.
+ * has the answer of the other. `saved-answer`: ask nobody, the AI answer in the file confirms the year. null: the song
+ * waits for no check, but the host can still choose it for a new one.
  */
 export type YearCheckSong = CollectionFileRow & {
   year: number;
