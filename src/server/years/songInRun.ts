@@ -5,8 +5,8 @@ import type { YearCheckSong } from './yearCheckSongs';
 
 /**
  * A song of a run with the answers so far. `undefined`: no answer yet. `failed`: the question about this song failed.
- * `year`: the Collection year that the answers are compared with. `hasOldResult`: the file has a finished result, which
- * only a new finished one may replace. `savedAi`: the AI answer that the file has next to `pending`.
+ * `year`: the Collection year that the answers are compared with. `hasFinishedResult`: the file has
+ * one, and only a new one may replace it. `savedAi`: the AI answer that the file has next to `pending`.
  * `isBeingWritten`: the song is settled, and later answers do not count.
  */
 export type SongInRun = YearsCurrent & {
@@ -14,7 +14,7 @@ export type SongInRun = YearsCurrent & {
   isChosen: boolean;
   musicBrainz: number | 'no-match' | undefined;
   ai: AiAnswer | 'failed' | undefined;
-  hasOldResult: boolean;
+  hasFinishedResult: boolean;
   savedAi: AiAnswer | undefined;
   isBeingWritten: boolean;
 };
@@ -41,7 +41,7 @@ export const withKnownAnswers = (song: SongInRun, file: YearCheckSong): SongInRu
     title,
     artist,
     year,
-    hasOldResult: hasFinishedResult(file),
+    hasFinishedResult: hasFinishedResult(file),
     savedAi: hasOnlyAiAnswer(file) ? file.proposedAi : undefined,
   };
 
@@ -64,7 +64,7 @@ export const toSongInRun = (file: YearCheckSong, isChosen: boolean): SongInRun =
   isChosen,
   musicBrainz: undefined,
   ai: undefined,
-  hasOldResult: false,
+  hasFinishedResult: false,
   savedAi: undefined,
   isBeingWritten: false,
 });
@@ -84,7 +84,7 @@ export type SongOutcome = 'wait' | 'write' | 'give-up';
  * its limit is 0, so MusicBrainz decides alone.
  */
 export const findOutcome = (
-  { year, musicBrainz, ai, hasOldResult }: SongInRun,
+  { year, musicBrainz, ai, hasFinishedResult }: SongInRun,
   { canAnswer, hasAi }: { canAnswer: Record<YearProvider, boolean>; hasAi: boolean },
 ): SongOutcome => {
   if (musicBrainz === year || ai === year) {
@@ -95,9 +95,9 @@ export const findOutcome = (
     return 'wait';
   }
 
-  const keepsOldResult = hasOldResult && hasAi && ai === undefined;
+  const shouldKeepFinishedResult = hasFinishedResult && hasAi && ai === undefined;
 
-  return musicBrainz === undefined || ai === 'failed' || keepsOldResult ? 'give-up' : 'write';
+  return musicBrainz === undefined || ai === 'failed' || shouldKeepFinishedResult ? 'give-up' : 'write';
 };
 
 /**

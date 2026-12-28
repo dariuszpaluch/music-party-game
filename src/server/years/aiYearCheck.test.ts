@@ -641,9 +641,9 @@ describe('the AI second opinion of the Year check', () => {
   });
 
   it.each([
-    ['MusicBrainz answered first: the next check asks AI again', 'ai', ',,', 2],
-    ['AI answered first: its answer is in the file already', 'musicBrainz', 'to-confirm,pending,1973', 1],
-  ] as const)('changes no year when the log cannot be written; %s', async (_, last, cells, questions) => {
+    ['MusicBrainz answered first: the next check asks AI again', 'ai', ',,', ['A', 'A']],
+    ['AI answered first: its answer is in the file already', 'musicBrainz', 'to-confirm,pending,1973', ['A']],
+  ] as const)('changes no year when the log cannot be written; %s', async (_, last, cells, asked) => {
     save(song('A', 2004));
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
     mkdirSync(path.join(dir, 'year-changes.log'));
@@ -657,7 +657,7 @@ describe('the AI second opinion of the Year check', () => {
     expect(read()).toBe(song('A', 2004, cells));
     rmSync(path.join(dir, 'year-changes.log'), { recursive: true });
     expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
-    expect(ai.asked).toHaveLength(questions);
+    expect(ai.asked).toEqual(asked.map(keyOf));
     expect(read()).toBe(song('A', 1973, 'auto-confirmed,,1973'));
   });
 

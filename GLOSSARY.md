@@ -99,6 +99,10 @@ _PL_: niepewny rok
 **Year status**:
 The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. `confirmed`: the host chose it. `auto-confirmed`: the **Year check** confirmed it. `to-confirm`: the host must decide. An empty or unknown value means "not checked".
 
+**Finished result**:
+The result of a **Year check** that waits for no answer of MusicBrainz: the **Year status** `auto-confirmed`, or `to-confirm` without `pending` (also no match). A new **Year check** replaces it only with another finished result.
+_PL_: pełny wynik
+
 **Confirmed year**:
 A **Collection year** that the host chose (`confirmed`) or that the **Year check** confirmed (`auto-confirmed`). The **Year status** says it. A **Year check** does not check it again by itself.
 _PL_: rok potwierdzony

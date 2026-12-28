@@ -139,6 +139,8 @@ class WriteFailed extends Error {
   }
 }
 
+const hasKeptResultOfFile = ({ isChosen, hasFinishedResult }: SongInRun): boolean => isChosen && hasFinishedResult;
+
 const messagesOf = (error: unknown): string => {
   if (!(error instanceof Error)) {
     return String(error);
@@ -300,7 +302,6 @@ export const createYearCheck = ({
     run.doneSongs += run.songs.delete(spotifyId) ? 1 : 0;
   };
 
-  /** Saves the paid answer. The song stays in the run and waits for MusicBrainz. */
   const writeAiAnswer = async (spotifyId: string): Promise<void> => {
     const song = run.songs.get(spotifyId);
     const aiOnlyYear = song && !song.isBeingWritten && !run.isBroken ? toAiOnlyYear(song) : undefined;
@@ -637,9 +638,10 @@ export const createYearCheck = ({
     const openRun = findOpenRun();
     const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
     const chosen = new Set(chosenIds);
-    // After a restart, `pending` in the file means that AI answered already.
-    const asksAgain = ({ spotifyId, waitsFor }: YearCheckSong): boolean =>
-      chosen.has(spotifyId) && !('waitingIds' in choice && waitsFor === 'musicBrainz');
+    const wasAnsweredBeforeResume = ({ waitsFor }: YearCheckSong): boolean =>
+      'waitingIds' in choice && waitsFor === 'musicBrainz';
+    const shouldAskAgain = (file: YearCheckSong): boolean =>
+      chosen.has(file.spotifyId) && !wasAnsweredBeforeResume(file);
 
     const findKeptMusicBrainz = (file: YearCheckSong): SongInRun['musicBrainz'] => {
       const missed = 'waitingIds' in choice ? choice.missedByAi?.get(file.spotifyId) : undefined;
@@ -651,7 +653,7 @@ export const createYearCheck = ({
       .filter((id) => checkable.has(id) && !openRun?.songs.has(id))
       .map((id) => checkable.get(id)!)
       .map((file) =>
-        withKnownAnswers({ ...toSongInRun(file, asksAgain(file)), musicBrainz: findKeptMusicBrainz(file) }, file),
+        withKnownAnswers({ ...toSongInRun(file, shouldAskAgain(file)), musicBrainz: findKeptMusicBrainz(file) }, file),
       );
 
     if (openRun) {
@@ -698,10 +700,7 @@ export const createYearCheck = ({
     const missed = [...missedByAi.values()];
     const waitingIds = missed.map(({ spotifyId }) => spotifyId);
     const finishedIds = waitingIds.filter((id) => !limitedRun.songs.has(id));
-    // The file kept the old result of these songs, so they do not wait for a check: they have to be chosen again.
-    const chosenIds = missed
-      .filter(({ isChosen, hasOldResult }) => isChosen && hasOldResult)
-      .map(({ spotifyId }) => spotifyId);
+    const chosenIds = missed.filter(hasKeptResultOfFile).map(({ spotifyId }) => spotifyId);
     limitedRun.isAiLimitReached = false;
     limitedRun.missedByAi = new Map();
 

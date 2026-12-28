@@ -73,7 +73,6 @@ export const hasFinishedResult = ({
 const rankOf = (status: SongYearStatus | undefined): number =>
   status ? SONG_YEAR_STATUSES.indexOf(status) : SONG_YEAR_STATUSES.length;
 
-/** A finished result, also no match, comes before `pending`. */
 const orderOfMusicBrainz = (proposed: ProposedMusicBrainz | undefined): number =>
   proposed === 'pending' ? Infinity : (proposed ?? Number.MAX_SAFE_INTEGER);
 
