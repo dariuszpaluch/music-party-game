@@ -28,6 +28,7 @@ import {
   toAiOnlyYear,
   toSongInRun,
   withKnownAnswers,
+  withSavedAi,
   type SongInRun,
   type SongOutcome,
 } from './songInRun';
@@ -273,6 +274,8 @@ export const createYearCheck = ({
     return isAsked || (run.state === 'open' && !isClosed);
   };
 
+  const withFinalAi = (song: SongInRun): SongInRun => withSavedAi(song, canAnswer('ai', song.spotifyId));
+
   const giveUp = ({ spotifyId }: SongInRun): void => {
     run.songs.delete(spotifyId);
     run.doneSongs += run.state === 'open' ? 1 : 0;
@@ -291,7 +294,7 @@ export const createYearCheck = ({
       return;
     }
 
-    await save(writeCheckedYear(dir, spotifyId, toCheckedYear(song)), spotifyId);
+    await save(writeCheckedYear(dir, spotifyId, toCheckedYear(withFinalAi(song))), spotifyId);
     run.doneSongs += run.songs.delete(spotifyId) ? 1 : 0;
   };
 
@@ -329,7 +332,7 @@ export const createYearCheck = ({
   };
 
   const findOutcomeOf = (song: SongInRun): SongOutcome =>
-    findOutcome(song, {
+    findOutcome(withFinalAi(song), {
       canAnswer: {
         musicBrainz: canAnswer('musicBrainz', song.spotifyId),
         ai: canAnswer('ai', song.spotifyId),
@@ -350,7 +353,7 @@ export const createYearCheck = ({
       }
 
       if (musicBrainz !== song.year) {
-        reportAiLimit(song);
+        reportAiLimit(withFinalAi(song));
       }
 
       if (outcome === 'give-up' || run.isBroken) {
@@ -718,7 +721,8 @@ export const createYearCheck = ({
     /**
      * The requests in progress still give their results, but no new one starts. A song that waits for a new try at
      * MusicBrainz gets no result of it: the file keeps `pending` when AI answered. A song that MusicBrainz answered and
-     * that waits for AI is saved without an AI answer. A song with a finished result keeps it until both answered.
+     * that waits for AI is saved with the AI answer that the file has next to `pending`, or without one. A song with a
+     * finished result keeps it until both answered.
      */
     stop: (): void => {
       stopCount += 1;
