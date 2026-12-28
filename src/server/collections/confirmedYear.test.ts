@@ -416,12 +416,16 @@ describe('the writes of the Year check', () => {
       expect(read('a.csv')).toBe(HEAD + rows);
     });
 
-    it('lowers no `auto-confirmed` song to an answer that waits for MusicBrainz, but writes the full result', async () => {
-      save('a.csv', `${WITH_AI}A,One,1970,${link('T1')},auto-confirmed,,\n`);
+    it.each([
+      ['an `auto-confirmed` song', 'auto-confirmed,,'],
+      ['a year of MusicBrainz', 'to-confirm,1960,unknown'],
+      ['no match', 'to-confirm,,unknown'],
+    ])('writes no answer that waits for MusicBrainz over %s, but writes the full result', async (_, cells) => {
+      save('a.csv', `${WITH_AI}A,One,1970,${link('T1')},${cells}\n`);
       const aiOnly: CheckedYear = { ...toConfirm(1970), proposedMusicBrainz: 'pending', proposedAi: 1965 };
 
       expect(await writeCheckedYear(dir, 'T1', aiOnly)).toBe(false);
-      expect(read('a.csv')).toBe(`${WITH_AI}A,One,1970,${link('T1')},auto-confirmed,,\n`);
+      expect(read('a.csv')).toBe(`${WITH_AI}A,One,1970,${link('T1')},${cells}\n`);
       expect(await writeCheckedYear(dir, 'T1', { ...aiOnly, proposedMusicBrainz: undefined })).toBe(true);
       expect(read('a.csv')).toBe(`${WITH_AI}A,One,1970,${link('T1')},to-confirm,,1965\n`);
     });
@@ -502,6 +506,26 @@ describe('the writes of the Year check', () => {
       await copySongYears(dir);
 
       expect([read('a.csv'), read('b.csv'), read('c.csv')]).toEqual(Array(3).fill(file(finished)));
+    });
+
+    it.each([
+      ['a year of MusicBrainz', 'to-confirm,1973,unknown'],
+      ['no match', 'to-confirm,,1965'],
+    ])('copies %s over a `pending` of an earlier Collection year, in every order of the files', async (_, cells) => {
+      const file = (year: number, rowCells: string): string => `${WITH_AI}A,One,${year},${link('T1')},${rowCells}\n`;
+      const finished = file(2004, cells);
+      const later = file(2010, 'to-confirm,1950,1950');
+      const waiting = file(1990, 'to-confirm,pending,1980');
+
+      for (const files of [
+        [finished, later, waiting],
+        [later, waiting, finished],
+        [waiting, finished, later],
+      ]) {
+        files.forEach((text, index) => save(`${index}.csv`, text));
+        await copySongYears(dir);
+        expect(files.map((_text, index) => read(`${index}.csv`))).toEqual(Array(3).fill(finished));
+      }
     });
 
     it('copies a `pending` with its AI answer to a row that is not checked', async () => {

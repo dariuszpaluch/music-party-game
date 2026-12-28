@@ -64,8 +64,8 @@ type Run = {
   /** The files cannot be read or written: no result is saved any more. */
   isBroken: boolean;
   isAiLimitReached: boolean;
-  /** The songs that got no question to AI because of the limit. */
-  missedByAi: Set<string>;
+  /** The songs that got no question to AI because of the limit, by Spotify id. */
+  missedByAi: Map<string, SongInRun>;
   /** The run ends when the last one ends. */
   openTasks: number;
   /** Aborted to end the wait for a new try at MusicBrainz. Each question has a new one. */
@@ -101,7 +101,7 @@ const createRun = ({
   isCopied: false,
   isBroken: false,
   isAiLimitReached: false,
-  missedByAi: new Set(),
+  missedByAi: new Map(),
   openTasks: 0,
   retries: new AbortController(),
   copyOnlySongs,
@@ -305,14 +305,14 @@ export const createYearCheck = ({
     }
   };
 
-  const reportAiLimit = ({ spotifyId, musicBrainz, ai: answer }: SongInRun): void => {
-    const missesAiAnswer = musicBrainz !== undefined && answer === undefined;
+  const reportAiLimit = (song: SongInRun): void => {
+    const missesAiAnswer = song.musicBrainz !== undefined && song.ai === undefined;
 
     if (!run.isAiLimitReached || run.state !== 'open' || !missesAiAnswer) {
       return;
     }
 
-    run.missedByAi.add(spotifyId);
+    run.missedByAi.set(song.spotifyId, song);
 
     if (run.stopReason === null) {
       run.stopReason = 'ai-limit-reached';
@@ -330,8 +330,11 @@ export const createYearCheck = ({
 
   const findOutcomeOf = (song: SongInRun): SongOutcome =>
     findOutcome(song, {
-      musicBrainz: canAnswer('musicBrainz', song.spotifyId),
-      ai: canAnswer('ai', song.spotifyId),
+      canAnswer: {
+        musicBrainz: canAnswer('musicBrainz', song.spotifyId),
+        ai: canAnswer('ai', song.spotifyId),
+      },
+      hasAi,
     });
 
   /** Writes or gives up every song that no provider can still answer about, or that an answer confirms. */
@@ -677,10 +680,15 @@ export const createYearCheck = ({
       return;
     }
 
-    const waitingIds = [...limitedRun.missedByAi];
+    const missed = [...limitedRun.missedByAi.values()];
+    const waitingIds = missed.map(({ spotifyId }) => spotifyId);
     const finishedIds = waitingIds.filter((id) => !limitedRun.songs.has(id));
+    // The file kept the old result of these songs, so they do not wait for a check: they have to be chosen again.
+    const chosenIds = missed
+      .filter(({ isChosen, hasOldResult }) => isChosen && hasOldResult)
+      .map(({ spotifyId }) => spotifyId);
     limitedRun.isAiLimitReached = false;
-    limitedRun.missedByAi = new Set();
+    limitedRun.missedByAi = new Map();
 
     if (limitedRun.state === 'open') {
       limitedRun.askedSongs = 0;
@@ -688,7 +696,7 @@ export const createYearCheck = ({
       setWorker('ai', { isClosed: false });
     }
 
-    await start({ waitingIds });
+    await start({ spotifyIds: chosenIds, waitingIds });
 
     if (run === limitedRun) {
       run.doneSongs -= finishedIds.filter((id) => run.songs.has(id)).length;
@@ -709,7 +717,8 @@ export const createYearCheck = ({
     start,
     /**
      * The requests in progress still give their results, but no new one starts. A song that waits for a new try at
-     * MusicBrainz gets no result of it: the file keeps `pending` when AI answered. A song that MusicBrainz answered and that waits for AI is saved without an AI answer.
+     * MusicBrainz gets no result of it: the file keeps `pending` when AI answered. A song that MusicBrainz answered and
+     * that waits for AI is saved without an AI answer. A song with a finished result keeps it until both answered.
      */
     stop: (): void => {
       stopCount += 1;

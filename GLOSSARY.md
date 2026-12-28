@@ -79,7 +79,7 @@ A service that a **Year check** asks for the **Original year**: MusicBrainz or A
 _PL_: provider
 
 **Collection year**:
-The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it, except for an **Unsure year**.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. A `to-confirm` row with `pending` is weaker than one without it. The **Deck** uses it, except for an **Unsure year**.
 _PL_: rok z CSV
 
 **Original year**:

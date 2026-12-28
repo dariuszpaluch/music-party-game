@@ -426,31 +426,117 @@ describe('the AI second opinion of the Year check', () => {
       await untilIdle();
     });
 
-    it('a chosen `auto-confirmed` song keeps its status until both answers are there', async () => {
-      const confirmed = song('A', 2004, 'auto-confirmed,,');
-      save(confirmed);
-      await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1980 } });
-      const held = await answerOnlyAi(confirmed, 'A', { spotifyIds: ['A'] });
-      expect(ai.asked).toEqual([keyOf('A')]);
-      expect(await job()).toMatchObject({ done: 1, unsure: 0, run: { done: 0, left: 1 } });
-      expect(read()).toBe(confirmed);
-      held.release();
-      await untilIdle();
-      expect(read()).toBe(song('A', 2004, 'to-confirm,1973,1980'));
+    it.each(
+      ['a stop', 'the AI limit', 'an AI failure'].flatMap((end) =>
+        ['auto-confirmed,,', 'to-confirm,1970,1980'].map((cells) => [end, cells]),
+      ),
+    )(
+      'a chosen song with a finished result keeps it when only MusicBrainz answered before %s: %s',
+      async (end, cells) => {
+        const kept = song('A', 2004, cells);
+        save(kept);
+        save(WAITS_FOR_AI, 'b.csv');
+        await start({ musicBrainzYears: { A: 1973 } }, { limit: end === 'the AI limit' ? 1 : LIMIT });
+        const held = holdAi('X');
+
+        if (end === 'an AI failure') {
+          const { findYear } = ai;
+          ai.findYear = (asked) => findYear(asked).then(() => Promise.reject(new Error('no credits')));
+        }
+
+        await post('check', { spotifyIds: ['X', 'A'] });
+        await held.asked;
+        await until(async () => (await job()).providers.musicBrainz.state === 'idle');
+        expect(musicBrainz.asked).toEqual(['X', 'A'].map(keyOf));
+
+        if (end === 'a stop') {
+          await post('stop');
+        }
+
+        held.release();
+        expect(await untilIdle()).toMatchObject({ queued: [], run: { left: 0 } });
+        expect(ai.asked).toEqual([keyOf('X')]);
+        expect(read()).toBe(kept);
+      },
+    );
+
+    it('a chosen `auto-confirmed` song gets the result of MusicBrainz alone without an API key', async () => {
+      save(song('A', 2004, 'auto-confirmed,,'));
+      await start({ musicBrainzYears: { A: 1973 } }, { hasKey: false });
+      await runCheck(['A']);
+      expect(read()).toBe(song('A', 2004, 'to-confirm,1973,'));
     });
 
-    it.each(['to-confirm,1973,unknown', 'to-confirm,pending,unknown'])(
-      'a chosen `to-confirm` song gets new answers of both: %s',
+    it('a chosen `auto-confirmed` song that the AI limit left out is checked when the host allows more', async () => {
+      save(song('X', 1990) + song('A', 2004, 'auto-confirmed,,'));
+      await start({ musicBrainzYears: { A: 1973 } }, { limit: 1 });
+      expect(await runCheck(['X', 'A'])).toMatchObject({ stopped: 'ai-limit-reached', reachedAiLimit: 1 });
+      await post('more-ai');
+      expect(await untilIdle()).toMatchObject({ stopped: null, reachedAiLimit: null });
+      expect(ai.asked).toEqual(['X', 'A'].map(keyOf));
+      expect(read()).toBe(song('X', 1990, 'to-confirm,,unknown') + song('A', 2004, 'to-confirm,1973,unknown'));
+    });
+
+    const FINISHED = ['auto-confirmed,,', 'to-confirm,1973,unknown', 'to-confirm,,unknown'];
+
+    it.each(FINISHED)(
+      'a chosen song with a finished result keeps it until both answers are there: %s',
       async (cells) => {
-        save(song('A', 2004, cells));
+        const finished = song('A', 2004, cells);
+        const unsure = cells.startsWith('to-confirm') ? 1 : 0;
+        save(finished);
         await start({ musicBrainzYears: { A: 1975 }, aiYears: { A: 1980 } });
-        const held = await answerOnlyAi(aiOnly('A', 1980), 'A', { spotifyIds: ['A'] });
+        const held = await answerOnlyAi(finished, 'A', { spotifyIds: ['A'] });
         expect(ai.asked).toEqual([keyOf('A')]);
+        expect(await job()).toMatchObject({ done: 1, left: 0, unsure, run: { done: 0, left: 1 } });
+        expect(read()).toBe(finished);
         held.release();
-        expect(await untilIdle()).toMatchObject({ left: 0 });
+        expect(await untilIdle()).toMatchObject({ done: 1, left: 0, unsure: 1, run: { done: 1, left: 0 } });
         expect(read()).toBe(song('A', 2004, 'to-confirm,1975,1980'));
       },
     );
+
+    it.each(['a stop', 'an error of MusicBrainz'].flatMap((end) => FINISHED.map((cells) => [end, cells])))(
+      'a chosen song with a finished result keeps it in every file after %s: %s',
+      async (end, cells) => {
+        const finished = song('A', 2004, cells);
+        save(finished);
+        save(finished, 'b.csv');
+        await start({ aiYears: { A: 1980 } });
+        const failed = createGate();
+
+        musicBrainz.searchRecordings = async (_title, _artist, options) => {
+          options?.signal?.addEventListener('abort', failed.open);
+          await failed.opened;
+
+          throw new Error('bad answer');
+        };
+
+        await post('check', { spotifyIds: ['A'] });
+        await until(async () => ai.asked.length === 1 && (await job()).providers.ai.state === 'idle');
+        const tab = cells.startsWith('to-confirm') ? 'unsure' : 'confirmed';
+        expect((await songOf(tab)).map(({ spotifyId }) => spotifyId)).toEqual(['A']);
+
+        if (end === 'a stop') {
+          await post('stop');
+        } else {
+          failed.open();
+        }
+
+        expect(await untilIdle()).toMatchObject({ done: 1, left: 0, queued: [], run: { left: 0 } });
+        expect([read(), read('b.csv')]).toEqual([finished, finished]);
+      },
+    );
+
+    it('a chosen song with `pending` gets new answers of both, and the one of AI at once', async () => {
+      save(song('A', 2004, 'to-confirm,pending,unknown'));
+      await start({ musicBrainzYears: { A: 1975 }, aiYears: { A: 1980 } });
+      const held = await answerOnlyAi(aiOnly('A', 1980), 'A', { spotifyIds: ['A'] });
+      expect(ai.asked).toEqual([keyOf('A')]);
+      held.release();
+      expect(await untilIdle()).toMatchObject({ left: 0 });
+      expect(read()).toBe(song('A', 2004, 'to-confirm,1975,1980'));
+    });
   });
 
   it('logs a MusicBrainz that fails for long once for each longer wait, not at each try', async () => {

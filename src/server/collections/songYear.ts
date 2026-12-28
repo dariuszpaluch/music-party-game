@@ -63,6 +63,13 @@ export const compareInListOrder = (
 export const hasCheckResult = (row: CollectionFileRow): boolean =>
   row.yearStatus === 'auto-confirmed' || isUnsureYear(row);
 
+/** The file has a check result that waits for no answer of MusicBrainz. Only another finished result may replace it. */
+export const hasFinishedResult = ({
+  yearStatus,
+  proposedMusicBrainz,
+}: Pick<CollectionFileRow, 'yearStatus' | 'proposedMusicBrainz'>): boolean =>
+  yearStatus === 'auto-confirmed' || (yearStatus === 'to-confirm' && proposedMusicBrainz !== 'pending');
+
 const rankOf = (status: SongYearStatus | undefined): number =>
   status ? SONG_YEAR_STATUSES.indexOf(status) : SONG_YEAR_STATUSES.length;
 
@@ -91,6 +98,10 @@ const hasStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): bool
     return rankOf(row.yearStatus) < rankOf(other.yearStatus);
   }
 
+  if (hasOnlyAiAnswer(row) !== hasOnlyAiAnswer(other)) {
+    return hasOnlyAiAnswer(other);
+  }
+
   if (row.year !== other.year) {
     return row.year < other.year;
   }
@@ -115,9 +126,10 @@ const withStrongerYear = (row: CollectionFileRow, other: CollectionFileRow): Col
 
 /**
  * One row for each song: the first one, with the year, the status and the Proposed years of the strongest repeat. A row
- * without a year is the weakest. Then the strongest Year status wins, then the earliest year. Of two rows with the same
- * year and status, the one with a Proposed year of MusicBrainz is stronger, then the earliest one. No match comes after
- * every year, and `pending` after no match. Then the same for AI, where `unknown` comes after every year.
+ * without a year is the weakest. Then the strongest Year status wins. Of two `to-confirm` rows, a finished one beats one
+ * with `pending`, whatever the year. Then the earliest year wins. Of two rows with the same year and status, the one
+ * with a Proposed year of MusicBrainz is stronger, then the earliest one. No match comes after every year. Then the same
+ * for AI, where `unknown` comes after every year.
  */
 export const mergeRepeats = (rows: readonly CollectionFileRow[]): CollectionFileRow[] => {
   const bySpotifyId = new Map<string, CollectionFileRow>();

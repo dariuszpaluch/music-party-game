@@ -1,18 +1,19 @@
 import type { AiAnswer, YearProvider, YearsCurrent } from '../../shared/years';
 import type { CheckedYear } from '../collections/confirmedYear';
+import { hasFinishedResult } from '../collections/songYear';
 import type { YearCheckSong } from './yearCheckSongs';
 
 /**
  * A song of a run with the answers so far. `undefined`: no answer yet. `failed`: the question about this song failed.
- * `year`: the Collection year that the answers are compared with. `isSavedForAi`: the file has the MusicBrainz result
- * already, only AI is missing. `isBeingWritten`: the song is settled, and later answers do not count.
+ * `year`: the Collection year that the answers are compared with. `hasOldResult`: the file has a finished result, which
+ * only a new finished one may replace. `isBeingWritten`: the song is settled, and later answers do not count.
  */
 export type SongInRun = YearsCurrent & {
   year: number;
   isChosen: boolean;
   musicBrainz: number | 'no-match' | undefined;
   ai: AiAnswer | 'failed' | undefined;
-  isSavedForAi: boolean;
+  hasOldResult: boolean;
   isBeingWritten: boolean;
 };
 
@@ -32,8 +33,8 @@ const savedAi = ({ waitsFor, proposedAi }: YearCheckSong): SongInRun['ai'] =>
 
 /** Adds the answers that need no new request. A chosen song gets none: the host asked for new answers. */
 export const withKnownAnswers = (song: SongInRun, file: YearCheckSong): SongInRun => {
-  const { title, artist, year, waitsFor } = file;
-  const current = { ...song, title, artist, year };
+  const { title, artist, year } = file;
+  const current = { ...song, title, artist, year, hasOldResult: hasFinishedResult(file) };
 
   if (song.isChosen) {
     return current;
@@ -43,7 +44,6 @@ export const withKnownAnswers = (song: SongInRun, file: YearCheckSong): SongInRu
     ...current,
     musicBrainz: song.musicBrainz ?? savedMusicBrainz(file),
     ai: song.ai ?? savedAi(file),
-    isSavedForAi: waitsFor === 'ai',
   };
 };
 
@@ -55,17 +55,20 @@ export const toSongInRun = (file: YearCheckSong, isChosen: boolean): SongInRun =
   isChosen,
   musicBrainz: undefined,
   ai: undefined,
-  isSavedForAi: false,
+  hasOldResult: false,
   isBeingWritten: false,
 });
 
 /** `give-up`: the file keeps what it has, so the song still waits for a check. */
 export type SongOutcome = 'wait' | 'write' | 'give-up';
 
-/** `canAnswer`: the providers that can still answer about the song in this run. */
+/**
+ * `canAnswer`: the providers that can still answer about the song in this run. `hasAi`: false when AI is not set up, so
+ * MusicBrainz decides alone.
+ */
 export const findOutcome = (
-  { year, musicBrainz, ai, isSavedForAi }: SongInRun,
-  canAnswer: Record<YearProvider, boolean>,
+  { year, musicBrainz, ai, hasOldResult }: SongInRun,
+  { canAnswer, hasAi }: { canAnswer: Record<YearProvider, boolean>; hasAi: boolean },
 ): SongOutcome => {
   if (musicBrainz === year || ai === year) {
     return 'write';
@@ -75,12 +78,15 @@ export const findOutcome = (
     return 'wait';
   }
 
-  const hasNothingNew = isSavedForAi && ai === undefined;
+  const keepsOldResult = hasOldResult && hasAi && ai === undefined;
 
-  return musicBrainz === undefined || ai === 'failed' || hasNothingNew ? 'give-up' : 'write';
+  return musicBrainz === undefined || ai === 'failed' || keepsOldResult ? 'give-up' : 'write';
 };
 
-/** The AI answer to write before MusicBrainz answers. Undefined: there is none, or a full result can be written. */
+/**
+ * The AI answer to write before MusicBrainz answers. Undefined: there is none, or a full result can be written.
+ * `writeCheckedYear` does not write it over a finished result.
+ */
 export const toAiOnlyYear = ({ year, musicBrainz, ai }: SongInRun): CheckedYear | undefined =>
   musicBrainz !== undefined || ai === undefined || ai === 'failed' || ai === year
     ? undefined
