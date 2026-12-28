@@ -8,7 +8,8 @@ const MIN_GAP_MS = 1100;
 const FIRST_RETRY_WAIT_MS = 1_000;
 // A busy MusicBrainz refuses many requests in a row, and asks for a new one after 1 s.
 const SHORT_RETRIES = 3;
-const MAX_RETRY_WAIT_MS = 3_600_000;
+const MAX_GROWING_WAIT_MS = 60_000;
+const MAX_ASKED_WAIT_MS = 3_600_000;
 const SEARCH_LIMIT = 25;
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -65,7 +66,7 @@ const retryWaitOf = (error: unknown, attempt: number): number => {
   const growingMs = FIRST_RETRY_WAIT_MS * 2 ** Math.max(0, attempt - SHORT_RETRIES + 1);
   const askedMs = error instanceof RefusedRequest ? error.retryAfterMs : 0;
 
-  return Math.min(Math.max(growingMs, askedMs), MAX_RETRY_WAIT_MS);
+  return Math.max(Math.min(growingMs, MAX_GROWING_WAIT_MS), Math.min(askedMs, MAX_ASKED_WAIT_MS));
 };
 
 type Options = {
@@ -79,7 +80,7 @@ type Options = {
 /**
  * One request at a time, at least 1.1 s apart. A bad query (empty text, 400) gives no hits. Any other failure (an error
  * status, an answer without a list of recordings, a timeout, no network) is tried again with no limit: the wait grows
- * from 1 s to an hour, or is as long as MusicBrainz asks.
+ * from 1 s to a minute, or is as long as MusicBrainz asks, up to an hour.
  */
 export const createMusicBrainz = ({
   contact,
