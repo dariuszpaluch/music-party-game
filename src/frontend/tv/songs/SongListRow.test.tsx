@@ -4,9 +4,10 @@
 import { act } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
-import { DICTIONARY } from '../../shared/i18n';
+import type { Lang } from '../../shared/i18n';
 import { ICONS } from '../../shared/lucide';
 import { mount, type Mounted } from '../../testing/mount';
+import { TvLangContext } from '../tvLang';
 import type { CheckState } from './CheckCell';
 import { SongListRow } from './SongListRow';
 
@@ -27,21 +28,23 @@ const onCheck = jest.fn();
 const onEdit = jest.fn();
 const onConfirmYear = jest.fn();
 
-const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
+const render = (song: Partial<SongRow>, check: CheckState = 'idle', lang: Lang = 'pl'): void =>
   screen.rerender(
-    <SongListRow
-      song={{ ...SONG, ...song }}
-      collectionName="Mixed"
-      check={check}
-      isSelected={false}
-      canConfirmYear
-      onSelect={jest.fn()}
-      onToggle={jest.fn()}
-      onPreview={jest.fn()}
-      onCheck={onCheck}
-      onEdit={onEdit}
-      onConfirmYear={onConfirmYear}
-    />,
+    <TvLangContext value={{ lang, setLang: () => undefined }}>
+      <SongListRow
+        song={{ ...SONG, ...song }}
+        collectionName="Mixed"
+        check={check}
+        isSelected={false}
+        canConfirmYear
+        onSelect={jest.fn()}
+        onToggle={jest.fn()}
+        onPreview={jest.fn()}
+        onCheck={onCheck}
+        onEdit={onEdit}
+        onConfirmYear={onConfirmYear}
+      />
+    </TvLangContext>,
   );
 const button = (testId: string): HTMLButtonElement => screen.byTestId<HTMLButtonElement>(testId)!;
 
@@ -173,8 +176,9 @@ describe('SongListRow', () => {
     expect(text!.includes('AI: nie zna roku')).toBe(song.proposedAi === 'unknown');
   });
 
-  it('says it in English too', () => {
-    expect(DICTIONARY.en.songsMusicBrainzWaiting).toBe('MusicBrainz: waiting');
+  it('says in English that MusicBrainz did not answer yet', () => {
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 'pending', proposedAi: 1967 }, 'queued', 'en');
+    expect(screen.byTestId('song-year-choice')!.textContent).toContain('MusicBrainz: waiting');
   });
 
   it.each<[string, Partial<SongRow>, string | undefined]>([
