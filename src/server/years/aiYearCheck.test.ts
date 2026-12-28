@@ -503,15 +503,24 @@ describe('the AI second opinion of the Year check', () => {
     ]);
   });
 
-  it('changes no year when the log cannot be written, and the next check asks AI again', async () => {
+  it.each([
+    ['MusicBrainz answered first: the next check asks AI again', 'ai', ',,', 2],
+    ['AI answered first: its answer is in the file already', 'musicBrainz', 'to-confirm,pending,1973', 1],
+  ] as const)('changes no year when the log cannot be written; %s', async (_, last, cells, questions) => {
     save(song('A', 2004));
     await start({ musicBrainzYears: { A: 1973 }, aiYears: { A: 1973 } });
     mkdirSync(path.join(dir, 'year-changes.log'));
-    expect(await runCheck()).toMatchObject({ stopped: 'year-not-written', left: 1 });
-    expect(read()).toBe(song('A', 2004));
+    const held = last === 'ai' ? holdAi('A') : holdMusicBrainz('A');
+    const first = last === 'ai' ? 'musicBrainz' : 'ai';
+    await post('check');
+    await held.asked;
+    await until(async () => (await job()).providers[first].state === 'idle');
+    held.release();
+    expect(await untilIdle()).toMatchObject({ stopped: 'year-not-written', left: 1 });
+    expect(read()).toBe(song('A', 2004, cells));
     rmSync(path.join(dir, 'year-changes.log'), { recursive: true });
     expect(await runCheck()).toMatchObject({ stopped: null, left: 0 });
-    expect(ai.asked).toEqual([keyOf('A'), keyOf('A')]);
+    expect(ai.asked).toHaveLength(questions);
     expect(read()).toBe(song('A', 1973, 'auto-confirmed,,1973'));
   });
 
