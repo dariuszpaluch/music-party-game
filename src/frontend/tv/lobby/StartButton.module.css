@@ -43,6 +43,10 @@
 }
 
 .problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 12px 14px;
   border: 1px solid var(--red);
   border-radius: var(--radius-md);

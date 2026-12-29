@@ -47,7 +47,12 @@ const withoutDeadlines = (state: GameState, loaded: number): unknown => ({
     upcoming: [],
     queue: queueIds(state.table),
     paused: false,
-    turn: { ...state.table.turn, clock: null, ...(state.table.turn.step === 'stealing' && { stealWindow: null }) },
+    turn: {
+      ...state.table.turn,
+      clock: null,
+      ...(state.table.turn.step === 'stealing' && { stealWindow: null }),
+      ...(state.table.turn.step === 'revealed' && { cover: null }),
+    },
   },
 });
 

@@ -13,11 +13,11 @@ export const useFocusAfterYearChoice = (
   rows: readonly SongRow[],
   emptyListRef: RefObject<HTMLElement | null>,
 ): ((song: SongRow, index: number) => void) => {
-  const chosenRef = useRef<{ spotifyId: string; index: number }>(null);
+  const chosenRef = useRef<{ songId: string; index: number }>(null);
 
   useEffect(() => {
     const chosen = chosenRef.current;
-    const row = rows.find(({ spotifyId }) => spotifyId === chosen?.spotifyId);
+    const row = rows.find(({ songId }) => songId === chosen?.songId);
 
     if (!chosen || row?.unsure) {
       return;
@@ -30,11 +30,11 @@ export const useFocusAfterYearChoice = (
     }
 
     const next = row ?? rows[chosen.index] ?? rows.at(-1);
-    const target = next ? document.getElementById(songRowInputId(next.spotifyId)) : emptyListRef.current;
+    const target = next ? document.getElementById(songRowInputId(next.songId)) : emptyListRef.current;
     target?.focus();
   }, [rows, emptyListRef]);
 
-  return ({ spotifyId }, index) => {
-    chosenRef.current = { spotifyId, index };
+  return ({ songId }, index) => {
+    chosenRef.current = { songId, index };
   };
 };

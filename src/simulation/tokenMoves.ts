@@ -45,7 +45,7 @@ const skipChange =
 
     tokensChangedOnly(before, after, playerId, tokensOf(before, playerId) - SKIP_COST);
 
-    if (!now.droppedCards.some(({ spotifyId }) => spotifyId === was.turn.card.spotifyId)) {
+    if (!now.droppedCards.some(({ songId }) => songId === was.turn.card.songId)) {
       throw new Error('the skipped song is not a Dropped card');
     }
 
@@ -53,7 +53,7 @@ const skipChange =
       throw new Error('the Dropped cards did not grow by one');
     }
 
-    if (now.turn.card.spotifyId !== was.deck[0]?.spotifyId) {
+    if (now.turn.card.songId !== was.deck[0]?.songId) {
       throw new Error('the new song is not the top card of the deck');
     }
 
@@ -140,7 +140,7 @@ export const tradeChange =
       throw new Error('the deck did not lose one card');
     }
 
-    if (after.table.turn.card.spotifyId !== before.table.turn.card.spotifyId) {
+    if (after.table.turn.card.songId !== before.table.turn.card.songId) {
       throw new Error('a trade changed the song');
     }
 
@@ -150,10 +150,7 @@ export const tradeChange =
 
     tokensChangedOnly(before, after, playerId, was.tokens - TRADE_COST);
 
-    if (
-      now.timeline.length !== was.timeline.length + 1 ||
-      !now.timeline.some(({ spotifyId }) => spotifyId === card.spotifyId)
-    ) {
+    if (now.timeline.length !== was.timeline.length + 1 || !now.timeline.some(({ songId }) => songId === card.songId)) {
       throw new Error(`the top card of the deck is not on the timeline of ${playerId}`);
     }
 

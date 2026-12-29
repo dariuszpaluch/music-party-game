@@ -108,13 +108,6 @@ describe('renames of each kv document', () => {
     });
   });
 
-  test('game: the undo step of a repeated Turn becomes a Skip, so the saved game still opens', () => {
-    const { oldestVersion } = SAVED_RENAMES.game;
-    const saved = { dataVersion: oldestVersion, data: { undo: [{ move: 'repeat-turn' }, { move: 'next' }] } };
-
-    expect(readSavedData(saved, SAVED_RENAMES.game)).toEqual({ undo: [{ move: 'skip' }, { move: 'next' }] });
-  });
-
   test('switchedOffSongs: a value of the list renames', () => {
     const list: DocumentRenames = { steps: [[{ value: '*', from: 'old-id', to: 'new-id' }]] };
 

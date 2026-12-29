@@ -4,7 +4,8 @@ import { favourUnplayed } from './favourUnplayed';
 
 const songs = (code: string, count: number): Song[] =>
   Array.from({ length: count }, (_, index) => ({
-    spotifyId: `${code}-${index}`,
+    songId: `${code}-${index}`,
+    sources: { spotifyId: `${code}-${index}` },
     title: '',
     artist: '',
     year: undefined,
@@ -34,7 +35,7 @@ describe('favourUnplayed', () => {
 
   it('keeps every Song once and the places of each Collection, also when one Collection is all played', () => {
     const deck = shuffle([...songs('old', 30), ...songs('new', 10)], seededRandom());
-    const favoured = favourUnplayed(deck, (spotifyId) => (spotifyId.startsWith('old') ? 0.02 : 1));
+    const favoured = favourUnplayed(deck, (songId) => (songId.startsWith('old') ? 0.02 : 1));
 
     expect(codesOf(favoured)).toEqual(codesOf(deck));
     expect(new Set(favoured)).toEqual(new Set(deck));
@@ -43,14 +44,14 @@ describe('favourUnplayed', () => {
   it('puts mostly new Songs first, with a few played ones between them', () => {
     const random = seededRandom();
     const pool = songs('mixed', 200);
-    const played = new Set(pool.slice(0, 100).map(({ spotifyId }) => spotifyId));
+    const played = new Set(pool.slice(0, 100).map(({ songId }) => songId));
     const SHUFFLES = 200;
     const FIRST_SONGS = 40;
     const playedShare =
       Array.from({ length: SHUFFLES }, () =>
-        favourUnplayed(shuffle(pool, random), (spotifyId) => (played.has(spotifyId) ? 0.18 : 1))
+        favourUnplayed(shuffle(pool, random), (songId) => (played.has(songId) ? 0.18 : 1))
           .slice(0, FIRST_SONGS)
-          .filter(({ spotifyId }) => played.has(spotifyId)),
+          .filter(({ songId }) => played.has(songId)),
       ).flat().length /
       (SHUFFLES * FIRST_SONGS);
 

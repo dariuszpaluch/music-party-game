@@ -10,7 +10,7 @@ import { tokensOf } from './tokenRules';
 type Removal = { gone: Player; before: GameState; after: GameState };
 type RunningRemoval = { gone: Player; was: Table; now: Table };
 
-const cardIds = (cards: readonly { spotifyId: string }[]): string[] => cards.map(({ spotifyId }) => spotifyId);
+const cardIds = (cards: readonly { songId: string }[]): string[] => cards.map(({ songId }) => songId);
 const without = (ids: readonly string[], gone: Player): string[] => ids.filter((id) => id !== gone.id);
 
 const wasActive = (gone: Player, table: Table | null): boolean => table?.turn.playerId === gone.id;
@@ -126,8 +126,8 @@ const turnWaitsForAPlayer = ({ now }: RunningRemoval): void => {
 };
 
 const nextTurnHasANewCard = ({ was, now }: RunningRemoval): void => {
-  if (now.turn.step !== 'placing' || now.paused || now.turn.card.spotifyId !== was.deck[0]?.spotifyId) {
-    throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.spotifyId}, not a new card to place`);
+  if (now.turn.step !== 'placing' || now.paused || now.turn.card.songId !== was.deck[0]?.songId) {
+    throw new Error(`the next turn is ${now.turn.step} with ${now.turn.card.songId}, not a new card to place`);
   }
 };
 

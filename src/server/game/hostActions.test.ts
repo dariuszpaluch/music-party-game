@@ -127,7 +127,7 @@ describe('omitSong', () => {
       const after = omitSong(thiefGone);
 
       expect(after.players).toEqual(started.players.filter(({ id }) => id !== 'p1'));
-      expect(after.table.droppedCards.filter(({ spotifyId }) => spotifyId === song.spotifyId)).toHaveLength(1);
+      expect(after.table.droppedCards.filter(({ songId }) => songId === song.songId)).toHaveLength(1);
     });
   });
 });

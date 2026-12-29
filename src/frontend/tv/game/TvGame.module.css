@@ -40,6 +40,10 @@
   color: var(--red);
 }
 
+.musicProblem > span {
+  flex: 1;
+}
+
 .playArea {
   display: flex;
   flex: 1;

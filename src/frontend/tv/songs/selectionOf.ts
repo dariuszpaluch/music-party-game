@@ -17,7 +17,7 @@ const selectedPartOf = ({
   return selectedCount === matchingCount ? 'all' : 'some';
 };
 
-/** The Spotify ids of the selected songs. */
+/** The ids of the selected songs. */
 export type SelectedSongs = ReadonlySet<string>;
 
 export const NO_SELECTED_SONGS: SelectedSongs = new Set();
@@ -34,11 +34,11 @@ export const selectionOf = ({ matchingIds, selected, onChange }: SongSelection) 
   const selectedIds = matchingIds.filter((id) => selected.has(id));
   const selectedPart = selectedPartOf({ selectedCount: selectedIds.length, matchingCount: matchingIds.length });
 
-  const toggle = ({ spotifyId }: SongRow): void => {
+  const toggle = ({ songId }: SongRow): void => {
     const next = new Set(selected);
 
-    if (!next.delete(spotifyId)) {
-      next.add(spotifyId);
+    if (!next.delete(songId)) {
+      next.add(songId);
     }
 
     onChange(next);
@@ -47,7 +47,7 @@ export const selectionOf = ({ matchingIds, selected, onChange }: SongSelection) 
   return {
     selectedIds,
     selectedPart,
-    isSelected: (spotifyId: string): boolean => selected.has(spotifyId),
+    isSelected: (songId: string): boolean => selected.has(songId),
     toggle,
     toggleAll: () => onChange(selectedPart === 'all' ? NO_SELECTED_SONGS : new Set(matchingIds)),
     clear: () => onChange(NO_SELECTED_SONGS),

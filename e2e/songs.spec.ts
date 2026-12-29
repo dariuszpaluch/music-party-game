@@ -72,7 +72,7 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
     const many = Array.from({ length: 120 }, (_, index) => ({
-      spotifyId: `MANY${index}`,
+      songId: `MANY${index}`,
       title: `Song ${index + 1}`,
       artist: 'Many',
       year: 1960 + (index % 60),
@@ -90,7 +90,7 @@ test(
       return route.fulfill({
         json: {
           items: many.slice(0, limit),
-          matchingIds: many.map(({ spotifyId }) => spotifyId),
+          matchingIds: many.map(({ songId }) => songId),
           total: many.length,
           tabCounts: { all: many.length, on: many.length, off: 0, confirmed: 0, unchecked: many.length, unsure: 0 },
           toCheck: 0,

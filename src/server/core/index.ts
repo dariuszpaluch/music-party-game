@@ -1,5 +1,5 @@
 export { buildVersion } from './buildVersion';
-export { getPort, requireEnv } from './config';
+export { getPort } from './config';
 export { initErrorTracking } from './errorTracking';
 export { HttpError, jsonErrorHandler, parseWith } from './httpErrors';
 export { describeAppStore, getAppStore } from './kv/appStore';

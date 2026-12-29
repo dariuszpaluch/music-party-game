@@ -11,7 +11,7 @@ const savedYearCheckSchema = z
   .nullable();
 
 /**
- * What a run still has to check, as Spotify ids in the order of the check. `chosenIds`: the songs that the host chose.
+ * What a run still has to check, as ids of Songs in the order of the check. `chosenIds`: the songs that the host chose.
  * `askedSongs`: how many songs the run asked AI about. null: no run is open.
  */
 export type SavedYearCheck = z.infer<typeof savedYearCheckSchema>;

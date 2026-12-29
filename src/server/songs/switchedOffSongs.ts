@@ -11,11 +11,11 @@ export const createSwitchedOffSongs = ({ store }: { store: Kv }) => {
 
   return {
     list: (): Promise<string[]> => doc.get(),
-    add: async (...spotifyIds: string[]): Promise<void> => {
-      await doc.update((ids) => [...new Set([...ids, ...spotifyIds])]);
+    add: async (...songIds: string[]): Promise<void> => {
+      await doc.update((ids) => [...new Set([...ids, ...songIds])]);
     },
-    remove: async (...spotifyIds: string[]): Promise<void> => {
-      await doc.update((ids) => ids.filter((id) => !spotifyIds.includes(id)));
+    remove: async (...songIds: string[]): Promise<void> => {
+      await doc.update((ids) => ids.filter((id) => !songIds.includes(id)));
     },
   };
 };

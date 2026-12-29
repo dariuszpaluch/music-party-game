@@ -47,6 +47,15 @@ describe('cover lookup (Spotify oEmbed)', () => {
     expect(asked).toHaveLength(2);
   });
 
+  it('does not keep a cover whose search ended after clear', async () => {
+    const cover = createCoverLookup(fakeFetch);
+    const search = cover('Track1');
+    cover.clear();
+    await search;
+    await cover('Track1');
+    expect(asked).toHaveLength(2);
+  });
+
   it('gives null (the placeholder) for an error, a wrong shape, another image host or no network', async () => {
     answer = () => new Response('nope', { status: 404 });
     expect(await createCoverLookup(fakeFetch)('a')).toBeNull();

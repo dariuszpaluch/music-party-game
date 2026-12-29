@@ -17,7 +17,7 @@ export type SongsQuery = {
   tab: SongTab;
   /** How many of the first rows to load. */
   limit: number;
-  /** The Spotify id of the song in the editor: `data.edited` keeps it when it leaves the rows. */
+  /** The id of the song in the editor: `data.edited` keeps it when it leaves the rows. */
   edited?: string;
   /** A new value reads the page again, e.g. when the year check saved a result. */
   refreshKey?: string;
@@ -26,7 +26,7 @@ export type SongsQuery = {
 const DOUBLE_CLICK_GUARD_MS = 500;
 
 const yearButtonLayoutOf = ({ items }: SongsPage): string =>
-  items.map(({ spotifyId, unsure }) => `${spotifyId}:${unsure}`).join('|');
+  items.map(({ songId, unsure }) => `${songId}:${unsure}`).join('|');
 
 const problemText = async (
   t: Dictionary,
@@ -93,21 +93,18 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
   const reload = useCallback(() => setVersion((current) => current + 1), []);
 
   const switchSongs = useCallback(
-    async (spotifyIds: string[], switchedOn: boolean): Promise<void> => {
+    async (songIds: string[], switchedOn: boolean): Promise<void> => {
       const res = await fetch('/api/host/songs/switch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ spotifyIds, switchedOn }),
+        body: JSON.stringify({ songIds, switchedOn }),
       }).catch(() => undefined);
       setProblem(res?.ok ? null : t.songsSwitchFailed);
       reload();
     },
     [t, reload],
   );
-  const toggle = useCallback(
-    ({ spotifyId, switchedOn }: SongRow) => switchSongs([spotifyId], !switchedOn),
-    [switchSongs],
-  );
+  const toggle = useCallback(({ songId, switchedOn }: SongRow) => switchSongs([songId], !switchedOn), [switchSongs]);
 
   const speaker = useCallback(
     async (route: string): Promise<string | null> => {
@@ -122,7 +119,7 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
     },
     [t],
   );
-  const preview = useCallback(({ spotifyId }: SongRow) => speaker(`${spotifyId}/preview`), [speaker]);
+  const preview = useCallback(({ songId }: SongRow) => speaker(`${songId}/preview`), [speaker]);
   const stopPreview = useCallback(() => speaker('preview/stop'), [speaker]);
 
   const send = useCallback(
@@ -139,13 +136,13 @@ export const useSongs = ({ q, collection, tab, limit, edited, refreshKey }: Song
     [t, reload],
   );
   const save = useCallback(
-    ({ spotifyId, collections: [collection] }: SongRow, edit: SongEdit) => send(spotifyId, { ...edit, collection }),
+    ({ songId, collections: [collection] }: SongRow, edit: SongEdit) => send(songId, { ...edit, collection }),
     [send],
   );
   const confirmYear = useCallback(
-    async ({ spotifyId }: SongRow, year: number): Promise<void> => {
+    async ({ songId }: SongRow, year: number): Promise<void> => {
       setIsSavingYear(true);
-      const text = await send(`${spotifyId}/year`, { year });
+      const text = await send(`${songId}/year`, { year });
       setIsSavingYear(false);
       setProblem(text);
     },

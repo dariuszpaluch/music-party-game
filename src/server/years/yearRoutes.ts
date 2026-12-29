@@ -7,7 +7,7 @@ import { parseWith } from '../core';
 import type { YearCheck } from './yearCheck';
 
 const checkSchema = z.union([
-  z.strictObject({ spotifyIds: z.array(z.string().max(40)).max(5_000) }),
+  z.strictObject({ songIds: z.array(z.string().max(40)).max(5_000) }),
   z.strictObject({ collection: collectionFilterSchema.default('all') }),
 ]);
 

@@ -67,7 +67,7 @@ const quietPlay = (after: GameState): FakeCall[] => [
   {
     action: 'play',
     deviceId: SALON.id,
-    trackUri: `spotify:track:${startedGame(after).table.turn.card.spotifyId}`,
+    trackUri: `spotify:track:${startedGame(after).table.turn.card.songId}`,
     positionMs: 30_000,
   },
 ];
@@ -76,7 +76,7 @@ const revealPlay = (after: GameState): FakeCall[] => [
   {
     action: 'play',
     deviceId: SALON.id,
-    trackUri: `spotify:track:${startedGame(after).table.turn.card.spotifyId}`,
+    trackUri: `spotify:track:${startedGame(after).table.turn.card.songId}`,
     positionMs: 30_000,
   },
   { action: 'setVolume', deviceId: SALON.id, percent: REVEAL },
@@ -220,7 +220,7 @@ describe('music effect of a change (fake speaker)', () => {
       music,
       settings,
       turnStep: async () => turnStepOf(await game.get()),
-      backgroundSongs: async () => [BACKGROUND_SONG],
+      backgroundSongs: async () => [{ spotifyId: BACKGROUND_SONG }],
       random: () => 0,
       canPlayBackground: () => true,
     });
@@ -228,7 +228,7 @@ describe('music effect of a change (fake speaker)', () => {
       game,
       changeGame,
       speaker,
-      cover: async () => null,
+      covers: { load: async () => null, isGone: () => false, drop: () => undefined },
       onSongPlay: () => undefined,
     });
     const saved = before();

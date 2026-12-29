@@ -23,13 +23,13 @@ test(
     await expect(tv.getByTestId('tv-game')).toBeVisible();
     await expect(tv.getByTestId('deck-loading')).toHaveCount(0);
 
-    const turn = (await (await tv.request.get('/__e2e/turn-card')).json()) as { spotifyId: string; order: string[] };
+    const turn = (await (await tv.request.get('/__e2e/turn-card')).json()) as { songId: string; order: string[] };
     const active = joinedPlayers[turn.order[0] as keyof typeof joinedPlayers];
     const giveAnswer = await tv.request.post('/api/player/answer', {
       headers: { 'X-Player-Key': active.playerKey },
       data: { position: 0, title: '', artist: '' },
     });
     expect(giveAnswer.ok()).toBe(true);
-    await expect(tv.getByTestId('reveal-title')).toHaveText(fakeTrack(turn.spotifyId).title);
+    await expect(tv.getByTestId('reveal-title')).toHaveText(fakeTrack(turn.songId).title);
   },
 );

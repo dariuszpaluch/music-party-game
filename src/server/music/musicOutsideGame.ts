@@ -1,3 +1,4 @@
+import type { SongSources } from '../../shared/collections';
 import type { GameDocument } from '../game/gameStore';
 import { refuse } from '../game/refusal';
 import type { Speaker } from './speaker';
@@ -14,8 +15,8 @@ export const refuseWhileGameRuns = async (game: ReadGame): Promise<void> => {
 /** Refused while a game runs, also when the host starts it while the song waits for the speaker. */
 export const playOutsideGame = async (
   { game, speaker }: { game: ReadGame; speaker: Pick<Speaker, 'playOverBackground'> },
-  trackUri: string,
+  findSources: () => Promise<SongSources>,
 ): Promise<void> => {
   await refuseWhileGameRuns(game);
-  await speaker.playOverBackground(trackUri, () => refuseWhileGameRuns(game));
+  await speaker.playOverBackground(findSources, () => refuseWhileGameRuns(game));
 };

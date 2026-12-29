@@ -8,14 +8,15 @@ describe('mergeRepeats', () => {
   it('counts a song repeated in one file once', () => {
     const csv = `${HEAD}A,B,2000,${link('T1')}\nA,B,2000,${link('T1')}\n`;
     expect(mergeRepeats(parseCollectionRows(csv).rows)).toMatchObject([
-      { spotifyId: 'T1', title: 'B', artist: 'A', year: 2000 },
+      { songId: 'T1', title: 'B', artist: 'A', year: 2000 },
     ]);
   });
 });
 
 describe('findGameYear', () => {
   const row = (fields: Partial<CollectionFileRow>): CollectionFileRow => ({
-    spotifyId: 'T1',
+    songId: 'T1',
+    sources: { spotifyId: 'T1' },
     title: 'B',
     artist: 'A',
     year: 2004,

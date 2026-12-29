@@ -57,7 +57,7 @@ export const withKnownAnswers = (song: SongInRun, file: YearCheckSong): SongInRu
 };
 
 export const toSongInRun = (file: YearCheckSong, isChosen: boolean): SongInRun => ({
-  spotifyId: file.spotifyId,
+  songId: file.songId,
   title: file.title,
   artist: file.artist,
   year: file.year,

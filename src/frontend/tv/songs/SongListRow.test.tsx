@@ -4,7 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
-import type { Lang } from '../../shared/i18n';
+import { DICTIONARY, type Lang } from '../../shared/i18n';
 import { ICONS } from '../../shared/lucide';
 import { mount, type Mounted } from '../../testing/mount';
 import { TvLangContext } from '../tvLang';
@@ -12,7 +12,7 @@ import type { CheckState } from './CheckCell';
 import { SongListRow } from './SongListRow';
 
 const SONG: SongRow = {
-  spotifyId: 'T1',
+  songId: 'T1',
   title: 'Baśka',
   artist: 'Wilki',
   year: 2006,
@@ -76,7 +76,7 @@ describe('SongListRow', () => {
     expect(source()).toBe('');
     expectIconButton('Sprawdź rok: Baśka', 'calendar-search');
     act(() => button('song-check').click());
-    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ spotifyId: 'T1' }));
+    expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ songId: 'T1' }));
   });
 
   it('offers to check an unsure song again', () => {
@@ -100,6 +100,13 @@ describe('SongListRow', () => {
     expect(button('song-check')).toBeNull();
   });
 
+  it('says that a year comes from the tags, in both languages, and offers a check as for a Spotify year', () => {
+    render({ source: 'tags' });
+    expect(source()).toBe('z tagów pliku');
+    expect(button('song-check')).not.toBeNull();
+    expect(DICTIONARY.en.songsSources.tags).toBe('from file tags');
+  });
+
   it('names the year source once, in "Status roku", and has no check button for a Confirmed year', () => {
     const name = 'potwierdzony';
     render({ source: 'confirmed' });
@@ -121,7 +128,7 @@ describe('SongListRow', () => {
     act(() => choice('Zostaw 2006 · CSV').click());
     act(() => choice('2004 · MusicBrainz').click());
     act(() => choice('2001 · AI').click());
-    expect(onConfirmYear.mock.calls.map(([{ spotifyId }, year]) => [spotifyId, year])).toEqual([
+    expect(onConfirmYear.mock.calls.map(([{ songId }, year]) => [songId, year])).toEqual([
       ['T1', 2006],
       ['T1', 2004],
       ['T1', 2001],
@@ -135,7 +142,7 @@ describe('SongListRow', () => {
     expect(screen.byTestId('song-year')?.textContent).toBe('2004');
     expect(choices()).toEqual(['Zostaw 2006 · CSV', '2004 · MusicBrainz', 'Wpisz rok']);
     act(() => choice('Zostaw 2006 · CSV').click());
-    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ spotifyId: 'T1' }), 2006);
+    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ songId: 'T1' }), 2006);
   });
 
   it.each<[string, Partial<SongRow>, string[]]>([

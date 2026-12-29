@@ -36,6 +36,12 @@ class FakeSource {
     }
   }
 
+  /** The connection broke: the browser tries again by itself. */
+  drop(): void {
+    this.readyState = 0;
+    act(() => this.onerror?.());
+  }
+
   /** The server answered with an error status: the browser closes the stream for good. */
   refuse(): void {
     this.readyState = FakeSource.CLOSED;
@@ -57,7 +63,7 @@ const showPage = (visible: boolean): void => {
 
 type Stream = (() => View | undefined) & Pick<Mounted, 'unmount'> & { show: (url: string | null) => void };
 
-const mountStream = (options?: ViewStreamOptions): Stream => {
+const mountStream = (options?: ViewStreamOptions<unknown>): Stream => {
   let view: View | undefined;
 
   const Probe = ({ url }: { url: string | null }) => {
@@ -91,6 +97,80 @@ describe('useViewStream', () => {
 
     expect(view()).toEqual({ round: 2 });
     expect(FakeSource.opened.map(({ url }) => url)).toEqual(['/events']);
+  });
+
+  it('gives each other event that the caller asks for, and counts it as a sign of life', () => {
+    const onEvent = jest.fn();
+    const view = mountStream({ otherEvent: { name: 'song', onEvent } });
+    const first = lastStream();
+    first.emit('view', '{"round":1}');
+    pass(9_000);
+    first.emit('song', '{"volume":25}');
+    first.emit('song', 'null');
+    pass(9_000);
+
+    expect(onEvent.mock.calls).toEqual([[{ volume: 25 }], [null]]);
+    expect(view()).toEqual({ round: 1 });
+    expect(openStreams()).toEqual([first]);
+  });
+
+  describe('a lost connection', () => {
+    const mountWithLoss = () => {
+      const onLost = jest.fn();
+      const { unmount } = mountStream({ onLost });
+      lastStream().emit('view', '{"round":1}');
+
+      return { onLost, unmount };
+    };
+
+    it('is lost 10 s after the connection broke, once, also when each new try fails', () => {
+      const { onLost } = mountWithLoss();
+      pass(4_000);
+      lastStream().drop();
+      pass(2_000);
+      lastStream().drop();
+      pass(7_999);
+      expect(onLost).not.toHaveBeenCalled();
+
+      pass(1);
+      lastStream().drop();
+      pass(60_000);
+      expect(onLost).toHaveBeenCalledTimes(1);
+    });
+
+    it('is lost after 10 s without a sign of life', () => {
+      const { onLost } = mountWithLoss();
+      pass(5_000);
+      lastStream().emit('ping', '1');
+      pass(9_999);
+      expect(onLost).not.toHaveBeenCalled();
+
+      pass(1);
+      expect(onLost).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not lost after a shorter break, and the next break counts from its own start', () => {
+      const { onLost } = mountWithLoss();
+      lastStream().drop();
+      pass(9_000);
+      lastStream().emit('view', '{"round":1}');
+      pass(4_000);
+      lastStream().drop();
+      pass(9_999);
+      expect(onLost).not.toHaveBeenCalled();
+
+      pass(1);
+      expect(onLost).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not reported after the screen goes away', () => {
+      const { onLost, unmount } = mountWithLoss();
+      lastStream().drop();
+      unmount();
+      pass(60_000);
+
+      expect(onLost).not.toHaveBeenCalled();
+    });
   });
 
   it('counts a clock from the moment its view came, also on a countdown that opens later', () => {

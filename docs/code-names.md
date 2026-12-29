@@ -1,6 +1,6 @@
 # Code names
 
-The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), the ticket of the architecture cleanup (AC 08), or a ticket of the year status feature (YS).
+The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This list gives the new code word for each old word. "Ticket" is the step of the glossary sync that did the rename (GS 03 - GS 12), the ticket of the architecture cleanup (AC 08), or a ticket of the year status feature (YS). `-`: no ticket.
 
 - Use the new word in all new code, tests and docs.
 - Code names are camelCase. Routes, test ids, error codes and move names (the kinds of `MoveInput`) are kebab-case. The names in `src/shared/moves.ts` are code names of the list that the browser and the server share: camelCase.
@@ -71,6 +71,9 @@ The code used old words for the terms of [GLOSSARY.md](../GLOSSARY.md). This lis
 | phone screens `exch`, `osteal`, `sdone`, `swin`, `sbad`, `ownsteal` | `trade`, `otherThief`, `stealDone`, `stealWon`, `stealLost`, `ownSteal` | AC 08 | Also in the `data-screen` attribute of the phone. The phone screen choice now returns the screen with its data. The old `watchStage` is merged into it. |
 | Printed year (`printedYears`, `printedYear`, `isPrinted`, the error `year-printed`, `source: 'printed'`, i18n `collectionsPrintedTitle`, `collectionsPrintedGroup`, `collectionsPrintedSource`) | - | YS 01 | The game has no Printed year: every Song has a Collection year. |
 | Fixed year (`fixedYear.ts`, `writeFixedYear`, `saveFixedYear`, `isYearFixed`, `FIXED_YEAR_MIN`, `fixYear`, `onFixYear`, `source: 'fixed'`) | Confirmed year (`confirmedYear.ts`, `writeConfirmedYear`, `saveConfirmedYear`, `yearStatus`, `CONFIRMED_YEAR_MIN`, `confirmYear`, `onConfirmYear`, `source: 'confirmed'`) | YS 02 | The bare word `fixed` is not an old word. The kv key `years` saved the status `fixed`: `moveFixedYears` reads it. |
+| `spotifyId` for the id of a Song or a Card (`spotifyIds`, `bySpotifyId`, `/songs/:spotifyId`) | `songId` (`songIds`, `bySongId`, `/songs/:songId`) | - | `spotifyId` stays for the real Spotify id: `MusicBackend.track`, the cover lookup, `spotifyIdOf`, `revealedSpotifyId` and the Spotify link of `CoverCredit`. The values did not change. |
+| `SongSource`, `SONG_SOURCES` (where the year of a Song comes from) | `YearSource`, `YEAR_SOURCES` | - | `SongSources` is where a Song plays from. The values and the field `source` of `SongRow` did not change. |
+| `YearSource` of the texts (`YEAR_SOURCE_NAMES`: CSV, MusicBrainz, AI) | `YearChoiceSource` (`YEAR_CHOICE_SOURCE_NAMES`) | - | Who gives a year that the host can choose in the Song list. |
 
 ## Exceptions
 
@@ -113,7 +116,7 @@ These keep the old word:
 
 ## Song keys
 
-`songEdits`, `switchedOffSongs` and `years` find a song by its Spotify id: the id in the `spotify` link of the collection file (`parseCsv.ts`). `songEdits` and `years` are objects with the Spotify id as the key. `switchedOffSongs` is a list of Spotify ids. So the rename of `trackId` needs no step for their keys. Their values: an entry of `songEdits` holds only `title` and `artist` (no step). An entry of `years` held `csvYear`, `mbYear` and the reason `later-than-csv` (step 1 of `years`). The key `years` is now read only once, by `moveFixedYears`, and then deleted. The kv key `disabledSongs` is now `switchedOffSongs` (`formerKey`).
+`songEdits`, `switchedOffSongs` and `years` find a song by its `songId` (`songId.ts`): the Spotify id in the `spotify` link of the collection file, or a hash of the path in its `file` column. `songEdits` and `years` are objects with the `songId` as the key. `playHistory` has an object of this kind too. `switchedOffSongs` is a list of `songId`s. So the renames of `trackId` and `spotifyId` need no step for their keys. Their values: an entry of `songEdits` holds only `title` and `artist` (no step). An entry of `years` held `csvYear`, `mbYear` and the reason `later-than-csv` (step 1 of `years`). The key `years` is now read only once, by `moveFixedYears`, and then deleted. The kv key `disabledSongs` is now `switchedOffSongs` (`formerKey`).
 
 ## Name check
 
@@ -135,6 +138,8 @@ The tickets renamed these old names by hand:
 
 - The new code uses the same word in its new sense: `endGame` of `ending.ts`, `answer` and `answerSchema` for the Verdict, the saved field `token` of a Player key (`players[].token`, `removed[].token`), `selected`, the clock `title`, `MusicStatus.volume`, `Viewer` kind `'host'`, a `picked` Position, the simulator's `locked`.
 - The word stays in another sense: `deck`, the start reason `'deck'` and the test id `deck-<code>` (the Deck of a game), `years` (the years of a song), the song source `card` (a Card), `volume`, `setVolume` and the test id `volume-value` (the speaker and the song controls), `replay` (in `replay-song`) and the bare `host` (the person).
+- `spotifyId`, `spotifyIds`, `bySpotifyId` and `/songs/:spotifyId`: `spotifyId` is still the word for the real Spotify id.
+- `YearSource` and `YEAR_SOURCE_NAMES` of the texts: `YearSource` is now where the year of a Song comes from.
 - The moves `disable` and `repeat`: the check finds them only in quotes (`'disable'`, `'repeat'`).
 
 ## Old saved data

@@ -59,6 +59,7 @@ describe('music routes (host settings, fake speaker)', () => {
   it('says Spotify is not connected, with no devices', async () => {
     expect(await status()).toEqual({
       connected: false,
+      canPlaySongFiles: false,
       speaker: null,
       revealVolume: 50,
       quietVolume: 25,
@@ -182,7 +183,7 @@ describe('music routes (host settings, fake speaker)', () => {
       {
         action: 'play',
         deviceId: 'sonos-salon',
-        trackUri: `spotify:track:${(await party.game()).table!.turn.card.spotifyId}`,
+        trackUri: `spotify:track:${(await party.game()).table!.turn.card.songId}`,
         positionMs: 30_000,
       },
     ];

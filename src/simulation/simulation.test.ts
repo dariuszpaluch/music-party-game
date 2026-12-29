@@ -12,6 +12,7 @@ import { playerMoves } from './playerMoves';
 import { playerCounts, resetPlayerCounts } from './playerRules';
 import { revealCounts } from './reveals';
 import { DEFAULT_RUNS, DEFAULT_SEED, simSettings } from './settings';
+import { songFileCounts } from './songFileTv';
 import { spendViewCounts } from './spendViews';
 import { stealMoves } from './stealMoves';
 import { passCounts } from './stealRules';
@@ -85,6 +86,7 @@ const expectCoverage = (): void => {
   expect(unseen(undoCounts.undone)).toEqual([]);
   expect(unseen(undoCounts.refused)).toEqual([]);
   expect(unseen(spendViewCounts)).toEqual([]);
+  expect(unseen(songFileCounts)).toEqual([]);
 };
 
 describe('game simulator', () => {
@@ -96,6 +98,7 @@ describe('game simulator', () => {
   beforeEach(() => {
     moveCounts.clear();
     Object.assign(revealCounts, { active: 0, thief: 0, dropped: 0, wrongThief: 0 });
+    songFileCounts.played = 0;
     capCounts.given = 0;
     passCounts.early = 0;
     passCounts.afterThief = 0;

@@ -5,7 +5,7 @@ const byChance = (shuffled: readonly Song[], chanceOf: ChanceOf): Song[] =>
   shuffled
     .map((song, index) => ({
       song,
-      wait: -Math.log(1 - (index + 0.5) / shuffled.length) / chanceOf(song.spotifyId),
+      wait: -Math.log(1 - (index + 0.5) / shuffled.length) / chanceOf(song.songId),
     }))
     .sort((first, second) => first.wait - second.wait)
     .map(({ song }) => song);

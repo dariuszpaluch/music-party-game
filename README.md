@@ -75,7 +75,7 @@ The idea comes from the card game Hitster. This app is not affiliated with it or
 ## Features
 
 - The TV shows the game. Guests join on their phones with a QR code. There is no app to install.
-- The Songs play on your own speaker through Spotify Connect.
+- The Songs play from your own music files on the TV, or from Spotify on your speaker (Spotify Connect).
 - Each player builds a Timeline of Cards in the order of their years. A right title and artist earns a Token.
 - Tokens buy a Steal of the Card in another player's Turn, a Skip to the next Card or a Trade for a new Card.
 - The host can look up the original year of each Song, so a remaster does not count with its own year.
@@ -95,8 +95,10 @@ The app has its own rules and does not copy a rulebook. The full rules are in th
 
 - A laptop on the TV and a phone for each guest, all on the same home network.
 - Docker, or Node 24 and pnpm.
-- A Music service. Today the app plays only from Spotify. You need a Spotify Premium account, your own Spotify app and a Spotify Connect speaker. See [Spotify](docs/music-services/spotify.md), also for the Spotify rules and your risk.
-- Collections of Songs: CSV files with Spotify song links (see [Songs](#songs)).
+- Music, from one of these or from both:
+  - Your own music files. They play on the TV page and need no account.
+  - Spotify, today the only Music service. You need a Spotify Premium account, your own Spotify app and a Spotify Connect speaker. See [Spotify](docs/music-services/spotify.md), also for the Spotify rules and your risk.
+- Collections of Songs: CSV files with Spotify song links or the paths of your music files (see [Songs](#songs)).
 
 ## Quick start (Docker)
 
@@ -110,6 +112,8 @@ cp .env.example .env     # then set SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET,
 docker compose up -d --build
 ```
 
+With only your own music files you need no Spotify keys. Set `MUSIC_DIR` instead: [Run without Spotify](docs/setup.md#run-without-spotify).
+
 - The TV: open `http://127.0.0.1:3007/admin` on the laptop.
 - The phones: scan the QR code on the TV, or open `http://<laptop-ip>:3007/`.
 
@@ -117,14 +121,15 @@ Why the app needs two addresses: [docs/setup.md](docs/setup.md#the-two-addresses
 
 ## Songs
 
-The repo has no Collections for a party. You make your own. A Collection is a CSV file in `./decks` with a `spotify` column. To add a Song, open its menu in the Spotify app, choose Share > Copy song link, and paste the link into a new row:
+The repo has no Collections for a party. You make your own. A Collection is a CSV file in `./decks`. Each row names a Spotify link, a music file or both. To add a Song from Spotify, open its menu in the Spotify app, choose Share > Copy song link, and paste the link into a new row:
 
 ```csv
-artist,title,year,spotify
-Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>
+artist,title,year,spotify,file
+Roy Orbison,"Oh, Pretty Woman",1964,https://open.spotify.com/track/<id>,
+Some Band,Some Song,1999,,rock/some-song.mp3
 ```
 
-Only the `spotify` column is required. The full format and where to find Songs: [docs/collections.md](docs/collections.md).
+The `file` column works when `MUSIC_DIR` is set. When a Song has both, the file plays, and Spotify plays only when the file cannot. A row can leave out the title, the artist and the year: the app takes them from the tags of the file or from Spotify. The full format and where to find Songs: [docs/collections.md](docs/collections.md).
 
 ## Development
 
@@ -141,7 +146,7 @@ pnpm check   # name check, format, lint, typecheck and Jest
 - [`docs/setup.md`](docs/setup.md): how to install and run the app.
 - [`docs/party.md`](docs/party.md): how to run a party as the host.
 - [`docs/collections.md`](docs/collections.md): how to make Collections.
-- [`docs/music-services/`](docs/music-services/README.md): the Music services. Today only Spotify.
+- [`docs/music-services/`](docs/music-services/README.md): the Music services (today only Spotify) and how to add one.
 - [`docs/features/`](docs/features/README.md): what each feature does, how it is built and where it differs from the design.
 - [`docs/architecture.md`](docs/architecture.md): the map of the code, the rules it must keep and the shared parts.
 

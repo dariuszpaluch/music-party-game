@@ -49,7 +49,7 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 
 Design notes:
 - The board of the pause covers the two header buttons too. The app keeps them above the cover, because the host may want to explain the rules in a pause.
-- There is no "Powtórz turę": one button for a new song is enough. A saved game can have it as an undo step. `SAVED_RENAMES` shows such a step as a Skip.
+- There is no "Powtórz turę": one button for a new song is enough.
 - The settings of a running game have no Song list. The host changes songs only in the lobby. In a game, "Pomiń i wyłącz piosenkę" handles a bad song.
 - "Pauza" and "Pomiń i wyłącz piosenkę" are in the music bar, not in the right group.
 - The Omit song button says "Pomiń i wyłącz piosenkę", also where a board still says "Pomiń piosenkę": "Pomiń piosenkę" is the Skip of a player.
@@ -99,4 +99,4 @@ Design notes:
 - The reveal summary asks the host only for an answer the app did not accept (spoken, empty, wrong, no time). In a steal summary the thief comes first: the others only lost a token. A stolen card does not fall off the timeline: the timeline of the thief shows it flying in.
 - `useFlip` stores the places again in a `ResizeObserver`, because the layout can change without a render (fonts load, a scrollbar comes, the window resizes), and the next render would slide the elements in from their old places. It skips this while a slide runs: the place saved at its start is already its end. It cancels running moves before it measures, because a move would shift the measured place. The TV Timeline scrolls with a transform for 0.7 s, so a new view can come in the middle of it. `useFlip` compares the places in the grid (`data-flip-frame`), not on the screen, so the scroll itself slides no Card. It also stores the places after a scroll of the host and after the scroll of the grid: else the next render would slide the Cards the way the Timeline scrolled.
 - `UndoButton` hides its question when the stack is cleared under it (a join or a removal), so the next move is not asked about. The undo carries `move` and `depth`: when a phone or a clock made another move meanwhile, the server refuses.
-- Limit: `useSongTime` counts the song position on the TV, because the server does not know it. A reload of the TV counts again from the Song start. Upgrade when the server reports the position of the speaker.
+- Limit: `useSongTime` counts the song position on the TV, because the server knows it only for a Song file. A reload of the TV counts again from the Song start. Upgrade when the server also knows the position on the speaker.

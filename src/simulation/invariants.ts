@@ -14,7 +14,7 @@ export const cardsInOnePlace: Invariant = ({ table, players }, { cards }) => {
   const placed = [...table.deck, ...table.droppedCards, ...players.flatMap(({ timeline }) => timeline)];
   const { card } = table.turn;
   const open = table.turn.step === 'placing' || table.turn.step === 'stealing';
-  const places = [...placed, ...(open ? [card] : [])].map(({ spotifyId }) => spotifyId).concat(table.upcoming);
+  const places = [...placed, ...(open ? [card] : [])].map(({ songId }) => songId).concat(table.upcoming);
   const seen = new Set<string>();
   const twice = places.filter((id) => {
     const again = seen.has(id);

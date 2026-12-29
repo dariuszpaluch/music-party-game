@@ -24,7 +24,7 @@ export const RevealSong = ({
         {cover ? (
           <>
             <img src={cover} alt={t.coverAlt(card.title)} data-testid="reveal-cover" />
-            <CoverCredit spotifyId={spotifyId} />
+            <CoverCredit cover={cover} spotifyId={spotifyId} />
           </>
         ) : (
           <>

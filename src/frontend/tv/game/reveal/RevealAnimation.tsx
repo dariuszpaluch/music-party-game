@@ -82,7 +82,7 @@ export const RevealAnimation = ({
                 {cover ? (
                   <>
                     <img src={cover} alt={t.coverAlt(card.title)} className={styles.cover} />
-                    <CoverCredit spotifyId={spotifyId} />
+                    <CoverCredit cover={cover} spotifyId={spotifyId} />
                   </>
                 ) : (
                   <Icon name="disc" size={150} strokeWidth={1.2} />

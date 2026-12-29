@@ -6,9 +6,10 @@ import { newGame, type Card, type GameState, type Player, type PlayingGame, type
 
 export const JOINED_AT = '2026-12-07T18:00:00.000Z';
 
-/** A Card with the id `song-<n>`, the title `Song <n>` and the artist `Artist <n>`. */
+/** A Card with the id and the Spotify id `song-<n>`, the title `Song <n>` and the artist `Artist <n>`. */
 export const card = (n: number, year: number): Card => ({
-  spotifyId: `song-${n}`,
+  songId: `song-${n}`,
+  sources: { spotifyId: `song-${n}` },
   title: `Song ${n}`,
   artist: `Artist ${n}`,
   year,

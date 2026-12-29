@@ -8,6 +8,7 @@ import {
 } from '../../shared/years';
 import { findFilteredIds } from '../collections/collectionFilter';
 import { copySongYears, isReadOnlyError, writeCheckedYear } from '../collections/confirmedYear';
+import type { SongFilesOption } from '../collections/parseCsv';
 import {
   compareInListOrder,
   findGameYear,
@@ -34,8 +35,8 @@ import {
 } from './songInRun';
 import { canCheck, type YearCheckSong, type YearCheckSongList, type YearCheckSongs } from './yearCheckSongs';
 
-/** `spotifyIds` checks these songs again, in this order, also with a result. `collection` takes the songs that wait for a check. */
-export type SongChoice = { spotifyIds: string[] } | { collection: SongCollectionFilter };
+/** `songIds` checks these songs again, in this order, also with a result. `collection` takes the songs that wait for a check. */
+export type SongChoice = { songIds: string[] } | { collection: SongCollectionFilter };
 
 /**
  * `waitingIds`: those of the songs that still wait for a check, in this order. `askedSongs`: how many questions to AI
@@ -43,7 +44,7 @@ export type SongChoice = { spotifyIds: string[] } | { collection: SongCollection
  */
 type StartChoice =
   | SongChoice
-  | { spotifyIds?: string[]; waitingIds: string[]; askedSongs?: number; missedByAi?: Run['missedByAi'] };
+  | { songIds?: string[]; waitingIds: string[]; askedSongs?: number; missedByAi?: Run['missedByAi'] };
 
 /** `limit`: how many songs one run asks AI about. */
 export type YearAi = { client: AiYearClient; limit: number };
@@ -53,13 +54,13 @@ const LOGGED_WAIT_MS = 60_000;
 /** `isClosed`: the provider gets no more questions in this run. `saving`: its answer is on the way to the files. */
 type Worker = {
   step: 'idle' | 'asking' | 'retrying' | 'saving';
-  spotifyId: string | undefined;
+  songId: string | undefined;
   isClosed: boolean;
 };
 
 type Run = {
   state: 'open' | 'stopping' | 'ended';
-  /** By Spotify id, in the order of the check: the songs that the host chose are first. A song leaves when it is settled, saved or given up. */
+  /** By Song id, in the order of the check: the songs that the host chose are first. A song leaves when it is settled, saved or given up. */
   songs: Map<string, SongInRun>;
   workers: Record<YearProvider, Worker>;
   /** False during the copy step: no worker may start. */
@@ -67,7 +68,7 @@ type Run = {
   /** The files cannot be read or written: no result is saved any more. */
   isBroken: boolean;
   isAiLimitReached: boolean;
-  /** The songs that got no question to AI because of the limit, by Spotify id. */
+  /** The songs that got no question to AI because of the limit, by Song id. */
   missedByAi: Map<string, SongInRun>;
   /** The run ends when the last one ends. */
   openTasks: number;
@@ -81,7 +82,7 @@ type Run = {
 
 const createWorker = (isClosed: boolean): Worker => ({
   step: 'idle',
-  spotifyId: undefined,
+  songId: undefined,
   isClosed,
 });
 
@@ -99,7 +100,7 @@ const createRun = ({
   hasAi: boolean;
 }): Run => ({
   state,
-  songs: new Map(songs.map((song) => [song.spotifyId, song])),
+  songs: new Map(songs.map((song) => [song.songId, song])),
   workers: { musicBrainz: createWorker(false), ai: createWorker(!hasAi) },
   isCopied: false,
   isBroken: false,
@@ -116,23 +117,23 @@ const createRun = ({
 const queuedIdsOf = ({ songs, workers }: Run): string[] =>
   [...songs.values()]
     .filter(({ isBeingWritten }) => !isBeingWritten)
-    .map(({ spotifyId }) => spotifyId)
-    .filter((spotifyId) => YEAR_PROVIDERS.every((provider) => workers[provider].spotifyId !== spotifyId));
+    .map(({ songId }) => songId)
+    .filter((songId) => YEAR_PROVIDERS.every((provider) => workers[provider].songId !== songId));
 
 const workOf = ({ songs, workers }: Run, provider: YearProvider): YearProviderWork => {
-  const { step, spotifyId } = workers[provider];
-  const song = spotifyId === undefined ? undefined : songs.get(spotifyId);
+  const { step, songId } = workers[provider];
+  const song = songId === undefined ? undefined : songs.get(songId);
 
   return {
     state: step === 'saving' ? 'asking' : step,
-    current: song ? { spotifyId: song.spotifyId, title: song.title, artist: song.artist } : null,
+    current: song ? { songId: song.songId, title: song.title, artist: song.artist } : null,
   };
 };
 
 class WriteFailed extends Error {
   constructor(
     readonly reason: YearCheckStop,
-    readonly spotifyId: string | undefined,
+    readonly songId: string | undefined,
     cause: unknown,
   ) {
     super('The Year check cannot write the files', { cause });
@@ -155,11 +156,12 @@ const messagesOf = (error: unknown): string => {
  */
 export const createYearCheck = ({
   dir,
+  hasSongFiles,
   client,
   ai,
   yearCheckSongs,
   saved,
-}: {
+}: SongFilesOption & {
   dir: string;
   client: MusicBrainzClient;
   /** None: the check uses MusicBrainz only. */
@@ -213,7 +215,7 @@ export const createYearCheck = ({
     const openRun = findOpenRun();
     const songs = [...(openRun?.songs.values() ?? [])];
     const idsOf = (isChosen: boolean): string[] =>
-      songs.filter((song) => song.isChosen === isChosen).map(({ spotifyId }) => spotifyId);
+      songs.filter((song) => song.isChosen === isChosen).map(({ songId }) => songId);
 
     await saved
       .set(openRun ? { chosenIds: idsOf(true), waitingIds: idsOf(false), askedSongs: openRun.askedSongs } : null)
@@ -227,11 +229,11 @@ export const createYearCheck = ({
     return new Set([...waitingIds.filter((id) => !openRun?.songs.has(id)), ...(openRun ? [] : unevenSongs)]);
   };
 
-  const save = async <T>(write: Promise<T>, spotifyId?: string): Promise<T> => {
+  const save = async <T>(write: Promise<T>, songId?: string): Promise<T> => {
     try {
       return await write;
     } catch (cause) {
-      throw new WriteFailed(isReadOnlyError(cause) ? 'collections-read-only' : 'year-not-written', spotifyId, cause);
+      throw new WriteFailed(isReadOnlyError(cause) ? 'collections-read-only' : 'year-not-written', songId, cause);
     } finally {
       yearCheckSongs.dropCache();
     }
@@ -241,9 +243,9 @@ export const createYearCheck = ({
     run.workers[provider] = { ...run.workers[provider], ...change };
   };
 
-  const logProviderStop = (reason: YearCheckStop, error: unknown, spotifyId: string): void => {
+  const logProviderStop = (reason: YearCheckStop, error: unknown, songId: string): void => {
     console.error('[music-party] Year check stopped:', messagesOf(error));
-    captureError(new Error(`Year check stopped: ${reason}`), { reason, cause: messagesOf(error), spotifyId });
+    captureError(new Error(`Year check stopped: ${reason}`), { reason, cause: messagesOf(error), songId });
   };
 
   const closeProvider = (provider: YearProvider, reason: YearCheckStop): void => {
@@ -267,28 +269,28 @@ export const createYearCheck = ({
     captureError(isWriteError ? new Error(`Year check stopped: ${reason}`) : error, {
       reason,
       cause: messagesOf(cause),
-      spotifyId: isWriteError ? error.spotifyId : undefined,
+      songId: isWriteError ? error.songId : undefined,
     });
   };
 
-  const canAnswer = (provider: YearProvider, spotifyId: string): boolean => {
-    const { step, isClosed, spotifyId: askedId } = run.workers[provider];
-    const isAsked = askedId === spotifyId && (step === 'asking' || step === 'retrying');
+  const canAnswer = (provider: YearProvider, songId: string): boolean => {
+    const { step, isClosed, songId: askedId } = run.workers[provider];
+    const isAsked = askedId === songId && (step === 'asking' || step === 'retrying');
 
     return isAsked || (run.state === 'open' && !isClosed);
   };
 
-  const withFinalAi = (song: SongInRun): SongInRun => withSavedAi(song, canAnswer('ai', song.spotifyId));
+  const withFinalAi = (song: SongInRun): SongInRun => withSavedAi(song, canAnswer('ai', song.songId));
 
-  const giveUp = ({ spotifyId }: SongInRun): void => {
-    run.songs.delete(spotifyId);
+  const giveUp = ({ songId }: SongInRun): void => {
+    run.songs.delete(songId);
     run.doneSongs += run.state === 'open' ? 1 : 0;
   };
 
   const writeResult = async (song: SongInRun): Promise<void> => {
-    const { spotifyId } = song;
+    const { songId } = song;
 
-    if (!run.songs.has(spotifyId)) {
+    if (!run.songs.has(songId)) {
       return;
     }
 
@@ -298,16 +300,16 @@ export const createYearCheck = ({
       return;
     }
 
-    await save(writeCheckedYear(dir, spotifyId, toCheckedYear(withFinalAi(song))), spotifyId);
-    run.doneSongs += run.songs.delete(spotifyId) ? 1 : 0;
+    await save(writeCheckedYear(dir, songId, toCheckedYear(withFinalAi(song))), songId);
+    run.doneSongs += run.songs.delete(songId) ? 1 : 0;
   };
 
-  const writeAiAnswer = async (spotifyId: string): Promise<void> => {
-    const song = run.songs.get(spotifyId);
+  const writeAiAnswer = async (songId: string): Promise<void> => {
+    const song = run.songs.get(songId);
     const aiOnlyYear = song && !song.isBeingWritten && !run.isBroken ? toAiOnlyYear(song) : undefined;
 
     if (aiOnlyYear) {
-      await save(writeCheckedYear(dir, spotifyId, aiOnlyYear), spotifyId);
+      await save(writeCheckedYear(dir, songId, aiOnlyYear), songId);
     }
   };
 
@@ -318,7 +320,7 @@ export const createYearCheck = ({
       return;
     }
 
-    run.missedByAi.set(song.spotifyId, song);
+    run.missedByAi.set(song.songId, song);
 
     if (run.stopReason === null) {
       run.stopReason = 'ai-limit-reached';
@@ -337,8 +339,8 @@ export const createYearCheck = ({
   const findOutcomeOf = (song: SongInRun): SongOutcome =>
     findOutcome(withFinalAi(song), {
       canAnswer: {
-        musicBrainz: canAnswer('musicBrainz', song.spotifyId),
-        ai: canAnswer('ai', song.spotifyId),
+        musicBrainz: canAnswer('musicBrainz', song.songId),
+        ai: canAnswer('ai', song.songId),
       },
       hasAi: ai !== undefined && ai.limit > 0,
     });
@@ -348,7 +350,7 @@ export const createYearCheck = ({
     const toWrite: SongInRun[] = [];
 
     for (const song of [...run.songs.values()].filter(({ isBeingWritten }) => !isBeingWritten)) {
-      const { spotifyId, musicBrainz } = song;
+      const { songId, musicBrainz } = song;
       const outcome = findOutcomeOf(song);
 
       if (outcome === 'wait') {
@@ -362,7 +364,7 @@ export const createYearCheck = ({
       if (outcome === 'give-up' || run.isBroken) {
         giveUp(song);
       } else {
-        run.songs.set(spotifyId, { ...song, isBeingWritten: true });
+        run.songs.set(songId, { ...song, isBeingWritten: true });
         toWrite.push(song);
       }
     }
@@ -371,7 +373,7 @@ export const createYearCheck = ({
 
     for (const song of toWrite) {
       if (findOutcomeOf(song) === 'wait') {
-        run.songs.set(song.spotifyId, song);
+        run.songs.set(song.songId, song);
         startIdleWorkers();
       } else {
         await writeResult(song);
@@ -382,29 +384,27 @@ export const createYearCheck = ({
   /** Undefined: the song left the run, or it is settled already. */
   const readSongAgain = async (provider: YearProvider): Promise<SongInRun | undefined> => {
     const { songs } = await yearCheckSongs.readFresh();
-    const { spotifyId } = run.workers[provider];
-    const song = spotifyId === undefined ? undefined : run.songs.get(spotifyId);
+    const { songId } = run.workers[provider];
+    const song = songId === undefined ? undefined : run.songs.get(songId);
 
-    if (spotifyId === undefined || !song || song.isBeingWritten) {
+    if (songId === undefined || !song || song.isBeingWritten) {
       return undefined;
     }
 
     const next = withFile(
       song,
-      songs.find((file) => file.spotifyId === spotifyId),
+      songs.find((file) => file.songId === songId),
     );
-    const isAskedElsewhere = YEAR_PROVIDERS.some(
-      (other) => other !== provider && run.workers[other].spotifyId === spotifyId,
-    );
+    const isAskedElsewhere = YEAR_PROVIDERS.some((other) => other !== provider && run.workers[other].songId === songId);
     const hasAnswerOrQuestion = song.musicBrainz !== undefined || song.ai !== undefined || isAskedElsewhere;
 
     if (!next || (hasAnswerOrQuestion && !isSameSong(song, next))) {
-      run.songs.delete(spotifyId);
+      run.songs.delete(songId);
 
       return undefined;
     }
 
-    run.songs.set(spotifyId, next);
+    run.songs.set(songId, next);
 
     return next;
   };
@@ -413,15 +413,15 @@ export const createYearCheck = ({
     file && canCheck(file) && (song.isChosen || file.waitsFor !== null) ? withKnownAnswers(song, file) : undefined;
 
   const addAnswer = (asked: SongInRun, answer: Partial<Pick<SongInRun, YearProvider>>): void => {
-    const song = run.songs.get(asked.spotifyId);
+    const song = run.songs.get(asked.songId);
 
     if (song && !song.isBeingWritten && isSameSong(song, asked)) {
-      run.songs.set(song.spotifyId, { ...song, ...answer });
+      run.songs.set(song.songId, { ...song, ...answer });
     }
   };
 
   const askMusicBrainz = async (song: SongInRun): Promise<void> => {
-    const { title, artist, spotifyId } = song;
+    const { title, artist, songId } = song;
     run.retries = new AbortController();
     const { signal } = run.retries;
     let loggedWaitMs = 0;
@@ -448,7 +448,7 @@ export const createYearCheck = ({
     } catch (error) {
       if (!signal.aborted) {
         closeProvider('musicBrainz', 'look-up-failed');
-        logProviderStop('look-up-failed', error, spotifyId);
+        logProviderStop('look-up-failed', error, songId);
       }
     }
   };
@@ -465,7 +465,7 @@ export const createYearCheck = ({
       return;
     }
 
-    const { title, artist, spotifyId } = song;
+    const { title, artist, songId } = song;
     run.askedSongs += 1;
     await saveRun();
 
@@ -474,10 +474,10 @@ export const createYearCheck = ({
     } catch (error) {
       addAnswer(song, { ai: 'failed' });
       closeProvider('ai', 'ai-failed');
-      logProviderStop('ai-failed', error, spotifyId);
+      logProviderStop('ai-failed', error, songId);
     }
 
-    await writeAiAnswer(spotifyId);
+    await writeAiAnswer(songId);
   };
 
   const ask: Record<YearProvider, (song: SongInRun) => Promise<void>> = { musicBrainz: askMusicBrainz, ai: askAi };
@@ -486,12 +486,12 @@ export const createYearCheck = ({
     const isOpen = run.state === 'open' && !run.workers[provider].isClosed;
     const songs = [...run.songs.values()].filter((song) => !song.isBeingWritten && song[provider] === undefined);
     const next = songs.find(({ musicBrainz }) => provider === 'ai' && musicBrainz !== undefined) ?? songs[0];
-    const spotifyId = isOpen ? next?.spotifyId : undefined;
-    setWorker(provider, { spotifyId, step: spotifyId === undefined ? 'idle' : 'asking' });
+    const songId = isOpen ? next?.songId : undefined;
+    setWorker(provider, { songId, step: songId === undefined ? 'idle' : 'asking' });
   };
 
   const work = async (provider: YearProvider): Promise<void> => {
-    while (run.workers[provider].spotifyId !== undefined) {
+    while (run.workers[provider].songId !== undefined) {
       const song = await readSongAgain(provider);
 
       if (song && song[provider] === undefined) {
@@ -505,7 +505,7 @@ export const createYearCheck = ({
     }
   };
 
-  const freeWorker = (provider: YearProvider): void => setWorker(provider, { spotifyId: undefined, step: 'idle' });
+  const freeWorker = (provider: YearProvider): void => setWorker(provider, { songId: undefined, step: 'idle' });
 
   /** `provider`: the worker that the task runs. */
   const runTask = async (task: () => Promise<void>, provider?: YearProvider): Promise<void> => {
@@ -541,16 +541,16 @@ export const createYearCheck = ({
   };
 
   const copyYears = async (): Promise<void> => {
-    await save(copySongYears(dir));
+    await save(copySongYears(dir, { hasSongFiles }));
     run.doneSongs += run.copyOnlySongs;
     run.copyOnlySongs = 0;
     const { songs } = await yearCheckSongs.readFresh();
-    const files = new Map(songs.map((file) => [file.spotifyId, file]));
+    const files = new Map(songs.map((file) => [file.songId, file]));
     run.songs = new Map(
       [...run.songs.values()].flatMap((song) => {
-        const next = withFile(song, files.get(song.spotifyId));
+        const next = withFile(song, files.get(song.songId));
 
-        return next ? [[song.spotifyId, next] as const] : [];
+        return next ? [[song.songId, next] as const] : [];
       }),
     );
   };
@@ -582,7 +582,7 @@ export const createYearCheck = ({
 
   /** Puts the chosen songs before the rest of the run, also those that it has already, but after an earlier choice. */
   const addToRun = (openRun: Run, songs: SongInRun[], chosenIds: readonly string[]): void => {
-    const added = new Map(songs.map((song) => [song.spotifyId, song]));
+    const added = new Map(songs.map((song) => [song.songId, song]));
 
     chosenIds.forEach((id) => {
       const song = openRun.songs.get(id);
@@ -597,7 +597,7 @@ export const createYearCheck = ({
     const all = [...openRun.songs.values(), ...new Set(addedInOrder)];
     const inOrder = [...all.filter(({ isChosen }) => isChosen), ...all.filter(({ isChosen }) => !isChosen)];
     openRun.songs.clear();
-    inOrder.forEach((song) => openRun.songs.set(song.spotifyId, song));
+    inOrder.forEach((song) => openRun.songs.set(song.songId, song));
     void saveRun();
   };
 
@@ -608,17 +608,17 @@ export const createYearCheck = ({
       return choice.waitingIds.filter((id) => waitingIds.has(id));
     }
 
-    if ('spotifyIds' in choice) {
+    if ('songIds' in choice) {
       return [];
     }
 
     const filteredIds = findFilteredIds(list, choice.collection);
 
     return list.songs
-      .filter(({ spotifyId }) => waitingIds.has(spotifyId) && filteredIds.has(spotifyId))
-      .map((song) => ({ spotifyId: song.spotifyId, title: song.title, year: findGameYear(song) ?? song.year }))
+      .filter(({ songId }) => waitingIds.has(songId) && filteredIds.has(songId))
+      .map((song) => ({ songId: song.songId, title: song.title, year: findGameYear(song) ?? song.year }))
       .sort(compareInListOrder)
-      .map(({ spotifyId }) => spotifyId);
+      .map(({ songId }) => songId);
   };
 
   const start = async (choice: StartChoice): Promise<void> => {
@@ -630,21 +630,20 @@ export const createYearCheck = ({
       return;
     }
 
-    const chosenIds = [...new Set('spotifyIds' in choice ? choice.spotifyIds : [])];
+    const chosenIds = [...new Set('songIds' in choice ? choice.songIds : [])];
     const filteredIds =
       'waitingIds' in choice
         ? new Set(choice.waitingIds)
         : findFilteredIds(list, 'collection' in choice ? choice.collection : 'all');
     const openRun = findOpenRun();
-    const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.spotifyId, song]));
+    const checkable = new Map(list.songs.filter(canCheck).map((song) => [song.songId, song]));
     const chosen = new Set(chosenIds);
     const wasAnsweredBeforeResume = ({ waitsFor }: YearCheckSong): boolean =>
       'waitingIds' in choice && waitsFor === 'musicBrainz';
-    const shouldAskAgain = (file: YearCheckSong): boolean =>
-      chosen.has(file.spotifyId) && !wasAnsweredBeforeResume(file);
+    const shouldAskAgain = (file: YearCheckSong): boolean => chosen.has(file.songId) && !wasAnsweredBeforeResume(file);
 
     const findKeptMusicBrainz = (file: YearCheckSong): SongInRun['musicBrainz'] => {
-      const missed = 'waitingIds' in choice ? choice.missedByAi?.get(file.spotifyId) : undefined;
+      const missed = 'waitingIds' in choice ? choice.missedByAi?.get(file.songId) : undefined;
 
       return missed && isSameSong(missed, file) ? missed.musicBrainz : undefined;
     };
@@ -667,9 +666,9 @@ export const createYearCheck = ({
       return;
     }
 
-    const isOnlyChosen = 'spotifyIds' in choice && !('waitingIds' in choice);
+    const isOnlyChosen = 'songIds' in choice && !('waitingIds' in choice);
     const takenIds = isOnlyChosen ? chosen : new Set([...chosenIds, ...filteredIds]);
-    const idsToCheck = new Set(songs.map(({ spotifyId }) => spotifyId));
+    const idsToCheck = new Set(songs.map(({ songId }) => songId));
     const copyOnlySongs = list.unevenSongs.filter((id) => takenIds.has(id) && !idsToCheck.has(id)).length;
     const hasWork = songs.length > 0 || list.unevenSongs.some((id) => filteredIds.has(id));
     const askedSongs = 'waitingIds' in choice ? choice.askedSongs : undefined;
@@ -698,9 +697,9 @@ export const createYearCheck = ({
 
     const { missedByAi } = limitedRun;
     const missed = [...missedByAi.values()];
-    const waitingIds = missed.map(({ spotifyId }) => spotifyId);
+    const waitingIds = missed.map(({ songId }) => songId);
     const finishedIds = waitingIds.filter((id) => !limitedRun.songs.has(id));
-    const chosenIds = missed.filter(hasKeptResultOfFile).map(({ spotifyId }) => spotifyId);
+    const chosenIds = missed.filter(hasKeptResultOfFile).map(({ songId }) => songId);
     limitedRun.isAiLimitReached = false;
     limitedRun.missedByAi = new Map();
 
@@ -710,7 +709,7 @@ export const createYearCheck = ({
       setWorker('ai', { isClosed: false });
     }
 
-    await start({ spotifyIds: chosenIds, waitingIds, missedByAi });
+    await start({ songIds: chosenIds, waitingIds, missedByAi });
 
     if (run === limitedRun) {
       run.doneSongs -= finishedIds.filter((id) => run.songs.has(id)).length;
@@ -753,7 +752,7 @@ export const createYearCheck = ({
       const left = await saved.get();
 
       if (left && !isSuspended && stopCountBeforeRead === stopCount) {
-        await start({ spotifyIds: left.chosenIds, waitingIds: left.waitingIds, askedSongs: left.askedSongs });
+        await start({ songIds: left.chosenIds, waitingIds: left.waitingIds, askedSongs: left.askedSongs });
       }
     },
     /** Ends the run like `stop`, but the next server goes on with it. */
@@ -766,13 +765,13 @@ export const createYearCheck = ({
         run.retries.abort();
       }
     },
-    /** The Spotify ids of the songs that a check of all Collections would take now, without those of the current run. */
+    /** The ids of the songs that a check of all Collections would take now, without those of the current run. */
     findSongsToCheck,
     /** Call after the host confirmed the year: takes the song out of the check, also when a request about it runs. */
-    forget: (spotifyId: string): void => {
-      run.songs.delete(spotifyId);
-      run.missedByAi.delete(spotifyId);
-      nextRun?.songs.delete(spotifyId);
+    forget: (songId: string): void => {
+      run.songs.delete(songId);
+      run.missedByAi.delete(songId);
+      nextRun?.songs.delete(songId);
       endUselessWait();
       yearCheckSongs.dropCache();
     },

@@ -14,8 +14,8 @@ import { useFocusAfterYearChoice } from './useFocusAfterYearChoice';
 import type { SongActions } from './useSongs';
 
 type YearCheck = {
-  stateOf: (spotifyId: string) => CheckState;
-  start: (spotifyIds: string[]) => void;
+  stateOf: (songId: string) => CheckState;
+  start: (songIds: string[]) => void;
   /** Why the last check did not start or stopped. */
   problem?: string;
 };
@@ -92,16 +92,16 @@ export const SongList = ({
         />
         {items.map((song, index) => (
           <SongListRow
-            key={song.spotifyId}
+            key={song.songId}
             song={song}
             collectionName={hasCollectionColumn ? collectionNameOf(song) : undefined}
-            check={yearCheck.stateOf(song.spotifyId)}
-            isSelected={isSelected(song.spotifyId)}
+            check={yearCheck.stateOf(song.songId)}
+            isSelected={isSelected(song.songId)}
             canConfirmYear={actions.canConfirmYear}
             onSelect={toggle}
             onToggle={(row) => void actions.toggle(row)}
             onPreview={(row) => void actions.preview(row)}
-            onCheck={({ spotifyId }) => yearCheck.start([spotifyId])}
+            onCheck={({ songId }) => yearCheck.start([songId])}
             onEdit={onEditingChange}
             onConfirmYear={(row, year) => {
               rememberYearChoice(row, index);
@@ -114,10 +114,10 @@ export const SongList = ({
       </section>
       {editing && (
         <SongEditDialog
-          song={loadedSongs.find(({ spotifyId }) => spotifyId === editing.spotifyId) ?? editing}
-          check={yearCheck.stateOf(editing.spotifyId)}
+          song={loadedSongs.find(({ songId }) => songId === editing.songId) ?? editing}
+          check={yearCheck.stateOf(editing.songId)}
           checkProblem={yearCheck.problem}
-          onCheck={({ spotifyId }) => yearCheck.start([spotifyId])}
+          onCheck={({ songId }) => yearCheck.start([songId])}
           onSave={actions.save}
           onPreview={actions.preview}
           onStopPreview={actions.stopPreview}

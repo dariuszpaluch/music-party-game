@@ -28,7 +28,7 @@ describe('describeChange', () => {
       random: () => 0,
     });
     const [, round] = describeChange({ prev: joined, next: fromSpotify });
-    expect(round).toBe(`round 1: ${active} places song ${fromSpotify.table.turn.card.spotifyId}`);
+    expect(round).toBe(`round 1: ${active} places song ${fromSpotify.table.turn.card.songId}`);
     expect(round).not.toContain('Song');
   });
 
@@ -52,9 +52,9 @@ describe('describeChange', () => {
   });
 
   it('logs a music problem and its end', () => {
-    const failing = setProblem(started, turn.card.spotifyId, 'speaker-offline');
+    const failing = setProblem(started, turn.card.songId, 'speaker-offline');
     expect(describeChange({ prev: started, next: failing })).toEqual(['music problem: speaker-offline']);
-    expect(describeChange({ prev: failing, next: setProblem(failing, turn.card.spotifyId, null) })).toEqual([
+    expect(describeChange({ prev: failing, next: setProblem(failing, turn.card.songId, null) })).toEqual([
       'music problem cleared',
     ]);
   });

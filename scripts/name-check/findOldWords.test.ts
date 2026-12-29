@@ -140,7 +140,6 @@ describe('the old names of docs/code-names.md', () => {
     'game',
     'POST /years/check',
     'POST /songs/:spotifyId',
-    'SONG_SOURCES',
     'YearStatus',
     'SongEditDialog.tsx',
     'actionLog.ts',

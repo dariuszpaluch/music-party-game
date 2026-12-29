@@ -40,7 +40,7 @@ export const SongListScreen = ({
   const collectionRef = useRef<HTMLSelectElement>(null);
   const { status, failed, start, stop, askMoreAi } = useYears();
   const job = status?.job;
-  const checkingIds = job ? YEAR_PROVIDERS.map((provider) => job.providers[provider].current?.spotifyId) : [];
+  const checkingIds = job ? YEAR_PROVIDERS.map((provider) => job.providers[provider].current?.songId) : [];
   const refreshKey = job
     ? `${job.running}|${checkingIds.join()}|${job.done}|${job.unsure}|${job.queued.length}`
     : undefined;
@@ -51,7 +51,7 @@ export const SongListScreen = ({
     problem,
     reload,
     ...actions
-  } = useSongs({ q, collection, tab, limit, edited: editing?.spotifyId, refreshKey });
+  } = useSongs({ q, collection, tab, limit, edited: editing?.songId, refreshKey });
   const { sendLater: searchLater } = useDebounce(setQ, SEARCH_DEBOUNCE_MS);
   const loadMore = useCallback(() => setLimit(limit + SONGS_PAGE_SIZE), [limit]);
 
@@ -74,12 +74,12 @@ export const SongListScreen = ({
     }
   };
 
-  const checkOf = (spotifyId: string): CheckState => {
-    if (checkingIds.includes(spotifyId)) {
+  const checkOf = (songId: string): CheckState => {
+    if (checkingIds.includes(songId)) {
       return 'checking';
     }
 
-    return job?.queued.includes(spotifyId) ? 'queued' : 'idle';
+    return job?.queued.includes(songId) ? 'queued' : 'idle';
   };
 
   const reachedAiLimit = job?.reachedAiLimit ?? null;
@@ -138,7 +138,7 @@ export const SongListScreen = ({
           actions={actions}
           yearCheck={{
             stateOf: checkOf,
-            start: (spotifyIds) => check({ spotifyIds }),
+            start: (songIds) => check({ songIds }),
             problem: failed ? t.yearsFailed : stoppedText,
           }}
           selected={selected}

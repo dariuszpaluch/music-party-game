@@ -3,7 +3,10 @@ import { createDeckLoader } from '../collections/deckLoader';
 import type { Kv } from '../core';
 import type { MusicBackend } from '../music/musicPlayer';
 import type { MusicSettingsDocument } from '../music/musicSettings';
+import { createSongCovers } from '../music/songCovers';
+import { createSongFiles, type ReadCover, type ReadTags } from '../music/songFiles';
 import { createSpeaker } from '../music/speaker';
+import { createTvSource } from '../music/tvSource';
 import { createHub } from '../realtime/hub';
 import type { PlayHistory } from '../songs/playHistory';
 import { drawnCards } from './cardsInPlay';
@@ -22,13 +25,20 @@ export const NO_TV_GRACE_MS = 10_000;
 export type GameRuntimeOptions = {
   store: Kv;
   log: Log;
-  music: MusicBackend;
+  /** Null: no Spotify source. Then only Song files play, and the app asks Spotify for nothing. */
+  music: MusicBackend | null;
   musicSettings: MusicSettingsDocument;
+  /** Folder with the Song files. Default: none, no Song plays from a file. */
+  musicDir?: string;
+  /** Default: no Song file has tags. */
+  readTags?: ReadTags;
+  /** Default: no Song file has a cover. */
+  readCover?: ReadCover;
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   playHistory: Pick<PlayHistory, 'addSong' | 'finishGame'>;
-  /** `clear` forgets the cached covers: they are Spotify data, which a game must not keep after it ends. */
+  /** The covers on Spotify. `clear` forgets the cached ones: they are Spotify data, which a game must not keep after it ends. */
   covers: ((spotifyId: string) => Promise<string | null>) & { clear?: () => void };
   /** Fixed length of the Steal window in ms; 0 = no window. A function is read at each change. Default: the "steal window" setting. */
   stealMs?: number | (() => number);
@@ -51,6 +61,9 @@ export const createGameRuntime = ({
   log,
   music,
   musicSettings,
+  musicDir,
+  readTags = async () => ({}),
+  readCover,
   pickedSongs,
   switchedOff,
   playHistory,
@@ -69,6 +82,8 @@ export const createGameRuntime = ({
     now,
     log,
     awayAfterMs,
+    songFile: () => tvSource?.current() ?? null,
+    onTvLeft: () => tvSource?.tvLeft(),
     onLastTvLeft: () => {
       if (isStopped) {
         return;
@@ -79,11 +94,23 @@ export const createGameRuntime = ({
     },
   });
 
+  const songFiles = musicDir === undefined ? undefined : createSongFiles({ dir: musicDir, readTags, readCover });
+
+  const tvSource =
+    songFiles === undefined
+      ? undefined
+      : createTvSource({
+          findFile: songFiles.find,
+          openTvs: hub.openTvs,
+          onChange: hub.showSongFile,
+        });
+
   const speaker = createSpeaker({
     music,
     settings: musicSettings,
+    fileSource: tvSource,
     turnStep: async () => turnStepOf(await game.get()),
-    backgroundSongs: async () => (await pickedSongs()).map(({ spotifyId }) => spotifyId),
+    backgroundSongs: async () => (await pickedSongs()).map(({ sources }) => sources),
     random: Math.random,
     canPlayBackground: hub.hasTv,
   });
@@ -96,7 +123,7 @@ export const createGameRuntime = ({
 
     if (before.phase !== 'lobby' && after.phase === 'lobby') {
       await playHistory
-        .finishGame(drawnCards(before).map(({ spotifyId }) => spotifyId))
+        .finishGame(drawnCards(before).map(({ songId }) => songId))
         .catch((error: unknown) => console.error('[music-party] saving the play history failed', error));
     }
 
@@ -116,15 +143,20 @@ export const createGameRuntime = ({
     saveChange,
     cards: pickedSongs,
     switchedOff,
-    songData: music.track,
+    songData: music ? music.track : async () => null,
+    songFileData: songFiles?.data ?? (async () => null),
     afterUnplayable: playHistory.addSong,
   });
   const changeWithoutMusic = deckLoader.keepCardsReady(changeWithClock);
+  const songCovers = createSongCovers({
+    fileCover: songFiles?.cover ?? (async () => null),
+    spotifyCover: music ? covers : async () => null,
+  });
   const effects = createTurnEffects({
     game,
     changeGame: changeWithoutMusic,
     speaker,
-    cover: covers,
+    covers: songCovers,
     onSongPlay: hub.showNewSongPlay,
   });
   const changeGame = withMusic(changeWithoutMusic, effects);
@@ -132,7 +164,7 @@ export const createGameRuntime = ({
   const clockTimer = createClockTimer({ game, changeGame, now });
   onClockTimer?.(clockTimer);
 
-  const forgetSpotifyData = (): void => covers.clear?.();
+  const forgetSpotifyData = songCovers.clear;
 
   const endGameAndForget = async (): Promise<void> => {
     await changeGame(endGame);
@@ -142,6 +174,8 @@ export const createGameRuntime = ({
   return {
     game,
     hub,
+    /** Undefined without `musicDir`. */
+    tvSource,
     speaker,
     /** Only for the host's music commands: `changeGame` and `endGame` play the music of a change. */
     effects,
@@ -153,9 +187,13 @@ export const createGameRuntime = ({
     changeGame,
     /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. */
     endGame: endGameAndForget,
-    /** Drops the cached covers of the last game. */
+    songCovers,
+    /** Drops the covers of the last game, also those from Song files. */
     forgetSpotifyData,
-    /** Call once at start-up: the clocks of a saved game run again, and a game that has ended goes back to the Lobby. */
+    /**
+     * Call once at start-up: the clocks of a saved game run again, and a game that has ended goes back to the
+     * Lobby. A saved Reveal gets its cover again.
+     */
     startSavedGame: async (): Promise<void> => {
       const { after } = await changeGame((state) => state);
 
@@ -165,6 +203,10 @@ export const createGameRuntime = ({
 
       if (after.phase === 'lobby') {
         forgetSpotifyData();
+      }
+
+      if (after.phase === 'playing') {
+        await effects.loadCover();
       }
     },
     /** Stops the Clock and the Background music. Call it before the streams close: a TV that leaves after it starts nothing. */

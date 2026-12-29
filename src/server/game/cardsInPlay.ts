@@ -8,12 +8,12 @@ export type CardEdit = Partial<Pick<Card, 'title' | 'artist' | 'year'>>;
  * Changes the Card of the Song in the Deck, in the Turn and in what an Undo puts back there. A Card on a Timeline and a
  * Dropped card keep the old data.
  */
-export const editCard = (state: GameState, spotifyId: string, edit: CardEdit): GameState => {
+export const editCard = (state: GameState, songId: string, edit: CardEdit): GameState => {
   if (state.phase === 'lobby') {
     return state;
   }
 
-  const edited = (card: Card): Card => (card.spotifyId === spotifyId ? { ...card, ...edit } : card);
+  const edited = (card: Card): Card => (card.songId === songId ? { ...card, ...edit } : card);
   const withEdit = (table: Table): Table => ({
     ...table,
     deck: table.deck.map(edited),
@@ -35,20 +35,20 @@ export const editCard = (state: GameState, spotifyId: string, edit: CardEdit): G
  * Takes the Songs out of the Cards still to come: the Deck, the Cards that still load and what an Undo puts back into
  * the Deck. The Song in play stays.
  */
-export const removeFromDeck = (state: GameState, spotifyIds: readonly string[]): GameState => {
+export const removeFromDeck = (state: GameState, songIds: readonly string[]): GameState => {
   if (state.phase === 'lobby') {
     return state;
   }
 
-  const removed = new Set(spotifyIds);
-  const isKept = (card: Card): boolean => !removed.has(card.spotifyId);
+  const removed = new Set(songIds);
+  const isKept = (card: Card): boolean => !removed.has(card.songId);
 
   return {
     ...state,
     table: {
       ...state.table,
       deck: state.table.deck.filter(isKept),
-      upcoming: state.table.upcoming.filter((spotifyId) => !removed.has(spotifyId)),
+      upcoming: state.table.upcoming.filter((songId) => !removed.has(songId)),
     },
     undo: state.undo.map((entry) => ({ ...entry, drawn: entry.drawn.filter(isKept) })),
   };
@@ -61,20 +61,20 @@ export const drawnCards = ({ table, players }: StartedGame): Card[] => [
   ...players.flatMap(({ timeline }) => timeline),
 ];
 
-const isInGame = (state: PlayingGame, spotifyId: string): boolean =>
-  [...state.table.deck, ...drawnCards(state)].some((card) => card.spotifyId === spotifyId);
+const isInGame = (state: PlayingGame, songId: string): boolean =>
+  [...state.table.deck, ...drawnCards(state)].some((card) => card.songId === songId);
 
 /**
  * Puts the loaded Card at the end of the Deck. `card` null drops the Song. Changes nothing when the Song is not the
  * next one to load any more (it was switched off, or a new game started).
  */
-export const takeLoaded = (state: GameState, spotifyId: string, card: Card | null): GameState => {
-  if (state.phase !== 'playing' || state.table.upcoming[0] !== spotifyId) {
+export const takeLoaded = (state: GameState, songId: string, card: Card | null): GameState => {
+  if (state.phase !== 'playing' || state.table.upcoming[0] !== songId) {
     return state;
   }
 
   const { table } = state;
-  const add = card && !isInGame(state, spotifyId) ? [card] : [];
+  const add = card && !isInGame(state, songId) ? [card] : [];
 
   return { ...state, table: { ...table, deck: [...table.deck, ...add], upcoming: table.upcoming.slice(1) } };
 };

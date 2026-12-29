@@ -4,7 +4,7 @@ import {
   SONG_TABS,
   SONGS_PAGE_SIZE,
   type SongRow,
-  type SongSource,
+  type YearSource,
   type SongsPage,
   type SongTab,
 } from '../../shared/songs';
@@ -26,22 +26,21 @@ import type { Card, GameState } from '../game/state';
 import { plain } from '../text/normalize';
 
 export const MAX_SONGS_LIMIT = 10_000;
-export const spotifyIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
+export const songIdText = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 
 const shownCards = (state: GameState): Card[] => [
   ...state.players.flatMap(({ timeline }) => timeline),
   ...(state.phase !== 'lobby' && state.table.turn.step === 'revealed' ? [state.table.turn.card] : []),
 ];
 
+type ListedRow = CollectionFileRow & Pick<Card, 'isYearFromTags'> & { year: number };
+
 /** Undefined leaves the row out: the TV shows the list, so the song of the turn stays out until its reveal. */
-export const listedRow = (
-  row: CollectionFileRow,
-  state: GameState,
-): (CollectionFileRow & { year: number }) | undefined => {
+export const listedRow = (row: CollectionFileRow, state: GameState): ListedRow | undefined => {
   if (
     state.phase === 'playing' &&
     state.table.turn.step !== 'revealed' &&
-    state.table.turn.card.spotifyId === row.spotifyId
+    state.table.turn.card.songId === row.songId
   ) {
     return undefined;
   }
@@ -50,7 +49,7 @@ export const listedRow = (
     return { ...row, year: row.year };
   }
 
-  const shown = shownCards(state).find(({ spotifyId }) => spotifyId === row.spotifyId);
+  const shown = shownCards(state).find(({ songId }) => songId === row.songId);
 
   return (
     shown && {
@@ -58,27 +57,32 @@ export const listedRow = (
       title: row.title || shown.title,
       artist: row.artist || shown.artist,
       year: row.year ?? shown.year,
+      isYearFromTags: row.year === undefined && shown.isYearFromTags,
     }
   );
 };
 
-const sourceOf = (row: CollectionFileRow): SongSource => {
+const sourceOf = (row: CollectionFileRow, { isYearFromTags }: ListedRow): YearSource => {
   if (row.yearStatus === 'confirmed' || row.yearStatus === 'auto-confirmed') {
     return row.yearStatus;
   }
 
-  return row.year === undefined ? 'spotify' : 'csv';
+  if (row.year !== undefined) {
+    return 'csv';
+  }
+
+  return isYearFromTags ? 'tags' : 'spotify';
 };
 
 type SongListInput = {
-  /** The Spotify ids of the Switched-off songs. */
+  /** The ids of the Switched-off songs. */
   switchedOff: readonly string[];
   state: GameState;
 };
 
 const listSongs = (collections: readonly LoadedCollection[], { switchedOff, state }: SongListInput): SongRow[] => {
   const switchedOffIds = new Set(switchedOff);
-  const bySpotifyId = new Map<string, SongRow>();
+  const bySongId = new Map<string, SongRow>();
   collections.forEach(({ code, rows }) =>
     rows.forEach((fileRow) => {
       const listed = listedRow(fileRow, state);
@@ -87,9 +91,9 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         return;
       }
 
-      const { spotifyId, title, artist } = listed;
+      const { songId, title, artist } = listed;
       const year = findGameYear(listed) ?? listed.year;
-      const song = bySpotifyId.get(spotifyId);
+      const song = bySongId.get(songId);
 
       if (song) {
         song.collections.push(code);
@@ -97,24 +101,24 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         return;
       }
 
-      bySpotifyId.set(spotifyId, {
-        spotifyId,
+      bySongId.set(songId, {
+        songId,
         title,
         artist,
         year,
         ...(year !== listed.year && { collectionYear: listed.year }),
-        source: sourceOf(fileRow),
+        source: sourceOf(fileRow, listed),
         unsure: isUnsureYear(fileRow),
         isChecked: hasCheckResult(fileRow),
         proposedMusicBrainz: fileRow.proposedMusicBrainz,
         proposedAi: fileRow.proposedAi,
         collections: [code],
-        switchedOn: !switchedOffIds.has(spotifyId),
+        switchedOn: !switchedOffIds.has(songId),
       });
     }),
   );
 
-  return [...bySpotifyId.values()];
+  return [...bySongId.values()];
 };
 
 const hasConfirmedYear = ({ source }: SongRow): boolean => source === 'confirmed' || source === 'auto-confirmed';
@@ -159,12 +163,12 @@ const findSongsWithWords = (songs: readonly SongRow[], search: string): SongRow[
   });
 };
 
-/** `q`: every word must be in the title, the artist or the year. `edited`: a Spotify id. `limit`: how many rows. */
+/** `q`: every word must be in the title, the artist or the year. `edited`: a Song id. `limit`: how many rows. */
 export const songListQuerySchema = z.object({
   q: z.string().trim().max(100).default(''),
   collection: collectionFilterSchema.default('picked'),
   tab: z.enum(SONG_TABS).default('all'),
-  edited: spotifyIdText.optional(),
+  edited: songIdText.optional(),
   limit: z.coerce.number().int().min(1).max(MAX_SONGS_LIMIT).default(SONGS_PAGE_SIZE),
 });
 export type SongListQuery = z.infer<typeof songListQuerySchema>;
@@ -181,7 +185,7 @@ export const buildSongsPage = ({
   query: { q, collection, tab, edited, limit },
 }: SongListInput & {
   catalog: PickedCollections;
-  /** The Spotify ids of the songs that a Year check of all Collections would take now. */
+  /** The ids of the songs that a Year check of all Collections would take now. */
   songsToCheck: ReadonlySet<string>;
   query: SongListQuery;
 }): SongsPage => {
@@ -191,11 +195,11 @@ export const buildSongsPage = ({
 
   return {
     items: matching.slice(0, limit),
-    matchingIds: matching.map(({ spotifyId }) => spotifyId),
-    edited: songs.find(({ spotifyId }) => spotifyId === edited),
+    matchingIds: matching.map(({ songId }) => songId),
+    edited: songs.find(({ songId }) => songId === edited),
     total: matching.length,
     tabCounts: countTabs(songs),
-    toCheck: [...findFilteredIds(catalog, collection)].filter((spotifyId) => songsToCheck.has(spotifyId)).length,
+    toCheck: [...findFilteredIds(catalog, collection)].filter((songId) => songsToCheck.has(songId)).length,
     picked: catalog.picked,
     available: catalog.collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),
   };

@@ -13,9 +13,9 @@ const stealPayers = (turn: Turn): Set<string> => {
   return new Set([...turn.steals.map(({ playerId }) => playerId), ...(lastThief ? [lastThief] : [])]);
 };
 
-const withoutCard = (player: Player, { spotifyId }: Card): Player => ({
+const withoutCard = (player: Player, { songId }: Card): Player => ({
   ...player,
-  timeline: player.timeline.filter((card) => card.spotifyId !== spotifyId),
+  timeline: player.timeline.filter((card) => card.songId !== songId),
 });
 
 /** Takes the Card of the reveal from the player who got it, and lowers the count that the reveal raised. */
@@ -60,7 +60,7 @@ export const takeBackSong = (state: PlayingGame): PlayingGame => {
     ...settled,
     table: {
       ...settled.table,
-      droppedCards: droppedCards.filter(({ spotifyId }) => spotifyId !== turn.card.spotifyId),
+      droppedCards: droppedCards.filter(({ songId }) => songId !== turn.card.songId),
     },
   };
 };

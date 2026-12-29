@@ -1,6 +1,7 @@
 import { useContext, useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer, TableView } from '../../../shared/game';
+import { isLoginLost } from '../../../shared/music';
 import type { SongTab } from '../../../shared/songs';
 import { ConfirmDialog } from '../../hostControls/ConfirmDialog';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
@@ -30,7 +31,10 @@ type TvSettingsDialogProps = {
   table: TableView | null;
   music: ReturnType<typeof useMusic>;
   onClose: () => void;
-} & ({ variant: 'lobby'; target: number } | { variant: 'game' });
+} & (
+  | { variant: 'lobby'; target: number }
+  | { variant: 'game'; /** The running Turn needs a new Spotify login. */ isLoginNeeded: boolean }
+);
 
 export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
   const t = useTvText();
@@ -42,6 +46,8 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const isLobby = props.variant === 'lobby';
+  const isAboutLogin = music.problem !== null && isLoginLost(music.problem);
+  const shouldShowLoginProblem = !music.status?.canPlaySongFiles || (props.variant === 'game' && props.isLoginNeeded);
 
   const endGame = (): void =>
     void actions.endGame().then((result) => {
@@ -64,7 +70,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
       }
       footer={
         <>
-          {!isLobby && music.problem && (
+          {!isLobby && music.problem && (shouldShowLoginProblem || !isAboutLogin) && (
             <p className={panelStyles.problem} role="alert" data-testid="music-problem">
               {t.musicProblems[music.problem]}
             </p>
@@ -96,9 +102,9 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
     >
       <div className={windowStyles.columns}>
         <div className={windowStyles.column}>
-          {music.status?.connected && (
+          {music.status && (
             <SpeakerControls
-              parts={isLobby ? 'volumes' : 'all'}
+              parts={isLobby || !music.status.connected ? 'volumes' : 'all'}
               status={music.status}
               pickSpeaker={music.pickSpeaker}
               setRevealVolume={music.setRevealVolume}

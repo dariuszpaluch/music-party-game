@@ -63,12 +63,12 @@ export const createYearCheckSongs = ({
     return hasAi && row.proposedAi === undefined ? 'ai' : null;
   };
 
-  const logOnce = (spotifyIds: string[], reason: string): void =>
-    spotifyIds
-      .filter((spotifyId) => !loggedSongs.has(spotifyId))
-      .forEach((spotifyId) => {
-        loggedSongs.add(spotifyId);
-        console.error(`[music-party] The Year check leaves out the song ${spotifyId}: ${reason}`);
+  const logOnce = (songIds: string[], reason: string): void =>
+    songIds
+      .filter((songId) => !loggedSongs.has(songId))
+      .forEach((songId) => {
+        loggedSongs.add(songId);
+        console.error(`[music-party] The Year check leaves out the song ${songId}: ${reason}`);
       });
 
   const readFresh = async (): Promise<YearCheckSongList> => {
@@ -81,14 +81,14 @@ export const createYearCheckSongs = ({
       .filter((collection) => collection.available)
       .forEach(({ rows }) =>
         rows.forEach((row) => {
-          const { spotifyId, title, artist, year } = row;
+          const { songId, title, artist, year } = row;
           const isLookedUpByGame = !title || !artist || year === undefined;
 
-          if (isLookedUpByGame || leftOut.has(spotifyId) || byId.has(spotifyId)) {
+          if (isLookedUpByGame || leftOut.has(songId) || byId.has(songId)) {
             return;
           }
 
-          byId.set(spotifyId, {
+          byId.set(songId, {
             ...row,
             year,
             waitsFor: findWaitsFor(row),
@@ -96,7 +96,7 @@ export const createYearCheckSongs = ({
         }),
       );
     const songs = [...byId.values()];
-    const waitingIds = songs.filter(({ waitsFor }) => waitsFor !== null).map(({ spotifyId }) => spotifyId);
+    const waitingIds = songs.filter(({ waitsFor }) => waitsFor !== null).map(({ songId }) => songId);
 
     return { collections, picked, songs, waitingIds, unevenSongs };
   };

@@ -11,7 +11,7 @@ One file per feature, with the sections What it does, Design, Code (1-3 entry po
 - [game-end.md](game-end.md) - target, last round, tie-break, ranking, end screens.
 - [undo.md](undo.md) - "Cofnij ruch".
 - [host-controls.md](host-controls.md) - footer, music bar, settings window, players window, full screen.
-- [music.md](music.md) - Spotify login, speaker, volume, covers.
+- [music.md](music.md) - the Music sources and their order, Song files on the TV, Spotify login, speaker, volume, covers.
 - [phoneless-players.md](phoneless-players.md) - Phoneless players: the host plays for them.
 - [intro-and-rules.md](intro-and-rules.md) - the intro and the rules screens.
 - [ui.md](ui.md) - design system: tokens, colour roles, shared components.

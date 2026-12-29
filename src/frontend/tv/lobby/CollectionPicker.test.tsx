@@ -7,7 +7,7 @@ import { CollectionPicker } from './CollectionPicker';
 
 describe('CollectionPicker', () => {
   it('shows no group of Collections when there is none', () => {
-    const status = { folderFound: false, collections: [], picked: [], deckSize: 0, skipped: 0 };
+    const status = { folderFound: false, collections: [], picked: [], deckSize: 0, isSpotifyNeeded: false, skipped: 0 };
 
     const { container, byTestId } = mount(
       <CollectionPicker

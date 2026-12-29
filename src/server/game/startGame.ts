@@ -6,7 +6,7 @@ import { newTurn } from './turn';
 
 type StartInput = {
   cards: readonly Card[];
-  /** Spotify ids of the Songs that still load. They join the Deck after `cards`. */
+  /** The ids of the Songs that still load. They join the Deck after `cards`. */
   upcoming?: string[];
   collections: Table['collections'];
   random: () => number;

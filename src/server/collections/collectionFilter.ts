@@ -28,6 +28,6 @@ export const findFilteredCollections = (
     return code === filter;
   });
 
-/** The Spotify ids of the Songs in the Collections of `filter`. */
+/** The ids of the Songs in the Collections of `filter`. */
 export const findFilteredIds = (catalog: PickedCollections, filter: SongCollectionFilter): Set<string> =>
-  new Set(findFilteredCollections(catalog, filter).flatMap(({ rows }) => rows.map(({ spotifyId }) => spotifyId)));
+  new Set(findFilteredCollections(catalog, filter).flatMap(({ rows }) => rows.map(({ songId }) => songId)));

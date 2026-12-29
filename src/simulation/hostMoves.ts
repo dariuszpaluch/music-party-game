@@ -184,7 +184,7 @@ const playersWithoutSong = ({ players, table }: GameState): GameState['players']
     return {
       ...player,
       tokens: Math.max(0, player.tokens + change),
-      timeline: player.timeline.filter(({ spotifyId }) => spotifyId !== turn.card.spotifyId),
+      timeline: player.timeline.filter(({ songId }) => songId !== turn.card.songId),
       stats: {
         right: player.stats.right - (isRight ? 1 : 0),
         steals: player.stats.steals - (player.id === stolenBy ? 1 : 0),
@@ -203,9 +203,9 @@ const newSongChange =
     }
 
     const [top] = was.deck;
-    const ids = (cards: readonly { spotifyId: string }[]) => cards.map(({ spotifyId }) => spotifyId);
+    const ids = (cards: readonly { songId: string }[]) => cards.map(({ songId }) => songId);
 
-    if (now.turn.card.spotifyId !== top?.spotifyId) {
+    if (now.turn.card.songId !== top?.songId) {
       throw new Error('the new song is not the top card of the deck');
     }
 
@@ -215,8 +215,8 @@ const newSongChange =
 
     if (
       !isDeepStrictEqual(ids(now.droppedCards), [
-        ...ids(was.droppedCards).filter((id) => id !== was.turn.card.spotifyId),
-        was.turn.card.spotifyId,
+        ...ids(was.droppedCards).filter((id) => id !== was.turn.card.songId),
+        was.turn.card.songId,
       ])
     ) {
       throw new Error('the old song is not the last Dropped card');

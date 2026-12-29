@@ -14,6 +14,7 @@ const WORKING_MUSIC: MusicStatus = {
   speaker: { id: 'kitchen', name: 'Kitchen' },
   revealVolume: 50,
   quietVolume: 25,
+  canPlaySongFiles: false,
   devices: [],
   problem: null,
 };

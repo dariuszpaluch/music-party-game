@@ -3,19 +3,12 @@ import path from 'path';
 
 import { config } from './config';
 import { createApp, NAME } from './server/app';
-import {
-  buildVersion,
-  describeAppStore,
-  getAppStore,
-  initErrorTracking,
-  listen,
-  requireEnv,
-  type Kv,
-} from './server/core';
+import { buildVersion, describeAppStore, getAppStore, initErrorTracking, listen, type Kv } from './server/core';
 import type { Log } from './server/game/gameLog';
 import { createCoverLookup } from './server/music/cover';
 import { createFakeMusic } from './server/music/fakeMusic';
 import type { MusicBackend } from './server/music/musicPlayer';
+import { readCover, readTags } from './server/music/readTags';
 import { createSpotifyMusic } from './server/music/spotifyMusic';
 import type { PageAssets } from './server/web/pageAssets';
 import { createClaudeYears } from './server/years/claudeYears';
@@ -36,16 +29,32 @@ const lanUrl = (port: number): string | undefined => {
 export const joinUrl = (): string | undefined =>
   config.publicUrl ?? (config.isProduction ? undefined : lanUrl(config.port));
 
-const musicFromEnv = (store: Kv): MusicBackend => {
+const requireMusicSource = (): void => {
+  const { isProduction, spotifyClientId, spotifyClientSecret, musicDir } = config;
+
+  if (isProduction && !musicDir && !(spotifyClientId && spotifyClientSecret)) {
+    throw new Error('Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET, or set MUSIC_DIR to play only Song files');
+  }
+};
+
+const musicFromEnv = (store: Kv): MusicBackend | null => {
   const { spotifyClientId: clientId, spotifyClientSecret: clientSecret } = config;
 
-  if (!clientId || !clientSecret) {
-    console.warn(`[${NAME}] SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET is not set: using a fake speaker`);
-
-    return { ...createFakeMusic(), fake: true };
+  if (clientId && clientSecret) {
+    return createSpotifyMusic({ store, clientId, clientSecret });
   }
 
-  return createSpotifyMusic({ store, clientId, clientSecret });
+  const reason = `[${NAME}] SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET is not set`;
+
+  if (config.isProduction) {
+    console.warn(`${reason}: only Song files play`);
+
+    return null;
+  }
+
+  console.warn(`${reason}: using a fake speaker`);
+
+  return { ...createFakeMusic(), fake: true };
 };
 
 export const logLine = (line: string): void => console.info(`${new Date().toISOString()} [${NAME}] ${line}`);
@@ -59,7 +68,7 @@ const yearAiFromEnv = (log: Log): YearAi | undefined => {
 export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLine) => {
   const version = buildVersion(path.join(config.rootDir, 'public'));
   initErrorTracking({ appName: NAME, release: version });
-  requireEnv(['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET']);
+  requireMusicSource();
   const store = getAppStore();
   console.info(`[${NAME}] Storage: ${describeAppStore()}`);
 
@@ -72,6 +81,9 @@ export const createMusicParty = (pageAssets?: () => PageAssets, log: Log = logLi
     log,
     music: musicFromEnv(store),
     collectionsDir: config.collectionsDir,
+    musicDir: config.musicDir,
+    readTags,
+    readCover,
     musicBrainz: createMusicBrainz({ contact: config.musicBrainzContact }),
     yearAi: yearAiFromEnv(log),
     covers: createCoverLookup(),

@@ -1,7 +1,7 @@
 import { constants } from 'http2';
 import { z } from 'zod';
 
-import type { SpeakerDevice } from '../../shared/music';
+import { isLoginLost, type SpeakerDevice } from '../../shared/music';
 import { MusicError, type MusicBackend } from './musicPlayer';
 import { bodyOf, requiredBodyOf } from './spotifyBody';
 import { createSpotifyConnection, type SpotifyConnectionOptions } from './spotifyConnection';
@@ -27,6 +27,10 @@ const PROBLEM_OF_STATUS: Record<number, MusicError['code']> = {
 const playbackSchema = z.object({
   progress_ms: z.number(),
   item: z.object({ duration_ms: z.number() }).nullish(),
+});
+const playbackDeviceSchema = z.object({
+  is_playing: z.boolean(),
+  device: z.object({ id: z.string().nullable() }),
 });
 const SEEK_END_MARGIN_MS = 1000;
 
@@ -85,7 +89,13 @@ export const createSpotifyMusic = ({
 
   const requestTrackWithRetry = async (spotifyId: string): Promise<Response> => {
     for (let attempt = 0; ; attempt += 1) {
-      const res = await requestTrack(spotifyId).catch(() => null);
+      const res = await requestTrack(spotifyId).catch((error: unknown) => {
+        if (error instanceof MusicError && isLoginLost(error.code)) {
+          throw error;
+        }
+
+        return null;
+      });
 
       if (
         res &&
@@ -185,6 +195,17 @@ export const createSpotifyMusic = ({
       },
       resume: async (deviceId) => {
         await call('PUT', '/play', { device_id: deviceId });
+      },
+      playback: async () => {
+        const res = await call('GET', '');
+
+        if (res.status === constants.HTTP_STATUS_NO_CONTENT) {
+          return null;
+        }
+
+        const { is_playing, device } = await requiredBodyOf(res, playbackDeviceSchema);
+
+        return { deviceId: device.id, isPlaying: is_playing };
       },
     },
   };
