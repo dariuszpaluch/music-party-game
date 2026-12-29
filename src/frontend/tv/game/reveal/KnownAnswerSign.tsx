@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { NeonSign } from '../../../ui/NeonSign';
 import { Record } from '../../../ui/Record';
+import { Tokens } from '../../../ui/Tokens';
 import { useReducedMotion } from '../../../ui/useReducedMotion';
 import { useTvText } from '../../tvLang';
 import styles from './KnownAnswerSign.module.css';
@@ -37,23 +38,35 @@ const flightStyle = ({ from, to }: Flight): CSSProperties =>
     '--fly-for': `${KNOWN_ANSWER_SHOW_MS - TOKEN_FLIES_AT_MS}ms`,
   }) as CSSProperties;
 
-/** Covers its positioned parent. Calls `onShown` once, after `KNOWN_ANSWER_SHOW_MS`. */
-export const KnownAnswerSign = ({ playerId, onShown }: { playerId: string; onShown: () => void }): ReactNode => {
+/**
+ * Fills its flex parent and stays lit, with `children` under its caption. With `onShown` a Token flies to the player, and `onShown` is called once,
+ * after `KNOWN_ANSWER_SHOW_MS`. Without it no Token flies.
+ */
+export const KnownAnswerSign = ({
+  playerId,
+  onShown,
+  children,
+}: {
+  playerId: string;
+  onShown?: () => void;
+  children?: ReactNode;
+}): ReactNode => {
   const t = useTvText();
   const still = useReducedMotion();
   const token = useRef<HTMLSpanElement>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const latestOnShown = useRef(onShown);
   latestOnShown.current = onShown;
+  const isNew = onShown !== undefined;
 
   useEffect(() => {
-    const timer = setTimeout(() => latestOnShown.current(), KNOWN_ANSWER_SHOW_MS);
+    const timer = setTimeout(() => latestOnShown.current?.(), KNOWN_ANSWER_SHOW_MS);
 
     return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (still) {
+    if (still || !isNew) {
       return;
     }
 
@@ -66,7 +79,7 @@ export const KnownAnswerSign = ({ playerId, onShown }: { playerId: string; onSho
     }, TOKEN_FLIES_AT_MS);
 
     return () => clearTimeout(timer);
-  }, [playerId, still]);
+  }, [playerId, still, isNew]);
 
   return (
     <div className={styles.sign} data-testid="known-answer-sign">
@@ -74,8 +87,15 @@ export const KnownAnswerSign = ({ playerId, onShown }: { playerId: string; onSho
         <Record size={RECORD_PX} />
       </span>
       <NeonSign lang={t.lang} tone="gold" word="knownAnswer" size={SIGN_PX} delay={SIGN_DELAY_S} />
-      <span className={styles.caption}>{t.knownAnswerCaption}</span>
+      <div className={styles.text}>
+        <span className={styles.caption}>
+          {t.knownAnswerCaption} · +1
+          <Tokens count={1} max={1} lang={t.lang} />
+        </span>
+        {children}
+      </div>
       {flight &&
+        isNew &&
         createPortal(
           <span className={styles.flying} style={flightStyle(flight)} data-testid="known-answer-token">
             <Record size={RECORD_PX} />

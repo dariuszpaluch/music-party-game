@@ -35,7 +35,6 @@ export const MysteryCard = ({
       <span className={styles.player} data-testid="mystery-player">
         <PlayerAvatar avatar={player.avatar} className={styles.playerAvatar} />
         <span className={styles.playerName}>{player.name}</span>
-        {state === 'selection' && <span> {t.selectsTv}</span>}
       </span>
       <div className={`${styles.mark} ${styles.mystery}`} data-testid="mystery-face">
         {NOTE_CORNERS.map((corner) => (

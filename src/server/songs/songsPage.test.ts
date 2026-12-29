@@ -130,6 +130,8 @@ describe('buildSongsPage', () => {
     ],
     picked: ['rock'],
   };
+  /** Of all Collections. */
+  const TAB_COUNTS = { all: 4, on: 3, off: 1, confirmed: 2, unchecked: 1, unsure: 1 };
   const QUERY: SongListQuery = { q: '', collection: 'all', tab: 'all', limit: 50 };
 
   const page = (
@@ -171,10 +173,9 @@ describe('buildSongsPage', () => {
           switchedOn: false,
         },
       ],
+      matchingIds: ['DAWN', 'STAR'],
       total: 2,
-      scope: 2,
-      switchedOff: 1,
-      unsure: 0,
+      tabCounts: { all: 2, on: 1, off: 1, confirmed: 2, unchecked: 0, unsure: 0 },
       toCheck: 2,
       picked: ['rock'],
       available: [
@@ -193,6 +194,10 @@ describe('buildSongsPage', () => {
     expect(idsOf({ collection: filter })).toEqual(ids);
   });
 
+  it('gives an Unsure year the Proposed year that the game uses, and the year of the file next to it', () => {
+    expect(page({ tab: 'unsure' }).items).toMatchObject([{ songId: 'MOON', year: 1969, collectionYear: 1970 }]);
+  });
+
   it('gives a song of two Collections one row, with the text of the first one', () => {
     expect(page().items.find(({ songId }) => songId === 'STAR')).toMatchObject({
       title: 'Star',
@@ -204,10 +209,12 @@ describe('buildSongsPage', () => {
     { tab: 'all', ids: ['MOON', 'DAWN', 'STAR', 'SUN'] },
     { tab: 'on', ids: ['MOON', 'DAWN', 'SUN'] },
     { tab: 'off', ids: ['STAR'] },
+    { tab: 'confirmed', ids: ['DAWN', 'STAR'] },
+    { tab: 'unchecked', ids: ['SUN'] },
     { tab: 'unsure', ids: ['MOON'] },
   ] as const)('shows the songs of the tab "$tab", and the other counts stay', ({ tab, ids }) => {
     expect(idsOf({ tab })).toEqual(ids);
-    expect(page({ tab })).toMatchObject({ total: ids.length, scope: 4, switchedOff: 1, unsure: 1, toCheck: 3 });
+    expect(page({ tab })).toMatchObject({ total: ids.length, tabCounts: TAB_COUNTS, toCheck: 3 });
   });
 
   it.each([
@@ -217,12 +224,17 @@ describe('buildSongsPage', () => {
     { q: 'kombi abba', ids: [] },
   ])('finds every word of "$q" in the title, the artist or the year', ({ q, ids }) => {
     expect(idsOf({ q })).toEqual(ids);
-    expect(page({ q })).toMatchObject({ total: ids.length, scope: 4, switchedOff: 1, unsure: 1, toCheck: 3 });
+    expect(page({ q })).toMatchObject({ total: ids.length, tabCounts: TAB_COUNTS, toCheck: 3 });
   });
 
-  it('gives the first rows up to the limit, and counts all of them', () => {
+  it('gives the first rows up to the limit, and the ids and the count of all of them', () => {
     expect(idsOf({ limit: 2 })).toEqual(['MOON', 'DAWN']);
-    expect(page({ limit: 2 })).toMatchObject({ total: 4, scope: 4 });
+    expect(page({ limit: 2 })).toMatchObject({
+      matchingIds: ['MOON', 'DAWN', 'STAR', 'SUN'],
+      total: 4,
+      tabCounts: TAB_COUNTS,
+    });
+    expect(page({ limit: 1, q: 'kombi' }).matchingIds).toEqual(['MOON', 'STAR']);
   });
 
   it('gives the edited song also when the search, the tab or the limit leaves it out', () => {
@@ -255,12 +267,17 @@ describe('buildSongsPage', () => {
 
     expect(placing.table.turn.card).toEqual(inPlay);
     expect(idsOf(query, { state: placing, catalog })).toEqual(['song-1', 'song-3']);
-    expect(page(query, { state: placing, catalog })).toMatchObject({ edited: undefined, total: 2, scope: 2 });
+    expect(page(query, { state: placing, catalog })).toMatchObject({
+      edited: undefined,
+      matchingIds: ['song-1', 'song-3'],
+      total: 2,
+      tabCounts: { all: 2 },
+    });
     expect(idsOf(query, { state: revealed, catalog })).toEqual(['song-1', 'song-2', 'song-3']);
     expect(page(query, { state: revealed, catalog })).toMatchObject({
       edited: { songId: 'song-2' },
       total: 3,
-      scope: 3,
+      tabCounts: { all: 3 },
     });
   });
 });

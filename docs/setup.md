@@ -44,7 +44,7 @@ Two addresses matter in production, and they can differ:
 
 With a domain behind a reverse proxy, set only `MUSIC_PARTY_PUBLIC_URL` to the `https` address: the login uses it too.
 
-The phones keep their screen on during the party only when they open an `https` address. A browser does not allow it on `http`. There the game works the same, but a phone goes dark after its usual time.
+The phones keep their screen on during the party only when they open an `https` address. A browser does not allow it on `http`. There the game works the same, but a phone goes dark after its usual time. The TV page follows the same rule, but it also stays on at `http://127.0.0.1:3007`.
 
 The TV must stay on one address, also after the login. So open it on `127.0.0.1`, not on `localhost` (`pnpm dev` redirects `localhost` there).
 
@@ -74,9 +74,9 @@ The app reads its variables in one place, `src/config.ts`.
 | `COLLECTIONS_DIR` | Folder with the collection files. Default `./decks`, and `decks/sample` in `pnpm dev`. The old name `DECKS_DIR` still works when `COLLECTIONS_DIR` is not set. Docker: `docker-compose.yml` mounts `./decks` at `/decks` (writable) and sets `COLLECTIONS_DIR=/decks`. A missing folder does not stop the app: the settings say so |
 | `MUSIC_DIR` | Optional. Folder with your music files. The `file` column of a collection file holds a path in this folder ([Song files](collections.md#song-files)). The files play on the TV page, and their tags can give the title, the artist, the year and the cover. The app never writes to the folder. Who can get the files: [Security](#security). Empty: the `file` column is ignored. Docker: turn on `MUSIC_DIR: /music` and the read-only volume in `docker-compose.yml` |
 | `MUSICBRAINZ_CONTACT` | Contact in the User-Agent of MusicBrainz requests (`MusicParty/1.0 ( <contact> )`). Empty: the project URL |
-| `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks Claude about each Song that MusicBrainz did not confirm. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
+| `ANTHROPIC_API_KEY` | Optional. Claude API key. It works only with `HOST_KEY`: without it the app ignores the key and says so in the log. With both, the Year check asks MusicBrainz and Claude at the same time. Claude gets first the Songs that MusicBrainz did not confirm, and then others that are not settled yet. Each question costs money, so set a spend limit in the Claude Console. Empty: MusicBrainz only |
 | `YEAR_CHECK_AI_MODEL` | Claude model of the Year check. Default `claude-opus-5-5` |
-| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. With `0` the check stops at the first Song that needs Claude |
+| `YEAR_CHECK_AI_LIMIT` | How many Songs one run of the Year check asks Claude about. Default `100`. After the limit the check goes on with MusicBrainz only, and the TV asks if Claude may get as many questions again. Claude can get a question about a Song that MusicBrainz confirms a moment later, so count on the full limit for a run with many Songs. With `0` Claude gets no question |
 | `DATA_DIR` | `store.sqlite` (default `./.data`; `/data` in Docker) |
 | `BACKUP_DIR` | Nightly backups of the data. Empty: no backups |
 | `PORT` | HTTP port, default `3007` (`3000` in Docker) |
@@ -98,7 +98,7 @@ To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 The app keeps its data in `DATA_DIR/store.sqlite`: the game, the Spotify login, the chosen Collections, your song edits (title and artist), the Switched-off songs, and the last game of each played Song (its id and a game number). The app writes a CSV file only to save the result of a Year check or a year you confirmed.
 
-A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the title and the artist of each Song that MusicBrainz did not confirm to Anthropic.
+A Year check sends the titles and the artists of the Songs to MusicBrainz. With `ANTHROPIC_API_KEY` and `HOST_KEY` it also sends the titles and the artists of Songs to Anthropic, also of some that MusicBrainz confirms, up to `YEAR_CHECK_AI_LIMIT` Songs in one run.
 
 Your music files stay at home: the app sends no Song file, no path and no cover from a file to another service. When the Spotify keys are set and a Song has a link but no cover in its file, the app asks Spotify for the cover at the Reveal. When a Song with a link has no title, artist or year in the CSV or in the tags of its file, the app asks Spotify for them. Both requests send the Spotify id of the Song.
 

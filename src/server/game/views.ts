@@ -17,7 +17,7 @@ import type {
 import { clockView } from './clock';
 import { isFrozen, timeLeft } from './deadline';
 import { targetReached } from './ending';
-import { canChangeSong } from './hostActions';
+import { canOmitSong } from './hostActions';
 import { whoComesNext } from './nextTurn';
 import { findPlayer } from './players';
 import { clockMs } from './settings';
@@ -187,7 +187,7 @@ export const tvView = (
         revealedSpotifyId: null,
         standings: null,
         next: null,
-        canChangeSong: false,
+        canOmitSong: false,
       };
     case 'playing':
       return {
@@ -198,7 +198,7 @@ export const tvView = (
         table: tableView(state, nowMs, targetReached(state)),
         standings: null,
         next: nextView(state),
-        canChangeSong: canChangeSong(state),
+        canOmitSong: canOmitSong(state),
       };
     case 'ended':
       return {
@@ -209,7 +209,7 @@ export const tvView = (
         table: tableView(state, nowMs, false),
         standings: state.result,
         next: null,
-        canChangeSong: false,
+        canOmitSong: false,
       };
   }
 };
@@ -218,7 +218,7 @@ const hostSheetView = (state: PlayingGame): HostSheetView => ({
   turnId: state.table.turn.id,
   undo: nextUndo(state),
   next: nextView(state),
-  canChangeSong: canChangeSong(state),
+  canOmitSong: canOmitSong(state),
   settings: state.settings,
 });
 

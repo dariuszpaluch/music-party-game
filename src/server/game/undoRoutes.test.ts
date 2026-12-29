@@ -71,7 +71,7 @@ describe('undo routes', () => {
     expect(await errorOf(await host('undo'))).toEqual({ status: 400, error: 'nothing-to-undo' });
   });
 
-  it('a pass or a Steal and the Reveal it causes are one step, and the last player can still steal after the undo', async () => {
+  it('a pass and the Reveal it causes are one step, a Steal and its Reveal are two, and the last player can still steal after the undo', async () => {
     const { active, others, wrong } = await started();
     const [first, last] = others;
     await party.send('/api/player/answer', { position: wrong }, active);
@@ -93,8 +93,11 @@ describe('undo routes', () => {
     const confirmSteal = () => party.send('/api/player/steal', { position: wrong === 0 ? 1 : 0 }, last);
 
     await confirmSteal();
+    await party.endDeadline();
 
     await undoReveal();
+    expect((await snapshotOf()).table.turn).toMatchObject({ step: 'stealing', steals: [{ playerId: last.playerId }] });
+    expect((await host('undo')).status).toBe(204);
     expect(await snapshotOf()).toEqual(selecting);
     expect((await confirmSteal()).status).toBe(204);
   });

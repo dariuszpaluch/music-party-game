@@ -37,14 +37,20 @@ type Options = {
 };
 
 const questionOf = ({ title, artist }: AskedSong): string =>
-  `In which year did the first release of this recording by this artist come out?
+  `In which year was this recording by this artist first released?
 
 Title: ${JSON.stringify(title)}
 Artist: ${JSON.stringify(artist)}
 
-Take the year of the first release of the recording, as a single or on an album. Do not take the year of a remaster, a compilation or a live version. The title can name a later release, for example "2004 Remaster": give the year of the original recording. Search the web when you are not sure.
+Rules:
+- Give the year of the earliest official release. When a single came out before the album, give the year of the single.
+- Do not take the year of a reissue, a remaster or a compilation. The title can name one, for example "2004 Remaster": then give the year of the original recording.
+- When the title names a live version or a remix, give the year of the first release of that version. Else do not take the year of a live version or a remix.
+- When the song is a cover, give the year of the version by this artist, not of the original song.
+- Search the web, unless you are certain of the year.
+- When the sources do not settle the year, the answer is unknown.
 
-End your answer with one line that holds only the year in four digits, or only the word unknown when you cannot find the year.`;
+Do not explain. End your answer with one line that holds only the year in four digits, or only the word unknown.`;
 
 const answerIn = ({ content, stop_reason: stopReason }: Anthropic.Message): AiAnswer => {
   if (stopReason !== 'end_turn') {

@@ -6,6 +6,7 @@ import { act } from 'react';
 import { DEFAULT_SETTINGS, type NextView, type PlayingTvView, type TableView } from '../../shared/game';
 import type { SongFileEvent } from '../../shared/music';
 import { useViewStream } from '../shared/useViewStream';
+import { installWakeLock, removeWakeLock } from '../testing/fakeWakeLock';
 import { mount } from '../testing/mount';
 import {
   makeReveal,
@@ -37,7 +38,7 @@ const VIEW: PlayingTvView = {
   settings: DEFAULT_SETTINGS,
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
-  canChangeSong: true,
+  canOmitSong: true,
 };
 const REVEALED = makeRevealedTurn({
   position: 0,
@@ -72,7 +73,7 @@ const buttonsOf = (view: Partial<PlayingTvView>, testIds: string[]): Record<stri
   );
 };
 
-const PLACING_BUTTONS = ['retry-music', 'undo', 'seek-forward', 'omit-song', 'repeat-turn', 'host-position-0'];
+const PLACING_BUTTONS = ['retry-music', 'undo', 'seek-forward', 'omit-song', 'host-position-0'];
 const all = (testIds: string[], state: ButtonState): Record<string, ButtonState> =>
   Object.fromEntries(testIds.map((testId) => [testId, state]));
 
@@ -205,16 +206,16 @@ describe('the host buttons of the TV', () => {
       turn: makeTurn({ confirmedSelection: 0 }),
       testIds: ['retry-music', 'host-voice', 'host-next', 'host-position-0'],
     },
-    { step: 'the Steal window', turn: STEALING, testIds: ['retry-music', 'host-end-steal'] },
+    { step: 'the Steal window', turn: STEALING, testIds: ['retry-music', 'host-end-steal', 'omit-song'] },
     {
       step: 'the Selection of a Phoneless Thief',
       turn: { ...STEALING, steal: { ...STEALING.steal, thief: { playerId: 'Ola', selecting: true, selection: null } } },
-      testIds: ['retry-music', 'host-position-1'],
+      testIds: ['retry-music', 'host-position-1', 'omit-song'],
     },
-    { step: 'the Reveal', turn: REVEALED, testIds: ['retry-music', 'next-turn', 'undo', 'seek-forward'] },
+    { step: 'the Reveal', turn: REVEALED, testIds: ['retry-music', 'next-turn', 'undo', 'seek-forward', 'omit-song'] },
   ])('are disabled in their place during a Pause: $step', ({ turn, testIds }) => {
     expect(buttonsOf({ table: makeTable({ turn }) }, testIds)).toEqual(all(testIds, 'active'));
-    expect(buttonsOf({ table: makeTable({ turn, paused: true }), canChangeSong: false }, testIds)).toEqual(
+    expect(buttonsOf({ table: makeTable({ turn, paused: true }), canOmitSong: false }, testIds)).toEqual(
       all(testIds, 'locked'),
     );
   });
@@ -226,10 +227,9 @@ describe('the host buttons of the TV', () => {
   });
 
   it('do not change the Song with no Card left to draw', () => {
-    expect(buttonsOf({ canChangeSong: false }, PLACING_BUTTONS)).toEqual({
+    expect(buttonsOf({ canOmitSong: false }, PLACING_BUTTONS)).toEqual({
       ...all(PLACING_BUTTONS, 'active'),
       'omit-song': 'locked',
-      'repeat-turn': 'locked',
     });
   });
 
@@ -241,7 +241,7 @@ describe('the host buttons of the TV', () => {
       players: [],
       table: makeTable({ order: [], turn: REVEALED }),
       next,
-      canChangeSong: false,
+      canOmitSong: false,
     };
 
     expect(buttonsOf(nobodyLeft, ['next-turn', 'retry-music', 'seek-forward', 'pause-toggle'])).toEqual({
@@ -251,10 +251,21 @@ describe('the host buttons of the TV', () => {
       'pause-toggle': 'active',
     });
   });
+});
 
-  it.each([STEALING, REVEALED])('have no Omit song and no Repeat turn in the step $step', (turn) => {
-    const testIds = ['omit-song', 'repeat-turn'];
+describe('the screen of the TV', () => {
+  afterEach(removeWakeLock);
 
-    expect(buttonsOf({ table: makeTable({ turn }), canChangeSong: false }, testIds)).toEqual(all(testIds, 'not there'));
+  it('stays on from the Lobby into the game, with one lock', async () => {
+    const wakeLock = installWakeLock();
+    jest.mocked(useViewStream).mockReturnValue(undefined);
+    const screen = mount(<TvScreen />);
+    await act(async () => undefined);
+    expect(wakeLock.held()).toBe(1);
+
+    jest.mocked(useViewStream).mockReturnValue(VIEW);
+    await act(async () => screen.rerender(<TvScreen />));
+    expect(wakeLock.held()).toBe(1);
+    expect(wakeLock.requests).toHaveLength(1);
   });
 });

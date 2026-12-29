@@ -3,7 +3,7 @@
 ## What it does
 
 - Each player starts with 2 tokens and never holds more than 5 (`START_TOKENS`, `MAX_TOKENS`). A token is never given above the cap.
-- Ways to get a token: a right typed answer, or a host verdict "+1 żeton" (see `turn.md`).
+- Ways to get a token: a right typed answer, or a host verdict "+1 żeton", also after "Nie" or NIE (see `turn.md`).
 - A click on "+1 żeton" counts also while another host action runs. A second click gives no second token. When the Verdict comes too late, after "Następny", the player gets no token and the host sees why (`host-controls.md`).
 - Ways to spend tokens (costs: `SKIP_COST`, `TRADE_COST`, `STEAL_COST`):
   - Skip ("Pomiń", 1): only the active player, in the Selection. The card of the turn is a Dropped card, the same player gets the next card, no Position, no answer. The new song plays from the start position at the Quiet volume.
@@ -14,7 +14,7 @@
 - A skip clears the Selection and the typed answer.
 - A trade by the active player before the reveal is refused (`not-revealed`): the new card would shift the Position on their timeline. A trade never changes the Turn, with one exception: a trade that leaves nobody who can steal ends the steal window (`steal.md`).
 - A trade that reaches the target counts at the end of the round (see `game-end.md`).
-- The player's own skip does not touch the Switched-off songs. The host's "Wyłącz piosenkę" (Omit song) does (see `host-controls.md`).
+- The player's own skip does not touch the Switched-off songs. The host's "Pomiń i wyłącz piosenkę" (Omit song) does, and it gives back the Tokens that the song cost (see `host-controls.md`).
 
 ## Design
 

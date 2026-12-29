@@ -4,7 +4,7 @@
 import { act } from 'react';
 
 import type { SongRow, SongsPage } from '../../../shared/songs';
-import type { YearCheckStatus } from '../../../shared/years';
+import type { YearAiState, YearCheckStatus, YearProviderWork } from '../../../shared/years';
 import { mount, typeInto, type Mounted } from '../../testing/mount';
 import { SongListScreen } from './SongListScreen';
 
@@ -21,10 +21,9 @@ const song = (songId: string, title: string): SongRow => ({
 });
 const PAGE: SongsPage = {
   items: [song('T1', 'Baśka'), song('T2', 'Urke'), song('T3', 'Eli lama sabachtani')],
+  matchingIds: ['T1', 'T2', 'T3'],
   total: 3,
-  scope: 3,
-  switchedOff: 0,
-  unsure: 0,
+  tabCounts: { all: 3, on: 3, off: 0, confirmed: 1, unchecked: 2, unsure: 0 },
   toCheck: 2,
   picked: ['fx-mixed'],
   available: [{ code: 'fx-mixed', name: 'Mixed' }],
@@ -36,9 +35,8 @@ const IDLE: YearCheckStatus = {
   left: 3,
   unsure: 0,
   stopped: null,
-  current: null,
-  provider: null,
-  isRetrying: false,
+  reachedAiLimit: null,
+  providers: { musicBrainz: { state: 'idle', current: null }, ai: { state: 'idle', current: null } },
   queued: [],
   run: { done: 0, left: 0 },
 };
@@ -50,6 +48,7 @@ type Call = { url: string; method: string; body: unknown };
 let screen: Mounted;
 let calls: Call[];
 let job: YearCheckStatus;
+let ai: YearAiState;
 let scrollToEnd: () => void;
 
 const answer = (body: unknown): Response => ({ ok: true, status: 200, json: () => Promise.resolve(body) }) as Response;
@@ -60,7 +59,7 @@ const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respon
   calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
 
   if (url.startsWith('/api/host/years')) {
-    return Promise.resolve(answer({ job }));
+    return Promise.resolve(answer({ job, ai }));
   }
 
   return Promise.resolve(method === 'GET' ? answer(PAGE) : ({ ok: true, status: 204 } as Response));
@@ -82,7 +81,7 @@ const click = async (element: HTMLElement): Promise<void> => {
 };
 
 const open = async (): Promise<void> => {
-  screen = mount(<SongListScreen canPreview onClose={() => undefined} />);
+  screen = mount(<SongListScreen onClose={() => undefined} />);
   await act(async () => undefined);
 };
 
@@ -104,6 +103,7 @@ describe('SongListScreen', () => {
   beforeEach(() => {
     calls = [];
     job = IDLE;
+    ai = 'on';
     scrollToEnd = () => undefined;
     globalThis.fetch = jest.fn(fakeFetch) as typeof fetch;
   });
@@ -115,12 +115,12 @@ describe('SongListScreen', () => {
     expect(allByTestId('year-check-progress')).toEqual([]);
   });
 
-  it('switches off, switches on and checks the years of the ticked songs only', async () => {
+  it('switches off, switches on and checks the years of the ticked songs only, in the order of the list', async () => {
     await open();
     expect(allByTestId('selected-songs-bar')).toEqual([]);
     const [first, , third] = allByTestId<HTMLInputElement>('song-select');
-    await click(first);
     await click(third);
+    await click(first);
     expect(allByTestId('songs-selected')[0].textContent).toBe('2 zaznaczone');
 
     await click(allByTestId('songs-switch-off')[0]);
@@ -161,7 +161,7 @@ describe('SongListScreen', () => {
     await click(allByTestId('songs-check-collection')[0]);
     await click(
       [...screen.container.querySelectorAll<HTMLElement>('[role="radio"]')].find(
-        ({ textContent }) => textContent === 'Wyłączone',
+        ({ textContent }) => textContent === 'Wyłączone0',
       )!,
     );
     const filter = allByTestId<HTMLSelectElement>('songs-collection')[0];
@@ -209,8 +209,14 @@ describe('SongListScreen', () => {
     }
   });
 
+  const working = (state: YearProviderWork['state'], songId: string): YearProviderWork => ({
+    state,
+    current: { songId, title: songId, artist: 'Band' },
+  });
+
   it('shows the songs of the run, done and left, only while a check runs', async () => {
-    job = { ...IDLE, running: true, total: 90, done: 40, provider: 'ai', queued: ['T2'], run: { done: 1, left: 2 } };
+    const providers = { ...IDLE.providers, ai: working('asking', 'T1') };
+    job = { ...IDLE, running: true, total: 90, done: 40, providers, queued: ['T2'], run: { done: 1, left: 2 } };
     await open();
     expect(allByTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (AI) · gotowe: 1 · zostało: 2');
     expect(screen.container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
@@ -218,12 +224,57 @@ describe('SongListScreen', () => {
   });
 
   it('says that MusicBrainz is busy while the check asks it again', async () => {
-    job = { ...IDLE, running: true, provider: 'musicBrainz', isRetrying: true, run: { done: 1, left: 2 } };
+    const providers = { ...IDLE.providers, musicBrainz: working('retrying', 'T1') };
+    job = { ...IDLE, running: true, providers, run: { done: 1, left: 2 } };
     await open();
-    expect(allByTestId('year-check-progress')[0].textContent).toContain('MusicBrainz jest zajęty, ponawiam');
+    expect(allByTestId('year-check-progress')[0].textContent).toContain(
+      'MusicBrainz jest zajęty, ponawiam · gotowe: 1',
+    );
     const stopButton = allByTestId('years-stop')[0];
     expect(stopButton.textContent).toBe('Zatrzymaj');
     expect(stopButton.querySelector('svg')).toBeNull();
+  });
+
+  it('names both providers, and marks the song of each one and the queue', async () => {
+    const providers = { musicBrainz: working('asking', 'T1'), ai: working('asking', 'T2') };
+    job = { ...IDLE, running: true, providers, queued: ['T3'], run: { done: 0, left: 3 } };
+    await open();
+    expect(allByTestId('year-check-progress')[0].textContent).toContain('Sprawdzam rok (MusicBrainz + AI) · gotowe: 0');
+    expect(allByTestId('song-source').map(({ textContent }) => textContent)).toEqual([
+      'Sprawdzam…',
+      'Sprawdzam…',
+      'W kolejce',
+    ]);
+  });
+
+  it('asks at the AI limit if AI may go on, also while MusicBrainz is busy', async () => {
+    const providers = { ...IDLE.providers, musicBrainz: working('retrying', 'T1') };
+    job = { ...IDLE, running: true, providers, reachedAiLimit: 100, run: { done: 23, left: 110 } };
+    await open();
+    expect(allByTestId('ai-limit-question')[0].textContent).toContain('limitu pytań (100)');
+    await click(allByTestId('ai-limit-more')[0]);
+    expect(calls.filter(({ method }) => method === 'POST').map(({ url }) => url)).toEqual(['/api/host/years/more-ai']);
+  });
+
+  it.each<[string, YearAiState, Partial<YearCheckStatus>, string | undefined]>([
+    ['it has no key', 'no-api-key', {}, 'AI wyłączone'],
+    ['it failed', 'on', { stopped: 'ai-failed' }, 'AI: błąd'],
+    ['it reached the limit', 'on', { reachedAiLimit: 100 }, 'AI: limit pytań'],
+    ['it has nothing to ask', 'on', {}, undefined],
+  ])('says why AI asks nothing during a check: %s', async (_, aiState, changes, text) => {
+    ai = aiState;
+    job = { ...IDLE, running: true, ...changes };
+    await open();
+    expect(allByTestId('year-check-ai-idle')[0]?.textContent).toBe(text);
+  });
+
+  it('says that AI works while MusicBrainz is busy', async () => {
+    const providers = { musicBrainz: working('retrying', 'T1'), ai: working('asking', 'T2') };
+    job = { ...IDLE, running: true, providers, run: { done: 1, left: 2 } };
+    await open();
+    expect(allByTestId('year-check-progress')[0].textContent).toContain(
+      'MusicBrainz jest zajęty, ponawiam · AI sprawdza · gotowe: 1 · zostało: 2',
+    );
   });
 
   it('"Zostaw" writes the year, and says so in the list when the CSV folder is read only', async () => {
@@ -309,7 +360,13 @@ describe('SongListScreen', () => {
       isChecked: true,
       proposedMusicBrainz: 1999,
     });
-    const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({ ...PAGE, items, total: items.length, toCheck });
+    const pageOf = (items: SongRow[], toCheck = 2): SongsPage => ({
+      ...PAGE,
+      items,
+      matchingIds: items.map(({ songId }) => songId),
+      total: items.length,
+      toCheck,
+    });
     const filter = (): HTMLSelectElement => allByTestId<HTMLSelectElement>('songs-collection')[0];
     const puts = (): string[] => calls.filter(({ method }) => method === 'PUT').map(({ url }) => url);
     const isLocked = (button: HTMLElement): boolean => button.getAttribute('aria-disabled') === 'true';
@@ -464,8 +521,29 @@ describe('SongListScreen', () => {
         answerPage = (url) => {
           const limit = Number(new URL(url, 'http://tv.test').searchParams.get('limit'));
 
-          return Promise.resolve(answer({ ...pageOf(allSongs.slice(0, limit)), total: allSongs.length }));
+          return Promise.resolve(answer({ ...pageOf(allSongs), items: allSongs.slice(0, limit) }));
         };
+      });
+
+      it('ticks all songs of the filters from the header, also the ones that are not loaded', async () => {
+        await open();
+        const all = allByTestId<HTMLInputElement>('songs-select-all')[0];
+        await click(all);
+        expect(allByTestId('song-row')).toHaveLength(50);
+        expect(allByTestId('songs-selected')[0].textContent).toBe('120 zaznaczonych');
+        expect(all).toMatchObject({ checked: true, indeterminate: false });
+
+        await click(allByTestId('songs-switch-off')[0]);
+        const songIds = allSongs.map(({ songId }) => songId);
+        expect(posts()).toEqual([
+          { url: '/api/host/songs/switch', method: 'POST', body: { songIds, switchedOn: false } },
+        ]);
+
+        await act(async () => scrollToEnd());
+        expect(allByTestId<HTMLInputElement>('song-select').filter(({ checked }) => checked)).toHaveLength(100);
+        await click(allByTestId('song-select')[0]);
+        expect(all.indeterminate).toBe(true);
+        expect(allByTestId('songs-selected')[0].textContent).toBe('119 zaznaczonych');
       });
 
       it('loads more songs at each scroll to the end, until it shows all', async () => {

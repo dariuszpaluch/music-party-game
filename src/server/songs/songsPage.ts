@@ -15,7 +15,13 @@ import {
   type PickedCollections,
 } from '../collections/collectionFilter';
 import type { LoadedCollection } from '../collections/loadCollections';
-import { hasCheckResult, isUnsureYear, type CollectionFileRow } from '../collections/songYear';
+import {
+  compareInListOrder,
+  findGameYear,
+  hasCheckResult,
+  isUnsureYear,
+  type CollectionFileRow,
+} from '../collections/songYear';
 import type { Card, GameState } from '../game/state';
 import { plain } from '../text/normalize';
 
@@ -85,7 +91,8 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         return;
       }
 
-      const { songId, title, artist, year } = listed;
+      const { songId, title, artist } = listed;
+      const year = findGameYear(listed) ?? listed.year;
       const song = bySongId.get(songId);
 
       if (song) {
@@ -99,6 +106,7 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
         title,
         artist,
         year,
+        ...(year !== listed.year && { collectionYear: listed.year }),
         source: sourceOf(fileRow, listed),
         unsure: isUnsureYear(fileRow),
         isChecked: hasCheckResult(fileRow),
@@ -113,17 +121,36 @@ const listSongs = (collections: readonly LoadedCollection[], { switchedOff, stat
   return [...bySongId.values()];
 };
 
-const isInTab = ({ switchedOn, unsure }: SongRow, tab: SongTab): boolean => {
+const hasConfirmedYear = ({ source }: SongRow): boolean => source === 'confirmed' || source === 'auto-confirmed';
+
+const isInTab = (song: SongRow, tab: SongTab): boolean => {
   switch (tab) {
     case 'all':
       return true;
     case 'on':
-      return switchedOn;
+      return song.switchedOn;
     case 'off':
-      return !switchedOn;
+      return !song.switchedOn;
+    case 'confirmed':
+      return hasConfirmedYear(song);
+    case 'unchecked':
+      return !hasConfirmedYear(song) && !song.unsure;
     case 'unsure':
-      return unsure;
+      return song.unsure;
   }
+};
+
+const countTabs = (songs: readonly SongRow[]): SongsPage['tabCounts'] => {
+  const countOf = (tab: SongTab): number => songs.filter((song) => isInTab(song, tab)).length;
+
+  return {
+    all: countOf('all'),
+    on: countOf('on'),
+    off: countOf('off'),
+    confirmed: countOf('confirmed'),
+    unchecked: countOf('unchecked'),
+    unsure: countOf('unsure'),
+  };
 };
 
 const findSongsWithWords = (songs: readonly SongRow[], search: string): SongRow[] => {
@@ -164,15 +191,14 @@ export const buildSongsPage = ({
 }): SongsPage => {
   const songs = listSongs(findFilteredCollections(catalog, collection), { switchedOff, state });
   const songsInTab = songs.filter((song) => isInTab(song, tab));
-  const matching = findSongsWithWords(songsInTab, q).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  const matching = findSongsWithWords(songsInTab, q).sort(compareInListOrder);
 
   return {
     items: matching.slice(0, limit),
+    matchingIds: matching.map(({ songId }) => songId),
     edited: songs.find(({ songId }) => songId === edited),
     total: matching.length,
-    scope: songs.length,
-    switchedOff: songs.filter(({ switchedOn }) => !switchedOn).length,
-    unsure: songs.filter(({ unsure }) => unsure).length,
+    tabCounts: countTabs(songs),
     toCheck: [...findFilteredIds(catalog, collection)].filter((songId) => songsToCheck.has(songId)).length,
     picked: catalog.picked,
     available: catalog.collections.filter(({ available }) => available).map(({ code, name }) => ({ code, name })),

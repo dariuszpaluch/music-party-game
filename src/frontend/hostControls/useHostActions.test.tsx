@@ -13,7 +13,7 @@ const t = DICTIONARY.pl;
 const IN_GAME = {
   turnId: 't7',
   next: { kind: 'turn', playerId: 'p2' },
-  canChangeSong: true,
+  canOmitSong: true,
   isNobodyLeft: false,
   paused: false,
 } as const satisfies HostedGame;
@@ -28,7 +28,7 @@ export const wrongCalls = (phoneHost: HostActions<'phoneHost'>, tv: HostActions<
   // @ts-expect-error a wrong field
   void tv.verdict({ acepted: true });
   // @ts-expect-error a field of another Move
-  void tv.repeatTurn({ position: 1 });
+  void tv.omitSong({ position: 1 });
   // @ts-expect-error the hook adds the Turn
   void tv.verdict({ accepted: true, turnId: 't7' });
   // @ts-expect-error a Move of the TV only
@@ -89,7 +89,6 @@ describe('the host actions', () => {
     ['next', (tv) => tv.next(), 'next', {}],
     ['stopAutoAdvance', (tv) => tv.stopAutoAdvance(), 'stop-auto-advance', {}],
     ['omitSong', (tv) => tv.omitSong(), 'omit-song', {}],
-    ['repeatTurn', (tv) => tv.repeatTurn(), 'repeat-turn', {}],
     ['verdict', (tv) => tv.verdict({ accepted: true }), 'verdict', { accepted: true }],
     ['hostConfirm', (tv) => tv.hostConfirm({ position: 2 }), 'host-play/confirm', { position: 2 }],
     [
@@ -244,7 +243,7 @@ describe('what is possible now', () => {
     ['a running game', {}, []],
     [
       'a Pause',
-      { paused: true, canChangeSong: false },
+      { paused: true, canOmitSong: false },
       [
         'changeTarget',
         'hostAnswer',
@@ -255,7 +254,6 @@ describe('what is possible now', () => {
         'hostTrade',
         'next',
         'omitSong',
-        'repeatTurn',
         'replaySong',
         'retry',
         'seek',
@@ -263,12 +261,12 @@ describe('what is possible now', () => {
         'undo',
       ],
     ],
-    ['no Card left to draw', { canChangeSong: false }, ['omitSong', 'repeatTurn']],
+    ['no Card left to draw', { canOmitSong: false }, ['omitSong']],
     ['nobody left', { next: { kind: 'nobody' }, isNobodyLeft: true }, ['next', 'replaySong', 'retry', 'seek']],
     [
       'nobody left and no Card left to draw',
-      { next: { kind: 'end' }, isNobodyLeft: true, canChangeSong: false },
-      ['omitSong', 'repeatTurn', 'replaySong', 'retry', 'seek'],
+      { next: { kind: 'end' }, isNobodyLeft: true, canOmitSong: false },
+      ['omitSong', 'replaySong', 'retry', 'seek'],
     ],
     ['a Next that ends the game', { next: { kind: 'end' } }, []],
   ])('blocks the right actions: %s', (_name, now, blocked) => {
@@ -285,7 +283,6 @@ describe('what is possible now', () => {
       'hostTrade',
       'next',
       'omitSong',
-      'repeatTurn',
       'stopAutoAdvance',
       'verdict',
     ]);

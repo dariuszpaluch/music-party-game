@@ -118,7 +118,7 @@ describe('views', () => {
       standings: null,
       undo: null,
       next: null,
-      canChangeSong: false,
+      canOmitSong: false,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });
@@ -237,18 +237,18 @@ describe('views', () => {
       'only a Card that still loads': true,
       'the last Card in play': false,
       'a Pause': false,
-      'after the Answer': false,
-      'after the Reveal': false,
+      'after the Answer': true,
+      'after the Reveal': true,
       ended: false,
     };
 
-    expect(seenBy((state) => tvView(state).canChangeSong)).toEqual(expected);
-    expect(seenBy((state) => (playerView(state, 'p1') as PlayerView).phoneHost?.canChangeSong)).toEqual({
+    expect(seenBy((state) => tvView(state).canOmitSong)).toEqual(expected);
+    expect(seenBy((state) => (playerView(state, 'p1') as PlayerView).phoneHost?.canOmitSong)).toEqual({
       ...expected,
       lobby: undefined,
       ended: undefined,
     });
-    expect(JSON.stringify(playerView(withDeck, 'p2'))).not.toContain('canChangeSong');
+    expect(JSON.stringify(playerView(withDeck, 'p2'))).not.toContain('canOmitSong');
   });
 
   it('shows a Confirmed selection as the pointed one, the position of the Answer after the Answer, and no song data', () => {
@@ -383,7 +383,6 @@ describe('views', () => {
     const trader = rich.players.find(({ id }) => id !== active)!.id;
     const traded = play(rich, { kind: 'trade', playerId: trader, by: 'player' });
     const skipped = play(rich, { kind: 'skip', playerId: active });
-    const repeated = play(rich, { kind: 'repeat-turn', turnId });
     const omitted = play(rich, { kind: 'omit-song', turnId });
 
     expect(cardKey(rich)).not.toContain(turnId);
@@ -392,7 +391,7 @@ describe('views', () => {
     expectNoSecret(tvView(rich, NOW_MS).table!.turn);
     expect(cardKey(traded)).toBe(cardKey(rich));
     expect(cardKey(undoLast(skipped, NOW_MS))).toBe(cardKey(rich));
-    expect([skipped, repeated, omitted].map(cardKey).filter((key) => key === cardKey(rich))).toEqual([]);
+    expect([skipped, omitted].map(cardKey).filter((key) => key === cardKey(rich))).toEqual([]);
   });
 
   it('gives every turn its own random id, also a repeat of the same player', () => {

@@ -14,9 +14,8 @@ const JOB: YearCheckStatus = {
   left: 5,
   unsure: 1,
   stopped: null,
-  current: null,
-  provider: null,
-  isRetrying: false,
+  reachedAiLimit: null,
+  providers: { musicBrainz: { state: 'idle', current: null }, ai: { state: 'idle', current: null } },
   queued: [],
   run: { done: 0, left: 0 },
 };
@@ -46,6 +45,11 @@ describe('YearsPanel', () => {
     expect(textOf('years-left')).toBe('Do sprawdzenia: 5');
   });
 
+  it('counts the Unsure years among all songs, also while they wait for MusicBrainz', async () => {
+    await render({ done: 0, left: 13, unsure: 4 });
+    expect(textOf('years-unsure')).toBe('Niepewne · 4 z 13');
+  });
+
   const lightOf = (provider: string): string | null | undefined =>
     screen.byTestId(`year-provider-${provider}`)?.getAttribute('data-light');
 
@@ -68,6 +72,17 @@ describe('YearsPanel', () => {
     await render({ stopped });
     expect(lightOf('musicBrainz')).toBe(musicBrainzLight);
     expect(lightOf('ai')).toBe(aiLight);
+  });
+
+  it.each([true, false])('asks at the AI limit if AI may go on (check runs: %s)', async (running) => {
+    await render({ running, stopped: 'ai-limit-reached', reachedAiLimit: 100 });
+    expect(textOf('ai-limit-question')).toContain('Zresetować limit?');
+    expect(textOf('years-stopped')).toBeUndefined();
+    await act(async () => screen.byTestId('ai-limit-more')?.click());
+    expect(jest.mocked(globalThis.fetch).mock.calls.at(-1)).toEqual([
+      '/api/host/years/more-ai',
+      expect.objectContaining({ method: 'POST' }),
+    ]);
   });
 
   it('starts a check of all Collections', async () => {

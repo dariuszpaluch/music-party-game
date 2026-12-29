@@ -86,6 +86,9 @@ const MS_PER_S = 1_000;
 export const deckIsEnough = (cards: number, players: number): boolean => cards > players;
 export const STEAL_MS = DEFAULT_SETTINGS.times.steal * MS_PER_S;
 export const STEAL_COST = 1;
+/** How long the TV shows where the Thief put the card, before the reveal. */
+export const STEAL_SHOWN_MS = 5_000;
+
 /** The clocks of each step of a turn, besides the steal window. At most one runs at a time. */
 export const PLACING_CLOCKS = ['selection', 'ask', 'answerStep'] as const;
 export const STEALING_CLOCKS = ['thiefSelection'] as const;
@@ -196,8 +199,8 @@ export type AnswerView = { title: string; artist: string; mode: AnswerMode; verd
 type TurnEveryStep = {
   playerId: string;
   /**
-   * Names the Card of the Turn, with no song data and not the turn id. A new Card (Skip, Repeat turn, Omit song, the
-   * next Turn) gets a new key; a Trade and an Undo keep it. The phone keeps the typed Answer per key.
+   * Names the Card of the Turn, with no song data and not the turn id. A new Card (Skip, Omit song, the next Turn)
+   * gets a new key; a Trade and an Undo keep it. The phone keeps the typed Answer per key.
    */
   cardKey: string;
   /** Stays `no` after NIE or a timeout until the next turn. */
@@ -273,7 +276,6 @@ export const MOVES = [
   'pass',
   'next',
   'omit-song',
-  'repeat-turn',
 ] as const;
 export type Move = (typeof MOVES)[number];
 
@@ -313,7 +315,7 @@ export type LobbyTvView = TvEveryPhase & { [Field in keyof TvTurn]: null } & {
   table: null;
   standings: null;
   next: null;
-  canChangeSong: false;
+  canOmitSong: false;
 };
 
 export type PlayingTvView = TvEveryPhase &
@@ -322,8 +324,8 @@ export type PlayingTvView = TvEveryPhase &
     table: TableView;
     standings: null;
     next: NextView;
-    /** If the Host may use Omit song and Repeat turn now. False in a Pause, after the Answer and with no Card to draw. */
-    canChangeSong: boolean;
+    /** If the Host may use Omit song now, in any step of the Turn. False in a Pause and with no Card to draw. */
+    canOmitSong: boolean;
   };
 
 /** An ended game keeps its last Turn. */
@@ -333,13 +335,13 @@ export type EndedTvView = TvEveryPhase &
     table: TableView;
     standings: Standing[];
     next: null;
-    canChangeSong: false;
+    canOmitSong: false;
   };
 
 export type TvView = LobbyTvView | PlayingTvView | EndedTvView;
 
 /** The host data of the TV view that the Host sheet of the Phone host needs. */
-export type HostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'canChangeSong' | 'settings'>;
+export type HostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'canOmitSong' | 'settings'>;
 
 type PlayerEveryPhase = {
   answerMode: AnswerMode;
@@ -394,7 +396,6 @@ export const GAME_ERRORS = [
   'no-answer',
   'verdict-decided',
   'paused',
-  'not-placing',
   'no-player',
   'stale-turn',
   'no-tokens',

@@ -687,29 +687,7 @@ describe('game routes (start, Answer, next)', () => {
       expect(tokensOf(await party.tvView(), ola.playerId)).toBe(0);
     });
 
-    describe('repeating the turn and seeking', () => {
-      it('"Powtórz turę" gives the player a new song, free, and leaves the old one switched on', async () => {
-        const { ola } = await started(ALL_COLLECTIONS);
-        const first = await secretCard();
-
-        expect((await party.send('/api/host/game/repeat-turn', { turnId: await songId() })).status).toBe(204);
-
-        const second = await secretCard();
-        expect(second.songId).not.toBe(first.songId);
-        expect(tokensOf(await party.tvView(), ola.playerId)).toBe(2);
-        expect((await party.store.get<string[]>('switchedOffSongs'))?.value ?? []).toEqual([]);
-      });
-
-      it('undo of "Powtórz turę" brings the old song back', async () => {
-        await started(ALL_COLLECTIONS);
-        const first = await secretCard();
-        await party.send('/api/host/game/repeat-turn', { turnId: await songId() });
-
-        expect((await party.send('/api/host/game/undo', { move: 'repeat-turn', depth: 1 })).status).toBe(204);
-
-        expect((await secretCard()).songId).toBe(first.songId);
-      });
-
+    describe('seeking', () => {
       it('"+15 s" seeks the song of the turn on the speaker', async () => {
         await started();
 
@@ -718,15 +696,11 @@ describe('game routes (start, Answer, next)', () => {
         expect(music.calls.at(-1)).toEqual({ action: 'seek', deviceId: 'sonos-salon', deltaMs: 15_000 });
       });
 
-      it('both are refused while paused', async () => {
+      it('is refused while paused', async () => {
         await started(ALL_COLLECTIONS);
         await party.send('/api/host/game/pause');
         const calls = music.calls.length;
 
-        expect(await errorOf(await party.send('/api/host/game/repeat-turn', { turnId: await songId() }))).toEqual({
-          status: 400,
-          error: 'paused',
-        });
         expect(await errorOf(await party.send('/api/host/game/seek'))).toEqual({ status: 400, error: 'paused' });
         expect(music.calls).toHaveLength(calls);
       });
@@ -761,6 +735,27 @@ describe('game routes (start, Answer, next)', () => {
 
         expect(await switchedOffList()).toEqual([]);
         expect((await secretCard()).songId).toBe(first.songId);
+      });
+
+      it('after the reveal, takes back the Card and the Token, and undo gives them again', async () => {
+        const { ola } = await started(ALL_COLLECTIONS);
+        const first = await secretCard();
+        await earnToken(ola);
+        const revealed = startedGame(await party.game());
+
+        expect((await party.send('/api/host/game/omit-song', { turnId: await songId() })).status).toBe(204);
+
+        const { players, table } = startedGame(await party.game());
+        expect(await switchedOffList()).toEqual([first.songId]);
+        expect(tokensOf(await party.tvView(), ola.playerId)).toBe(2);
+        expect(players.flatMap(({ timeline }) => timeline).map(({ songId }) => songId)).not.toContain(first.songId);
+        expect(table.turn).toMatchObject({ playerId: ola.playerId, step: 'placing' });
+
+        const { undo } = await party.tvView();
+        expect((await party.send('/api/host/game/undo', { move: undo!.move, depth: undo!.depth })).status).toBe(204);
+
+        expect(startedGame(await party.game()).players).toEqual(revealed.players);
+        expect(await switchedOffList()).toEqual([]);
       });
 
       it('the player skip for a token leaves the song switched on', async () => {
@@ -923,7 +918,7 @@ describe('game routes (start, Answer, next)', () => {
         turnId: tv.turnId,
         undo: tv.undo,
         next: tv.next,
-        canChangeSong: tv.canChangeSong,
+        canOmitSong: tv.canOmitSong,
         settings: tv.settings,
       });
       expect((await party.phoneView(ola)).phoneHost).toBeNull();
@@ -954,16 +949,6 @@ describe('game routes (start, Answer, next)', () => {
       expect((await phoneHost('/game/undo', kasia, { move: undo!.move, depth: undo!.depth })).status).toBe(204);
       expect(await switchedOffList()).toEqual([]);
       expect((await secretCard()).songId).toBe(first.songId);
-    });
-
-    it('repeats the Turn with a new song', async () => {
-      const { kasia } = await startWithPhoneHost();
-      const first = await secretCard();
-
-      expect((await phoneHost('/game/repeat-turn', kasia, { turnId: await songId() })).status).toBe(204);
-
-      expect((await secretCard()).songId).not.toBe(first.songId);
-      expect(await switchedOffList()).toEqual([]);
     });
 
     it('adds a Phoneless player and removes a player in the Players window', async () => {
@@ -1000,7 +985,6 @@ describe('game routes (start, Answer, next)', () => {
         '/game/resume',
         '/game/undo',
         '/game/omit-song',
-        '/game/repeat-turn',
         '/game/settings',
         '/players',
       ];

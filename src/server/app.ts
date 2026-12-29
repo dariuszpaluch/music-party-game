@@ -32,6 +32,7 @@ import { createPageRoutes, pageManifest } from './web/page';
 import { readBuiltAssets, type PageAssets } from './web/pageAssets';
 import { moveFixedYears } from './years/moveFixedYears';
 import type { MusicBrainzClient } from './years/musicBrainz';
+import { createSavedYearCheck } from './years/savedYearCheck';
 import { createYearCheck, type YearAi } from './years/yearCheck';
 import { createYearCheckSongs } from './years/yearCheckSongs';
 import { createYearRoutes } from './years/yearRoutes';
@@ -82,7 +83,7 @@ const answerRefusalOrMusicProblem: ErrorRequestHandler = (error, _req, _res, nex
 export const whenDeckIdle = (app: Express): Promise<void> =>
   (app.locals.deckIdle as (() => Promise<void>) | undefined)?.() ?? Promise.resolve();
 
-/** Stops the game clock and the Background music, so nothing runs on a closed store (shutdown, end of a test). */
+/** Stops the game clock, the Background music and the Year check, so nothing runs on a closed store (shutdown, end of a test). */
 export const stopApp = (app: Express): void => (app.locals.stopTimers as (() => void) | undefined)?.();
 
 export const createApp = ({
@@ -170,16 +171,22 @@ export const createApp = ({
     now: nowMs,
     onClockTimer,
   });
-  app.locals.stopTimers = stop;
   app.locals.deckIdle = deckLoader.idle;
 
   const yearCheck = createYearCheck({
+    saved: createSavedYearCheck(store),
     dir: collectionsDir,
     hasSongFiles,
     client: musicBrainz,
     ai: yearAi,
     yearCheckSongs: createYearCheckSongs({ catalog: collections.catalog, hasAi: yearAi !== undefined, now: nowMs }),
   });
+
+  app.locals.stopTimers = () => {
+    stop();
+    yearCheck.suspend();
+  };
+
   const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
   const yearAiState = yearAi ? 'on' : missingKey;
 
@@ -269,7 +276,10 @@ export const createApp = ({
     store,
     dir: collectionsDir,
     log: (message) => console.error(`[${NAME}] ${message}`),
-  }).catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error));
+  })
+    .catch((error: unknown) => console.error(`[${NAME}] moving the Fixed years failed`, error))
+    .then(yearCheck.resume)
+    .catch((error: unknown) => console.error(`[${NAME}] the Year check did not go on after the start`, error));
   startSavedGame().catch((error: unknown) => console.error(`[${NAME}] clock sync failed`, error));
 
   return app;

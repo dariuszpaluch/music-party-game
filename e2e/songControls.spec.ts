@@ -32,22 +32,30 @@ const footerProblems = (tv: Page): Promise<string[]> =>
     return problems;
   });
 
-test('the TV footer with the song buttons fits every TV size', { tag: '@desktop-only' }, async ({ page, party }) => {
-  const { tv } = await setUpTable(party, page);
-  await startGame(tv);
+for (const step of ['placing', 'revealed'] as const) {
+  test(`the TV footer fits every TV size in the step ${step}`, { tag: '@desktop-only' }, async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await startGame(tv);
 
-  for (const size of SIZES) {
-    await test.step(`${size.width}x${size.height}`, async () => {
-      await tv.setViewportSize(size);
-      await expect(tv.getByTestId('repeat-turn')).toBeVisible();
+    if (step === 'revealed') {
+      await party.endClock();
+    }
 
-      expect(await footerProblems(tv)).toEqual([]);
-    });
-  }
-});
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', step);
+
+    for (const size of SIZES) {
+      await test.step(`${size.width}x${size.height}`, async () => {
+        await tv.setViewportSize(size);
+        await expect(tv.getByTestId('omit-song')).toBeVisible();
+
+        expect(await footerProblems(tv)).toEqual([]);
+      });
+    }
+  });
+}
 
 test(
-  'the host steps the volume by 10, seeks the song and repeats the turn, and undo takes the repeat back',
+  'the host steps the volume by 10, seeks the song and omits it, and undo brings it back',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
@@ -60,11 +68,11 @@ test(
     await tv.getByTestId('volume-down').click();
     await expect(value).toHaveText('25%');
     await tv.getByTestId('seek-forward').click();
-    await tv.getByTestId('repeat-turn').click();
+    await tv.getByTestId('omit-song').click();
 
     await expect(tv.getByTestId('game-music-problem')).toBeHidden();
     await tv.getByTestId('undo').click();
-    await expect(tv.getByTestId('confirm-dialog')).toContainText('powtórzenie tury');
+    await expect(tv.getByTestId('confirm-dialog')).toContainText('wyłączenie piosenki');
     await tv.getByTestId('confirm-yes').click();
     await expect(tv.getByTestId('confirm-dialog')).toBeHidden();
     await expect(tv.getByTestId('undo')).toBeDisabled();
@@ -90,7 +98,7 @@ test(
     await expect(tv.getByTestId('pause-toggle')).toHaveText('Pauza');
 
     await expect(tv.getByTestId('players-open')).toHaveCount(0);
-    await expect(tv.getByTestId('omit-song')).toContainText('na stałe');
+    await expect(tv.getByTestId('omit-song')).toContainText('i wyłącz piosenkę');
     await tv.getByTestId('omit-song').click();
     await expect(tv.getByTestId('game-music-problem')).toBeHidden();
     await expect(tv.getByTestId('undo')).toBeEnabled();
@@ -190,19 +198,23 @@ test(
 );
 
 test(
-  'at the reveal the Omit song button is gone, and the volume buttons show and change the maximum volume',
+  'at the reveal the volume buttons show and change the maximum volume, and Omit song starts the Turn again',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
     await startGame(tv);
     await party.endClock();
     await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'revealed');
-    await expect(tv.getByTestId('omit-song')).toHaveCount(0);
+    await expect(tv.getByTestId('omit-song')).toBeEnabled();
     const value = tv.getByTestId('volume-value');
     await expect(value).toHaveText('50%');
 
     await tv.getByTestId('volume-up').click();
 
     await expect(value).toHaveText('60%');
+
+    await tv.getByTestId('omit-song').click();
+
+    await expect(tv.getByTestId('tv-game')).toHaveAttribute('data-step', 'placing');
   },
 );

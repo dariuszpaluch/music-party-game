@@ -1,9 +1,11 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { SONGS_PAGE_SIZE, type SongCollectionFilter, type SongRow, type SongTab } from '../../../shared/songs';
+import { YEAR_PROVIDERS } from '../../../shared/years';
 import { useDebounce } from '../../shared/useDebounce';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
+import { AiLimitQuestion } from '../AiLimitQuestion';
 import { useTvText } from '../tvLang';
 import { useYears } from '../useYears';
 import type { CheckState } from './CheckCell';
@@ -18,14 +20,12 @@ import { YearCheckProgress } from './YearCheckProgress';
 const SEARCH_DEBOUNCE_MS = 250;
 
 type SongListScreenProps = {
-  canPreview: boolean;
   onClose: () => void;
   initialTab?: SongTab;
   initialCollection?: SongCollectionFilter;
 };
 
 export const SongListScreen = ({
-  canPreview,
   onClose,
   initialTab = 'all',
   initialCollection = 'picked',
@@ -38,10 +38,11 @@ export const SongListScreen = ({
   const [editing, setEditing] = useState<SongRow | null>(null);
   const [selected, setSelected] = useState(NO_SELECTED_SONGS);
   const collectionRef = useRef<HTMLSelectElement>(null);
-  const { status, failed, start, stop } = useYears();
+  const { status, failed, start, stop, askMoreAi } = useYears();
   const job = status?.job;
+  const checkingIds = job ? YEAR_PROVIDERS.map((provider) => job.providers[provider].current?.songId) : [];
   const refreshKey = job
-    ? `${job.running}|${job.current?.songId}|${job.done}|${job.unsure}|${job.queued.length}`
+    ? `${job.running}|${checkingIds.join()}|${job.done}|${job.unsure}|${job.queued.length}`
     : undefined;
   const {
     data: page,
@@ -74,16 +75,21 @@ export const SongListScreen = ({
   };
 
   const checkOf = (songId: string): CheckState => {
-    if (job?.current?.songId === songId) {
+    if (checkingIds.includes(songId)) {
       return 'checking';
     }
 
     return job?.queued.includes(songId) ? 'queued' : 'idle';
   };
 
+  const reachedAiLimit = job?.reachedAiLimit ?? null;
+
   const yearCheckProblems = (
     <>
-      {stoppedText && (
+      {reachedAiLimit !== null && (
+        <AiLimitQuestion limit={reachedAiLimit} onAskMore={() => void askMoreAi().then(reload)} />
+      )}
+      {stoppedText && !(reachedAiLimit !== null && job?.stopped === 'ai-limit-reached') && (
         <p className={styles.problem} role="alert" data-testid="years-stopped">
           {stoppedText}
         </p>
@@ -106,11 +112,11 @@ export const SongListScreen = ({
         <>
           {page && (
             <span className={styles.count} data-testid="songs-count">
-              {t.songsCount(page.scope, page.switchedOff)}
+              {t.songsCount(page.tabCounts.all, page.tabCounts.off)}
             </span>
           )}
           <span className={styles.spacer} />
-          {job?.running && <YearCheckProgress job={job} onStop={() => void stop()} />}
+          {status?.job.running && <YearCheckProgress status={status} onStop={() => void stop()} />}
         </>
       }
     >
@@ -135,7 +141,6 @@ export const SongListScreen = ({
             start: (songIds) => check({ songIds }),
             problem: failed ? t.yearsFailed : stoppedText,
           }}
-          canPreview={canPreview}
           selected={selected}
           onSelectedChange={setSelected}
           editing={editing}

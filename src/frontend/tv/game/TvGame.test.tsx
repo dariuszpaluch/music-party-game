@@ -3,7 +3,7 @@
  */
 import { act, type ReactNode } from 'react';
 
-import { DEFAULT_SETTINGS, type PlayingTvView } from '../../../shared/game';
+import { DEFAULT_SETTINGS, MAX_TOKENS, type PlayingTvView } from '../../../shared/game';
 import { MUSIC_PROBLEMS, type MusicStatus } from '../../../shared/music';
 import { HostControlsContext, hostedGameOf } from '../../hostControls/hostControls';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
@@ -45,7 +45,7 @@ const view: PlayingTvView = {
   settings: DEFAULT_SETTINGS,
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
-  canChangeSong: true,
+  canOmitSong: true,
 };
 
 const gameWith = (shown: PlayingTvView): ReactNode => (
@@ -211,22 +211,53 @@ describe('the sign of a right Answer', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('comes when the host gives the Token, sends a Token to the player, and goes away', () => {
+  it('comes when the host gives the Token, sends a Token to the player, and stays for the whole Reveal', () => {
     const { byTestId, rerender } = mount(answered('pending', false));
     expect(byTestId('known-answer-sign')).toBeNull();
 
     rerender(answered('given', true));
-    expect(byTestId('known-answer-sign')?.textContent).toContain('+1 żeton');
+    expect(byTestId('known-answer-sign')?.textContent).toMatch(/\+1$/);
+    expect(byTestId('known-answer-sign')?.querySelector('[data-tokens]')).not.toBeNull();
     wait(TOKEN_FLIES_AT_MS - 1);
     expect(document.querySelector('[data-testid="known-answer-token"]')).toBeNull();
     wait(1);
     expect(document.querySelector('[data-testid="known-answer-token"]')).not.toBeNull();
     wait(KNOWN_ANSWER_SHOW_MS - TOKEN_FLIES_AT_MS);
 
-    expect(byTestId('known-answer-sign')).toBeNull();
     expect(document.querySelector('[data-testid="known-answer-token"]')).toBeNull();
-    expect(byTestId('reveal-token-won')).not.toBeNull();
+    wait(60_000);
+    expect(byTestId('known-answer-sign')).not.toBeNull();
+    expect(byTestId('reveal-answer-text')).toBeNull();
   });
+
+  it('shows the new Token in the player list only when the flying one lands', () => {
+    const { container, rerender } = mount(answered('pending', false));
+    const tokensOf = (id: string) =>
+      container.querySelector(`[data-player-id="${id}"] [data-tokens]`)?.getAttribute('aria-label');
+    const { tokensOf: textOf } = DICTIONARY.pl;
+
+    rerender(answered('given', true));
+    wait(KNOWN_ANSWER_SHOW_MS - 1);
+    expect([tokensOf('Kasia'), tokensOf('Ola')]).toEqual([textOf(1, MAX_TOKENS), textOf(2, MAX_TOKENS)]);
+    wait(1);
+    expect([tokensOf('Kasia'), tokensOf('Ola')]).toEqual([textOf(2, MAX_TOKENS), textOf(2, MAX_TOKENS)]);
+  });
+
+  it.each([
+    { mode: 'type' as const, title: 'Kryzysowa', artist: 'Kombii', text: '„Kryzysowa” · „Kombii”' },
+    { mode: 'type' as const, title: '', artist: '', text: undefined },
+    { mode: 'voice' as const, title: '', artist: '', text: undefined },
+  ])(
+    'has the text of the player under it only when they typed one ($mode, "$title")',
+    ({ mode, title, artist, text }) => {
+      const answer = { title, artist, mode, verdict: 'given' as const, tokenGranted: true };
+      const turn = makeRevealedTurn({ position: 0, reveal: makeReveal({ answer }) });
+      const { byTestId } = mount(gameWith({ ...view, table: makeTable({ turn }) }));
+
+      expect(byTestId('known-answer-sign')).not.toBeNull();
+      expect(byTestId('reveal-answer-text')?.textContent).toBe(text);
+    },
+  );
 
   it.each([
     { name: 'the host says no', verdict: 'none' as const },
@@ -250,13 +281,16 @@ describe('the sign of a right Answer', () => {
     expect(byTestId('known-answer-sign')).not.toBeNull();
   });
 
-  it('comes again after an Undo of the Verdict, but not after a reload of the TV', () => {
+  it('sends no second Token after a reload of the TV, but sends one again after an Undo of the Verdict', () => {
     const { byTestId, rerender } = mount(answered('given', true));
-    expect(byTestId('known-answer-sign')).toBeNull();
+    wait(TOKEN_FLIES_AT_MS);
+    expect(byTestId('known-answer-sign')).not.toBeNull();
+    expect(document.querySelector('[data-testid="known-answer-token"]')).toBeNull();
 
     rerender(answered('pending', false));
     rerender(answered('given', true));
+    wait(TOKEN_FLIES_AT_MS);
 
-    expect(byTestId('known-answer-sign')).not.toBeNull();
+    expect(document.querySelector('[data-testid="known-answer-token"]')).not.toBeNull();
   });
 });

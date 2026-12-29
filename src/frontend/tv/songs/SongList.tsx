@@ -31,7 +31,6 @@ type SongListProps = {
   onMore: () => void;
   actions: SongActions;
   yearCheck: YearCheck;
-  canPreview: boolean;
   selected: SelectedSongs;
   onSelectedChange: (selected: SelectedSongs) => void;
   /** The song in the editor, `null` when the editor is closed. */
@@ -50,7 +49,6 @@ export const SongList = ({
   onMore,
   actions,
   yearCheck,
-  canPreview,
   selected,
   onSelectedChange,
   editing,
@@ -60,9 +58,9 @@ export const SongList = ({
 }: SongListProps): ReactNode => {
   const t = useTvText();
   const listRef = useRef<HTMLElement>(null);
-  const { items, edited, total, picked, available } = page;
+  const { items, matchingIds, edited, total, picked, available } = page;
   const { selectedIds, selectedPart, isSelected, toggle, toggleAll, clear } = selectionOf({
-    visibleSongs: items,
+    matchingIds,
     selected,
     onChange: onSelectedChange,
   });
@@ -99,7 +97,6 @@ export const SongList = ({
             collectionName={hasCollectionColumn ? collectionNameOf(song) : undefined}
             check={yearCheck.stateOf(song.songId)}
             isSelected={isSelected(song.songId)}
-            canPreview={canPreview}
             canConfirmYear={actions.canConfirmYear}
             onSelect={toggle}
             onToggle={(row) => void actions.toggle(row)}
@@ -118,7 +115,6 @@ export const SongList = ({
       {editing && (
         <SongEditDialog
           song={loadedSongs.find(({ songId }) => songId === editing.songId) ?? editing}
-          canPreview={canPreview}
           check={yearCheck.stateOf(editing.songId)}
           checkProblem={yearCheck.problem}
           onCheck={({ songId }) => yearCheck.start([songId])}

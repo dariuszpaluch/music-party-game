@@ -113,23 +113,9 @@
   color: var(--text-3);
 }
 
-.plusOne {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--yellow);
-}
-
 .answerRight {
-  position: relative;
   min-height: 68px;
-}
-
-.answerBehindSign > :not(:last-child) {
-  visibility: hidden;
+  padding: 0;
 }
 
 .answerOpen {
@@ -160,13 +146,21 @@
   position: absolute;
   z-index: 1;
   top: calc(-12 * var(--u) + 1px);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: calc(100% + 24 * var(--u));
+  padding: 3px 10px 3px 3px;
 }
 
-.fallsTag {
-  text-transform: uppercase;
+/* Smaller than on the "?" card: a higher tag covers the artist of the card */
+.tagAvatar {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.tagText {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -216,6 +210,11 @@
 
 /* On a laptop the label of the answer starts its first line, so a long answer leaves room for the cards */
 @media (max-height: 900px) {
+  /* The answer sits lower, so the window of the rows does not cut the artists of the upper row */
+  .board {
+    --box-bottom: 8px;
+  }
+
   .answer {
     row-gap: 8px;
     padding: 8px 12px;
@@ -223,6 +222,14 @@
 
   .answerRight {
     min-height: 60px;
+    padding: 0;
+  }
+
+  /* The row keeps the height of its text: a higher row cuts the cards */
+  .answer .accept {
+    min-height: 36px;
+    margin-block: -4px;
+    padding-block: 0;
   }
 
   .answerText {

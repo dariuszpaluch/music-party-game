@@ -1,16 +1,19 @@
 .timeline {
   --position: 44px;
   --beside: calc(4 * var(--u));
-  --row: calc(var(--card-height) + var(--space));
+  --between-rows: var(--row-space);
+  --row: calc(var(--card-height) + var(--between-rows));
   --under: calc(4 * var(--u));
+  /* The height of n rows is n * --row and this: the last row has no space under it */
+  --edges: calc(var(--space) + var(--under) - var(--between-rows));
 
   position: relative;
   display: grid;
   flex: none;
   grid-template-columns: repeat(auto-fill, calc(var(--position) + var(--beside) + 140 * var(--u)));
-  gap: var(--space) var(--beside);
+  gap: var(--between-rows) var(--beside);
   justify-content: center;
-  max-height: calc(clamp(var(--row), round(down, 100% - var(--under), var(--row)), 2 * var(--row)) + var(--under));
+  max-height: calc(clamp(var(--row), round(down, 100% - var(--edges), var(--row)), 2 * var(--row)) + var(--edges));
   margin-inline: -24px;
   padding: var(--space) calc(var(--position) + var(--beside)) var(--under) 0;
   overflow: hidden auto;
@@ -18,6 +21,13 @@
   scroll-snap-type: y mandatory;
   scrollbar-color: var(--text-3) var(--line);
   scrollbar-width: thin;
+}
+
+/* The panel of the selection leaves less room on a laptop, so two rows fit only close together */
+@media (780px < height <= 900px) {
+  .timeline:not([data-step='steal']) {
+    --between-rows: var(--space);
+  }
 }
 
 .place {

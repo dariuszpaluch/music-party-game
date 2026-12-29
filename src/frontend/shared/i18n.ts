@@ -26,8 +26,7 @@ const YEAR_CHOICE_SOURCE_NAMES: Record<YearChoiceSource, string> = { csv: 'CSV',
 const sourceNames = (sources: YearChoiceSource[]): string =>
   sources.map((source) => YEAR_CHOICE_SOURCE_NAMES[source]).join(' + ');
 
-const inBrackets = (provider: YearProvider | null): string =>
-  provider ? ` (${YEAR_CHOICE_SOURCE_NAMES[provider]})` : '';
+const inBrackets = (providers: YearProvider[]): string => (providers.length ? ` (${sourceNames(providers)})` : '');
 
 const LANG_KEY = 'music-party-lang';
 
@@ -161,14 +160,14 @@ const pl = {
   yearCheckRunning: 'Sprawdzam…',
   yearsHintLabel: 'Jak działa sprawdzanie lat',
   yearsHint:
-    'Dotyczy piosenek z rokiem w pliku CSV. Gdy MusicBrainz podaje ten sam rok, piosenka jest sprawdzona. Gdy podaje inny albo nie zna piosenki, gra pyta AI (jeśli serwer ma klucz API). Gdy AI podaje ten sam rok co MusicBrainz, piosenka dostaje ten rok. W innym razie ma ostrzeżenie do Twojej decyzji. Wynik zostaje w pliku.',
+    'Dotyczy piosenek z rokiem w pliku CSV. Gra pyta MusicBrainz i AI (jeśli serwer ma klucz API). Gdy jedno z nich podaje ten sam rok, piosenka jest sprawdzona. Gdy oba podają ten sam inny rok, piosenka dostaje ten rok. W innym razie ma ostrzeżenie, a do Twojej decyzji gra używa roku z MusicBrainz, potem z AI. Wynik zostaje w pliku.',
   yearsProgress: (done: number, total: number) =>
     `Sprawdzono ${done} z ${total} ${total === 1 ? 'piosenki' : 'piosenek'}`,
-  yearsUnsureHeading: (unsure: number, checked: number) => `Niepewne · ${unsure} z ${checked}`,
+  yearsUnsureHeading: (unsure: number, total: number) => `Niepewne · ${unsure} z ${total}`,
   yearsShowUnsure: 'Pokaż na liście piosenek',
   yearsProgressLabel: 'Postęp sprawdzania lat',
-  yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
-    `Sprawdzam rok${inBrackets(provider)} · gotowe: ${done} · zostało: ${left}`,
+  yearCheckProgress: (providers: YearProvider[], done: number, left: number) =>
+    `Sprawdzam rok${inBrackets(providers)} · gotowe: ${done} · zostało: ${left}`,
   yearProviders: 'Providery do sprawdzania roku',
   yearProviderNames: YEAR_CHOICE_SOURCE_NAMES,
   yearMusicBrainzOn: 'włączone · nie wymaga klucza',
@@ -178,16 +177,20 @@ const pl = {
     'no-host-key': 'wyłączone · ustaw HOST_KEY i ANTHROPIC_API_KEY',
   } satisfies Record<YearAiState, string>,
   yearProviderFailed: 'błąd w ostatnim sprawdzaniu',
-  yearCheckRetrying: (done: number, left: number) =>
-    `MusicBrainz jest zajęty, ponawiam · gotowe: ${done} · zostało: ${left}`,
+  yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
+    `MusicBrainz jest zajęty, ponawiam${activeProviders.length ? ` · ${sourceNames(activeProviders)} sprawdza` : ''} · gotowe: ${done} · zostało: ${left}`,
+  yearCheckAiIdle: { off: 'AI wyłączone', failed: 'AI: błąd', limit: 'AI: limit pytań' },
   yearsStop: 'Zatrzymaj',
+  aiLimitQuestion: (limit: number) =>
+    `AI doszło do limitu pytań (${limit}) i już nie pyta. Zresetować limit? Każde pytanie kosztuje.`,
+  aiLimitMore: (limit: number) => `Resetuj, do ${limit} kolejnych pytań`,
   yearsLeft: (left: number) => `Do sprawdzenia: ${left}`,
   yearsStopped: {
     'look-up-failed': 'Sprawdzanie przerwało się. Uruchom je jeszcze raz - zacznie od miejsca, w którym stanęło.',
     'ai-failed':
-      'Sprawdzanie przerwało się: AI nie odpowiada. Sprawdź klucz API i środki na koncie. Powód jest w logu serwera.',
+      'AI nie odpowiada, więc resztę sprawdził tylko MusicBrainz. Sprawdź klucz API i środki na koncie. Powód jest w logu serwera.',
     'ai-limit-reached':
-      'Sprawdzanie stanęło: to już limit pytań do AI na jedno uruchomienie. Uruchom je jeszcze raz, aby sprawdzić resztę.',
+      'To już limit pytań do AI na jedno uruchomienie, więc resztę sprawdził tylko MusicBrainz. Uruchom sprawdzanie jeszcze raz, aby zapytać AI o resztę.',
     'collections-read-only': 'Sprawdzanie przerwało się: folder z plikami CSV jest tylko do odczytu.',
     'year-not-written': 'Sprawdzanie przerwało się: nie udało się zapisać pliku w folderze z plikami CSV.',
   } satisfies Record<YearCheckStop, string>,
@@ -234,7 +237,6 @@ const pl = {
     'no-answer': 'Gracz nie wpisał odpowiedzi.',
     'verdict-decided': 'Ta odpowiedź jest już oceniona.',
     paused: 'Gra jest wstrzymana. Poczekaj, aż host ją wznowi.',
-    'not-placing': 'Karta tej tury ma już miejsce.',
     'no-player': 'Nie ma takiego gracza.',
     'stale-turn': 'Ta tura już minęła. Spróbuj jeszcze raz.',
     'no-tokens': 'Masz za mało żetonów.',
@@ -361,14 +363,12 @@ const pl = {
     timeout: () => 'Czas na wybór miejsca minął. Karta odpada, bez żetonu.',
     ended: () => 'Host zakończył turę. Karta odpada.',
   },
-  falls: 'odpada',
   whereFitsSong: 'Gdzie pasuje piosenka?',
   selectionGroup: 'Wybierz miejsce na osi czasu',
   answerSending: 'Wysyłam…',
   theirTurn: (name: string) => `Teraz gra ${name}`,
   waitSelecting: 'Wybiera miejsce dla piosenki.',
   waitAsking: 'Myśli, czy zna tytuł.',
-  waitClock: (name: string) => `Czas: ${name}`,
   myTimeline: 'Twoja oś czasu',
   myTimelineClose: 'Zamknij',
   meBar: (cards: number, tokens: number, max: number) =>
@@ -383,11 +383,13 @@ const pl = {
   answerRowLabel: 'Tytuł i wykonawca',
   answerNone: 'bez odpowiedzi',
   answerGive: '+1 żeton',
+  answerAccept: 'Zalicz · +1 żeton',
+  answerAcceptLong: 'Zalicz tytuł i wykonawcę · +1 żeton',
   answerNo: 'Nie',
   answerSpokenLabel: 'Podane na głos',
   answerSpokenAsk: 'Tytuł i wykonawca zgadzają się?',
   verdictGiven: 'Żeton przyznany: +1',
-  knownAnswerCaption: 'Tytuł i wykonawca: dobrze · +1 żeton',
+  knownAnswerCaption: 'Tytuł i wykonawca: dobrze',
   verdictNone: 'Bez żetonu',
   answerFull: 'bez żetonu (maks.)',
   answerJudging: 'Host ocenia odpowiedź.',
@@ -418,7 +420,6 @@ const pl = {
       pass: `„Nie kradnę” (${who})`,
       next: 'przejście do następnego',
       'omit-song': 'wyłączenie piosenki',
-      'repeat-turn': 'powtórzenie tury',
     };
 
     return `Cofnąć: ${moves[move]}?`;
@@ -428,7 +429,6 @@ const pl = {
   resume: 'Wznów',
   playersButton: 'Gracze',
   playersMeta: (n: number) => `${n} przy stole`,
-  repeatTurn: 'Powtórz turę',
   seekForward: '+15 s',
   seekForwardLabel: 'Przewiń piosenkę o 15 sekund',
   volumeDown: 'Ciszej',
@@ -438,8 +438,9 @@ const pl = {
   songReveal: 'odsłona',
   fullscreen: 'Pełny ekran',
   fullscreenExit: 'Wyjdź z pełnego ekranu',
-  omitSong: 'Wyłącz piosenkę',
-  omitSongHint: 'na stałe',
+  omitSong: 'Pomiń i wyłącz piosenkę',
+  /** The same words on two lines: the TV footer has no room for one. */
+  omitSongLines: ['Pomiń', 'i wyłącz piosenkę'],
   pausedTitle: 'Pauza',
   pausedTv: 'Gra wstrzymana. Muzyka stoi, a telefony czekają na hosta.',
   pausedHead: 'Gra wstrzymana',
@@ -468,6 +469,8 @@ const pl = {
     all: 'Wszystkie',
     on: 'Włączone',
     off: 'Wyłączone',
+    confirmed: 'Potwierdzone',
+    unchecked: 'Niesprawdzone',
     unsure: 'Niepewne',
   } satisfies Record<SongTab, string>,
   songsCount: (scope: number, off: number) =>
@@ -490,6 +493,7 @@ const pl = {
   } satisfies Record<YearSource, string>,
   songsYearChoice: (title: string) => `Wybór roku: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: brak',
+  songsMusicBrainzWaiting: 'MusicBrainz: czeka',
   songsNoAiYear: 'AI: nie zna roku',
   songsAiNotAsked: 'AI: nie pytano',
   songsAiNone: 'AI: brak',
@@ -528,13 +532,12 @@ const pl = {
   songsNo: 'Nie',
   songsSwitchName: (title: string) => `W grze: ${title}`,
   songsPreview: (title: string) => `Odsłuchaj: ${title}`,
-  songsPreviewInGame: 'Odsłuch jest niedostępny w trakcie gry: głośnik gra piosenkę tury.',
   songsEmpty: 'Brak piosenek dla tych filtrów.',
   songsLoadFailed: 'Nie udało się wczytać listy. Spróbuj ponownie.',
   songsSwitchFailed: 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
   songsRange: (from: number, to: number, total: number) => `Pokazano ${from}–${to} z ${total}`,
   songsLoadingMore: 'Wczytuję kolejne piosenki…',
-  songsSelectAll: 'Zaznacz wszystkie widoczne',
+  songsSelectAll: 'Zaznacz wszystkie z listy',
   songsSelect: (title: string) => `Zaznacz: ${title}`,
   songsSelectedLabel: 'Zaznaczone piosenki',
   songsSelected: (n: number) => `${n} ${plPlural(n, ['zaznaczona', 'zaznaczone', 'zaznaczonych'])}`,
@@ -562,7 +565,7 @@ const pl = {
     },
     thiefSelection: {
       label: 'Złodziej na wybór miejsca',
-      hint: 'Nie zdąży? Traci żeton',
+      hint: 'Czas minął? Liczy się ostatnie dotknięte miejsce',
     },
     autoAdvance: {
       label: 'Automatyczne przejście po odsłonie',
@@ -660,7 +663,6 @@ const pl = {
   stealTv: 'Kradnę!',
   thiefTvCall: 'Czas stoi…',
   selectionTv: 'Wybiera miejsce',
-  selectsTv: 'wybiera',
   stealsTv: 'kradnie',
   typingTv: 'Wpisuje tytuł…',
   sayingTvCall: 'Mówi tytuł…',
@@ -804,13 +806,13 @@ const en: Dictionary = {
   yearCheckRunning: 'Checking…',
   yearsHintLabel: 'How the year check works',
   yearsHint:
-    'Applies to songs with a year in the CSV file. When MusicBrainz gives the same year, the song is checked. When it gives another year or does not know the song, the game asks AI (if the server has an API key). When AI gives the same year as MusicBrainz, the song gets that year. If not, the song has a warning until you decide. The file keeps the result.',
+    'Applies to songs with a year in the CSV file. The game asks MusicBrainz and AI (if the server has an API key). When one of them gives the same year, the song is checked. When both give the same other year, the song gets that year. If not, the song has a warning, and until you decide the game uses the MusicBrainz year, then the AI year. The file keeps the result.',
   yearsProgress: (done: number, total: number) => `Checked ${done} of ${total} ${total === 1 ? 'song' : 'songs'}`,
-  yearsUnsureHeading: (unsure: number, checked: number) => `Unsure · ${unsure} of ${checked}`,
+  yearsUnsureHeading: (unsure: number, total: number) => `Unsure · ${unsure} of ${total}`,
   yearsShowUnsure: 'Show on the song list',
   yearsProgressLabel: 'Year check progress',
-  yearCheckProgress: (provider: YearProvider | null, done: number, left: number) =>
-    `Checking the year${inBrackets(provider)} · done: ${done} · left: ${left}`,
+  yearCheckProgress: (providers: YearProvider[], done: number, left: number) =>
+    `Checking the year${inBrackets(providers)} · done: ${done} · left: ${left}`,
   yearProviders: 'Year check providers',
   yearProviderNames: YEAR_CHOICE_SOURCE_NAMES,
   yearMusicBrainzOn: 'on · needs no key',
@@ -820,16 +822,20 @@ const en: Dictionary = {
     'no-host-key': 'off · set HOST_KEY and ANTHROPIC_API_KEY',
   },
   yearProviderFailed: 'error in the last check',
-  yearCheckRetrying: (done: number, left: number) =>
-    `MusicBrainz is busy, trying again · done: ${done} · left: ${left}`,
+  yearCheckRetrying: (activeProviders: YearProvider[], done: number, left: number) =>
+    `MusicBrainz is busy, trying again${activeProviders.length ? ` · ${sourceNames(activeProviders)} is checking` : ''} · done: ${done} · left: ${left}`,
+  yearCheckAiIdle: { off: 'AI is off', failed: 'AI: error', limit: 'AI: question limit' },
   yearsStop: 'Stop',
+  aiLimitQuestion: (limit: number) =>
+    `AI reached the limit of questions (${limit}) and asks no more. Reset the limit? Each question costs money.`,
+  aiLimitMore: (limit: number) => `Reset, up to ${limit} more questions`,
   yearsLeft: (left: number) => `Still to check: ${left}`,
   yearsStopped: {
     'look-up-failed': 'The check stopped. Start it again - it continues where it stopped.',
     'ai-failed':
-      'The check stopped: AI does not answer. Check the API key and the credits of the account. The server log has the reason.',
+      'AI does not answer, so only MusicBrainz checked the rest. Check the API key and the credits of the account. The server log has the reason.',
     'ai-limit-reached':
-      'The check stopped: it reached the limit of AI questions for one run. Start it again to check the rest.',
+      'The check reached the limit of AI questions for one run, so only MusicBrainz checked the rest. Start it again to ask AI about the rest.',
     'collections-read-only': 'The check stopped: the CSV folder is read only.',
     'year-not-written': 'The check stopped: a file in the CSV folder could not be written.',
   } satisfies Record<YearCheckStop, string>,
@@ -876,7 +882,6 @@ const en: Dictionary = {
     'no-answer': 'The player typed no answer.',
     'verdict-decided': 'This answer is already judged.',
     paused: 'The game is paused. Wait for the host to resume it.',
-    'not-placing': 'The card of this turn is already placed.',
     'no-player': 'There is no such player.',
     'stale-turn': 'That turn is over. Try again.',
     'no-tokens': 'You do not have enough tokens.',
@@ -1003,14 +1008,12 @@ const en: Dictionary = {
     timeout: () => 'The time for the position is up. The card is out, no token.',
     ended: () => 'The host ended the turn. The card is out.',
   },
-  falls: 'out',
   whereFitsSong: 'Where does the song fit?',
   selectionGroup: 'Select a position on the timeline',
   answerSending: 'Sending…',
   theirTurn: (name: string) => `Now playing: ${name}`,
   waitSelecting: 'Selecting a position for the song.',
   waitAsking: 'Thinking whether they know the title.',
-  waitClock: (name: string) => `${name}'s time`,
   myTimeline: 'Your timeline',
   myTimelineClose: 'Close',
   meBar: (cards: number, tokens: number, max: number) =>
@@ -1025,11 +1028,13 @@ const en: Dictionary = {
   answerRowLabel: 'Title and artist',
   answerNone: 'no answer',
   answerGive: '+1 token',
+  answerAccept: 'Accept · +1 token',
+  answerAcceptLong: 'Accept the title and artist · +1 token',
   answerNo: 'No',
   answerSpokenLabel: 'Said out loud',
   answerSpokenAsk: 'Do the title and artist match?',
   verdictGiven: 'Token given: +1',
-  knownAnswerCaption: 'Title and artist: right · +1 token',
+  knownAnswerCaption: 'Title and artist: right',
   verdictNone: 'No token',
   answerFull: 'no token (max)',
   answerJudging: 'The host is judging your answer.',
@@ -1060,7 +1065,6 @@ const en: Dictionary = {
       pass: `the "I do not steal" of ${who}`,
       next: '"Next"',
       'omit-song': '"Omit song"',
-      'repeat-turn': '"Repeat turn"',
     };
 
     return `Undo ${moves[move]}?`;
@@ -1070,7 +1074,6 @@ const en: Dictionary = {
   resume: 'Resume',
   playersButton: 'Players',
   playersMeta: (n: number) => `${n} at the table`,
-  repeatTurn: 'Repeat turn',
   seekForward: '+15 s',
   seekForwardLabel: 'Go 15 seconds forward in the song',
   volumeDown: 'Quieter',
@@ -1081,7 +1084,7 @@ const en: Dictionary = {
   fullscreen: 'Full screen',
   fullscreenExit: 'Exit full screen',
   omitSong: 'Omit song',
-  omitSongHint: 'for good',
+  omitSongLines: ['Omit song', 'for good'],
   pausedTitle: 'Paused',
   pausedTv: 'The game is paused. The music is stopped and the phones wait for the host.',
   pausedHead: 'Game paused',
@@ -1110,6 +1113,8 @@ const en: Dictionary = {
     all: 'All',
     on: 'On',
     off: 'Off',
+    confirmed: 'Confirmed',
+    unchecked: 'Not checked',
     unsure: 'Unsure',
   } satisfies Record<SongTab, string>,
   songsCount: (scope: number, off: number) => `${scope} ${scope === 1 ? 'song' : 'songs'} · ${off} switched off`,
@@ -1131,6 +1136,7 @@ const en: Dictionary = {
   } satisfies Record<YearSource, string>,
   songsYearChoice: (title: string) => `Year choice: ${title}`,
   songsNoMusicBrainzYear: 'MusicBrainz: none',
+  songsMusicBrainzWaiting: 'MusicBrainz: waiting',
   songsNoAiYear: 'AI: does not know the year',
   songsAiNotAsked: 'AI: not asked',
   songsAiNone: 'AI: none',
@@ -1168,13 +1174,12 @@ const en: Dictionary = {
   songsNo: 'No',
   songsSwitchName: (title: string) => `In play: ${title}`,
   songsPreview: (title: string) => `Preview: ${title}`,
-  songsPreviewInGame: 'Preview is not available during a game: the speaker plays the song of the turn.',
   songsEmpty: 'No songs for these filters.',
   songsLoadFailed: 'The list did not load. Try again.',
   songsSwitchFailed: 'The change was not saved. Try again.',
   songsRange: (from: number, to: number, total: number) => `Showing ${from}-${to} of ${total}`,
   songsLoadingMore: 'Loading more songs…',
-  songsSelectAll: 'Select all visible',
+  songsSelectAll: 'Select all in the list',
   songsSelect: (title: string) => `Select: ${title}`,
   songsSelectedLabel: 'Selected songs',
   songsSelected: (n: number) => `${n} selected`,
@@ -1202,7 +1207,7 @@ const en: Dictionary = {
     },
     thiefSelection: {
       label: "Thief's selection",
-      hint: 'Too slow? The thief loses the token',
+      hint: 'Time is up? The last tapped position counts',
     },
     autoAdvance: {
       label: 'Auto-advance after the reveal',
@@ -1290,7 +1295,7 @@ const en: Dictionary = {
   stealSavedLead: (position: string) => `Your position: ${position}. Waiting for the reveal.`,
   stealSomeone: 'Someone steals',
   stealTimeoutTitle: 'Time is up',
-  stealTimeout: 'No position confirmed. The token is gone.',
+  stealTimeout: 'No position selected. The token is gone.',
   stealingName: (name: string) => `${name} steals`,
   stealStill: 'Time stands still. The reveal is next.',
   stealSoon: 'The reveal is next.',
@@ -1300,7 +1305,6 @@ const en: Dictionary = {
   stealTv: 'Steal!',
   thiefTvCall: 'Time stands still…',
   selectionTv: 'Selecting a position',
-  selectsTv: 'selects',
   stealsTv: 'steals',
   typingTv: 'Typing the title…',
   sayingTvCall: 'Saying the title…',

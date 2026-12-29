@@ -12,7 +12,7 @@ test(
     await expect(tv.getByTestId('years-progress')).toHaveText('Sprawdzono 0 z 13 piosenek');
     await expect(tv.getByTestId('years-left')).toHaveText('Do sprawdzenia: 13');
     await expect(tv.getByTestId('years-percent')).toHaveText('0%');
-    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 0');
+    await expect(tv.getByTestId('years-unsure')).toHaveText('Niepewne · 0 z 13');
 
     await tv.getByTestId('year-check').click();
     await expect(tv.getByTestId('year-check')).toBeDisabled();
@@ -125,8 +125,14 @@ for (const { lang, busy, stop } of [
       await tv.route('**/api/host/years', async (route) => {
         const response = await route.fetch();
         const status: YearsStatus = await response.json();
-        const job = { ...status.job, running: true, isRetrying: true, run: { done: 1234, left: 1234 } };
-        await route.fulfill({ response, json: { ...status, job } });
+        const job: YearsStatus['job'] = {
+          ...status.job,
+          running: true,
+          providers: { musicBrainz: { state: 'retrying', current: null }, ai: { state: 'idle', current: null } },
+          reachedAiLimit: 100,
+          run: { done: 1234, left: 1234 },
+        };
+        await route.fulfill({ response, json: { ...status, job, ai: 'on' } });
       });
       await tv.getByTestId('settings-open').click();
       await tv.getByRole('radio', { name: lang, exact: true }).click();
@@ -134,6 +140,8 @@ for (const { lang, busy, stop } of [
       const songs = tv.getByTestId('songs');
       const progress = songs.getByTestId('year-check-progress');
       await expect(progress).toContainText(busy);
+      await expect(progress.getByTestId('year-check-ai-idle')).toBeVisible();
+      await progress.screenshot({ path: test.info().outputPath(`progress-${lang}.png`) });
       await expect(songs.getByTestId('years-stop')).toHaveText(stop);
       await expect(progress).toBeInViewport({ ratio: 1 });
       expect(await songs.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
@@ -169,7 +177,7 @@ test.describe('with an AI key', () => {
       await row.getByTestId('song-check').click();
       await expect(row.getByTestId('song-source')).toHaveText('niepewny');
       await songs.getByRole('radio', { name: /Niepewne/ }).click();
-      await expect(row.getByTestId('song-year')).toHaveText('1986');
+      await expect(row.getByTestId('song-year')).toHaveText('1988');
       await expect(row.getByTestId('song-year-choice').getByRole('button')).toHaveText([
         'Zostaw 1986 · CSV',
         '1988 · MusicBrainz',

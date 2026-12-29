@@ -2,7 +2,7 @@ import { STEAL_COST } from '../../shared/game';
 import { freezeDeadline, isOver, resumeDeadline, startDeadline } from './deadline';
 import { addTokens, changePlayer, findPlayer } from './players';
 import { refuse } from './refusal';
-import { clockSettingMs } from './settings';
+import { clockSettingMs, stealShownMs } from './settings';
 import { checkSpend } from './spendRules';
 import type { GameState, PlayingGame, StealingTurn } from './state';
 import { playerStealRefusal, checkStealWindow } from './stealWindow';
@@ -76,13 +76,13 @@ export const passSteal = (state: PlayingGame, playerId: string, nowMs: number): 
 };
 
 /**
- * False while a Thief at the table selects, and in a paused game. After a Thief, true only when every other player has a
- * phone.
+ * False while a Thief at the table selects, after a Confirmed selection (`steal` sets how long the TV shows it), and in a
+ * paused game. After a Thief with no Confirmed selection, true only when every other player has a phone.
  */
 const isStealWindowOver = (state: PlayingGame): boolean => {
   const { paused, turn } = state.table;
 
-  if (paused || turn.step !== 'stealing') {
+  if (paused || turn.step !== 'stealing' || turn.steals.length > 0) {
     return false;
   }
 
@@ -99,7 +99,7 @@ const isStealWindowOver = (state: PlayingGame): boolean => {
 export const endStealWindow = <Game extends GameState>(state: Game): Game | PlayingGame =>
   state.phase === 'playing' && isStealWindowOver(state) ? reveal(state) : state;
 
-/** The Selection of the Thief is over: the window runs again. */
+/** The time of the Thief is over with no Steal: the window runs again. */
 const resumeWindow = (state: PlayingGame, turn: StealingTurn, nowMs: number): PlayingGame =>
   withTurn(state, {
     ...turn,
@@ -134,7 +134,7 @@ const turnToSteal = (state: PlayingGame, { playerId, position, nowMs }: ThiefPos
   return position === turn.position ? refuse('position-taken') : turn;
 };
 
-/** A tap of the Thief: only a Selection, so it never counts as a Steal. Refused in the same cases as `steal`. */
+/** A tap of the Thief: only a Selection, which counts when the time runs out. Refused in the same cases as `steal`. */
 export const selectSteal = (state: PlayingGame, tap: ThiefPosition): PlayingGame => {
   const turn = turnToSteal(state, tap);
   const { playerId, position } = tap;
@@ -142,17 +142,40 @@ export const selectSteal = (state: PlayingGame, tap: ThiefPosition): PlayingGame
   return withTurn(state, { ...turn, thief: { playerId, selecting: true, selection: position } });
 };
 
+/** Nobody else can steal now, so the window only stays to show the Confirmed selection on the TV. */
+const toConfirmedSteal = (
+  state: PlayingGame,
+  turn: StealingTurn,
+  { playerId, position, nowMs }: ThiefPosition,
+): PlayingGame =>
+  withTurn(state, {
+    ...turn,
+    steals: [...turn.steals, { playerId, position }],
+    thief: { playerId, selecting: false, selection: null },
+    stealWindow: startDeadline(stealShownMs(), nowMs),
+  });
+
 /** The Confirmed selection of the Thief. */
 export const steal = (state: PlayingGame, playerId: string, position: number, nowMs: number): PlayingGame => {
-  const turn = turnToSteal(state, { playerId, position, nowMs });
+  const chosen = { playerId, position, nowMs };
 
-  return resumeWindow(state, { ...turn, steals: [...turn.steals, { playerId, position }] }, nowMs);
+  return toConfirmedSteal(state, turnToSteal(state, chosen), chosen);
 };
 
+/** The Selection of a Thief at the table becomes the Confirmed selection. With no Selection the window runs again. */
 export const thiefTimeout = (state: PlayingGame, nowMs: number): PlayingGame => {
   const turn = stealingTurnOf(state.table);
+  const { thief } = turn;
 
-  return turn.thief ? resumeWindow(state, turn, nowMs) : refuse('not-thief');
+  if (!thief) {
+    return refuse('not-thief');
+  }
+
+  const { playerId, selection } = thief;
+
+  return selection !== null && findPlayer(state, playerId)
+    ? toConfirmedSteal(state, turn, { playerId, position: selection, nowMs })
+    : resumeWindow(state, turn, nowMs);
 };
 
 export const finishSteal = (state: PlayingGame, nowMs: number): PlayingGame => {

@@ -1,8 +1,9 @@
 import type { Move } from '../../shared/game';
 import { answerAsk } from './ask';
 import { finishClocks, stopAutoAdvance, type ClockEnd } from './clock';
-import { omitSong, repeatTurn, requirePhoneless } from './hostActions';
+import { omitSong, requirePhoneless } from './hostActions';
 import { next } from './nextTurn';
+import { findPlayer } from './players';
 import { refuse } from './refusal';
 import { skip, trade } from './spend';
 import type { GameState, PlayingGame, StartedGame } from './state';
@@ -35,7 +36,6 @@ export type MoveInput =
   | { kind: 'next'; turnId?: string }
   | { kind: 'stop-auto-advance'; turnId: string }
   | { kind: 'omit-song'; turnId: string }
-  | { kind: 'repeat-turn'; turnId: string }
   | { kind: 'clock-end' };
 
 /**
@@ -53,7 +53,6 @@ export const STALE_TURN: Readonly<Record<KindNamingTurn<MoveInput>, StaleTurn>> 
   steal: 'refuse',
   reveal: 'refuse',
   'omit-song': 'refuse',
-  'repeat-turn': 'refuse',
   verdict: 'refuse',
   next: 'ignore',
   'stop-auto-advance': 'ignore',
@@ -114,6 +113,14 @@ const CLOCK_END_UNDO: Readonly<Record<ClockEnd, Move | null>> = {
   autoAdvance: 'next',
 };
 
+/** The undo step of a Steal names the Thief. A Thief who left has no name at the table. */
+const clockPlayer = (state: PlayingGame, ended: ClockEnd): string => {
+  const { turn } = state.table;
+  const thief = ended === 'thiefSelection' && turn.step === 'stealing' ? turn.thief : null;
+
+  return thief && findPlayer(state, thief.playerId) ? thief.playerId : turn.playerId;
+};
+
 const playClockEnd = (state: PlayingGame, nowMs: number): Played => {
   const due = finishClocks(state, nowMs);
 
@@ -122,7 +129,7 @@ const playClockEnd = (state: PlayingGame, nowMs: number): Played => {
   }
 
   const undo = CLOCK_END_UNDO[due.ended];
-  const playerId = undo === 'next' ? null : state.table.turn.playerId;
+  const playerId = undo === 'next' ? null : clockPlayer(state, due.ended);
 
   return { state: due.state, undo, playerId };
 };
@@ -196,9 +203,6 @@ const playRule = (state: PlayingGame, move: MoveInput, nowMs: number): Played =>
 
     case 'omit-song':
       return { state: omitSong(state), undo: 'omit-song', playerId: null };
-
-    case 'repeat-turn':
-      return { state: repeatTurn(state), undo: 'repeat-turn', playerId: null };
 
     case 'clock-end':
       return playClockEnd(state, nowMs);

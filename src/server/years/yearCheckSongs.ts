@@ -1,19 +1,23 @@
 import type { YearProvider } from '../../shared/years';
 import type { PickedCollections } from '../collections/collectionFilter';
-import { hasYearStatus, type CollectionFileRow } from '../collections/songYear';
+import { hasYearStatus, hasOnlyAiAnswer, type CollectionFileRow } from '../collections/songYear';
 
 const CACHE_LIFETIME_MS = 60_000;
 
 /**
- * `waitsFor`: the Year provider that a check asks first, null when the song waits for no check. A song that waits for
- * nothing can still be checked again when the host chooses it.
+ * `waitsFor`: what a check has to do. `both`: ask both Year providers. `musicBrainz` or `ai`: ask only this one, the file
+ * has the answer of the other. `saved-answer`: ask nobody, the AI answer in the file confirms the year. null: the song
+ * waits for no check, but the host can still choose it for a new one.
  */
-export type YearCheckSong = CollectionFileRow & { year: number; waitsFor: YearProvider | null };
+export type YearCheckSong = CollectionFileRow & {
+  year: number;
+  waitsFor: 'both' | YearProvider | 'saved-answer' | null;
+};
 
 /** False when the host confirmed the year. */
 export const canCheck = ({ yearStatus }: YearCheckSong): boolean => yearStatus !== 'confirmed';
 
-/** `waitingIds`: the songs that wait for a Year provider. `unevenSongs`: the songs whose rows wait for a copy step. */
+/** `waitingIds`: the songs that wait for a check. `unevenSongs`: the songs whose rows wait for a copy step. */
 export type YearCheckSongList = PickedCollections & {
   songs: YearCheckSong[];
   waitingIds: string[];
@@ -39,12 +43,24 @@ export const createYearCheckSongs = ({
   let cache: { at: number; list: YearCheckSongList } | undefined;
   let dropCount = 0;
 
-  const findProviderToWaitFor = (row: CollectionFileRow): YearProvider | null => {
+  const findWaitsFor = (row: CollectionFileRow): YearCheckSong['waitsFor'] => {
     if (!hasYearStatus(row)) {
-      return 'musicBrainz';
+      return 'both';
     }
 
-    return hasAi && row.yearStatus === 'to-confirm' && row.proposedAi === undefined ? 'ai' : null;
+    if (row.yearStatus !== 'to-confirm') {
+      return null;
+    }
+
+    if (row.proposedAi === row.year) {
+      return 'saved-answer';
+    }
+
+    if (hasOnlyAiAnswer(row)) {
+      return row.proposedAi === undefined ? 'both' : 'musicBrainz';
+    }
+
+    return hasAi && row.proposedAi === undefined ? 'ai' : null;
   };
 
   const logOnce = (songIds: string[], reason: string): void =>
@@ -75,7 +91,7 @@ export const createYearCheckSongs = ({
           byId.set(songId, {
             ...row,
             year,
-            waitsFor: findProviderToWaitFor(row),
+            waitsFor: findWaitsFor(row),
           });
         }),
       );

@@ -14,3 +14,9 @@
   font-size: 15px;
   color: var(--text-2);
 }
+
+.count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}

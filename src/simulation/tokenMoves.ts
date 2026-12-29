@@ -289,10 +289,9 @@ const verdictMove = fc
   .map(({ accepted, stale, able }) =>
     move(`verdict(${accepted ? '+1' : 'no'}${stale ? ', stale' : ''}${able ? ', able' : ''})`, async (sim, state) => {
       const { table } = state;
-      const open =
-        state.phase === 'playing' &&
-        state.table.turn.step === 'revealed' &&
-        state.table.turn.answer?.verdict === 'pending';
+      const verdict =
+        state.phase === 'playing' && state.table.turn.step === 'revealed' && state.table.turn.answer?.verdict;
+      const open = verdict === 'pending' || (verdict === 'none' && accepted);
       const turnId = table && !stale ? table.turn.id : 'old';
 
       if (able && !open) {

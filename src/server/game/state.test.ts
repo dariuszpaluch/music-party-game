@@ -1,5 +1,6 @@
 import { KvStore } from '../core';
 import * as errorTracking from '../core/errorTracking';
+import { SAVED_RENAMES } from '../core/kv/savedData';
 import { card, lobby, runningGame } from '../testing/gameFixtures';
 import savedGame from './fixtures/saved-game.json';
 import { createGameDocument } from './gameStore';
@@ -84,8 +85,8 @@ describe('the saved game document', () => {
   });
 
   it('opens an empty lobby for a game of an older version, also when all its fields fit', async () => {
-    const { dataVersion, data } = await saved();
-    await store.put('game', { dataVersion: dataVersion - 1, data });
+    const { data } = await saved();
+    await store.put('game', { dataVersion: SAVED_RENAMES.game.oldestVersion - 1, data });
 
     expect(await readAgain()).toEqual(newGame());
   });

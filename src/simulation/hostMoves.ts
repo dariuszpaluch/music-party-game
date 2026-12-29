@@ -161,6 +161,38 @@ const pauseAtMove = fc
 
 const turnIdFor = (state: GameState, stale: boolean): string => (state.table && !stale ? state.table.turn.id : 'old');
 
+/** The players as they were before the Song of the Turn: no Card, no Token from the Verdict, the paid Steals given back. */
+const playersWithoutSong = ({ players, table }: GameState): GameState['players'] => {
+  const turn = table?.turn;
+
+  if (!turn?.answer) {
+    return players;
+  }
+
+  const [thief, stolenBy] =
+    turn.step === 'revealed'
+      ? [turn.timedOutThief, turn.stolenBy]
+      : [turn.step === 'stealing' && turn.thief?.playerId, null];
+  const steals = turn.step === 'placing' ? [] : turn.steals;
+
+  return players.map((player) => {
+    const isActive = player.id === turn.playerId;
+    const hasPaid = player.id === thief || steals.some(({ playerId }) => playerId === player.id);
+    const isRight = isActive && turn.step === 'revealed' && turn.outcome === 'right';
+    const change = (hasPaid ? 1 : 0) - (isActive && turn.answer?.tokenGranted ? 1 : 0);
+
+    return {
+      ...player,
+      tokens: Math.max(0, player.tokens + change),
+      timeline: player.timeline.filter(({ songId }) => songId !== turn.card.songId),
+      stats: {
+        right: player.stats.right - (isRight ? 1 : 0),
+        steals: player.stats.steals - (player.id === stolenBy ? 1 : 0),
+      },
+    };
+  });
+};
+
 const newSongChange =
   (nowMs: number): NonNullable<Sent['changes']> =>
   (before, after) => {
@@ -181,7 +213,12 @@ const newSongChange =
       throw new Error('the deck lost more than its top card');
     }
 
-    if (!isDeepStrictEqual(ids(now.droppedCards), [...ids(was.droppedCards), was.turn.card.songId])) {
+    if (
+      !isDeepStrictEqual(ids(now.droppedCards), [
+        ...ids(was.droppedCards).filter((id) => id !== was.turn.card.songId),
+        was.turn.card.songId,
+      ])
+    ) {
       throw new Error('the old song is not the last Dropped card');
     }
 
@@ -189,8 +226,8 @@ const newSongChange =
       throw new Error(`the new turn is ${now.turn.playerId} in ${now.turn.step} with position ${now.turn.position}`);
     }
 
-    if (!isDeepStrictEqual(before.players, after.players)) {
-      throw new Error('a player changed: it must cost nothing');
+    if (!isDeepStrictEqual(playersWithoutSong(before), after.players)) {
+      throw new Error('a player kept or lost something because of the omitted song');
     }
 
     const { clock } = now.turn;
@@ -200,55 +237,55 @@ const newSongChange =
     }
   };
 
-/** What `canChangeSong` said before an Omit song or a Repeat turn of the simulator. */
+/** What `canOmitSong` said before an Omit song of the simulator. */
 export const songChangeCounts = { allowed: 0, forbidden: 0 };
 
 const viewAgreesOnSongChange = (state: GameState, isAccepted: boolean, nowMs: number): void => {
-  const { canChangeSong } = tvView(state, nowMs);
+  const { canOmitSong } = tvView(state, nowMs);
 
-  if (canChangeSong !== isAccepted) {
-    throw new Error(`canChangeSong is ${canChangeSong}, but the server ${isAccepted ? 'took' : 'refused'} the change`);
+  if (canOmitSong !== isAccepted) {
+    throw new Error(`canOmitSong is ${canOmitSong}, but the server ${isAccepted ? 'took' : 'refused'} the change`);
   }
 
-  songChangeCounts[canChangeSong ? 'allowed' : 'forbidden'] += 1;
+  songChangeCounts[canOmitSong ? 'allowed' : 'forbidden'] += 1;
 };
 
-const newSongMove = (label: string, apiPath: string, disables: boolean) =>
-  fc
-    .record({ stale: fc.constantFrom(false, false, false, true), ready: fc.boolean() })
-    .map(({ stale, ready }): SimCommand => {
-      const command = move(`${label}${stale ? '(stale)' : ''}`, async (sim, state) => {
-        const table = playingTable(state);
-        const [nowMs, before] = [sim.now(), await switchedOffCount(sim)];
-        const res = await sim.send(apiPath, { turnId: turnIdFor(state, stale) });
-        const may = !!table && !table.paused && table.turn.step === 'placing' && table.deck.length > 0 && !stale;
+const omitSongMove = fc
+  .record({ stale: fc.constantFrom(false, false, false, true), ready: fc.boolean() })
+  .map(({ stale, ready }): SimCommand => {
+    const command = move(`omitSong${stale ? '(stale)' : ''}`, async (sim, state) => {
+      const table = playingTable(state);
+      const [nowMs, before] = [sim.now(), await switchedOffCount(sim)];
+      const res = await sim.send('/host/game/omit-song', { turnId: turnIdFor(state, stale) });
+      const isActiveHere = state.players.some(({ id }) => id === table?.turn.playerId);
+      const may = !!table && isActiveHere && !table.paused && table.deck.length > 0 && !stale;
 
-        if (!stale) {
-          viewAgreesOnSongChange(state, res.ok, nowMs);
-        }
-
-        const want = before + (may && disables ? 1 : 0);
-
-        if ((await switchedOffCount(sim)) !== want) {
-          throw new Error(`${label}: the switched-off songs are not ${want}`);
-        }
-
-        return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
-      });
-
-      if (!ready) {
-        return command;
+      if (!stale) {
+        viewAgreesOnSongChange(state, res.ok, nowMs);
       }
 
-      return {
-        check: () => true,
-        run: async (model, sim) => {
-          await toPlacing.run(model, sim);
-          await command.run(model, sim);
-        },
-        toString: () => `${command}(ready)`,
-      };
+      const want = before + (may ? 1 : 0);
+
+      if ((await switchedOffCount(sim)) !== want) {
+        throw new Error(`omitSong: the switched-off songs are not ${want}`);
+      }
+
+      return { res, expect: may ? 'ok' : 'refused', changes: newSongChange(nowMs) } satisfies Sent;
     });
+
+    if (!ready) {
+      return command;
+    }
+
+    return {
+      check: () => true,
+      run: async (model, sim) => {
+        await toPlacing.run(model, sim);
+        await command.run(model, sim);
+      },
+      toString: () => `${command}(ready)`,
+    };
+  });
 
 const stopAutoAdvanceMove = fc.constantFrom(false, false, false, true).map((stale) =>
   move(`stopAutoAdvance${stale ? '(stale)' : ''}`, async (sim, state) => {
@@ -293,11 +330,4 @@ export const hostMoves: fc.Arbitrary<SimCommand>[] = [
     { arbitrary: resumeMove, weight: 3 },
   ),
 ];
-export const rareHostMoves: fc.Arbitrary<SimCommand>[] = [
-  fc.oneof(
-    timePassesMove,
-    newSongMove('repeatTurn', '/host/game/repeat-turn', false),
-    newSongMove('omitSong', '/host/game/omit-song', true),
-    stopAutoAdvanceMove,
-  ),
-];
+export const rareHostMoves: fc.Arbitrary<SimCommand>[] = [fc.oneof(timePassesMove, omitSongMove, stopAutoAdvanceMove)];

@@ -54,7 +54,6 @@ export const WaitScreen = ({
             clock={turn.clock}
             style={{ '--tone': answerStep ? active.color : 'var(--text-2)' } as CSSProperties}
           />
-          <span className={styles.label}>{t.waitClock(active.name)}</span>
         </div>
       )}
     </InfoScreen>

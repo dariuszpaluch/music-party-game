@@ -48,6 +48,20 @@ describe('buildDeck', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  it('gives a Card the Proposed year of an Unsure year', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'deck-'));
+
+    try {
+      const head = 'artist,title,year,spotify,status,proposed_musicbrainz,proposed_ai';
+      const link = 'https://open.spotify.com/track/A';
+      writeFileSync(path.join(dir, 'a.csv'), `${head}\nBand,Song,2004,${link},to-confirm,1973,1980\n`);
+      const { collections } = await loadCollections(dir);
+      expect(buildDeck(collections, ['a']).cards).toMatchObject([{ songId: 'A', year: 1973 }]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it('leaves out the switched-off songs', async () => {
     const { collections } = await loadCollections(FIXTURES);
     const gone = 'AAAAAAAAAAAAAAAAAAAAA2';

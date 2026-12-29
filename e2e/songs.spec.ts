@@ -90,10 +90,10 @@ test(
       return route.fulfill({
         json: {
           items: many.slice(0, limit),
+          matchingIds: many.map(({ songId }) => songId),
           total: many.length,
-          scope: many.length,
-          switchedOff: 0,
-          unsure: 0,
+          tabCounts: { all: many.length, on: many.length, off: 0, confirmed: 0, unchecked: many.length, unsure: 0 },
+          toCheck: 0,
           picked: ['fx-sunny'],
           available: [{ code: 'fx-sunny', name: 'Sunny' }],
         },
@@ -118,27 +118,10 @@ test(
   },
 );
 
-test(
-  'the song list opens in a running game: a switch applies, a preview does not play over the turn',
-  { tag: '@desktop-only' },
-  async ({ page, party }) => {
-    const { tv } = await setUpTable(party, page);
-    await startGame(tv);
-    await tv.getByTestId('game-settings-open').click();
-    await tv.getByTestId('songs-open').click();
-    const songs = tv.getByTestId('songs');
-    const rows = songs.getByTestId('song-row');
-    await expect(rows.first()).toBeVisible();
-    await expect(rows.first().getByTestId('song-preview')).toBeDisabled();
-
-    const saved = tv.waitForResponse(
-      (res) => /\/api\/host\/songs\/\w+$/.test(res.url()) && res.request().method() === 'POST',
-    );
-    await rows.last().getByTestId('song-switch').click();
-    expect((await saved).status()).toBe(204);
-    await expect(rows.last()).toHaveAttribute('data-off', 'true');
-    await songs.getByTestId('songs-close').click();
-    await expect(tv.getByTestId('game-settings')).toBeVisible();
-    await expect(tv.getByTestId('songs-open')).toContainText('1 wyłączona');
-  },
-);
+test('the settings of a running game have no song list', { tag: '@desktop-only' }, async ({ page, party }) => {
+  const { tv } = await setUpTable(party, page);
+  await startGame(tv);
+  await tv.getByTestId('game-settings-open').click();
+  await expect(tv.getByTestId('game-settings')).toBeVisible();
+  await expect(tv.getByTestId('songs-open')).toHaveCount(0);
+});

@@ -50,5 +50,7 @@ export const useYears = ({ refreshKey }: { refreshKey?: string | null } = {}) =>
   );
   const stop = useCallback(() => run(request('POST', '/stop')), [run]);
 
-  return { status, failed, start, stop };
+  const askMoreAi = useCallback(() => run(request('POST', '/more-ai')), [run]);
+
+  return { status, failed, start, stop, askMoreAi };
 };

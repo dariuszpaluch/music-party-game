@@ -16,8 +16,10 @@ const aiStatus = (t: Dictionary, { proposedAi }: SongRow): string => {
 /** The years that MusicBrainz and AI gave. Nothing when the file has none. */
 export const FoundYears = ({ song }: { song: SongRow }): ReactNode => {
   const t = useTvText();
-  // The file keeps no MusicBrainz year for an auto-confirmed song: it is the year of the song.
-  const musicBrainzYear = song.source === 'auto-confirmed' ? song.year : song.proposedMusicBrainz;
+  // The file does not say who confirmed the year. Only without the same AI year it was MusicBrainz for sure.
+  const isConfirmedByMusicBrainz = song.source === 'auto-confirmed' && song.proposedAi !== song.year;
+  const proposedYear = song.proposedMusicBrainz === 'pending' ? undefined : song.proposedMusicBrainz;
+  const musicBrainzYear = isConfirmedByMusicBrainz ? song.year : proposedYear;
 
   if (musicBrainzYear === undefined && song.proposedAi === undefined) {
     return null;

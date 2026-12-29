@@ -65,22 +65,64 @@ describe('createMusicBrainz', () => {
     expect(sleeps.reduce((sum, ms) => sum + ms, 0)).toBeGreaterThanOrEqual(1000);
   });
 
-  it('backs off and retries on 503, then gives up with an error', async () => {
-    const ok = setup([answer(503), answer(503), answer(200, HIT)]);
-    await expect(ok.client.searchRecordings('a', 'b')).resolves.toHaveLength(2);
-    expect(ok.fetchMock).toHaveBeenCalledTimes(3);
+  it('asks again with no limit, with waits that grow from 1 s to a minute', async () => {
+    const { client, fetchMock } = setup([...Array.from({ length: 30 }, () => answer(503)), answer(200, HIT)]);
+    const waits: number[] = [];
+    const onRetry = ({ waitMs }: { waitMs: number }): void => void waits.push(waitMs / 1_000);
 
-    const bad = setup(Array.from({ length: 21 }, () => answer(503)));
-    await expect(bad.client.searchRecordings('a', 'b')).rejects.toThrow('503');
-    expect(bad.fetchMock).toHaveBeenCalledTimes(21);
+    await expect(client.searchRecordings('a', 'b', { onRetry })).resolves.toHaveLength(2);
+
+    expect(fetchMock).toHaveBeenCalledTimes(31);
+    expect(waits.slice(0, 10)).toEqual([1, 1, 1, 2, 4, 8, 16, 32, 60, 60]);
+    expect(waits.at(-1)).toBe(60);
+  });
+
+  it('obeys a wait longer than a minute that MusicBrainz asks for, also after many failures', async () => {
+    const { client } = setup([
+      ...Array.from({ length: 10 }, () => answer(503)),
+      answer(503, {}, { 'Retry-After': '300' }),
+      answer(503, {}, { 'Retry-After': '5' }),
+      answer(200, HIT),
+    ]);
+    const waits: number[] = [];
+    await client.searchRecordings('a', 'b', { onRetry: ({ waitMs }) => void waits.push(waitMs / 1_000) });
+    expect(waits.slice(-3)).toEqual([60, 300, 60]);
+  });
+
+  it('a new search starts again with the short wait', async () => {
+    const { client } = setup([
+      ...Array.from({ length: 8 }, () => answer(503)),
+      answer(200, HIT),
+      answer(503),
+      answer(200, HIT),
+    ]);
+    const onRetry = jest.fn();
+    await client.searchRecordings('a', 'b');
+    await client.searchRecordings('a', 'b', { onRetry });
+
+    expect(onRetry.mock.calls).toEqual([[expect.objectContaining({ waitMs: 1_000 })]]);
+  });
+
+  it('a stop ends the wait for a new try, also when the request fails after the stop', async () => {
+    const stop = new AbortController();
+    const fetchMock = jest.fn(async () => answer(503, {}, { 'Retry-After': '3600' }));
+    const client = createMusicBrainz({ contact: undefined, fetch: fetchMock });
+    const search = client.searchRecordings('a', 'b', {
+      signal: stop.signal,
+      onRetry: () => setImmediate(() => stop.abort()),
+    });
+
+    await expect(search).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ['1', 1_100],
     ['5', 5_000],
-    ['3600', 60_000],
+    ['3600', 3_600_000],
+    ['7200', 3_600_000],
     ['Wed, 21 Oct 2026 07:28:00 GMT', 1_100],
-  ])('waits as long as MusicBrainz asks, from 1.1 s to a minute: %s', async (retryAfter, waited) => {
+  ])('waits as long as MusicBrainz asks, from 1.1 s to an hour: %s', async (retryAfter, waited) => {
     const { client, sleeps } = setup([answer(503, {}, { 'Retry-After': retryAfter }), answer(200, HIT)]);
     const onRetry = jest.fn();
     await client.searchRecordings('a', 'b', { onRetry });
@@ -94,27 +136,22 @@ describe('createMusicBrainz', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('fails at once on a server error status', async () => {
-    const { client, fetchMock } = setup([answer(500)]);
-    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('500');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+  it.each<[string, () => Promise<Response>]>([
+    ['a server error (500)', async () => answer(500)],
+    ['a refusal of the app (403)', async () => answer(403)],
+    ['a 200 answer with an error and no list of recordings', async () => answer(200, { error: 'busy' })],
+    ['no network', () => Promise.reject(new TypeError('fetch failed'))],
+  ])('asks again after %s', async (_failure, fail) => {
+    const { client, fetchMock } = setup([]);
+    fetchMock.mockImplementationOnce(fail).mockResolvedValueOnce(answer(200, HIT));
+
+    await expect(client.searchRecordings('a', 'b')).resolves.toHaveLength(2);
   });
 
   it('finds nothing, without retries, when MusicBrainz refuses the query of one song (400)', async () => {
     const { client, fetchMock } = setup([answer(400)]);
     await expect(client.searchRecordings('a', 'b')).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('fails at once when MusicBrainz refuses the app, not the query (403)', async () => {
-    const { client, fetchMock } = setup([answer(403)]);
-    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('403');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('fails when a 200 answer has an error and no list of recordings', async () => {
-    const { client } = setup([answer(200, { error: 'The search server is busy' })]);
-    await expect(client.searchRecordings('a', 'b')).rejects.toThrow('no recordings');
   });
 
   it('finds nothing when the list of recordings is empty', async () => {
@@ -138,6 +175,6 @@ describe('createMusicBrainz', () => {
       sleep: async () => undefined,
       timeoutMs: 20,
     });
-    await expect(client.searchRecordings('a', 'b')).rejects.toThrow();
+    await expect(client.searchRecordings('a', 'b', { retry: false })).rejects.toThrow();
   });
 });

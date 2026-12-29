@@ -1,8 +1,8 @@
 import {
   aiAnswerOf,
+  musicBrainzAnswerOf,
   PROPOSED_AI_COLUMN,
   PROPOSED_MUSICBRAINZ_COLUMN,
-  proposedYearOf,
   readCsvCells,
   rowSourcesOf,
   STATUS_COLUMN,
@@ -122,7 +122,7 @@ const songYearCells = ({ year, yearStatus, proposedMusicBrainz, proposedAi }: So
   {
     column: PROPOSED_MUSICBRAINZ_COLUMN,
     value: proposedMusicBrainz,
-    isOwnText: (text: string) => proposedYearOf(text) !== undefined,
+    isOwnText: (text: string) => musicBrainzAnswerOf(text) !== undefined,
   },
   { column: PROPOSED_AI_COLUMN, value: proposedAi, isOwnText: (text: string) => aiAnswerOf(text) !== undefined },
 ];

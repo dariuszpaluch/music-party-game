@@ -239,6 +239,12 @@ export const EXCEPTIONS: readonly (Exception & { words?: readonly Word[] })[] = 
     text: /\bconst pick = useCallback\b|\bsaving, pick\b|\bvoid pick\(|\bpick: jest\.fn\(/g,
   },
   { words: ['pending'], text: /'pending'|\bverdict\W+pending\b|\bpending verdict\b/gi },
+  {
+    words: ['pending'],
+    files:
+      /^(src\/(server\/(years|collections)|shared|frontend\/tv\/songs)\/|docs\/(collections|features\/years)\.md$|GLOSSARY\.md$)/,
+    text: /`pending`|,pending,/g,
+  },
   { words: ['pending'], files: /^src\/server\/music\/musicRoutes\.ts$/, text: /\bpendingStates\b/g },
   {
     words: ['pending'],

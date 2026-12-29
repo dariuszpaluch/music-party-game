@@ -77,7 +77,7 @@ export const HostTimeline = ({
     );
 
   return (
-    <div className={`${timelineStyles.sizes} ${styles.timeline}`} ref={box} data-testid="tv-timeline">
+    <div className={`${timelineStyles.sizes} ${styles.timeline}`} ref={box} data-step={step} data-testid="tv-timeline">
       {timeline.map((card, i) => (
         <Fragment key={i}>
           {mysteryAt(i)}

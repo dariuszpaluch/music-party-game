@@ -122,7 +122,6 @@ const HOST_MOVES: { [N in HostMoveName]: HostMoveIntake<N> } = {
     toMove: ({ turnId }) => ({ kind: 'omit-song', turnId }),
     afterMove: (before, switchedOffSongs) => switchedOffSongs.add(playingGame(before).table.turn.card.songId),
   },
-  repeatTurn: { fields: turnFields, toMove: ({ turnId }) => ({ kind: 'repeat-turn', turnId }) },
   hostConfirm: {
     fields: { ...turnFields, position: positionField },
     toMove: ({ turnId, position }) => ({ kind: 'confirm', by: 'host', turnId, position }),

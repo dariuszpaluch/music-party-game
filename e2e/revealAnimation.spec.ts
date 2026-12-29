@@ -58,6 +58,8 @@ test.describe('with motion', () => {
       await table.thief.getByTestId('steal-button').click();
       await table.thief.getByTestId(`steal-position-${table.right}`).click();
       await table.thief.getByTestId('steal-confirm').click();
+      await expect(table.tv.getByTestId('steal-position')).toHaveAttribute('data-state', 'confirmed');
+      await party.endStealWindow();
 
       await expect(table.tv.getByTestId('reveal-animation')).toHaveAttribute('data-kind', 'stolen');
       await expect(table.tv.getByRole('img', { name: 'PUDŁO' })).toBeVisible();

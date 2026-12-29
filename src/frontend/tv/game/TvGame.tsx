@@ -241,7 +241,6 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
               icon={fullscreen.active ? 'minimize' : 'maximize'}
               aria-label={fullscreen.active ? t.fullscreenExit : t.fullscreen}
               title={fullscreen.active ? t.fullscreenExit : t.fullscreen}
-              pressed={fullscreen.active}
               data-testid="fullscreen-toggle"
               onClick={fullscreen.toggle}
             />
@@ -278,14 +277,11 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
           startMs={view.settings.songStart * MS_PER_S}
           durationMs={view.songDurationMs}
           revealed={revealed}
-          isPlacing={turn.step === 'placing'}
           canSeek={can.seek}
-          canRepeat={can.repeatTurn}
           canOmitSong={can.omitSong}
           disabled={sending}
           onTogglePause={() => void (paused ? actions.resume() : actions.pause())}
           onSeek={actions.seek}
-          onRepeat={() => void actions.repeatTurn()}
           onOmitSong={() => void actions.omitSong()}
         />
         {problem && (
@@ -298,6 +294,9 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
           <Button
             variant="secondary"
             icon="settings"
+            className={styles.settings}
+            aria-label={t.settings}
+            title={t.settings}
             data-testid="game-settings-open"
             onClick={() => setDialog('settings')}
           >

@@ -30,7 +30,6 @@ export const yearChipOf = (song: SongRow, yearText: string): YearChip | null => 
 
 type SongEditDialogProps = {
   song: SongRow;
-  canPreview: boolean;
   check: CheckState;
   /** Why the last Year check stopped. The dialog shows it only after a check that the host started here. */
   checkProblem?: string;
@@ -44,7 +43,6 @@ type SongEditDialogProps = {
 
 export const SongEditDialog = ({
   song,
-  canPreview,
   check,
   checkProblem,
   onCheck,
@@ -195,8 +193,6 @@ export const SongEditDialog = ({
           variant={listening ? 'gold' : 'tonal'}
           icon={listening ? 'pause' : 'play'}
           pressed={listening}
-          disabled={!canPreview}
-          title={canPreview ? undefined : t.songsPreviewInGame}
           className={styles.listen}
           data-testid="song-edit-listen"
           onClick={() => void toggleListen()}

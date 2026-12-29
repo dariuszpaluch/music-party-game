@@ -70,8 +70,7 @@ const isPossibleNow = (name: HostActionName, game: HostedGame | null): boolean =
     case 'seek':
       return !game.isNobodyLeft;
     case 'omitSong':
-    case 'repeatTurn':
-      return game.canChangeSong;
+      return game.canOmitSong;
     default:
       return true;
   }

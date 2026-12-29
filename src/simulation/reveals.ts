@@ -95,10 +95,11 @@ export const isCountedAsPassed = ({ tieBreak }: Table, { passed }: StealingTurn,
 
 /**
  * Whether the steal window must end now. With no thief: every other player counts as passed or has no token, with or without a
- * phone. With a thief who is done or removed: every other player has a phone. A paused game keeps its window.
+ * phone. With a thief whose time ran out or who is removed: every other player has a phone. A Confirmed selection
+ * stays on the TV until the window runs out. A paused game keeps its window.
  */
 export const windowMustEnd = ({ phase, table, players }: GameState): boolean => {
-  if (phase !== 'playing' || !table || table.paused || table.turn.step !== 'stealing') {
+  if (phase !== 'playing' || !table || table.paused || table.turn.step !== 'stealing' || table.turn.steals.length) {
     return false;
   }
 

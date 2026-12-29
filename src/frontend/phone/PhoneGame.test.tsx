@@ -46,7 +46,7 @@ const PHONE_HOST: HostSheetView = {
   turnId: 'turn-1',
   undo: { move: 'answer', player: 'Kasia', depth: 1 },
   next: { kind: 'turn', playerId: 'Ola' },
-  canChangeSong: true,
+  canOmitSong: true,
   settings: DEFAULT_SETTINGS,
 };
 
@@ -256,14 +256,13 @@ describe('PhoneGame frame', () => {
       expect(sheet.textContent).toContain(t.pause);
       expect(sheet.textContent).toContain(t.undo);
       expect(sheet.textContent).toContain(t.omitSong);
-      expect(sheet.textContent).toContain(t.repeatTurn);
       expect(sheet.textContent).toContain(t.playersButton);
       expect(sheet.textContent).toContain(t.settings);
       expect(byId('next-turn')).toHaveProperty('disabled', true);
       expect(byId('their-turn')).not.toBeNull();
     });
 
-    const CHANGE_BUTTONS = ['undo', 'omit-song', 'repeat-turn'];
+    const CHANGE_BUTTONS = ['undo', 'omit-song'];
 
     const buttonLocks = (view: PlayingPlayerView, phoneHost: Partial<HostSheetView> = {}): unknown[] => {
       show({ ...view, phoneHost: { ...PHONE_HOST, ...phoneHost } });
@@ -271,17 +270,13 @@ describe('PhoneGame frame', () => {
       return CHANGE_BUTTONS.map((id) => byId(id) && (byId(id) as HTMLButtonElement).disabled);
     };
 
-    it('keeps Undo, Omit song and Repeat turn in their place, locked while they are blocked', () => {
+    it('keeps Undo and Omit song in their place, locked while they are blocked', () => {
       openSheet(gameView(SELECTING));
 
-      expect(buttonLocks(gameView(SELECTING))).toEqual([false, false, false]);
-      expect(buttonLocks(gameView(SELECTING, {}, { paused: true }), { canChangeSong: false })).toEqual([
-        true,
-        true,
-        true,
-      ]);
-      expect(buttonLocks(gameView(SELECTING), { canChangeSong: false })).toEqual([false, true, true]);
-      expect(buttonLocks(gameView(STEAL_OPEN), { canChangeSong: false })).toEqual([false, null, null]);
+      expect(buttonLocks(gameView(SELECTING))).toEqual([false, false]);
+      expect(buttonLocks(gameView(SELECTING, {}, { paused: true }), { canOmitSong: false })).toEqual([true, true]);
+      expect(buttonLocks(gameView(SELECTING), { canOmitSong: false })).toEqual([false, true]);
+      expect(buttonLocks(gameView(STEAL_OPEN))).toEqual([false, false]);
     });
 
     it('sends Pause with the Player key and closes the sheet; the game screen stays', async () => {
@@ -901,7 +896,7 @@ describe('PhoneGame frame', () => {
       expect(titleField().value).toBe('Baśka');
     });
 
-    it('drops what I typed when Repeat turn, Omit song or a Skip brings a new Card in the same Round', () => {
+    it('drops what I typed when Omit song or a Skip brings a new Card in the same Round', () => {
       show(typing(gameView(answering)));
       typeTitle('Baśka');
       show(typing(gameView({ ...SELECTING, playerId: 'Ola', cardKey: 'card-2' })));

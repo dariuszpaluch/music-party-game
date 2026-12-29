@@ -26,11 +26,12 @@ type Container = Record<string, unknown> | unknown[];
  * steps), so the reader applies only the steps that came after the save.
  */
 export const SAVED_RENAMES = {
-  game: { oldestVersion: 13, steps: [] },
+  game: { oldestVersion: 14, steps: [] },
   collections: { formerKey: 'decks', steps: [] },
   songEdits: { steps: [] },
   playHistory: { oldestVersion: 0, steps: [] },
   switchedOffSongs: { formerKey: 'disabledSongs', steps: [] },
+  yearCheck: { oldestVersion: 0, steps: [] },
   years: {
     steps: [
       [

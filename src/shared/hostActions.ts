@@ -27,7 +27,6 @@ export const HOST_MOVE_ACTIONS = {
   stopAutoAdvance: { address: '/game/stop-auto-advance', senders: ['tv'], canRunInPause: true },
   verdict: { address: '/game/verdict', senders: ['tv', 'phoneHost'], canRunInPause: true },
   omitSong: { address: '/game/omit-song', senders: ['tv', 'phoneHost'], canRunInPause: false },
-  repeatTurn: { address: '/game/repeat-turn', senders: ['tv', 'phoneHost'], canRunInPause: false },
   hostConfirm: { address: '/game/host-play/confirm', senders: ['tv'], canRunInPause: false },
   hostAnswer: { address: '/game/host-play/answer', senders: ['tv'], canRunInPause: false },
   hostClaimSteal: { address: '/game/host-play/steal/claim', senders: ['tv'], canRunInPause: false },

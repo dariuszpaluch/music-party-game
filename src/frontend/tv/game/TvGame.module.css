@@ -136,4 +136,9 @@
   .controls {
     gap: 8px;
   }
+
+  /* Only the icon: Next needs the room for a long name of a player */
+  .settings > span {
+    display: none;
+  }
 }

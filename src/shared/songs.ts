@@ -1,5 +1,5 @@
 import type { CollectionCode } from './collections';
-import type { AiAnswer } from './years';
+import type { AiAnswer, ProposedMusicBrainz } from './years';
 
 /**
  * `csv`: the year of the collection file. `confirmed` and `auto-confirmed`: the same, and the host or the Year check
@@ -9,7 +9,8 @@ import type { AiAnswer } from './years';
 export const YEAR_SOURCES = ['csv', 'confirmed', 'auto-confirmed', 'tags', 'spotify'] as const;
 export type YearSource = (typeof YEAR_SOURCES)[number];
 
-export const SONG_TABS = ['all', 'on', 'off', 'unsure'] as const;
+/** `confirmed`: the songs with a Confirmed year. `unsure`: the ones with an Unsure year. `unchecked`: all others. */
+export const SONG_TABS = ['all', 'on', 'off', 'confirmed', 'unchecked', 'unsure'] as const;
 export type SongTab = (typeof SONG_TABS)[number];
 
 export const MAX_SONG_TEXT = 200;
@@ -26,12 +27,14 @@ export type SongRow = {
   title: string;
   artist: string;
   year: number;
+  /** The year of the file, when the game uses a Proposed year in its place. */
+  collectionYear?: number;
   source: YearSource;
   unsure: boolean;
   /** The file has the result of a Year check, and the host did not confirm the year since. */
   isChecked: boolean;
-  /** The other year that MusicBrainz gave. Without it, an Unsure year has no match in MusicBrainz. */
-  proposedMusicBrainz?: number;
+  /** The other year that MusicBrainz gave, or `pending`. Without it, an Unsure year has no match in MusicBrainz. */
+  proposedMusicBrainz?: ProposedMusicBrainz;
   /** Without it, AI was not asked. */
   proposedAi?: AiAnswer;
   /** The first one gives the title and the artist. */
@@ -40,19 +43,19 @@ export type SongRow = {
 };
 
 /**
- * `total`: rows that match the search and the tab. `scope`: songs of the collection filter. `switchedOff` and `unsure` count the
- * songs of `scope`. `toCheck`: the songs of the collection filter that a Year check of the filter would take now, without
+ * `total`: rows that match the search and the tab. `tabCounts`: the songs of the Collection filter in each
+ * tab, without the search. `toCheck`: the songs of the collection filter that a Year check of the filter would take now, without
  * those that the current run has already.
  */
 export type SongsPage = {
   /** The first rows of the sorted list, up to the `limit` of the request. */
   items: SongRow[];
+  /** The Spotify ids of all the rows that match the search and the tab, also past the `limit`. */
+  matchingIds: string[];
   /** The song that the request names as `edited`, also when the search, the tab or the `limit` leaves it out. */
   edited?: SongRow;
   total: number;
-  scope: number;
-  switchedOff: number;
-  unsure: number;
+  tabCounts: Record<SongTab, number>;
   toCheck: number;
   picked: CollectionCode[];
   available: { code: CollectionCode; name: string }[];

@@ -9,7 +9,6 @@ const SENDERS = {
   'POST /game/next': BOTH,
   'POST /game/verdict': BOTH,
   'POST /game/omit-song': BOTH,
-  'POST /game/repeat-turn': BOTH,
   'POST /game/pause': BOTH,
   'POST /game/resume': BOTH,
   'POST /game/undo': BOTH,

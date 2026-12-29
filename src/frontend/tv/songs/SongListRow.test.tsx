@@ -4,9 +4,10 @@
 import { act } from 'react';
 
 import type { SongRow } from '../../../shared/songs';
-import { DICTIONARY } from '../../shared/i18n';
+import { DICTIONARY, type Lang } from '../../shared/i18n';
 import { ICONS } from '../../shared/lucide';
 import { mount, type Mounted } from '../../testing/mount';
+import { TvLangContext } from '../tvLang';
 import type { CheckState } from './CheckCell';
 import { SongListRow } from './SongListRow';
 
@@ -27,22 +28,23 @@ const onCheck = jest.fn();
 const onEdit = jest.fn();
 const onConfirmYear = jest.fn();
 
-const render = (song: Partial<SongRow>, check: CheckState = 'idle'): void =>
+const render = (song: Partial<SongRow>, check: CheckState = 'idle', lang: Lang = 'pl'): void =>
   screen.rerender(
-    <SongListRow
-      song={{ ...SONG, ...song }}
-      collectionName="Mixed"
-      check={check}
-      isSelected={false}
-      canPreview
-      canConfirmYear
-      onSelect={jest.fn()}
-      onToggle={jest.fn()}
-      onPreview={jest.fn()}
-      onCheck={onCheck}
-      onEdit={onEdit}
-      onConfirmYear={onConfirmYear}
-    />,
+    <TvLangContext value={{ lang, setLang: () => undefined }}>
+      <SongListRow
+        song={{ ...SONG, ...song }}
+        collectionName="Mixed"
+        check={check}
+        isSelected={false}
+        canConfirmYear
+        onSelect={jest.fn()}
+        onToggle={jest.fn()}
+        onPreview={jest.fn()}
+        onCheck={onCheck}
+        onEdit={onEdit}
+        onConfirmYear={onConfirmYear}
+      />
+    </TvLangContext>,
   );
 const button = (testId: string): HTMLButtonElement => screen.byTestId<HTMLButtonElement>(testId)!;
 
@@ -135,6 +137,14 @@ describe('SongListRow', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the year of the game, and keeps the Collection year as a choice', () => {
+    render({ isChecked: true, unsure: true, year: 2004, collectionYear: 2006, proposedMusicBrainz: 2004 });
+    expect(screen.byTestId('song-year')?.textContent).toBe('2004');
+    expect(choices()).toEqual(['Zostaw 2006 · CSV', '2004 · MusicBrainz', 'Wpisz rok']);
+    act(() => choice('Zostaw 2006 · CSV').click());
+    expect(onConfirmYear).toHaveBeenLastCalledWith(expect.objectContaining({ songId: 'T1' }), 2006);
+  });
+
   it.each<[string, Partial<SongRow>, string[]]>([
     [
       'the same year from both',
@@ -161,9 +171,27 @@ describe('SongListRow', () => {
     expect(text).toContain('AI: nie zna roku');
   });
 
+  it.each<[string, Partial<SongRow>, string[]]>([
+    ['a year', { year: 1967, collectionYear: 2008, proposedAi: 1967 }, ['Zostaw 2008 · CSV', '1967 · AI', 'Wpisz rok']],
+    ['`unknown`', { year: 2008, proposedAi: 'unknown' }, ['Zostaw 2008 · CSV', 'Wpisz rok']],
+  ])('says that MusicBrainz did not answer yet, next to the AI answer: %s', (_, song, expected) => {
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 'pending', ...song }, 'queued');
+    expect(choices()).toEqual(expected);
+    const text = screen.byTestId('song-year-choice')!.textContent;
+    expect(text).toContain('MusicBrainz: czeka');
+    expect(text).not.toContain('MusicBrainz: brak');
+    expect(text!.includes('AI: nie zna roku')).toBe(song.proposedAi === 'unknown');
+  });
+
+  it('says in English that MusicBrainz did not answer yet', () => {
+    render({ isChecked: true, unsure: true, proposedMusicBrainz: 'pending', proposedAi: 1967 }, 'queued', 'en');
+    expect(screen.byTestId('song-year-choice')!.textContent).toContain('MusicBrainz: waiting');
+  });
+
   it.each<[string, Partial<SongRow>, string | undefined]>([
+    ['a `pending` left by hand is no year', { source: 'confirmed', proposedMusicBrainz: 'pending' }, undefined],
     ['MusicBrainz confirmed the year', { source: 'auto-confirmed' }, 'MusicBrainz 2006 · AI: nie pytano'],
-    ['AI agreed with MusicBrainz', { source: 'auto-confirmed', proposedAi: 2006 }, 'MusicBrainz 2006 · AI 2006'],
+    ['AI confirmed the year, alone or with MusicBrainz', { source: 'auto-confirmed', proposedAi: 2006 }, 'AI 2006'],
     [
       'the host chose the year',
       { source: 'confirmed', proposedMusicBrainz: 2004, proposedAi: 2001 },

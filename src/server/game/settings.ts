@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { ASK_MS, type ClockName, type GameSettings, type ClockSetting } from '../../shared/game';
+import { ASK_MS, STEAL_SHOWN_MS, type ClockName, type GameSettings, type ClockSetting } from '../../shared/game';
 import { findPlayer } from './players';
 import { refuse } from './refusal';
 import type { GameState } from './state';
@@ -19,6 +19,9 @@ export const withClockOverride = <T>(lengths: ClockOverride, change: () => T): T
 
 export const clockSettingMs = (state: GameState, setting: ClockSetting): number =>
   (setting === 'steal' ? override.getStore()?.stealMs : undefined) ?? state.settings.times[setting] * MS_PER_S;
+
+/** How long the Steal window runs on after the Thief's Confirmed selection. */
+export const stealShownMs = (): number => override.getStore()?.stealMs ?? STEAL_SHOWN_MS;
 
 export const clockMs = (state: GameState, clock: ClockName): number => {
   const fixedMs = override.getStore()?.clockMs;

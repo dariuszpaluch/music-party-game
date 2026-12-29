@@ -111,7 +111,7 @@ const view = ({
     settings: DEFAULT_SETTINGS,
     standings: null,
     next: { kind: 'turn', playerId: playerAfterKasia },
-    canChangeSong: true,
+    canOmitSong: true,
   };
 };
 
@@ -312,18 +312,18 @@ test(
   async ({ party }) => {
     const tv = await party.openTv();
 
-    for (const { name, turn, text } of [
-      { name: 'Kasia', turn: { selection: 0 }, text: 'Kasia wybiera' },
-      { name: 'Aleksandra', turn: { selection: 0 }, text: 'Aleksandra wybiera' },
-      { name: 'Kasia', turn: { confirmedSelection: 0 }, text: 'Kasia' },
-      { name: 'Wmmmmmmmmm', turn: { confirmedSelection: 0 }, text: 'Wmmmmmmmmm' },
+    for (const { name, turn } of [
+      { name: 'Kasia', turn: { selection: 0 } },
+      { name: 'Aleksandra', turn: { selection: 0 } },
+      { name: 'Kasia', turn: { confirmedSelection: 0 } },
+      { name: 'Wmmmmmmmmm', turn: { confirmedSelection: 0 } },
     ]) {
-      await test.step(text, async () => {
+      await test.step(`${name}, ${Object.keys(turn)[0]}`, async () => {
         await showTurn(tv, withActiveName(view(turn), name, true));
         const card = tv.getByTestId('mystery-card');
         await expect(card).toContainText('gra teraz');
         const chip = card.getByTestId('mystery-player');
-        await expect(chip).toHaveText(text);
+        await expect(chip).toHaveText(name);
         const [cardBox, chipBox, avatarBox] = [
           (await card.boundingBox())!,
           (await chip.boundingBox())!,
@@ -332,7 +332,7 @@ test(
         expect({ width: avatarBox.width, height: avatarBox.height }).toEqual({ width: 24, height: 24 });
         expect(chipBox.y < cardBox.y && chipBox.y + chipBox.height > cardBox.y).toBe(true);
         expect(await isWholeInTimelineWindow(tv, 'mystery-player')).toBe(true);
-        await tv.screenshot({ path: test.info().outputPath(`chip-${text}.png`) });
+        await tv.screenshot({ path: test.info().outputPath(`chip-${name}-${Object.keys(turn)[0]}.png`) });
         const isNameWhole = await chip
           .getByText(name, { exact: true })
           .evaluate((element) => element.scrollWidth <= element.clientWidth);
@@ -818,6 +818,34 @@ test(
 );
 
 test(
+  'the chip on the "?" card stays clear of the row above it at every screen size',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+    const steal = stealBy('Tomek', { activeCards: 9, mystery: 6, thiefAt: 2 });
+    const phonelessIds = ['kasia', 'tomek'];
+    const phonelessSteal = {
+      ...steal,
+      players: steal.players.map((player) => (phonelessIds.includes(player.id) ? { ...player, phone: false } : player)),
+    };
+
+    for (const size of SIZES) {
+      for (const [timeline, tvView] of Object.entries({ shown: steal, 'clicked by the host': phonelessSteal })) {
+        await test.step(`the Timeline ${timeline} at ${sizeName(size)}`, async () => {
+          await showTurn(tv, tvView, size);
+          const chip = (await tv.getByTestId('mystery-player').boundingBox())!;
+          const card = (await tv.getByTestId('mystery-card').boundingBox())!;
+          const rowsAbove = (await cardBoxesOf(tv)).filter(({ y }) => y < card.y - 1);
+          const bottomAbove = Math.max(...rowsAbove.map(({ y, height }) => y + height));
+          expect(rowsAbove.length).toBeGreaterThan(0);
+          expect(chip.y - bottomAbove).toBeGreaterThanOrEqual(8);
+        });
+      }
+    }
+  },
+);
+
+test(
   "the Thief's place pulses until the confirmation, not with reduced motion, and keeps a wide name inside",
   { tag: '@desktop-only' },
   async ({ party }) => {
@@ -908,10 +936,12 @@ const revealView = ({
   activeCards,
   layout,
   answer,
+  isRight = false,
 }: {
   activeCards: number;
   layout: RevealLayout;
   answer: { title: string; artist: string };
+  isRight?: boolean;
 }): PlayingTvView => {
   const tvView = view({ activeCards, activePhone: false });
 
@@ -929,7 +959,7 @@ const revealView = ({
             year: 1960,
           },
           outcome: 'wrong',
-          answer: { ...answer, mode: 'type', verdict: 'pending', tokenGranted: false },
+          answer: { ...answer, mode: 'type', verdict: isRight ? 'given' : 'pending', tokenGranted: isRight },
           steals: layout === 'tightReveal' ? [{ playerId: 'tomek', position: 1 }] : [],
         }),
       }),
@@ -972,9 +1002,15 @@ test(
             },
       ];
 
-      for (const { label, activeCards, layout, answer } of cases) {
+      const casesWithVerdict = cases.flatMap((revealCase) => [
+        { ...revealCase, isRight: false },
+        { ...revealCase, label: `${revealCase.label}, then right`, isRight: true },
+      ]);
+
+      for (const { label, activeCards, layout, answer, isRight } of casesWithVerdict) {
         await test.step(`${activeCards} cards, ${label} at ${sizeName(size)}`, async () => {
-          await showTurn(tv, revealView({ activeCards, layout, answer }), size);
+          await showTurn(tv, revealView({ activeCards, layout, answer, isRight }), size);
+          await tv.screenshot({ path: test.info().outputPath(`${sizeName(size)}-${layout}-${isRight}.png`) });
           const timeline = tv.getByTestId('reveal-timeline');
           await expect(timeline.getByTestId('reveal-card-falling')).toBeVisible();
           await expect(tv.getByTestId('steal-position')).toHaveCount(layout === 'tightReveal' ? 1 : 0);
@@ -1181,7 +1217,7 @@ const REVEAL_KINDS = [
     }),
     outcomeText: 'dobre miejsce',
     mark: 'reveal-card-landed',
-    result: 'reveal-token-won',
+    result: 'known-answer-sign',
   },
   {
     kind: 'a placed card without a Token',
@@ -1562,6 +1598,24 @@ test(
     expect(await isWholeInTimelineWindow(tv, 'reveal-card-landed')).toBe(true);
     expect(await isWholeInTimelineWindow(tv, 'reveal-tag')).toBe(true);
     await expect(tv.getByTestId('reveal-answer')).toBeInViewport({ ratio: 1 });
+  },
+);
+
+test(
+  'an answer of one line under the rows cuts no artist of the row above the new card',
+  { tag: '@desktop-only' },
+  async ({ party }) => {
+    const tv = await party.openTv();
+
+    for (const size of SIZES) {
+      await test.step(sizeName(size), async () => {
+        await showTurn(tv, revealOf({ outcome: 'right', activeCards: 9, position: 6 }), size);
+        await tv.screenshot({ path: test.info().outputPath(`artists-${sizeName(size)}.png`) });
+        const windowTop = (await tv.getByTestId('timeline-window').boundingBox())!.y;
+        const artistTop = (await tv.getByTestId('tv-card').first().locator('> *').first().boundingBox())!.y;
+        expect(artistTop).toBeGreaterThanOrEqual(windowTop);
+      });
+    }
   },
 );
 

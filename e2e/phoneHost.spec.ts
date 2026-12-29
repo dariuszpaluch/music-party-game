@@ -56,6 +56,12 @@ test(
     await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'none');
     await expect(verdict).toHaveCount(0);
     await expectTokens(phoneHost, 2);
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await phoneHost.getByTestId('host-sheet-accept').click();
+    await expect(tv.getByTestId('reveal-answer')).toHaveAttribute('data-verdict', 'given');
+    await expect(phoneHost.getByTestId('host-sheet')).toHaveCount(0);
+    await expectTokens(phoneHost, 3);
   },
 );
 
@@ -75,6 +81,7 @@ test(
     const sheet = phoneHost.getByTestId('host-sheet');
 
     await phoneHost.getByTestId('host-sheet-open').click();
+    expect(await sheet.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
     await sheet.getByTestId('pause-toggle').click();
 
     await expect(sheet).toHaveCount(0);
@@ -92,5 +99,55 @@ test(
 
     await expect(sheet).toHaveCount(0);
     await expect(tv.getByTestId('active-player')).toHaveText(otherName);
+  },
+);
+
+test(
+  'the Phone host omits the song for free in every step of their own Turn, also with no Token left',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page, true);
+    expect((await page.request.post('/api/host/game/settings', { data: { answerMode: 'voice' } })).status()).toBe(204);
+    await startGame(tv);
+    const { name, active: phoneHost } = await activePhones(tv, phones);
+    await tv.getByTestId('game-settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: name });
+    await tv.getByTestId('settings-close').click();
+    const screen = phoneHost.getByTestId('phone-game');
+
+    const omitSong = async (): Promise<void> => {
+      const { title } = await turnCard(page);
+      await phoneHost.getByTestId('host-sheet-open').click();
+      await phoneHost.getByTestId('omit-song').click();
+      await expect(phoneHost.getByTestId('host-sheet')).toHaveCount(0);
+      await expect.poll(async () => (await turnCard(page)).title).not.toBe(title);
+      await expect(screen).toHaveAttribute('data-screen', 'selection');
+      await expect(tv.getByTestId('active-player')).toHaveText(name);
+    };
+
+    for (const tokens of [1, 0]) {
+      await phoneHost.getByTestId('skip').click();
+      await phoneHost.getByTestId('ask-yes').click();
+      await expectTokens(phoneHost, tokens);
+    }
+
+    await expect(phoneHost.getByTestId('skip')).toBeDisabled();
+    await omitSong();
+
+    await phoneHost.getByTestId('position-0').click();
+    await phoneHost.getByTestId('confirm-selection').click();
+    await expect(screen).toHaveAttribute('data-screen', 'ask');
+    await omitSong();
+
+    await phoneHost.getByTestId('position-0').click();
+    await phoneHost.getByTestId('confirm-selection').click();
+    await knowTitle(phoneHost);
+    await expect(screen).toHaveAttribute('data-screen', 'say');
+    await omitSong();
+
+    await sayAnswer(phoneHost);
+    await expect(phoneHost.getByTestId('phone-verdict')).toBeVisible();
+    await omitSong();
+    await expectTokens(phoneHost, 0);
   },
 );

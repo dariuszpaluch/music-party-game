@@ -71,7 +71,7 @@ _PL_: karta na start
 ### Years
 
 **Year check**:
-The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI when MusicBrainz does not confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
+The host's check of the **Collection year** of **Songs**. It looks up the **Original year** in MusicBrainz. With an API key it also asks AI, at the same time. One of them is enough to confirm the **Collection year**. It saves a **Year status** for each checked **Song** in the CSV.
 _PL_: sprawdzanie lat
 
 **Year provider**:
@@ -79,25 +79,29 @@ A service that a **Year check** asks for the **Original year**: MusicBrainz or A
 _PL_: provider
 
 **Collection year**:
-The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. The **Deck** uses it.
+The year of a **Song** in the collection files (the CSV). A **Song** has one: the year with the strongest **Year status**, then the earliest year in all files. A `to-confirm` row with `pending` is weaker than one without it. The **Deck** uses it, except for an **Unsure year**.
 _PL_: rok z CSV
 
 **Original year**:
-The year of the first release of a **Song**. A **Year check** looks it up in MusicBrainz, and AI can give a second opinion. When both give the same year, it becomes the **Collection year**. A **Year check** never changes the year of a **Card**.
+The year of the first release of a **Song**. A **Year check** asks MusicBrainz and AI for it. When both give the same year, it becomes the **Collection year**. A **Year check** never changes the year of a **Card**.
 _PL_: rok z MusicBrainz
 
 **Proposed year**:
-The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The host can choose it. The year of an **AI answer** is a Proposed year too.
+The **Original year** that a **Year check** saves for a **Song** when it differs from the **Collection year** (the `proposed_musicbrainz` column of the CSV). The word `pending` in that column is not a year: MusicBrainz did not answer yet. The host can choose a Proposed year. The year of an **AI answer** is a Proposed year too. A game uses it for a **Song** with an **Unsure year**: the one of MusicBrainz, then the one of AI.
 
 **AI answer**:
 What AI says about the **Original year** of a **Song** in a **Year check**: a year or `unknown` (the `proposed_ai` column of the CSV). An empty cell means that AI was not asked.
 
 **Unsure year**:
-The **Collection year** of a **Song** with the **Year status** `to-confirm`: the **Year check** found another year or no match, and AI did not settle it. The Song list warns until the host chooses a year.
+The year of a **Song** with the **Year status** `to-confirm`: MusicBrainz gave another year, no match or no answer yet, and AI did not settle it. The Song list warns until the host chooses a year.
 _PL_: niepewny rok
 
 **Year status**:
 The word in the `status` column of the CSV. It says who settled the **Collection year** of a **Song**. `confirmed`: the host chose it. `auto-confirmed`: the **Year check** confirmed it. `to-confirm`: the host must decide. An empty or unknown value means "not checked".
+
+**Finished result**:
+The result of a **Year check** that waits for no answer of MusicBrainz: the **Year status** `auto-confirmed`, or `to-confirm` without `pending` (also no match). A new **Year check** replaces it only with another finished result.
+_PL_: pełny wynik
 
 **Confirmed year**:
 A **Collection year** that the host chose (`confirmed`) or that the **Year check** confirmed (`auto-confirmed`). The **Year status** says it. A **Year check** does not check it again by itself.
@@ -120,7 +124,7 @@ _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, **Repeat turn**, and the Players and Settings windows.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, and the Players and Settings windows.
 _PL_: arkusz hosta
 
 **Active player**:
@@ -221,11 +225,11 @@ _Avoid_: gap, slot, spot
 _PL_: miejsce
 
 **Selection**:
-The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection of the **Active player** as their choice. A selection of a **Thief** then is no **Steal**.
+The **Position** that a player chose for the **Card** but that is not final yet. The player can still change it. When the clock runs out, the game takes the selection of the **Active player** or of the **Thief** as their choice.
 _PL_: wybór
 
 **Confirmed selection**:
-The final **Position** of a player for the **Card**. The **Active player** confirms it before the **Answer step**; for a **Phoneless player** the **Host** can still change it in the answer step. A **Thief** has it when they confirm the position.
+The final **Position** of a player for the **Card**. The **Active player** confirms it before the **Answer step**; for a **Phoneless player** the **Host** can still change it in the answer step. A **Thief** has it when they confirm the position, or when their time runs out with a **Selection**.
 _Avoid_: pick, lock-in
 _PL_: zatwierdzony wybór
 
@@ -255,7 +259,7 @@ _Avoid_: guess
 _PL_: odpowiedź
 
 **Verdict**:
-The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts.
+The **Host**'s decision on an **Answer** that the app did not accept: "+1 Token" or "No". The **Phone host** can give it too; the first Verdict counts, but "+1 Token" can still replace a "No" or the "no" of the **Ask step** until Next.
 _PL_: ocena
 
 **Reveal**:
@@ -275,13 +279,9 @@ A player pays one **Token** in their own **Turn** to get the next **Card** inste
 _PL_: pomiń piosenkę
 
 **Omit song**:
-The host replaces the **Card** of the **Turn** with the next one and switches its **Song** off for all later games.
+The host switches the **Song** of the **Turn** off for all later games, takes back everything it gave or cost, and gives the **Active player** a new **Card**. Possible in every step of the **Turn**.
 _Avoid_: skip, song skip (for the host's action)
-_PL_: wyłącz piosenkę
-
-**Repeat turn**:
-The **Host** gives the **Active player** a new **Card** for free. The **Song** stays switched on.
-_PL_: powtórz turę
+_PL_: pomiń i wyłącz piosenkę
 
 **Replay song**:
 The **Host** plays the **Song** of the **Turn** again from its **Song start**.
@@ -331,7 +331,7 @@ _PL_: wymiana
 ### Steals
 
 **Steal window**:
-The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**.
+The time after the **Active player**'s **Confirmed selection** in which the other players may claim a **Steal**. It opens only when another player has a **Token**. After the **Confirmed selection** of the **Thief** it stays for 5 s, so that everybody sees the **Position**.
 _PL_: okno kradzieży
 
 **Thief**:

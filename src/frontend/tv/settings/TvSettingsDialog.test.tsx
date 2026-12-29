@@ -168,9 +168,8 @@ describe('TvSettingsDialog', () => {
       left: 5,
       unsure: 1,
       stopped: null,
-      current: null,
-      provider: null,
-      isRetrying: false,
+      reachedAiLimit: null,
+      providers: { musicBrainz: { state: 'idle', current: null }, ai: { state: 'idle', current: null } },
       queued: [],
       run: { done: 0, left: 0 },
     };

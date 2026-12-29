@@ -153,13 +153,13 @@ test(
     await active.getByTestId('position-0').click();
     await expect(places).toHaveCount(2);
     await expect(places.nth(0)).toHaveAttribute('data-state', 'selection');
-    await expect(chip).toHaveText(`${name} wybiera`);
+    await expect(chip).toHaveText(name);
     await expect(other.getByTestId('their-turn')).toContainText('Wybiera miejsce dla piosenki.');
 
     await active.getByTestId('position-1').click();
     await expect(places.nth(1)).toHaveAttribute('data-state', 'selection');
     await expect(mystery).toHaveCount(1);
-    await expect(chip).toHaveText(`${name} wybiera`);
+    await expect(chip).toHaveText(name);
     await expect(mystery.getByTestId('mystery-face')).toHaveCSS('animation-name', 'none');
 
     await active.getByTestId('confirm-selection').click();

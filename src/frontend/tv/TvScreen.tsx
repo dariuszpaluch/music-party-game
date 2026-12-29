@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { TvView } from '../../shared/game';
 import { SONG_FILE_EVENT, type SongFileEvent } from '../../shared/music';
 import { HostControlsContext, hostedGameOf } from '../hostControls/hostControls';
+import { useScreenAwake } from '../shared/useScreenAwake';
 import { useViewStream } from '../shared/useViewStream';
 import { TvEnd } from './game/end/TvEnd';
 import { TvGame } from './game/TvGame';
@@ -40,6 +41,7 @@ export const TvScreen = (): ReactNode => {
     onLost: () => follow(null),
   });
   const isGameAskingForSound = view?.phase === 'playing' && view.problem === 'sound-blocked';
+  useScreenAwake(true);
   const game = view?.phase === 'playing' ? hostedGameOf(view, view.table) : null;
 
   return (

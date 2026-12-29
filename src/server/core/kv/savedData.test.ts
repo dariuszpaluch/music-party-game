@@ -80,6 +80,7 @@ describe('renames of each kv document', () => {
       'songEdits',
       'spotify-auth',
       'switchedOffSongs',
+      'yearCheck',
       'years',
     ]);
   });

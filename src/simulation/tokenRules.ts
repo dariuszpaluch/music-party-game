@@ -16,7 +16,7 @@ export const verdictRespectsCap: Invariant = (state, sim, before) => {
     return;
   }
 
-  if (now.answer.verdict === 'pending' || (was.answer && was.answer.verdict !== 'pending')) {
+  if (now.answer.verdict === 'pending' || (was.answer && was.answer.verdict === now.answer.verdict)) {
     return;
   }
 

@@ -15,7 +15,7 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
     await checkHidden();
     await giveAnswer(winner);
     await expect(tv.getByTestId('reveal')).toHaveAttribute('data-outcome', 'right');
-    await expect(tv.getByTestId('reveal-token-won')).toBeVisible();
+    await expect(tv.getByTestId('known-answer-sign')).toBeVisible();
     await next(card);
   };
 
@@ -32,6 +32,8 @@ test('a game from the lobby to the end screen, and "Zakończ grę"', { tag: '@ph
   await winner.getByTestId(`steal-position-${positions2.right[0]}`).click();
   await winner.getByTestId('steal-confirm').click();
   const steal = tv.getByTestId('steal-position');
+  await expect(steal).toHaveAttribute('data-state', 'confirmed');
+  await party.endStealWindow();
   await expect(steal).toHaveAttribute('data-state', 'won');
   await expect(steal).toContainText(first);
   await expect(meBar(winner)).toHaveAccessibleName(/Masz 3 karty /);
