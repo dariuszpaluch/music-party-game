@@ -112,6 +112,7 @@ describe('views', () => {
       problem: null,
       songDurationMs: null,
       songPlayId: null,
+      hostDataVersions: { collections: '', music: '' },
       revealedSpotifyId: null,
       target: 10,
       settings: DEFAULT_SETTINGS,
@@ -488,7 +489,15 @@ describe('views', () => {
   it('marks the Away players on their TV rows, and nobody when no one says who is Away', () => {
     const awayOf = (view: ReturnType<typeof tvView>) => view.players.map(({ id, away }) => [id, away]);
 
-    expect(awayOf(tvView(STATE, 0, { isAway: (playerId) => playerId === 'p2', songPlayId: null }))).toEqual([
+    expect(
+      awayOf(
+        tvView(STATE, 0, {
+          isAway: (playerId) => playerId === 'p2',
+          songPlayId: null,
+          hostDataVersions: { collections: '', music: '' },
+        }),
+      ),
+    ).toEqual([
       ['p1', false],
       ['p2', true],
     ]);

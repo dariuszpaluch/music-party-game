@@ -23,18 +23,20 @@ const goodRead = () => ({ ok: true, json: async () => WORKING_MUSIC });
 const failedRead = () => ({ ok: false, status: 500, json: async () => ({}) });
 const refusedAction = (error: MusicProblem) => ({ ok: false, status: 409, json: async () => ({ error }) });
 
-const mountMusic = async (): Promise<() => Music> => {
+const mountMusic = async (): Promise<(() => Music) & { showVersion: (version: string) => Promise<void> }> => {
   let music: Music | undefined;
 
-  const Probe = () => {
-    music = useMusic();
+  const Probe = ({ version }: { version: string }) => {
+    music = useMusic(version);
 
     return null;
   };
 
-  await act(async () => void mount(<Probe />));
+  const { rerender } = await act(async () => mount(<Probe version="v1" />));
 
-  return () => music as Music;
+  return Object.assign(() => music as Music, {
+    showVersion: (version: string) => act(async () => rerender(<Probe version={version} />)),
+  });
 };
 
 const returnToTv = () => act(async () => void window.dispatchEvent(new Event('focus')));
@@ -73,6 +75,50 @@ describe('useMusic', () => {
     await act(async () => failOldRead());
 
     expect({ status: music().status, problem: music().problem }).toEqual({ status: WORKING_MUSIC, problem: null });
+  });
+
+  it('reads the status again when another screen changed it', async () => {
+    const music = await mountMusic();
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({ ...WORKING_MUSIC, revealVolume: 80 }),
+    }));
+
+    await music.showVersion('v2');
+
+    expect(music().status?.revealVolume).toBe(80);
+    await music.showVersion('v2');
+    expect(fetchMock.mock.calls).toEqual([['/api/host/music'], ['/api/host/music']]);
+  });
+
+  it('shows no older value of another screen while its own change is on the way', async () => {
+    const music = await mountMusic();
+    const shown: (number | undefined)[] = [];
+    let saved = 30;
+    let finishOldRead = (): void => undefined;
+    let finishPost = (): void => undefined;
+    const read = () => ({
+      ok: true,
+      json: async () => ({ ...WORKING_MUSIC, revealVolume: saved }),
+    });
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (finishOldRead = () => resolve(read()))));
+    await music.showVersion('v2');
+    fetchMock.mockImplementation(async () => read());
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (finishPost = () => resolve({ ok: true }))));
+
+    const change = music().setRevealVolume(70);
+    await act(async () => finishOldRead());
+    shown.push(music().status?.revealVolume);
+    await music.showVersion('v3');
+    shown.push(music().status?.revealVolume);
+    saved = 70;
+    await act(async () => {
+      finishPost();
+      await change;
+    });
+    shown.push(music().status?.revealVolume);
+
+    expect(shown).toEqual([50, 50, 70]);
   });
 
   it.each<[string, (music: Music) => Promise<void>, MusicProblem]>([

@@ -56,7 +56,7 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const screen = mainScreen(view, shownTurnId);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
-  const music = useMusic();
+  const music = useMusic(view.hostDataVersions.music);
   const { refresh: refreshMusic } = music;
   const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
   const hasLostLogin = view.problem !== null && isLoginLost(view.problem);

@@ -291,11 +291,21 @@ export const UNDO_LIMIT = 20;
 /** What the host's Next does: start the Turn of `playerId`, end the game, or nothing, as nobody can play. */
 export type NextView = { kind: 'turn'; playerId: string } | { kind: 'end' } | { kind: 'nobody' };
 
+/** What a host reads from its own route, not from the view: the Collections, and the Speaker with the volumes. */
+export type HostDataName = 'collections' | 'music';
+
+/**
+ * A new value tells the page to read that data again. Each open stream starts with new values, so a page that lost its
+ * connection reads what it missed.
+ */
+export type HostDataVersions = Record<HostDataName, string>;
+
 type TvEveryPhase = {
   undo: UndoView | null;
   players: TvPlayer[];
   target: number;
   settings: GameSettings;
+  hostDataVersions: HostDataVersions;
 };
 
 type TvTurn = {

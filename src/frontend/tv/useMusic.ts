@@ -6,13 +6,23 @@ import { readJson } from '../shared/readJson';
 
 const REFRESH_EVENT = 'focus';
 
-export const useMusic = () => {
+/**
+ * Reads the music status with each new `version` (`hostDataVersions.music` of the view), and when the page gets the
+ * focus. No read while `version` is undefined. During a change from this page the status stays as it is, and the page
+ * reads it after the change.
+ */
+export const useMusic = (version: string | undefined) => {
   const [status, setStatus] = useState<MusicStatus>();
   const [hasReadFailed, setHasReadFailed] = useState(false);
   const [actionProblem, setActionProblem] = useState<MusicProblem | null>(null);
   const latestRead = useRef(0);
+  const runningPosts = useRef(0);
 
   const refresh = useCallback((): void => {
+    if (runningPosts.current > 0) {
+      return;
+    }
+
     latestRead.current += 1;
     const read = latestRead.current;
     const isLatest = (): boolean => read === latestRead.current;
@@ -33,7 +43,12 @@ export const useMusic = () => {
   }, []);
 
   useEffect(() => {
-    refresh();
+    if (version !== undefined) {
+      refresh();
+    }
+  }, [version, refresh]);
+
+  useEffect(() => {
     window.addEventListener(REFRESH_EVENT, refresh);
 
     return () => window.removeEventListener(REFRESH_EVENT, refresh);
@@ -41,7 +56,10 @@ export const useMusic = () => {
 
   const post = useCallback(
     async (path: string, body?: unknown): Promise<void> => {
+      runningPosts.current += 1;
+      latestRead.current += 1;
       setActionProblem(await sendRequest(`/api/host/music/${path}`, jsonPost(body ?? {}), MUSIC_PROBLEMS));
+      runningPosts.current -= 1;
       refresh();
     },
     [refresh],

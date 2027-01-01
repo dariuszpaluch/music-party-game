@@ -119,14 +119,16 @@ export const createApp = ({
     guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
 
+  const showMusicChange = (): void => hub.showHostDataChange('music');
+  const showCollectionsChange = (): void => hub.showHostDataChange('collections', 'music');
+
   const songEdits = createSongEdits({ store });
-  const switchedOffSongs = createSwitchedOffSongs({ store });
+  const switchedOffSongs = createSwitchedOffSongs({ store, onSave: showCollectionsChange });
   const playHistory = createPlayHistory({ store });
-  const musicSettings = createMusicSettings(store);
+  const musicSettings = createMusicSettings(store, showMusicChange);
 
   const hasSongFiles = musicDir !== undefined;
 
-  const tellMusicChoiceChanged = (): Promise<void> => speaker.backgroundMusic.startIfIdle();
   const collections = createCollections({
     store,
     dir: collectionsDir,
@@ -134,7 +136,11 @@ export const createApp = ({
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     chances: playHistory.chances,
-    afterCollectionChoice: tellMusicChoiceChanged,
+    afterCollectionChoice: () => {
+      showCollectionsChange();
+
+      return speaker.backgroundMusic.startIfIdle();
+    },
   });
 
   const pickedSongs = async (): Promise<Song[]> => (await collections.buildGameDeck()).cards;
@@ -198,7 +204,11 @@ export const createApp = ({
     game,
     publicUrl,
     loginOrigin,
-    afterLogin: effects.retryTurn,
+    afterLogin: () => {
+      showMusicChange();
+
+      return effects.retryTurn();
+    },
     now: nowMs,
   });
 
@@ -233,6 +243,7 @@ export const createApp = ({
 
       if (written) {
         yearCheck.forget(songId);
+        showCollectionsChange();
       }
 
       return written;

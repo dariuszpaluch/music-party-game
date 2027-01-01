@@ -40,6 +40,8 @@ export class KvDocument<T> {
     readonly key: KvDocumentKey,
     private readonly schema: KvSchema<T>,
     private readonly defaults: () => T,
+    /** Runs after each save. */
+    private readonly onSave: () => void = () => undefined,
   ) {}
 
   /** The returned value must not be mutated: use `update` to change it. */
@@ -117,5 +119,6 @@ export class KvDocument<T> {
   private async write(next: T): Promise<void> {
     await this.store.put(this.key, toSavedData(next, SAVED_RENAMES[this.key]));
     this.cached = { value: next };
+    this.onSave();
   }
 }

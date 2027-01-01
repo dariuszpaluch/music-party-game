@@ -40,6 +40,7 @@ const view: PlayingTvView = {
   problem: null,
   songDurationMs: null,
   songPlayId: null,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,

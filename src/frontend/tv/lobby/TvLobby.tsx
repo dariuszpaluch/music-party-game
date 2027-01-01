@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
-import type { GameSettings, PublicPlayer } from '../../../shared/game';
+import type { GameSettings, HostDataVersions, PublicPlayer } from '../../../shared/game';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
@@ -19,15 +19,17 @@ export const TvLobby = ({
   players,
   target,
   settings,
+  versions,
 }: {
   players: PublicPlayer[];
   target: number | undefined;
   settings: GameSettings | undefined;
+  versions: HostDataVersions | undefined;
 }): ReactNode => {
   const t = useTvText();
   const link = useJoinLink();
-  const music = useMusic();
-  const collections = useCollections();
+  const music = useMusic(versions?.music);
+  const collections = useCollections(versions?.collections);
   const fullscreen = useFullscreen();
   const [managing, setManaging] = useState(false);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);

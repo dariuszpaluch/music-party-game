@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 
 import type {
+  HostDataVersions,
   NextView,
   TvView,
   PlayerView,
@@ -159,19 +160,27 @@ type UnsavedData = {
   /** Says which players are Away players now. */
   isAway: (playerId: string) => boolean;
   songPlayId: string | null;
+  hostDataVersions: HostDataVersions;
+};
+
+const NOTHING_UNSAVED: UnsavedData = {
+  isAway: () => false,
+  songPlayId: null,
+  hostDataVersions: { collections: '', music: '' },
 };
 
 /** `unsaved`: what the hub knows and the saved game does not. */
 export const tvView = (
   state: GameState,
   nowMs: number = Date.now(),
-  { isAway, songPlayId }: UnsavedData = { isAway: () => false, songPlayId: null },
+  { isAway, songPlayId, hostDataVersions }: UnsavedData = NOTHING_UNSAVED,
 ): TvView => {
   const everyPhase = {
     undo: nextUndo(state),
     players: state.players.map((player) => ({ ...playerWithSpends(state, player, nowMs), away: isAway(player.id) })),
     target: state.target,
     settings: state.settings,
+    hostDataVersions,
   };
 
   switch (state.phase) {

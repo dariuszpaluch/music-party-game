@@ -358,6 +358,10 @@ describe('app', () => {
         problem: null,
         songDurationMs: null,
         songPlayId: null,
+        hostDataVersions: {
+          collections: expect.any(String),
+          music: expect.any(String),
+        },
         revealedSpotifyId: null,
         target: 10,
         settings: DEFAULT_SETTINGS,

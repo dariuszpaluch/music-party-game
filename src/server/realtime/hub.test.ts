@@ -257,6 +257,36 @@ describe('hub', () => {
     phone.sent.closed();
   });
 
+  it('gives every open TV a new version of only the host data that changed, and nothing to a phone', () => {
+    const hub = createHub();
+    const tvs = [openStream(hub, { kind: 'tv' }, GAME), openStream(hub, { kind: 'tv' }, GAME)];
+    const phone = openStream(hub, phoneOf('ania'), GAME);
+
+    hub.showHostDataChange('music');
+
+    tvs.forEach((tv) => {
+      const [before, after, ...rest] = viewsOf(tv).map(({ hostDataVersions }) => hostDataVersions);
+      expect(rest).toEqual([]);
+      expect(after.music).not.toBe(before.music);
+      expect(after.collections).toBe(before.collections);
+    });
+    expect(viewsOf(phone)).toHaveLength(1);
+    [...tvs, phone].forEach(({ sent }) => sent.closed());
+  });
+
+  it('gives a TV that comes back new versions of all host data, so it reads what it missed', () => {
+    const hub = createHub();
+    const [before, after] = ['lost', 'back'].map(() => {
+      const tv = openStream(hub, { kind: 'tv' }, GAME);
+      tv.sent.closed();
+
+      return viewsOf(tv)[0].hostDataVersions;
+    });
+
+    expect(after.music).not.toBe(before.music);
+    expect(after.collections).not.toBe(before.collections);
+  });
+
   it('says when a TV leaves and when the last one leaves, not when a phone leaves', () => {
     let tvLeft = 0;
     let lastTvLeft = 0;

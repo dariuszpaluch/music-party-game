@@ -28,6 +28,7 @@ const lobbyView = (count: number): TvView => ({
   problem: null,
   songDurationMs: null,
   songPlayId: null,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
