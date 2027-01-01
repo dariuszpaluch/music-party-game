@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import type { CollectionCode } from '../../../shared/collections';
 import { CollectionTile } from '../../ui/CollectionTile';
 import { isIconName } from '../../ui/Icon';
 import { useHostControls } from '../hostControls';
@@ -27,8 +26,6 @@ export const CollectionPicker = ({
   }
 
   const shown = status.collections.filter(({ available, broken }) => available || broken);
-  const toggle = (code: CollectionCode, on: boolean): void =>
-    void pick(on ? [...status.picked, code] : status.picked.filter((picked) => picked !== code));
 
   return (
     <div className={styles.collections} data-testid="collections">
@@ -49,7 +46,7 @@ export const CollectionPicker = ({
                 on={on}
                 data-testid={`collection-${code}`}
                 disabled={saving || !collection.available}
-                onClick={() => toggle(code, !on)}
+                onClick={() => void pick(code, !on)}
               />
             );
           })}

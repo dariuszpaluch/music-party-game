@@ -428,7 +428,7 @@ describe('music routes (host settings, fake speaker)', () => {
           await party.join(name);
         }
 
-        await host('/api/host/collections', 'POST', { picked: ['fx-oldies', 'fx-mixed'] });
+        await host('/api/host/collections', 'POST', { code: 'fx-mixed', isChosen: true });
         expect((await party.start()).status).toBe(204);
         const atStart = music.calls.length;
         useFakeTimers();
@@ -443,12 +443,12 @@ describe('music routes (host settings, fake speaker)', () => {
     it('starts when the host chooses Collections after the speaker, and only once', async () => {
       await openTv();
       await party.loginToSpotify();
-      await host('/api/host/collections', 'POST', { picked: [] });
+      await host('/api/host/collections', 'POST', { code: 'fx-oldies', isChosen: false });
       await host('/api/host/music/speaker', 'POST', { deviceId: 'sonos-salon' });
       expect(music.calls).toEqual([]);
 
-      await host('/api/host/collections', 'POST', { picked: ['fx-oldies'] });
-      await host('/api/host/collections', 'POST', { picked: ['fx-oldies', 'fx-mixed'] });
+      await host('/api/host/collections', 'POST', { code: 'fx-oldies', isChosen: true });
+      await host('/api/host/collections', 'POST', { code: 'fx-mixed', isChosen: true });
 
       expect(music.calls).toEqual(backgroundSong);
     });

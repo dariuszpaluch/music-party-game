@@ -113,7 +113,7 @@ const CASES: Record<HostActionName, Case> = {
   setRevealVolume: { reach: placing, data: () => ({ percent: 80 }) },
   setQuietVolume: { reach: placing, data: () => ({ percent: 10 }) },
   readCollections: { reach: placing },
-  chooseCollections: { reach: placing, data: () => ({ picked: ['sim-big-1'] }) },
+  chooseCollections: { reach: placing, data: () => ({ code: 'sim-big-1', isChosen: true }) },
 };
 
 const requestOf = (

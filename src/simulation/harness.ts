@@ -239,7 +239,7 @@ export const startSim = async (
     const songFileEvents = await openTvWithSound(url, closing.signal);
     await loginToSpotify();
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
-    await ok(send('/host/collections', { picked: setup.collections }));
+    await party.chooseCollections(setup.collections);
     await ok(send('/host/game/target', { target: setup.target }));
     await ok(party.start());
     await settle();

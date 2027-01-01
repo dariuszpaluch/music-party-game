@@ -2,7 +2,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import type { CollectionPickStatus } from '../../shared/collections';
 import {
   SONG_FILE_EVENT,
   type MusicProblem,
@@ -179,7 +178,7 @@ describe('a game with Song files (fake TV pages)', () => {
   it('plays the Background music and a preview from the file, and follows the volume, without Spotify', async () => {
     await start();
     const { plays } = await tv(playing);
-    await party.send('/api/host/collections', { picked: ['files'] });
+    await party.chooseCollections(['files']);
     await until(() => plays.at(-1) !== null);
     expect(plays.at(-1)).toMatchObject({ volume: 25, positionMs: 0 });
 
@@ -416,11 +415,8 @@ describe('a game with Song files (fake TV pages)', () => {
     const fileRow = (year: number): string => `Band,Hidden ${year},${year},,hidden-${year}.mp3`;
     const linkRow = (year: number): string => `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},`;
 
-    const chooseCollections = async (...picked: string[]): Promise<boolean> => {
-      const res = await party.send('/api/host/collections', { picked });
-
-      return ((await res.json()) as CollectionPickStatus).isSpotifyNeeded;
-    };
+    const chooseCollections = async (...codes: string[]): Promise<boolean> =>
+      (await party.chooseCollections(codes)).isSpotifyNeeded;
 
     const startStatus = async (): Promise<number> => (await party.start()).status;
     const startError = async () => errorOf(await party.start());

@@ -46,9 +46,20 @@ const forPhoneHost = ({
   isSpotifyNeeded,
 });
 
-const pickSchema = z.object({ picked: z.array(z.string()) });
+const pickSchema = z.object({ code: z.string(), isChosen: z.boolean() });
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
 type CollectionPickSettings = z.infer<typeof settingsSchema>;
+
+const pickedOf = (
+  { picked: saved }: CollectionPickSettings,
+  collections: readonly Pick<LoadedCollection, 'code' | 'available'>[],
+): CollectionCode[] => {
+  const available = collections.filter((collection) => collection.available).map(({ code }) => code);
+
+  return saved === null
+    ? available.slice(0, 1)
+    : savedCodes(saved, collections).filter((code) => available.includes(code));
+};
 
 export const createCollections = ({
   store,
@@ -74,14 +85,8 @@ export const createCollections = ({
   const current = async () => {
     const loaded = await loadCollections(dir, { hasSongFiles });
     loaded.collections = applyEdits(loaded.collections, await edits());
-    const available = loaded.collections.filter((collection) => collection.available).map(({ code }) => code);
-    const saved = (await settings.get()).picked;
-    const picked =
-      saved === null
-        ? available.slice(0, 1)
-        : savedCodes(saved, loaded.collections).filter((code) => available.includes(code));
 
-    return { ...loaded, picked };
+    return { ...loaded, picked: pickedOf(await settings.get(), loaded.collections) };
   };
 
   const status = async (): Promise<CollectionPickStatus> => {
@@ -134,21 +139,20 @@ export const createCollections = ({
   const addHostActions = (hostActions: HostActionRoutes): void => {
     hostActions.add('readCollections', (_req, res, { by }) => sendStatus(res, by));
     hostActions.add('chooseCollections', async (req, res, { by, checkSender }) => {
-      const { picked } = parseWith(pickSchema, req.body);
+      const { code, isChosen } = parseWith(pickSchema, req.body);
       const { collections } = await loadCollections(dir, { hasSongFiles });
 
-      const everyPickedHasAFile = picked.every((code) =>
-        collections.some((collection) => collection.code === code && collection.available),
-      );
+      const isAvailable = collections.some((collection) => collection.code === code && collection.available);
 
-      if (!everyPickedHasAFile) {
+      if (isChosen && !isAvailable) {
         throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'collection-missing');
       }
 
-      await settings.update(async () => {
+      await settings.update(async (saved) => {
         await checkSender();
+        const others = pickedOf(saved, collections).filter((picked) => picked !== code);
 
-        return { picked: [...new Set(picked)] };
+        return { picked: isChosen ? [...others, code] : others };
       });
       await afterCollectionChoice();
       await sendStatus(res, by);

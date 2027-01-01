@@ -118,8 +118,8 @@ describe('the Collections and the Target in the Host sheet', () => {
     expect(shown().summary).toBe('1 kolekcja · 2 piosenki');
 
     expect(sent()).toEqual([
-      ['POST', '/api/player/phone-host/collections', 'key-1', { picked: ['rock', 'pop'] }],
-      ['POST', '/api/player/phone-host/collections', 'key-1', { picked: ['pop'] }],
+      ['POST', '/api/player/phone-host/collections', 'key-1', { code: 'pop', isChosen: true }],
+      ['POST', '/api/player/phone-host/collections', 'key-1', { code: 'rock', isChosen: false }],
     ]);
   });
 

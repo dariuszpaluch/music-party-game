@@ -44,20 +44,43 @@ describe('collection routes (host settings, fixture collections)', () => {
       ].map((collection) => ({ ...collection, allYearsConfirmed: false, available: true, broken: false })),
     );
     expect(status).toMatchObject({ picked: ['fx-oldies'], deckSize: 3, skipped: 2 });
-    expect((await host('POST', { picked: ['sim-big-1'] })).status).toBe(400);
+    expect((await host('POST', { code: 'sim-big-1', isChosen: true })).status).toBe(400);
   });
 
   it('saves the chosen collections, counts each song once and saves an empty choice', async () => {
     await start(FIXTURES);
-    const saved = await host('POST', { picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'] });
+    await host('POST', { code: 'fx-mixed', isChosen: true });
+    const saved = await host('POST', { code: 'fx-sunny', isChosen: true });
     expect(await saved.json()).toMatchObject({
       picked: ['fx-oldies', 'fx-mixed', 'fx-sunny'],
       deckSize: 13,
       skipped: 4,
     });
     expect(await (await host('GET')).json()).toMatchObject({ deckSize: 13 });
-    expect(await (await host('POST', { picked: [] })).json()).toMatchObject({ picked: [], deckSize: 0 });
-    expect(await (await host('GET')).json()).toMatchObject({ picked: [] });
+
+    for (const code of ['fx-oldies', 'fx-mixed', 'fx-sunny']) {
+      await host('POST', { code, isChosen: false });
+    }
+
+    expect(await (await host('GET')).json()).toMatchObject({ picked: [], deckSize: 0 });
+  });
+
+  it('keeps both choices of two screens that did not see each other', async () => {
+    await start(FIXTURES);
+
+    await Promise.all(['fx-mixed', 'fx-sunny'].map((code) => host('POST', { code, isChosen: true })));
+
+    const { picked } = (await (await host('GET')).json()) as CollectionPickStatus;
+    expect([...picked].sort()).toEqual(['fx-mixed', 'fx-oldies', 'fx-sunny']);
+  });
+
+  it('changes nothing when a Collection is already as the host wants it', async () => {
+    await start(FIXTURES);
+
+    await host('POST', { code: 'fx-oldies', isChosen: true });
+    await host('POST', { code: 'fx-sunny', isChosen: false });
+
+    expect(await (await host('GET')).json()).toMatchObject({ picked: ['fx-oldies'] });
   });
 
   it('starts without the folder and says so', async () => {
@@ -65,7 +88,7 @@ describe('collection routes (host settings, fixture collections)', () => {
     const status = (await (await host('GET')).json()) as CollectionPickStatus;
     expect(status).toMatchObject({ folderFound: false, picked: [], deckSize: 0 });
     expect(status.collections.every((collection) => !collection.available)).toBe(true);
-    expect((await host('POST', { picked: ['fx-oldies'] })).status).toBe(400);
+    expect((await host('POST', { code: 'fx-oldies', isChosen: true })).status).toBe(400);
   });
 
   it('answers with the collection marked broken when one file is malformed, not with a 500', async () => {
@@ -88,7 +111,7 @@ describe('collection routes (host settings, fixture collections)', () => {
 
 describe('the Collections of the Phone host', () => {
   const COLLECTIONS = '/api/player/phone-host/collections';
-  const PICKED = { picked: ['fx-mixed', 'fx-sunny'] };
+  const SUNNY = { code: 'fx-sunny', isChosen: true };
   const NOT_PHONE_HOST = { status: 400, error: 'not-phone-host' };
   let party: TestParty;
   let kasia: JoinedPlayer;
@@ -125,10 +148,10 @@ describe('the Collections of the Phone host', () => {
   it('reads and chooses them, with nothing about the years or the Songs in the answers', async () => {
     expect(await (await readAs(kasia)).json()).toEqual(expectedStatus(['fx-oldies'], 3));
 
-    const answer = await party.send(COLLECTIONS, PICKED, kasia);
+    const answer = await party.send(COLLECTIONS, SUNNY, kasia);
 
-    expect(await answer.json()).toEqual(expectedStatus(PICKED.picked, 12));
-    expect((await onTv()).picked).toEqual(PICKED.picked);
+    expect(await answer.json()).toEqual(expectedStatus(['fx-oldies', 'fx-sunny'], 12));
+    expect((await onTv()).picked).toEqual(['fx-oldies', 'fx-sunny']);
   });
 
   it.each(['/songs', '/songs/switched-off-count', '/years'])('keeps %s closed', async (path) => {
@@ -140,7 +163,7 @@ describe('the Collections of the Phone host', () => {
   });
 
   it('refuses a Collection that is not there, and keeps the choice', async () => {
-    expect(await errorOf(await party.send(COLLECTIONS, { picked: ['missing'] }, kasia))).toEqual({
+    expect(await errorOf(await party.send(COLLECTIONS, { code: 'missing', isChosen: true }, kasia))).toEqual({
       status: 400,
       error: 'collection-missing',
     });
@@ -172,7 +195,7 @@ describe('the Collections of the Phone host', () => {
       return stateBeforeTheChange;
     });
 
-    expect(await errorOf(await party.send(COLLECTIONS, PICKED, kasia))).toEqual(NOT_PHONE_HOST);
+    expect(await errorOf(await party.send(COLLECTIONS, SUNNY, kasia))).toEqual(NOT_PHONE_HOST);
     expect((await onTv()).picked).toEqual(['fx-oldies']);
   });
 });

@@ -82,7 +82,7 @@ describe('the host data that another TV reads again', () => {
     [
       'the picked Collections, which also say if the music needs a Speaker',
       ['collections', 'music'],
-      () => accepted(party.send('/api/host/collections', { picked: ['fx-mixed'] })),
+      () => accepted(party.send('/api/host/collections', { code: 'fx-mixed', isChosen: true })),
     ],
     [
       'a Switched-off song, which changes the counts',
@@ -139,7 +139,7 @@ describe('the host data that another TV reads again', () => {
 
   it('stays the same after a refused choice and a change of the game', async () => {
     const change = async () => {
-      expect((await party.send('/api/host/collections', { picked: ['missing'] })).status).toBe(400);
+      expect((await party.send('/api/host/collections', { code: 'missing', isChosen: true })).status).toBe(400);
       await accepted(party.send('/api/host/game/target', { target: 7 }));
     };
 

@@ -52,10 +52,10 @@ export const useCollections = (version: string | undefined) => {
   }, [version, load]);
 
   const pick = useCallback(
-    (picked: CollectionCode[]): Promise<void> => {
+    (code: CollectionCode, isChosen: boolean): Promise<void> => {
       setSaving(true);
 
-      return request(HOST_DATA_ACTIONS.chooseCollections.address, jsonPost({ picked }, headers)).finally(() =>
+      return request(HOST_DATA_ACTIONS.chooseCollections.address, jsonPost({ code, isChosen }, headers)).finally(() =>
         setSaving(false),
       );
     },

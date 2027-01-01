@@ -209,7 +209,7 @@ describe('song list routes (host)', () => {
     });
     await party.join('Kasia');
     await party.join('Ola');
-    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
+    await post('/collections', { code: 'fx-mixed', isChosen: true });
     await party.start();
     const before = music.calls.length;
     const refused = await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
@@ -230,7 +230,7 @@ describe('song list routes (host)', () => {
     ]);
     await party.join('Kasia');
     await party.join('Ola');
-    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
+    await post('/collections', { code: 'fx-mixed', isChosen: true });
     await party.start();
     const before = music.calls.length;
     const refused = await post('/songs/preview/stop');
@@ -244,7 +244,7 @@ describe('song list routes (host)', () => {
     await post('/music/speaker', { deviceId: 'sonos-salon' });
     await party.join('Kasia');
     await party.join('Ola');
-    await post('/collections', { picked: ['fx-oldies', 'fx-mixed'] });
+    await post('/collections', { code: 'fx-mixed', isChosen: true });
     await post('/songs/AAAAAAAAAAAAAAAAAAAAA1/preview');
     await party.start();
 
