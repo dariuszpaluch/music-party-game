@@ -12,9 +12,9 @@ import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { setTarget } from './ending';
 import type { GameRuntime } from './gameRuntime';
 import { setPaused } from './hostActions';
-import { lobbyBeforeIntro, startIntro, stopIntro } from './intro';
+import { isIntroRunning, lobbyBeforeIntro, startIntro, stopIntro } from './intro';
 import { addHostMoves, createPlayerMoveRoutes } from './moveIntake';
-import { refuse } from './refusal';
+import { Refusal, refuse } from './refusal';
 import { setSettings } from './settings';
 import { start } from './startGame';
 import { songStartSchema, clockSettingSchema } from './state';
@@ -131,8 +131,8 @@ export const createGameRoutes = ({
       await changeGame(guard((state) => start(stopIntro(state, introId), { ...dealt, collections: names, random })));
       effects.backgroundMusic.stop();
     } catch (error) {
-      if ((await game.get()).phase === 'lobby') {
-        await changeGame(guard((state) => stopIntro(state, introId)));
+      if (!(error instanceof Refusal && error.message === 'not-phone-host')) {
+        await changeGame((state) => (isIntroRunning(state, introId) ? stopIntro(state, introId) : state));
       }
 
       throw error;

@@ -1,5 +1,8 @@
 import type { JoinedPlayer } from '../../shared/game';
 import { KvDocument, KvStore } from '../core';
+import { createFakeMusic } from '../music/fakeMusic';
+import { MusicError } from '../music/musicPlayer';
+import { LINK_ONLY_GUESTS, startLinkOnlyApp } from '../testing/linkOnlyApp';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 
 const START_INTRO = '/api/host/game/start-intro';
@@ -249,5 +252,24 @@ describe('the Intro', () => {
         });
       },
     );
+
+    it('closes the Intro and gives the reason when the start is refused after the phone lost the role', async () => {
+      await party.stop();
+      const music = createFakeMusic();
+
+      music.track = async () => {
+        await choosePhoneHost(null);
+
+        throw new MusicError('failed');
+      };
+
+      party = await startLinkOnlyApp({ music });
+      [kasia] = await party.readyToStart(LINK_ONLY_GUESTS);
+      await choosePhoneHost(kasia.playerId);
+      const introId = await startIntro();
+
+      expect(await sendFrom(kasia, '/start', { introId })).toEqual({ status: 400, error: 'spotify-failed' });
+      expect(await party.game()).toMatchObject({ phase: 'lobby', introId: null, settings: { phoneHost: null } });
+    });
   });
 });

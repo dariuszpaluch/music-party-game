@@ -28,6 +28,9 @@ export const startIntro = (state: GameState, deckSize: number): LobbyGame => {
   return { ...lobby, introId: randomUUID() };
 };
 
+export const isIntroRunning = (state: GameState, introId: string): boolean =>
+  state.phase === 'lobby' && state.introId === introId;
+
 /** Refuses when this Intro does not run: a game runs, the host went back to the Lobby, or a new Intro runs. */
 export const stopIntro = (state: GameState, introId: string): LobbyGame => {
   if (state.phase !== 'lobby') {
