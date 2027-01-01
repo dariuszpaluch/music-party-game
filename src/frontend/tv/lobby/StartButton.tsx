@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 
 import type { GameError, GameSettings } from '../../../shared/game';
+import type { GameProblem } from '../../shared/i18n';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
@@ -12,6 +13,22 @@ import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
 
 const ANOTHER_SCREEN_WAS_FASTER: readonly GameError[] = ['already-started', 'intro-over'];
+const RESEND_START_MS = 2_000;
+
+const StartProblem = ({ refusal }: { refusal: GameProblem | null }): ReactNode => {
+  const t = useTvText();
+
+  if (refusal === null || ANOTHER_SCREEN_WAS_FASTER.some((code) => code === refusal)) {
+    return null;
+  }
+
+  return (
+    <div className={styles.problem} role="alert" data-testid="start-problem">
+      <span>{t.gameErrors[refusal]}</span>
+      {refusal === 'not-connected' && <ConnectSpotifyButton />}
+    </div>
+  );
+};
 
 /** Starts the Intro and plays it while it runs. The game starts when it ends. */
 export const StartButton = ({
@@ -29,18 +46,35 @@ export const StartButton = ({
 }): ReactNode => {
   const t = useTvText();
   const introStart = useTvHostActions();
-  const { actions, sending: starting, problem: gameRefusal, clearProblem } = useTvHostActions();
-  const refusal = gameRefusal ?? introStart.problem;
-  const problem = ANOTHER_SCREEN_WAS_FASTER.some((code) => code === refusal) ? null : refusal;
+  const { actions, problem: gameRefusal, clearProblem } = useTvHostActions();
+  const [endedIntroId, setEndedIntroId] = useState<string | null>(null);
+  const isStartLost = introId !== null && endedIntroId === introId && gameRefusal === 'failed';
+
+  const startGame = useEffectEvent((): void => {
+    if (introId !== null) {
+      void actions.startGame({ introId });
+    }
+  });
+
+  useEffect(() => {
+    if (introId !== null) {
+      clearProblem();
+    }
+  }, [introId, clearProblem]);
+
+  useEffect(() => {
+    if (!isStartLost) {
+      return;
+    }
+
+    const resend = setInterval(startGame, RESEND_START_MS);
+
+    return () => clearInterval(resend);
+  }, [isStartLost]);
 
   return (
     <div className={styles.startBox}>
-      {problem && (
-        <div className={styles.problem} role="alert" data-testid="start-problem">
-          <span>{t.gameErrors[problem]}</span>
-          {problem === 'not-connected' && <ConnectSpotifyButton />}
-        </div>
-      )}
+      {introId === null && <StartProblem refusal={gameRefusal ?? introStart.problem} />}
       <div className={styles.startRow}>
         <Button variant="secondary" size="xl" icon="settings" data-testid="settings-open" onClick={onSettings}>
           {t.settings}
@@ -77,11 +111,23 @@ export const StartButton = ({
       </span>
       {introId !== null && (
         <>
-          <Intro key={introId} settings={settings} target={target} onEnd={() => void actions.startGame({ introId })}>
+          <Intro
+            key={introId}
+            settings={settings}
+            target={target}
+            onEnd={() => {
+              setEndedIntroId(introId);
+              void actions.startGame({ introId });
+            }}
+          >
+            <StartProblem refusal={gameRefusal} />
             <Button
               variant="secondary"
               data-testid="intro-back-to-lobby"
-              onClick={() => void actions.stopIntro({ introId })}
+              onClick={() => {
+                setEndedIntroId(null);
+                void actions.stopIntro({ introId });
+              }}
             >
               {t.introBackToLobby}
             </Button>
@@ -94,7 +140,7 @@ export const StartButton = ({
               {t.introGo}
             </Button>
           </Intro>
-          {starting && <DeckLoading />}
+          <DeckLoading />
         </>
       )}
     </div>

@@ -20,6 +20,7 @@ Design notes:
 - The Intro is not a game phase. The saved Lobby has `introId`: the id of the Intro that runs, or null. Everything that works in the Lobby works during the Intro too.
 - Each Intro has a new id, and "Zaczynamy", the end of the Intro and "Wróć do lobby" send it. The server refuses an id that is not the running one (`intro-over`). The TV does not show this refusal: another screen was faster, and the next view shows the result.
 - The start checks everything again after the Intro, because a player or a Collection can change during it. When it is refused, the server closes the Intro and the Lobby shows the reason.
+- A request that gets no answer shows its problem in the Intro, next to the buttons. At the end of the Intro the TV repeats a lost start request every 2 s, until the Intro is gone or the host clicks "Wróć do lobby". This is safe: `introId` lets only one start count.
 - Limit: a Song file with no title, artist or year can need Spotify, and the server learns this only when it loads the Card. That refusal (`not-connected`, `spotify-failed`) comes after the Intro.
 - The TV page plays the Intro and tells the server when it ends. The server has no clock for it. With no TV page open the Intro waits, and it plays when the TV opens again.
 
