@@ -200,10 +200,6 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
 
     try {
       await command();
-
-      if (turn?.problem) {
-        await changeGame((state) => setProblem(state, turn.card.songId, null));
-      }
     } catch (error) {
       startedSongId = undefined;
       const problem = problemOf(error);
@@ -215,9 +211,19 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
   };
 
   const resumeNow = async (music: TurnMusic): Promise<void> => {
-    const hasSongStarted = turnOf(await game.get())?.card.songId === startedSongId;
+    const turn = turnOf(await game.get());
 
-    await (hasSongStarted ? commandSong(music.resume) : playNow(music, true));
+    if (turn?.card.songId !== startedSongId) {
+      return playNow(music, true);
+    }
+
+    await commandSong(async () => {
+      await music.resume();
+
+      if (turn?.problem) {
+        await changeGame((state) => setProblem(state, turn.card.songId, null));
+      }
+    });
   };
 
   const moveToPickedSpeakerNow = async (music: TurnMusic): Promise<void> => {

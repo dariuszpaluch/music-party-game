@@ -848,7 +848,7 @@ describe('turn effects (fake speaker)', () => {
       expect(music.calls.map(({ action }) => action)).toEqual(['pause', 'resume']);
     });
 
-    it('plays a song that never started, also when the pause worked and cleared the problem', async () => {
+    it('plays a song that never started, also when the pause worked', async () => {
       const effects = await setUp([card('start', 1980), card('song', 1990)]);
       failOnce();
       await effects.playTurn();
@@ -862,6 +862,21 @@ describe('turn effects (fake speaker)', () => {
 
       expect(music.calls).toEqual(songFromStart);
       expect((await turn()).problem).toBeNull();
+    });
+
+    it('keeps the problem in the Pause, and clears it when the song resumes', async () => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+      failOnce();
+      await effects.seekTurn(15_000);
+      music.calls.length = 0;
+
+      await effects.pauseTurn();
+      expect((await turn()).problem).toBe('token-invalid');
+      await effects.resumeTurn();
+
+      expect((await turn()).problem).toBeNull();
+      expect(music.calls.map(({ action }) => action)).toEqual(['pause', 'resume']);
     });
 
     it('plays the song of a Turn that started in the pause', async () => {
