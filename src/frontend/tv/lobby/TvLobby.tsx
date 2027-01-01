@@ -5,8 +5,7 @@ import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Logo } from '../../ui/Logo';
-import { Intro } from '../Intro';
-import { RulesScreen } from '../RulesScreen';
+import { RulesAnimation, RulesScreen } from '../RulesScreen';
 import { useTvText } from '../tvLang';
 import { useMusic } from '../useMusic';
 import { LobbyPanel } from './LobbyPanel';
@@ -20,19 +19,21 @@ export const TvLobby = ({
   target,
   settings,
   versions,
+  introId,
 }: {
   players: PublicPlayer[];
   target: number | undefined;
   settings: GameSettings | undefined;
   versions: HostDataVersions | undefined;
+  introId: string | null;
 }): ReactNode => {
   const t = useTvText();
   const link = useJoinLink();
   const music = useMusic(versions?.music);
   const collections = useCollections(versions?.collections);
   const fullscreen = useFullscreen();
-  const [managing, setManaging] = useState(false);
-  const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
+  const [openWindow, setOpenWindow] = useState<'players' | 'rules' | 'rules-animation' | null>(null);
+  const shownWindow = introId === null ? openWindow : null;
 
   return (
     <div className={styles.board} data-testid="tv-lobby">
@@ -40,7 +41,7 @@ export const TvLobby = ({
         <Logo />
         <div className={styles.headerEnd}>
           {settings && target !== undefined && (
-            <Button variant="secondary" icon="info" data-testid="rules-open" onClick={() => setGuide('rules')}>
+            <Button variant="secondary" icon="info" data-testid="rules-open" onClick={() => setOpenWindow('rules')}>
               {t.lobbyRules}
             </Button>
           )}
@@ -80,24 +81,33 @@ export const TvLobby = ({
               )}
             </div>
           </section>
-          <LobbyPlayers players={players} onManage={() => setManaging(true)} />
+          <LobbyPlayers players={players} onManage={() => setOpenWindow('players')} />
         </div>
         {target !== undefined && settings && (
-          <LobbyPanel target={target} settings={settings} music={music} collections={collections} players={players} />
+          <LobbyPanel
+            target={target}
+            settings={settings}
+            music={music}
+            collections={collections}
+            players={players}
+            introId={introId}
+          />
         )}
       </div>
-      {guide === 'rules' && settings && target !== undefined && (
+      {shownWindow === 'rules' && settings && target !== undefined && (
         <RulesScreen
           settings={settings}
           target={target}
-          onAnimation={() => setGuide('intro')}
-          onClose={() => setGuide(null)}
+          onAnimation={() => setOpenWindow('rules-animation')}
+          onClose={() => setOpenWindow(null)}
         />
       )}
-      {guide === 'intro' && settings && target !== undefined && (
-        <Intro settings={settings} target={target} onClose={() => setGuide('rules')} />
+      {shownWindow === 'rules-animation' && settings && target !== undefined && (
+        <RulesAnimation settings={settings} target={target} onEnd={() => setOpenWindow('rules')} />
       )}
-      {managing && <PlayersDialog players={players} table={null} onClose={() => setManaging(false)} />}
+      {shownWindow === 'players' && (
+        <PlayersDialog players={players} table={null} onClose={() => setOpenWindow(null)} />
+      )}
     </div>
   );
 };

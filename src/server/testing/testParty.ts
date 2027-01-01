@@ -45,6 +45,8 @@ export type TestParty = {
   loginToSpotify: () => Promise<void>;
   /** Fills the Lobby up to the click on start: players, Spotify login, speaker, Collections. Returns `players` in the given order. */
   readyToStart: (guests: Guests) => Promise<JoinedPlayer[]>;
+  /** Starts the Intro and ends it at once. Gives the first refused answer. */
+  start: () => Promise<Response>;
   /** `readyToStart`, then starts the game. */
   startGame: (guests: Guests) => Promise<JoinedPlayer[]>;
   /** The stored game, with the secrets that no view shows. */
@@ -169,6 +171,13 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
 
   const game: TestParty['game'] = () => createGameDocument(store).get();
 
+  const start: TestParty['start'] = async () => {
+    const intro = await send('/api/host/game/start-intro');
+    const state = await game();
+
+    return intro.ok && state.phase === 'lobby' ? send('/api/host/game/start', { introId: state.introId }) : intro;
+  };
+
   const passTime: TestParty['passTime'] = async (ms) => {
     passedMs += ms;
     await clockTimer?.sync();
@@ -193,9 +202,10 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     join,
     loginToSpotify,
     readyToStart,
+    start,
     startGame: async (guests) => {
       const joinedPlayers = await readyToStart(guests);
-      await accepted(send('/api/host/game/start'));
+      await accepted(start());
 
       return joinedPlayers;
     },

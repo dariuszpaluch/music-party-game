@@ -35,6 +35,7 @@ const screenOf = (view: TvView | undefined, turnSoundOn: () => void): ReactNode 
           target={view?.target}
           settings={view?.settings}
           versions={view?.hostDataVersions}
+          introId={view?.introId ?? null}
         />
       );
   }

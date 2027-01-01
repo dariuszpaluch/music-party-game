@@ -113,6 +113,7 @@ const view = ({
     standings: null,
     next: { kind: 'turn', playerId: playerAfterKasia },
     canOmitSong: true,
+    introId: null,
   };
 };
 

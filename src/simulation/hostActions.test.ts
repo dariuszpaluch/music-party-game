@@ -86,7 +86,17 @@ const CASES: Record<HostActionName, Case> = {
   },
   hostCloseStealWindow: { reach: stealWindow },
   hostTrade: { reach: enoughTokensToTrade, playerId: activeId },
-  startGame: { reach: placing, refusedInAGame: 'already-started' },
+  startIntro: { reach: placing, refusedInAGame: 'already-started' },
+  stopIntro: {
+    reach: placing,
+    data: () => ({ introId: 'over' }),
+    refusedInAGame: 'already-started',
+  },
+  startGame: {
+    reach: placing,
+    data: () => ({ introId: 'over' }),
+    refusedInAGame: 'already-started',
+  },
   endGame: { reach: placing },
   pause: { reach: placing },
   resume: { reach: placing },

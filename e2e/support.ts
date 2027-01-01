@@ -209,7 +209,7 @@ export const test = base.extend<{
 /** Returns when the game screen shows, so the game and its first clock exist on the server. */
 export const startGame = async (tv: Page): Promise<void> => {
   await tv.getByTestId('start-game').click();
-  await tv.getByTestId('intro-skip').click();
+  await tv.getByTestId('intro-go').click();
   await expect(tv.getByTestId('tv-game')).toBeVisible();
 };
 

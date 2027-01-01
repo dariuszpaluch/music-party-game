@@ -1,13 +1,31 @@
+import type { Page } from '@playwright/test';
+
+import { SCENE_IDS } from '../src/frontend/shared/rules';
 import { expect, startGame, test } from './support';
 import { setUpTable } from './table';
 
 const MAX_BAR_PX = 64;
+const SCENE_MS = 5_000;
+
+/** Stops the clock of the page, so the Intro does not go on while the test looks at it. */
+const stopPageClock = async (tv: Page): Promise<void> => {
+  await tv.clock.install();
+  await tv.clock.pauseAt(Date.now() + SCENE_MS);
+};
+
+const playIntroToTheEnd = async (tv: Page): Promise<void> => {
+  for (const id of SCENE_IDS) {
+    await expect(tv.getByTestId(`intro-scene-${id}`)).toBeVisible();
+    await tv.clock.runFor(SCENE_MS);
+  }
+};
 
 test(
-  '"Start gry" plays the intro first; the game starts when it is skipped, and a reload in the game shows no intro',
+  '"Start gry" plays the intro first; "Wróć do lobby" stops it, and "Zaczynamy" starts the game',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
+    await stopPageClock(tv);
 
     await tv.getByTestId('start-game').click();
     await expect(tv.getByTestId('intro')).toBeVisible();
@@ -15,7 +33,17 @@ test(
     await expect(tv.getByTestId('intro-scene-listen')).toContainText('Masz 60 s');
     await expect(tv.getByTestId('intro-scene-win')).toContainText('zdobywa złotą płytę!');
     await expect(tv.getByTestId('tv-game')).toBeHidden();
+    await expect(page.getByTestId('phone-lobby')).toBeVisible();
 
+    await tv.reload();
+    await expect(tv.getByTestId('intro')).toBeVisible();
+    await party.joinByApi('Tomek');
+    await tv.getByTestId('intro-back-to-lobby').click();
+    await expect(tv.getByTestId('intro')).toBeHidden();
+    await expect(tv.getByTestId('tv-lobby')).toContainText('Tomek');
+    await expect(tv.getByTestId('start-game')).toBeEnabled();
+
+    await tv.getByTestId('start-game').click();
     await tv.getByTestId('intro-go').click();
     await expect(tv.getByTestId('intro')).toBeHidden();
     await expect(tv.getByTestId('tv-game')).toBeVisible();
@@ -26,11 +54,31 @@ test(
   },
 );
 
+test(
+  'the game starts with no click after the last scene, and "Pokaż animację" goes back to the rules',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv } = await setUpTable(party, page);
+    await stopPageClock(tv);
+
+    await tv.getByTestId('rules-open').click();
+    await tv.getByTestId('rules-animation').click();
+    await playIntroToTheEnd(tv);
+    await expect(tv.getByTestId('rules-screen')).toBeVisible();
+    await expect(tv.getByTestId('intro')).toBeHidden();
+    await tv.getByTestId('rules-close').click();
+
+    await tv.getByTestId('start-game').click();
+    await playIntroToTheEnd(tv);
+    await expect(tv.getByTestId('tv-game')).toBeVisible();
+  },
+);
+
 test.describe('with motion', () => {
   test.use({ motion: true });
 
   test(
-    'a click on a step of the intro shows its scene, and the loop runs on from there',
+    'a click on a step of the intro shows its scene, and the intro goes on from there',
     { tag: '@phone-only' },
     async ({ page, party }) => {
       const { tv } = await setUpTable(party, page);
@@ -46,10 +94,10 @@ test.describe('with motion', () => {
       await tv.getByTestId('intro-step-0').click();
       expect(await delay('start')).toBe('0s');
       expect(await delay('win'), 'the last of seven scenes starts after 30 s').toBe('30s');
-      const loop = await tv
-        .getByTestId('intro-scene-start')
-        .evaluate((scene) => getComputedStyle(scene).animationDuration);
-      expect(loop).toBe('35s');
+      await expect(tv.getByTestId('intro-scene-start'), 'the intro plays once').toHaveCSS(
+        'animation-iteration-count',
+        '1',
+      );
     },
   );
 });
@@ -70,7 +118,7 @@ test(
 
     await tv.getByTestId('rules-animation').click();
     await expect(tv.getByTestId('intro')).toBeVisible();
-    await tv.getByTestId('intro-skip').click();
+    await tv.getByTestId('intro-back-to-rules').click();
     await expect(rules).toBeVisible();
 
     const tiles = rules.getByRole('listitem');
@@ -113,6 +161,7 @@ test(
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
     await tv.setViewportSize({ width: 1280, height: 720 });
+    await stopPageClock(tv);
 
     for (const target of [5, 10, 15, 20]) {
       expect((await tv.request.post('/api/host/game/target', { data: { target } })).ok()).toBe(true);
@@ -130,7 +179,8 @@ test(
       expect(Math.max(...widths)).toBeLessThanOrEqual(MAX_BAR_PX);
       expect(Math.min(...widths)).toBeGreaterThan(MAX_BAR_PX / 2);
 
-      await tv.reload();
+      await tv.getByTestId('intro-back-to-lobby').click();
+      await expect(tv.getByTestId('intro')).toBeHidden();
     }
   },
 );
@@ -165,6 +215,7 @@ test.describe('reduced motion', () => {
   test('the intro shows one still scene and the steps switch it', { tag: '@phone-only' }, async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
     await tv.emulateMedia({ reducedMotion: 'reduce' });
+    await stopPageClock(tv);
     await tv.getByTestId('start-game').click();
 
     await expect(tv.getByTestId('intro-scene-start')).toBeVisible();
@@ -203,6 +254,7 @@ test.describe('reduced motion', () => {
         await tv.getByTestId('settings-open').click();
         await tv.getByRole('radio', { name: lang, exact: true }).click();
         await tv.getByTestId('settings-close').click();
+        await stopPageClock(tv);
         await tv.getByTestId('start-game').click();
         await tv.getByTestId('intro-step-4').click();
         const scene = tv.getByTestId('intro-scene-steal');

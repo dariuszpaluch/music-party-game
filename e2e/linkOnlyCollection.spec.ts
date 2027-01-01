@@ -17,7 +17,7 @@ test(
     await expect(tv.getByTestId('collections-summary')).toHaveText('1 kolekcja · 8 piosenek');
 
     await tv.getByTestId('start-game').click();
-    await tv.getByTestId('intro-skip').click();
+    await tv.getByTestId('intro-go').click();
     await expect(tv.getByTestId('deck-loading-count')).toHaveText('0 z 5');
     await party.releaseSongs();
     await expect(tv.getByTestId('tv-game')).toBeVisible();

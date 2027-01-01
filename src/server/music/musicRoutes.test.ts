@@ -427,7 +427,7 @@ describe('music routes (host settings, fake speaker)', () => {
         }
 
         await host('/api/host/collections', 'POST', { picked: ['fx-oldies', 'fx-mixed'] });
-        expect((await host('/api/host/game/start', 'POST')).status).toBe(204);
+        expect((await party.start()).status).toBe(204);
         const atStart = music.calls.length;
         useFakeTimers();
 

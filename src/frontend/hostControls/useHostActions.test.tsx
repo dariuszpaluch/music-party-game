@@ -120,7 +120,9 @@ describe('the host actions', () => {
     ['seek', (tv) => tv.seek(), 'seek', {}],
     ['retry', (tv) => tv.retry(), 'retry', {}],
     ['undo', (tv) => tv.undo({ move: 'trade', depth: 1 }), 'undo', { move: 'trade', depth: 1 }],
-    ['startGame', (tv) => tv.startGame(), 'start', {}],
+    ['startIntro', (tv) => tv.startIntro(), 'start-intro', {}],
+    ['stopIntro', (tv) => tv.stopIntro({ introId: 'i1' }), 'stop-intro', { introId: 'i1' }],
+    ['startGame', (tv) => tv.startGame({ introId: 'i1' }), 'start', { introId: 'i1' }],
     ['endGame', (tv) => tv.endGame(), 'end-game', {}],
     ['replaySong', (tv) => tv.replaySong(), 'replay-song', {}],
     ['changeTarget', (tv) => tv.changeTarget({ target: 12 }), 'target', { target: 12 }],
@@ -144,7 +146,7 @@ describe('the host actions', () => {
     await act(async () => expect(tv().actions.omitSong()).rejects.toThrow('omitSong'));
     expect(fetchMock).not.toHaveBeenCalled();
 
-    await expect(resultOf(() => tv().actions.startGame())).resolves.toBe('accepted');
+    await expect(resultOf(() => tv().actions.startIntro())).resolves.toBe('accepted');
   });
 
   it('sends the actions of the Phone host to its own address, with the Player key', async () => {
@@ -258,6 +260,8 @@ describe('what is possible now', () => {
         'retry',
         'seek',
         'startGame',
+        'startIntro',
+        'stopIntro',
         'undo',
       ],
     ],

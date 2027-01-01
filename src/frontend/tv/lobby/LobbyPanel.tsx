@@ -22,18 +22,21 @@ export const LobbyPanel = ({
   music,
   collections,
   players,
+  introId,
 }: {
   target: number;
   settings: GameSettings;
   music: ReturnType<typeof useMusic>;
   collections: ReturnType<typeof useCollections>;
   players: PublicPlayer[];
+  introId: string | null;
 }): ReactNode => {
   const t = useTvText();
   const { status, problem, pickSpeaker, setRevealVolume, setQuietVolume, test } = music;
   const [loginProblem] = useState(takeLoginProblem);
-  const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);
+  const [openDialog, setDialog] = useState<'settings' | 'songs' | null>(null);
   const [testing, setTesting] = useState(false);
+  const dialog = introId === null ? openDialog : null;
   const connected = status?.connected;
   const isSpotifyNeeded = collections.status?.isSpotifyNeeded;
   const shownProblem = isSpotifyNeeded === false ? music.actionProblem : problem;
@@ -118,7 +121,7 @@ export const LobbyPanel = ({
       <div className={styles.scroll}>
         <CollectionPicker collections={collections} onSongs={() => setDialog('songs')} />
       </div>
-      <StartButton missing={missing} target={target} settings={settings} onSettings={openSettings} />
+      <StartButton missing={missing} target={target} settings={settings} introId={introId} onSettings={openSettings} />
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="lobby"

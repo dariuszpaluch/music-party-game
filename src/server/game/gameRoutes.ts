@@ -12,6 +12,7 @@ import type { SwitchedOffSongs } from '../songs/switchedOffSongs';
 import { setTarget } from './ending';
 import type { GameRuntime } from './gameRuntime';
 import { setPaused } from './hostActions';
+import { lobbyBeforeIntro, startIntro, stopIntro } from './intro';
 import { addHostMoves, createPlayerMoveRoutes } from './moveIntake';
 import { refuse } from './refusal';
 import { setSettings } from './settings';
@@ -38,13 +39,14 @@ const settingsSchema = z.object({
   phoneHost: z.string().nullable().optional(),
 });
 const phoneHostSettingsSchema = settingsSchema.omit({ phoneHost: true }).strict();
+const introSchema = z.object({ introId: z.string() });
 const undoSchema = z.object({ move: z.enum(MOVES), depth: z.number().int().min(1) });
 
 type GameRouteOptions = Pick<GameRuntime, 'game' | 'changeGame' | 'endGame' | 'forgetSpotifyData' | 'effects'> & {
   deckLoader: Pick<GameRuntime['deckLoader'], 'deal' | 'progress'>;
   isSpotifyConnected: MusicBackend['connected'];
   speakerPicked: () => Promise<boolean>;
-  buildGameDeck: (random: () => number) => Promise<{ cards: Song[]; names: string[]; isSpotifyNeeded: boolean }>;
+  buildGameDeck: (random?: () => number) => Promise<{ cards: Song[]; names: string[]; isSpotifyNeeded: boolean }>;
   switchedOffSongs: SwitchedOffSongs;
   now: () => number;
   random: () => number;
@@ -72,43 +74,73 @@ export const createGameRoutes = ({
 }: GameRouteOptions) => {
   addHostMoves({ hostActions, changeGame, switchedOffSongs, now });
 
-  let starting = false;
-  hostActions.add('startGame', async (_req, res) => {
-    if (starting) {
+  const buildReadyDeck = async (randomOfDeck?: () => number) => {
+    const deck = await buildGameDeck(randomOfDeck);
+
+    if (deck.isSpotifyNeeded && !(await isSpotifyConnected())) {
+      refuse('not-connected');
+    }
+
+    if (deck.isSpotifyNeeded && !(await speakerPicked())) {
+      refuse('no-speaker');
+    }
+
+    return deck;
+  };
+
+  hostActions.add('startIntro', async (_req, res, { guard }) => {
+    lobbyBeforeIntro(await game.get());
+    const { cards } = await buildReadyDeck();
+    await changeGame(guard((state) => startIntro(state, cards.length)));
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
+  });
+
+  let startingIntroId: string | null = null;
+  hostActions.add('stopIntro', async (req, res, { guard }) => {
+    const { introId } = parseWith(introSchema, req.body);
+    await changeGame(
+      guard((state) => {
+        if (startingIntroId === introId) {
+          refuse('already-started');
+        }
+
+        return stopIntro(state, introId);
+      }),
+    );
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
+  });
+  hostActions.add('startGame', async (req, res, { guard }) => {
+    const { introId } = parseWith(introSchema, req.body);
+    const lobby = stopIntro(await game.get(), introId);
+
+    if (startingIntroId === introId) {
       refuse('already-started');
     }
 
-    starting = true;
+    startingIntroId = introId;
 
     try {
-      const state = await game.get();
-
-      if (state.phase !== 'lobby') {
-        refuse('already-started');
-      }
-
-      if (!state.players.length) {
+      if (!lobby.players.length) {
         refuse('no-players');
       }
 
-      const { cards, names, isSpotifyNeeded } = await buildGameDeck(random);
-
-      if (isSpotifyNeeded && !(await isSpotifyConnected())) {
-        refuse('not-connected');
-      }
-
-      if (isSpotifyNeeded && !(await speakerPicked())) {
-        refuse('no-speaker');
-      }
+      const { cards, names } = await buildReadyDeck(random);
 
       forgetSpotifyData();
       const dealt = await deckLoader.deal(cards);
-      await changeGame((current) => start(current, { ...dealt, collections: names, random }));
+      await changeGame(guard((state) => start(stopIntro(state, introId), { ...dealt, collections: names, random })));
       effects.backgroundMusic.stop();
-      res.status(constants.HTTP_STATUS_NO_CONTENT).end();
+    } catch (error) {
+      if ((await game.get()).phase === 'lobby') {
+        await changeGame(guard((state) => stopIntro(state, introId)));
+      }
+
+      throw error;
     } finally {
-      starting = false;
+      startingIntroId = null;
     }
+
+    res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('changeTarget', async (req, res) => {
     const { target } = parseWith(targetSchema, req.body);

@@ -107,6 +107,8 @@ export type Sim = {
   songFileEvents: () => string;
   /** With a token it is a phone's request, without one the host's. */
   send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
+  /** Starts the Intro and ends it at once. */
+  start: () => Promise<Response>;
   clockRunsOut: () => Promise<boolean>;
   /** Milliseconds since 1970. */
   now: () => number;
@@ -238,7 +240,7 @@ export const startSim = async (
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
     await ok(send('/host/collections', { picked: setup.collections }));
     await ok(send('/host/game/target', { target: setup.target }));
-    await ok(send('/host/game/start'));
+    await ok(party.start());
     await settle();
 
     const clockRunsOut = async (): Promise<boolean> => {
@@ -292,6 +294,7 @@ export const startSim = async (
       read,
       songFileEvents,
       send,
+      start: party.start,
       clockRunsOut,
       now: () => nowMs,
       passTime,

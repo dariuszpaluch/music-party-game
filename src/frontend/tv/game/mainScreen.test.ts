@@ -34,6 +34,7 @@ const view = (turn: TurnView): PlayingTvView => ({
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: false,
+  introId: null,
 });
 
 describe('mainScreen', () => {

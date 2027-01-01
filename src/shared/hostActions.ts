@@ -36,6 +36,16 @@ export const HOST_MOVE_ACTIONS = {
 } as const satisfies Record<HostMoveName, HostActionRow>;
 
 const GAME_ACTIONS = {
+  startIntro: {
+    address: '/game/start-intro',
+    senders: ['tv'],
+    canRunInPause: false,
+  },
+  stopIntro: {
+    address: '/game/stop-intro',
+    senders: ['tv'],
+    canRunInPause: false,
+  },
   startGame: { address: '/game/start', senders: ['tv'], canRunInPause: false },
   endGame: { address: '/game/end-game', senders: ['tv', 'phoneHost'], canRunInPause: true },
   pause: { address: '/game/pause', senders: ['tv', 'phoneHost'], canRunInPause: true },
@@ -70,7 +80,10 @@ type NoData = Record<never, never>;
 
 /** What each action sends. Only the TV chooses the Phone host. */
 export type HostActionData<Sender extends HostSender> = { [Name in HostMoveName]: HostMoveData<Name> } & {
-  startGame: NoData;
+  startIntro: NoData;
+  stopIntro: { introId: string };
+  /** Ends this Intro and starts the game. */
+  startGame: { introId: string };
   endGame: NoData;
   pause: NoData;
   resume: NoData;

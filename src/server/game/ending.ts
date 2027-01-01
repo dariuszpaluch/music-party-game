@@ -57,6 +57,7 @@ export const endGame = (state: GameState): GameState => {
     target: state.table.target,
     settings: state.settings,
     result: null,
+    introId: null,
     undo: [],
   };
 };

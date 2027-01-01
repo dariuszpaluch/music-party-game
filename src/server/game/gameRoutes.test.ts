@@ -62,15 +62,15 @@ describe('game routes (start, Answer, next)', () => {
   };
 
   it('refuses the start with a clear code: no players, Spotify off, no speaker, too few cards', async () => {
-    expect(await errorOf(await party.send('/api/host/game/start'))).toEqual({ status: 400, error: 'no-players' });
+    expect(await errorOf(await party.start())).toEqual({ status: 400, error: 'no-players' });
     await party.join('Kasia');
-    expect(await errorOf(await party.send('/api/host/game/start'))).toEqual({ status: 400, error: 'not-connected' });
+    expect(await errorOf(await party.start())).toEqual({ status: 400, error: 'not-connected' });
     await party.loginToSpotify();
-    expect(await errorOf(await party.send('/api/host/game/start'))).toEqual({ status: 400, error: 'no-speaker' });
+    expect(await errorOf(await party.start())).toEqual({ status: 400, error: 'no-speaker' });
     await party.send('/api/host/music/speaker', { deviceId: 'sonos-salon' });
     await party.join('Ola');
     await party.join('Tomek');
-    expect(await errorOf(await party.send('/api/host/game/start'))).toEqual({ status: 400, error: 'deck-empty' });
+    expect(await errorOf(await party.start())).toEqual({ status: 400, error: 'deck-empty' });
     expect((await party.tvView()).phase).toBe('lobby');
   });
 
@@ -88,7 +88,7 @@ describe('game routes (start, Answer, next)', () => {
   it('refuses a second start click while the first one still loads its cards', async () => {
     await ready();
 
-    const statuses = await Promise.all([party.send('/api/host/game/start'), party.send('/api/host/game/start')]);
+    const statuses = await Promise.all([party.start(), party.start()]);
 
     expect(await Promise.all(statuses.map(errorOrOk))).toEqual([204, { status: 400, error: 'already-started' }]);
   });
@@ -96,7 +96,7 @@ describe('game routes (start, Answer, next)', () => {
   it('plays one full turn: start, Answer, reveal with the cover, next', async () => {
     const { kasia, ola } = await ready();
 
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
 
     const started = await party.tvView();
     expect(started.phase).toBe('playing');
@@ -194,7 +194,7 @@ describe('game routes (start, Answer, next)', () => {
     await ready();
     await party.send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' });
 
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
     expect((await party.tvView()).problem).toBe('speaker-offline');
 
     await party.send('/api/host/music/speaker', { deviceId: 'sonos-kuchnia' });
@@ -215,7 +215,7 @@ describe('game routes (start, Answer, next)', () => {
     it('is null after a failed start, and the retry gives one', async () => {
       await ready();
       await party.send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' });
-      await host('start');
+      expect((await party.start()).status).toBe(204);
       expect(await playId()).toBeNull();
 
       await party.send('/api/host/music/speaker', { deviceId: 'sonos-kuchnia' });
@@ -739,7 +739,7 @@ describe('game routes (start, Answer, next)', () => {
         const second = await secretCard();
         expect(second.songId).not.toBe(first.songId);
         await party.send('/api/host/game/end-game');
-        await party.send('/api/host/game/start');
+        await party.start();
         const game = startedGame(await party.game());
         const cards = [game.table.turn.card, ...game.table.deck, ...game.players.flatMap((p) => p.timeline)];
         expect(cards.map(({ songId }) => songId)).not.toContain(first.songId);
@@ -1176,7 +1176,7 @@ describe('game routes (start, Answer, next)', () => {
       expect(lobby.players.map(({ timeline }) => timeline.length)).toEqual([0, 0]);
       expect((await party.phoneView(joinedPlayers[0])).me.id).toBe(joinedPlayers[0].playerId);
       expect(await errorOf(await party.send('/api/host/game/end-game'))).toEqual({ status: 400, error: 'not-playing' });
-      expect((await party.send('/api/host/game/start')).status).toBe(204);
+      expect((await party.start()).status).toBe(204);
       expect((await party.tvView()).phase).toBe('playing');
     });
   });

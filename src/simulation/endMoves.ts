@@ -186,7 +186,7 @@ const startNextGameMove = move('startNextGame', async (sim, state) => {
     return null;
   }
 
-  const res = await sim.send('/host/game/start');
+  const res = await sim.start();
 
   if (res.ok) {
     sim.setCards(cardsOf(await sim.game()));

@@ -96,7 +96,7 @@ test(
 
     await tv.getByTestId('rules-open').click();
     await tv.getByTestId('rules-animation').click();
-    await tv.getByTestId('intro-skip').click();
+    await tv.getByTestId('intro-back-to-rules').click();
     await tv.getByTestId('rules-close').click();
     await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
 

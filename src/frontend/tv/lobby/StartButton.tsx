@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { GameSettings } from '../../../shared/game';
+import type { GameError, GameSettings } from '../../../shared/game';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
@@ -11,26 +11,27 @@ import { DeckLoading } from './DeckLoading';
 import styles from './StartButton.module.css';
 import type { Missing } from './startMissing';
 
-/** Plays the intro on the TV first and sends the start when it ends. */
+const ANOTHER_SCREEN_WAS_FASTER: readonly GameError[] = ['already-started', 'intro-over'];
+
+/** Starts the Intro and plays it while it runs. The game starts when it ends. */
 export const StartButton = ({
   missing,
   target,
   settings,
+  introId,
   onSettings,
 }: {
   missing: Missing[];
   target: number;
   settings: GameSettings;
+  introId: string | null;
   onSettings: () => void;
 }): ReactNode => {
   const t = useTvText();
-  const [intro, setIntro] = useState(false);
-  const { actions, sending: starting, problem } = useTvHostActions();
-
-  const endIntro = (): void => {
-    setIntro(false);
-    void actions.startGame();
-  };
+  const introStart = useTvHostActions();
+  const { actions, sending: starting, problem: gameRefusal, clearProblem } = useTvHostActions();
+  const refusal = gameRefusal ?? introStart.problem;
+  const problem = ANOTHER_SCREEN_WAS_FASTER.some((code) => code === refusal) ? null : refusal;
 
   return (
     <div className={styles.startBox}>
@@ -51,10 +52,13 @@ export const StartButton = ({
           className={styles.start}
           data-testid="start-game"
           data-led
-          disabled={starting || missing.length > 0}
-          onClick={() => setIntro(true)}
+          disabled={introStart.sending || missing.length > 0}
+          onClick={() => {
+            clearProblem();
+            void introStart.actions.startIntro();
+          }}
         >
-          {starting ? t.starting : t.startGame}
+          {introStart.sending ? t.starting : t.startGame}
         </Button>
       </div>
       {missing.length > 0 && (
@@ -71,8 +75,28 @@ export const StartButton = ({
           </b>
         </span>
       </span>
-      {intro && <Intro settings={settings} target={target} onClose={endIntro} />}
-      {starting && <DeckLoading />}
+      {introId !== null && (
+        <>
+          <Intro key={introId} settings={settings} target={target} onEnd={() => void actions.startGame({ introId })}>
+            <Button
+              variant="secondary"
+              data-testid="intro-back-to-lobby"
+              onClick={() => void actions.stopIntro({ introId })}
+            >
+              {t.introBackToLobby}
+            </Button>
+            <Button
+              variant="primary"
+              iconRight="chevron-right"
+              data-testid="intro-go"
+              onClick={() => void actions.startGame({ introId })}
+            >
+              {t.introGo}
+            </Button>
+          </Intro>
+          {starting && <DeckLoading />}
+        </>
+      )}
     </div>
   );
 };

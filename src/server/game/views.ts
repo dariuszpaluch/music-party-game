@@ -197,6 +197,7 @@ export const tvView = (
         standings: null,
         next: null,
         canOmitSong: false,
+        introId: state.introId,
       };
     case 'playing':
       return {
@@ -208,6 +209,7 @@ export const tvView = (
         standings: null,
         next: nextView(state),
         canOmitSong: canOmitSong(state),
+        introId: null,
       };
     case 'ended':
       return {
@@ -219,6 +221,7 @@ export const tvView = (
         standings: state.result,
         next: null,
         canOmitSong: false,
+        introId: null,
       };
   }
 };

@@ -47,6 +47,7 @@ const view: PlayingTvView = {
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: true,
+  introId: null,
 };
 
 const gameWith = (shown: PlayingTvView): ReactNode => (

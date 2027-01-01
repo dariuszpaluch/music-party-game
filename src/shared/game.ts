@@ -326,6 +326,8 @@ export type LobbyTvView = TvEveryPhase & { [Field in keyof TvTurn]: null } & {
   standings: null;
   next: null;
   canOmitSong: false;
+  /** New for each Intro. Null when no Intro runs. */
+  introId: string | null;
 };
 
 export type PlayingTvView = TvEveryPhase &
@@ -336,6 +338,7 @@ export type PlayingTvView = TvEveryPhase &
     next: NextView;
     /** If the Host may use Omit song now, in any step of the Turn. False in a Pause and with no Card to draw. */
     canOmitSong: boolean;
+    introId: null;
   };
 
 /** An ended game keeps its last Turn. */
@@ -346,6 +349,7 @@ export type EndedTvView = TvEveryPhase &
     standings: Standing[];
     next: null;
     canOmitSong: false;
+    introId: null;
   };
 
 export type TvView = LobbyTvView | PlayingTvView | EndedTvView;
@@ -400,6 +404,7 @@ export const GAME_ERRORS = [
   'deck-empty',
   'not-playing',
   'already-started',
+  'intro-over',
   'not-your-turn',
   'already-confirmed',
   'bad-position',

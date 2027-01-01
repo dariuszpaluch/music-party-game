@@ -175,7 +175,13 @@ export type Table = z.infer<typeof tableSchema>;
 
 export const standingSchema = z.object({ playerId: z.string(), place: z.number().int() });
 
-const lobbyPhase = { phase: z.literal('lobby'), table: z.null(), result: z.null() };
+const lobbyPhase = {
+  phase: z.literal('lobby'),
+  table: z.null(),
+  result: z.null(),
+  /** The Intro that runs now. */
+  introId: z.string().nullable().default(null),
+};
 const playingPhase = { phase: z.literal('playing'), table: tableSchema, result: z.null() };
 const endedPhase = { phase: z.literal('ended'), table: tableSchema, result: z.array(standingSchema) };
 
@@ -268,5 +274,6 @@ export const newGame = (): LobbyGame => ({
   target: DEFAULT_TARGET,
   settings: DEFAULT_SETTINGS,
   result: null,
+  introId: null,
   undo: [],
 });

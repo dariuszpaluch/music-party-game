@@ -9,8 +9,7 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Logo } from '../../ui/Logo';
 import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
-import { Intro } from '../Intro';
-import { RulesScreen } from '../RulesScreen';
+import { RulesAnimation, RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
 import { TurnSoundOnButton } from '../songFile/TurnSoundOnButton';
 import { takeLoginProblem } from '../spotifyLogin';
@@ -329,7 +328,9 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
           onClose={() => setGuide(null)}
         />
       )}
-      {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
+      {guide === 'intro' && (
+        <RulesAnimation settings={view.settings} target={table.target} onEnd={() => setGuide('rules')} />
+      )}
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="game"

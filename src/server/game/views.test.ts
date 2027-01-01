@@ -16,6 +16,7 @@ import { tvView, playerView } from './views';
 const AT = '2026-12-07T18:00:00.000Z';
 const STATE: GameState = {
   phase: 'lobby',
+  introId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
   result: null,
@@ -120,6 +121,7 @@ describe('views', () => {
       undo: null,
       next: null,
       canOmitSong: false,
+      introId: null,
     });
     expect(JSON.stringify(view)).not.toContain('secret');
   });

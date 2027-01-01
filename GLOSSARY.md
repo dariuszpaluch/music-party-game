@@ -12,6 +12,10 @@ The `_PL_` line of a term gives the word of the Polish UI. A term with no `_PL_`
 The time before a game starts. Players join, and the **Host** picks the **Collections** and sets the **Target**.
 _PL_: lobby
 
+**Intro**:
+The scenes that the **TV** plays once at the start, to explain the game. The phase is still the **Lobby**, so guests can join. The game starts when the Intro ends or when the **Host** skips it. The **Host** can also stop it and go back to the **Lobby**.
+_PL_: animacja
+
 **End game**:
 The **Host** ends the game, on the **TV** or as the **Phone host**, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.
 _Avoid_: restart, play again

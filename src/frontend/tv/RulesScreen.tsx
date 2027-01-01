@@ -5,6 +5,7 @@ import { buildRules } from '../shared/rules';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
+import { Intro } from './Intro';
 import styles from './RulesScreen.module.css';
 import { useTvText } from './tvLang';
 
@@ -51,5 +52,26 @@ export const RulesScreen = ({
         ))}
       </ol>
     </div>
+  );
+};
+
+/** The scenes of the Intro, played once. It starts no game. `onEnd` runs after the last scene and on the button. */
+export const RulesAnimation = ({
+  settings,
+  target,
+  onEnd,
+}: {
+  settings: GameSettings;
+  target: number;
+  onEnd: () => void;
+}): ReactNode => {
+  const t = useTvText();
+
+  return (
+    <Intro settings={settings} target={target} onEnd={onEnd}>
+      <Button variant="primary" data-testid="intro-back-to-rules" onClick={onEnd}>
+        {t.introBackToRules}
+      </Button>
+    </Intro>
   );
 };

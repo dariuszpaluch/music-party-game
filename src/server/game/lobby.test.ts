@@ -34,6 +34,7 @@ describe('joinLobby', () => {
       },
       state: {
         phase: 'lobby',
+        introId: null,
         players: [
           {
             id: 'p1',

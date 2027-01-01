@@ -19,7 +19,7 @@
 - A phone keeps its **Player key** (with the player id) in localStorage (`music-party-player-key`). A reload or a lost Wi-Fi gives the same player: the phone asks the server to set the stream cookie again from the stored key, then opens the stream. Too many joins in a minute are refused with a readable message (`too-many-joins`). A phone that lost its Player key cannot take the old name: the host removes the old player first.
 - A guest who joins during a running game gets a **Turn skip**: one starting card, 2 tokens, and a place at the end of the order from the next round. With no card left in the deck the join is refused (`no-cards`).
 - A **Removed player**'s phone gets "Zostałeś usunięty z gry" and "Dołącz ponownie" (forgets the Player key). The server keeps the removed players in `game.removed` until the game document is replaced.
-- "Start gry" is disabled while something is missing ("Brakuje: ..."). The server checks the same things again.
+- "Start gry" is disabled while something is missing ("Brakuje: ..."). The server checks the same things again before the Intro and after it.
 
 ## Design
 

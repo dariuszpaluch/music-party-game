@@ -212,6 +212,8 @@ describe('app', () => {
         });
 
         for (const hostOnly of [
+          '/game/start-intro',
+          '/game/stop-intro',
           '/game/start',
           '/game/target',
           '/game/seek',
@@ -369,6 +371,7 @@ describe('app', () => {
         undo: null,
         next: null,
         canOmitSong: false,
+        introId: null,
       });
       const kasia = await party.join('Kasia');
       expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);

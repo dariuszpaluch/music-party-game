@@ -24,7 +24,7 @@ describe('two games in a row', () => {
     const first = await drawnIds();
     expect(first.length).toBeGreaterThanOrEqual(4);
     await send('/api/host/game/end-game');
-    await send('/api/host/game/start');
+    expect((await party.start()).status).toBe(204);
 
     const second = (await drawnIds()).filter((songId) => songId !== UNAVAILABLE_ID);
     expect(second.filter((songId) => first.includes(songId))).toEqual([]);

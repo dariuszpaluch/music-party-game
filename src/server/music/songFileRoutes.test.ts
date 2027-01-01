@@ -362,7 +362,7 @@ describe('a game with Song files (fake TV pages)', () => {
     ['hidden-1970.mp3', 'hidden-1975.mp3', 'hidden-1980.mp3', 'hidden-1985.mp3', 'hidden-1990.mp3'].forEach((name) =>
       rmSync(path.join(dir, 'music', name)),
     );
-    await party.send('/api/host/game/start');
+    await party.start();
     expect(spotifyPlays()).toHaveLength(1);
     [1970, 1975, 1980, 1985, 1990].forEach((year) => save(`hidden-${year}.mp3`));
     music.loseLogin();
@@ -422,8 +422,8 @@ describe('a game with Song files (fake TV pages)', () => {
       return ((await res.json()) as CollectionPickStatus).isSpotifyNeeded;
     };
 
-    const startStatus = async (): Promise<number> => (await party.send('/api/host/game/start')).status;
-    const startError = async () => errorOf(await party.send('/api/host/game/start'));
+    const startStatus = async (): Promise<number> => (await party.start()).status;
+    const startError = async () => errorOf(await party.start());
 
     const turnCard = async () => (await party.game()).table!.turn.card;
 

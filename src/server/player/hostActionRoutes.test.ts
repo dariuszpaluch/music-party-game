@@ -23,6 +23,8 @@ const SENDERS = {
   'POST /game/host-play/steal': TV,
   'POST /game/host-play/end-steal': TV,
   'POST /game/host-play/trade': TV,
+  'POST /game/start-intro': TV,
+  'POST /game/stop-intro': TV,
   'POST /game/start': TV,
   'POST /game/target': TV,
   'POST /game/replay-song': TV,
