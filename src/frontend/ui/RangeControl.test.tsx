@@ -86,6 +86,32 @@ describe('RangeControl with a change from another screen', () => {
     });
   });
 
+  it('keeps the value of a keyboard move when the host later clicks anywhere', () => {
+    const { move, save, wait, release, shown } = mountVolume();
+    move(60);
+    save(80);
+    wait();
+    save(60);
+
+    release();
+
+    expect(shown()).toBe(60);
+  });
+
+  it('keeps the last move on release when an earlier value of the same drag is saved before it is sent', () => {
+    const { press, move, save, wait, release, shown } = mountVolume();
+    press();
+    move(60);
+    wait();
+    move(70);
+    save(60);
+    wait();
+
+    release();
+
+    expect(shown()).toBe(70);
+  });
+
   it('follows the changes again after the release', () => {
     const { press, move, release, save, shown } = mountVolume();
     press();

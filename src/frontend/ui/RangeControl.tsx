@@ -35,9 +35,15 @@ export const RangeControl = ({
   onChange,
 }: RangeControlProps): ReactNode => {
   const [value, setValue] = useState(saved);
-  const { sendLater, sendNow, isWaiting } = useDebounce(onChange, SLIDER_DEBOUNCE_MS);
   const isHeld = useRef(false);
   const heldBack = useRef<number>(undefined);
+
+  const send = (next: number): void => {
+    heldBack.current = undefined;
+    onChange(next);
+  };
+
+  const { sendLater, sendNow, isWaiting } = useDebounce(send, SLIDER_DEBOUNCE_MS);
 
   useEffect(() => {
     if (isHeld.current || isWaiting()) {
@@ -48,31 +54,27 @@ export const RangeControl = ({
   }, [saved, isWaiting]);
 
   useEffect(() => {
-    const release = (): void => {
+    const releaseAlsoOutsideSlider = (): void => {
       isHeld.current = false;
+      sendNow();
 
-      if (isWaiting()) {
-        sendNow();
-      } else if (heldBack.current !== undefined) {
+      if (heldBack.current !== undefined) {
         setValue(heldBack.current);
+        heldBack.current = undefined;
       }
-
-      heldBack.current = undefined;
     };
 
-    // On the window: the pointer can leave the slider before the release
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
+    window.addEventListener('pointerup', releaseAlsoOutsideSlider);
+    window.addEventListener('pointercancel', releaseAlsoOutsideSlider);
 
     return () => {
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('pointerup', releaseAlsoOutsideSlider);
+      window.removeEventListener('pointercancel', releaseAlsoOutsideSlider);
     };
-  }, [sendNow, isWaiting]);
+  }, [sendNow]);
 
   const moveTo = (event: ChangeEvent<HTMLInputElement>): void => {
     const next = Number(event.target.value);
-    heldBack.current = undefined;
     setValue(next);
     sendLater(next);
   };
