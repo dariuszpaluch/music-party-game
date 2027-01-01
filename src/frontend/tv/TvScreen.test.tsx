@@ -286,6 +286,9 @@ describe('the Intro that another screen starts', () => {
     table: null,
     turnId: null,
     problem: null,
+    songDurationMs: null,
+    songPlayId: null,
+    revealedSpotifyId: null,
     next: null,
     canOmitSong: false,
   };
