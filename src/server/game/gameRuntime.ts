@@ -38,6 +38,8 @@ export type GameRuntimeOptions = {
   readCover?: ReadCover;
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
+  /** Every Song of the Collections, picked or not, without the Switched-off songs. */
+  switchedOnSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   playHistory: Pick<PlayHistory, 'addSong' | 'finishGame'>;
   /** The covers on Spotify. `clear` forgets the cached ones: they are Spotify data, which a game must not keep after it ends. */
@@ -67,6 +69,7 @@ export const createGameRuntime = ({
   readTags = async () => ({}),
   readCover,
   pickedSongs,
+  switchedOnSongs,
   switchedOff,
   playHistory,
   covers,
@@ -143,7 +146,7 @@ export const createGameRuntime = ({
   const deckLoader = createDeckLoader({
     game,
     saveChange,
-    cards: pickedSongs,
+    songs: switchedOnSongs,
     switchedOff,
     songData: music ? music.track : async () => null,
     songFileData: songFiles?.data ?? (async () => null),

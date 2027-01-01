@@ -110,7 +110,7 @@ describe('deck loader', () => {
     const loader = createDeckLoader({
       game,
       saveChange,
-      cards: async () => {
+      songs: async () => {
         deckReads += 1;
         const read = deck;
         await whileReading[deckReads]?.();
@@ -346,7 +346,7 @@ describe('deck loader', () => {
     const loader = createDeckLoader({
       game,
       saveChange: createChangeGame(game, createHub()),
-      cards: async () => deck,
+      songs: async () => deck,
       switchedOff: async () => [],
       songData: async () => {
         throw new Error('boom');

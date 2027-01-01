@@ -5,7 +5,11 @@ import path from 'path';
 import type { CollectionPickStatus } from '../../shared/collections';
 import type { JoinedPlayer } from '../../shared/game';
 import { KvDocument, KvStore } from '../core';
-import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
+import { drawnCards } from '../game/cardsInPlay';
+import { createFakeMusic } from '../music/fakeMusic';
+import { startedGame } from '../testing/gameFixtures';
+import { LINK_ONLY_GUESTS, LINK_ONLY_IDS, startLinkOnlyApp } from '../testing/linkOnlyApp';
+import { errorOf, nextEventLoopTurn, startTestParty, type TestParty } from '../testing/testParty';
 import { createCollections } from './collectionRoutes';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -200,6 +204,60 @@ describe('the Collections of the Phone host', () => {
   });
 });
 
+describe('a change of the picked Collections when the game already has its Songs', () => {
+  const SKIP = '/api/player/skip';
+  let party: TestParty;
+  let release: () => void;
+
+  beforeEach(async () => {
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    party = await startLinkOnlyApp({ music: createFakeMusic({ trackGate: () => gate }) });
+  });
+  afterEach(async () => {
+    release();
+    await party.stop();
+  });
+
+  const isLoading = async (): Promise<boolean> => {
+    const res = await fetch(`${party.url}/api/host/game/loading`);
+
+    return ((await res.json()) as { progress: unknown }).progress !== null;
+  };
+
+  const songsAfterSkip = async (players: JoinedPlayer[]): Promise<string[]> => {
+    const { table } = startedGame(await party.game());
+    const active = players.find(({ playerId }) => playerId === table.turn.playerId);
+    expect((await party.send(SKIP, {}, active)).status).toBe(204);
+    await party.whenDeckIdle();
+    const game = startedGame(await party.game());
+
+    return [...[...drawnCards(game), ...game.table.deck].map(({ songId }) => songId), ...game.table.upcoming].sort();
+  };
+
+  it('keeps every Song of the game when it comes while the Cards load', async () => {
+    const players = await party.readyToStart(LINK_ONLY_GUESTS);
+    const started = party.start();
+
+    while (!(await isLoading())) {
+      await nextEventLoopTurn();
+    }
+
+    expect(await party.chooseCollections([])).toMatchObject({ picked: [], deckSize: 0 });
+    release();
+
+    expect((await started).status).toBe(204);
+    expect(await songsAfterSkip(players)).toEqual(LINK_ONLY_IDS);
+  });
+
+  it('keeps every Song of a running game', async () => {
+    release();
+    const players = await party.startGame(LINK_ONLY_GUESTS);
+    expect(await party.chooseCollections([])).toMatchObject({ picked: [], deckSize: 0 });
+
+    expect(await songsAfterSkip(players)).toEqual(LINK_ONLY_IDS);
+  });
+});
+
 describe('allYearsConfirmed of a Collection', () => {
   const CONFIRMED = 'Queen,One,1980,https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA1,confirmed';
   const AUTO_CONFIRMED = 'Queen,Two,1981,https://open.spotify.com/track/AAAAAAAAAAAAAAAAAAAAA2,auto-confirmed';
@@ -270,6 +328,43 @@ describe('createCollections with a choice saved under the old kv key', () => {
     await store.put('decks', { picked: ['fx-mixed'] });
 
     expect((await collectionsOf(store).catalog()).picked).toEqual(['fx-mixed']);
+  });
+});
+
+describe('switchedOnSongs', () => {
+  it('has the Songs of every Collection, with the title and the artist of a picked one, and no Switched-off song', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'collections-'));
+
+    try {
+      const files = {
+        'a.csv': [
+          'First,X,1990,https://open.spotify.com/track/A01',
+          'Only here,X,1991,https://open.spotify.com/track/A02',
+          'Off,X,1992,https://open.spotify.com/track/A03',
+        ],
+        'b.csv': ['Second,Y,1990,https://open.spotify.com/track/A01'],
+      };
+      Object.entries(files).forEach(([file, rows]) =>
+        writeFileSync(path.join(dir, file), ['title,artist,year,spotify', ...rows].join('\n')),
+      );
+      const store = new KvStore(':memory:');
+      await store.put('collections', { picked: ['b'] });
+      const { switchedOnSongs } = createCollections({
+        store,
+        dir,
+        switchedOff: async () => ['A03'],
+        edits: async () => ({}),
+        chances: async () => () => 1,
+      });
+      const songs = (await switchedOnSongs()).map(({ songId, title, artist }) => ({ songId, title, artist }));
+
+      expect(songs.sort((first, second) => first.songId.localeCompare(second.songId))).toEqual([
+        { songId: 'A01', title: 'Second', artist: 'Y' },
+        { songId: 'A02', title: 'Only here', artist: 'X' },
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });
 

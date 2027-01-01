@@ -131,6 +131,19 @@ export const createCollections = ({
     };
   };
 
+  const switchedOnSongs = async (): Promise<Song[]> => {
+    const { collections, picked } = await current();
+    const isChosen = ({ code }: LoadedCollection): boolean => picked.includes(code);
+    const pickedFirst = [...collections.filter(isChosen), ...collections.filter((collection) => !isChosen(collection))];
+
+    return buildDeck(
+      pickedFirst,
+      pickedFirst.map(({ code }) => code),
+      Math.random,
+      await switchedOff(),
+    ).cards;
+  };
+
   const sendStatus = async (res: Response, by: HostSender): Promise<void> => {
     const forTv = await status();
     res.json(by === 'tv' ? forTv : forPhoneHost(forTv));
@@ -159,5 +172,14 @@ export const createCollections = ({
     });
   };
 
-  return { addHostActions, buildGameDeck, catalog: current };
+  return {
+    addHostActions,
+    buildGameDeck,
+    /**
+     * Every Song of the folder that is not a Switched-off song, in no order, whatever Collections are picked. A Song in
+     * several files has the title and the artist of a picked one.
+     */
+    switchedOnSongs,
+    catalog: current,
+  };
 };

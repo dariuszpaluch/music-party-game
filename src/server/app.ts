@@ -168,6 +168,7 @@ export const createApp = ({
     readTags,
     readCover,
     pickedSongs,
+    switchedOnSongs: collections.switchedOnSongs,
     switchedOff: switchedOffSongs.list,
     playHistory,
     covers,
