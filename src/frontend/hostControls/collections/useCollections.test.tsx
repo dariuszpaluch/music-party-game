@@ -4,7 +4,9 @@
 import { act } from 'react';
 
 import type { CollectionPickStatus } from '../../../shared/collections';
+import { DICTIONARY } from '../../shared/i18n';
 import { mount } from '../../testing/mount';
+import { HostControlsContext } from '../hostControls';
 import { CollectionPicker } from './CollectionPicker';
 import { useCollections } from './useCollections';
 
@@ -47,13 +49,18 @@ describe('useCollections', () => {
 
   const mountCollections = () => {
     const Collections = ({ version }: { version: string | undefined }) => (
-      <CollectionPicker collections={useCollections(version)} onSongs={() => undefined} />
+      <CollectionPicker collections={useCollections(version)} />
     );
-    const { rerender, byTestId } = mount(<Collections version={undefined} />);
+    const screenWith = (version: string | undefined) => (
+      <HostControlsContext.Provider value={{ t: DICTIONARY.pl, sender: 'tv', game: null }}>
+        <Collections version={version} />
+      </HostControlsContext.Provider>
+    );
+    const { rerender, byTestId } = mount(screenWith(undefined));
     const tile = (code: string) => byTestId<HTMLButtonElement>(`collection-${code}`)!;
 
     return {
-      showVersion: (version: string) => rerender(<Collections version={version} />),
+      showVersion: (version: string) => rerender(screenWith(version)),
       click: (code: string) => act(() => tile(code).click()),
       shown: () => ({
         on: CODES.filter((code) => tile(code).getAttribute('aria-pressed') === 'true'),

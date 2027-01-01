@@ -1,9 +1,11 @@
-import express from 'express';
+import type { Response } from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { Song, CollectionPickStatus, CollectionCode, CollectionStatus } from '../../shared/collections';
+import type { HostSender } from '../../shared/hostActions';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
+import type { HostActionRoutes } from '../player/hostActionRoutes';
 import type { PlayHistory } from '../songs/playHistory';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
@@ -21,6 +23,28 @@ const countsOf = (
 
   return { cards: playable.length, allYearsConfirmed: playable.length > 0 && playable.every(isConfirmedYear) };
 };
+
+const forPhoneHost = ({
+  folderFound,
+  collections,
+  picked,
+  deckSize,
+  isSpotifyNeeded,
+}: CollectionPickStatus): CollectionPickStatus => ({
+  folderFound,
+  collections: collections.map(({ code, name, color, icon, available, broken, cards }) => ({
+    code,
+    name,
+    color,
+    icon,
+    available,
+    broken,
+    cards,
+  })),
+  picked,
+  deckSize,
+  isSpotifyNeeded,
+});
 
 const pickSchema = z.object({ picked: z.array(z.string()) });
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
@@ -102,24 +126,34 @@ export const createCollections = ({
     };
   };
 
-  const host = express.Router();
-  host.get('/collections', async (_req, res) => void res.json(await status()));
-  host.post('/collections', async (req, res) => {
-    const { picked } = parseWith(pickSchema, req.body);
-    const { collections } = await loadCollections(dir, { hasSongFiles });
+  const sendStatus = async (res: Response, by: HostSender): Promise<void> => {
+    const forTv = await status();
+    res.json(by === 'tv' ? forTv : forPhoneHost(forTv));
+  };
 
-    const everyPickedHasAFile = picked.every((code) =>
-      collections.some((collection) => collection.code === code && collection.available),
-    );
+  const addHostActions = (hostActions: HostActionRoutes): void => {
+    hostActions.add('readCollections', (_req, res, { by }) => sendStatus(res, by));
+    hostActions.add('chooseCollections', async (req, res, { by, checkSender }) => {
+      const { picked } = parseWith(pickSchema, req.body);
+      const { collections } = await loadCollections(dir, { hasSongFiles });
 
-    if (!everyPickedHasAFile) {
-      throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'collection-missing');
-    }
+      const everyPickedHasAFile = picked.every((code) =>
+        collections.some((collection) => collection.code === code && collection.available),
+      );
 
-    await settings.set({ picked: [...new Set(picked)] });
-    await afterCollectionChoice();
-    res.json(await status());
-  });
+      if (!everyPickedHasAFile) {
+        throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'collection-missing');
+      }
 
-  return { host, buildGameDeck, catalog: current };
+      await settings.update(async () => {
+        await checkSender();
+
+        return { picked: [...new Set(picked)] };
+      });
+      await afterCollectionChoice();
+      await sendStatus(res, by);
+    });
+  };
+
+  return { addHostActions, buildGameDeck, catalog: current };
 };

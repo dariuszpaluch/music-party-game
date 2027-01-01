@@ -142,9 +142,9 @@ export const createGameRoutes = ({
 
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  hostActions.add('changeTarget', async (req, res) => {
+  hostActions.add('changeTarget', async (req, res, { guard }) => {
     const { target } = parseWith(targetSchema, req.body);
-    await changeGame((state) => setTarget(state, target));
+    await changeGame(guard((state) => setTarget(state, target)));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('changeSettings', async (req, res, { by, guard }) => {

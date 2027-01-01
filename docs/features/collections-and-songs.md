@@ -5,6 +5,7 @@
 - The host chooses one or more Collections in the lobby. At the game start the app builds one shuffled Deck from them. Each Song is in it once, by its id: the Spotify id, or a hash of the path for a Song with only a Song file. The first Collection gives the title and the artist. `years.md` has the rule for the year.
 - A Song that was in an earlier game has a lower chance in the next one. A Song from the last game has almost no chance. The chance grows with each game, up to half the chance of a Song that was in no game. So most Songs are new while the Collection has new ones, but a few played Songs come too.
 - Each Collection keeps its share of the Deck. A new Collection next to a played one does not take over the game.
+- The Phone host can choose the Collections too, in the Host sheet in the lobby (`host-controls.md`). The TV shows the change at once. The Song list stays on the TV.
 - Until the host chooses, the first Collection by `order` is picked. The host may switch every Collection off. Then "Start gry" is disabled.
 - The Song list ("Lista piosenek", only in the lobby and its settings) lists all songs of the picked Collections, with search, filters and a preview. The preview plays from 0 s, from the first Music source that works (`music.md`), and is refused in a running game.
 - The Song list window fills the screen. It has no pages: it loads 50 songs, and 50 more when the host scrolls near the end.
@@ -47,7 +48,7 @@ Design notes:
 - `src/server/collections/deckLoader.ts` - `createDeckLoader` (`deal` for the start of a game, `keepCardsReady` around every change). `MusicBackend.track` gets the data; the fake gives made-up data (`fakeTrack`).
 - `src/server/songs/songsPage.ts` - `buildSongsPage`: the rows and the counts of the Song list. `listedRow`: what the Song list shows during a game. `songRoutes.ts` reads the game last, so a turn that starts during the request is still hidden.
 - `src/server/game/cardsInPlay.ts` - `editCard` gives an edit of a Song to its Card in a running game. `removeFromDeck` takes Switched-off songs out of its Deck. `takeLoaded` adds a loaded Card to its Deck.
-- `src/frontend/tv/lobby/CollectionPicker.tsx` - the Collection tiles of the lobby. `tv/songs/SongListScreen.tsx` - the Song list window: it loads the songs and waits for the first page. `SongList.tsx` - the list itself, always with a page.
+- `src/frontend/hostControls/collections/` - `CollectionPicker` (the Collection tiles) and `useCollections`, for the lobby of the TV and the Host sheet. `tv/songs/SongListScreen.tsx` - the Song list window: it loads the songs and waits for the first page. `SongList.tsx` - the list itself, always with a page.
 - Host route `GET /api/host/game/loading` - the progress the loading screen (`DeckLoading`) polls.
 
 ## Decisions and limits
@@ -66,4 +67,6 @@ Design notes:
 - `POST /api/host/songs/switch` (`songIds`, `switchedOn`) switches one or many songs off or on. It is the only switch route.
 - `GET /api/host/songs?collection=` takes `picked`, `all` or a Collection code. An unknown code shows no songs. `GET /api/host/songs/switched-off-count` counts the Switched-off songs of all Collections (the settings link). The preview and its stop route are refused (`already-started`) while a game runs: the music belongs to the turn.
 - `PUT /api/host/songs/:songId` writes a changed year into the CSV first (`years.md`). When the text write fails after it, a retry finds the year saved and writes only the text. Only the text fields the host changed go to `songEdits`: the rest may be Spotify data. Two Collections can spell a title in different ways, so the TV sends `collection`, the Collection that gave the row its text, and the save compares with that text. Without `collection` it takes the first Collection that has the Song. When that Collection has no title or no artist and the game that gave the text is gone, the route writes nothing and answers `song-unknown`: it cannot tell the text of Spotify from the text of the host. The card in play and the cards still to come get the new text and year, because the answer check and the hit check read the turn card.
+- `GET` and `POST /collections` are host actions (`HOST_ACTIONS`). The answer to the Phone host is a list of fields written by hand (`forPhoneHost`), so a new field does not reach a phone by itself. It has no Song, and nothing about the years or the skipped rows, so the tiles on the phone have no teal check.
+- On a narrow screen the tiles stand in one column.
 - `CollectionPicker` hides an empty Collection and shows a damaged one (`broken`), so the host knows to fix the file. A tile is disabled while a save runs: a second tap would compute from the old choice. A tile takes its name, colour and icon from the Collection's `.json`.

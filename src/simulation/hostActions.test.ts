@@ -112,6 +112,8 @@ const CASES: Record<HostActionName, Case> = {
   pickSpeaker: { reach: placing, data: () => ({ deviceId: 'sonos-kuchnia' }) },
   setRevealVolume: { reach: placing, data: () => ({ percent: 80 }) },
   setQuietVolume: { reach: placing, data: () => ({ percent: 10 }) },
+  readCollections: { reach: placing },
+  chooseCollections: { reach: placing, data: () => ({ picked: ['sim-big-1'] }) },
 };
 
 const requestOf = (

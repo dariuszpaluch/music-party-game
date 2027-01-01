@@ -54,7 +54,7 @@ const GAME_ACTIONS = {
   seek: { address: '/game/seek', senders: ['tv'], canRunInPause: false },
   replaySong: { address: '/game/replay-song', senders: ['tv'], canRunInPause: false },
   retry: { address: '/game/retry', senders: ['tv'], canRunInPause: false },
-  changeTarget: { address: '/game/target', senders: ['tv'], canRunInPause: false },
+  changeTarget: { address: '/game/target', senders: ['tv', 'phoneHost'], canRunInPause: false },
   changeSettings: { address: '/game/settings', senders: ['tv', 'phoneHost'], canRunInPause: true },
 } as const satisfies Record<string, HostActionRow>;
 
@@ -72,6 +72,8 @@ export const HOST_DATA_ACTIONS = {
   pickSpeaker: { address: '/music/speaker', senders: ['tv', 'phoneHost'], canRunInPause: true },
   setRevealVolume: { address: '/music/reveal-volume', senders: ['tv', 'phoneHost'], canRunInPause: true },
   setQuietVolume: { address: '/music/quiet-volume', senders: ['tv', 'phoneHost'], canRunInPause: true },
+  readCollections: { method: 'get', address: '/collections', senders: ['tv', 'phoneHost'], canRunInPause: true },
+  chooseCollections: { address: '/collections', senders: ['tv', 'phoneHost'], canRunInPause: true },
 } as const satisfies Record<string, HostActionRow>;
 
 /** Every host action. The server builds its routes from this table, and the browser its requests and types. */

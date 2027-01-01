@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../../shared/game';
+import { CollectionPicker } from '../../hostControls/collections/CollectionPicker';
+import type { useCollections } from '../../hostControls/collections/useCollections';
 import { SpeakerControls } from '../../hostControls/music/SpeakerControls';
 import type { useMusic } from '../../hostControls/music/useMusic';
 import { Button } from '../../ui/Button';
@@ -10,11 +12,9 @@ import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
 import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
-import { CollectionPicker } from './CollectionPicker';
 import styles from './LobbyPanel.module.css';
 import { StartButton } from './StartButton';
 import { startMissing } from './startMissing';
-import type { useCollections } from './useCollections';
 
 export const LobbyPanel = ({
   target,
@@ -119,7 +119,16 @@ export const LobbyPanel = ({
         </p>
       )}
       <div className={styles.scroll}>
-        <CollectionPicker collections={collections} onSongs={() => setDialog('songs')} />
+        <CollectionPicker collections={collections}>
+          <Button
+            variant="tonal"
+            iconRight="chevron-right"
+            data-testid="songs-open-lobby"
+            onClick={() => setDialog('songs')}
+          >
+            {t.songsLink}
+          </Button>
+        </CollectionPicker>
       </div>
       <StartButton missing={missing} target={target} settings={settings} introId={introId} onSettings={openSettings} />
       {dialog === 'settings' && (

@@ -197,6 +197,7 @@ export const createApp = ({
   const yearAiState = yearAi ? 'on' : missingKey;
 
   const hostActions = createHostActionRoutes(game);
+  collections.addHostActions(hostActions);
   const musicRoutes = createMusicRoutes({
     hostActions,
     music,
@@ -276,7 +277,6 @@ export const createApp = ({
     hostActions.routers.tv,
     musicRoutes.host,
     ...(tvSource ? [createSongFileRoutes(tvSource)] : []),
-    collections.host,
     songRoutes.host,
     createYearRoutes(yearCheck, yearAiState).host,
     gameRoutes.host,

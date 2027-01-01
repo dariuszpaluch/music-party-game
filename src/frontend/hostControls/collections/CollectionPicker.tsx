@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
 
 import type { CollectionCode } from '../../../shared/collections';
-import { Button } from '../../ui/Button';
 import { CollectionTile } from '../../ui/CollectionTile';
 import { isIconName } from '../../ui/Icon';
-import { useTvText } from '../tvLang';
+import { useHostControls } from '../hostControls';
 import styles from './CollectionPicker.module.css';
 import type { useCollections } from './useCollections';
 
+/** The tiles and the sum of the picked Collections. `children` stand next to the sum. */
 export const CollectionPicker = ({
   collections,
-  onSongs,
+  children,
 }: {
   collections: ReturnType<typeof useCollections>;
-  onSongs: () => void;
+  children?: ReactNode;
 }): ReactNode => {
-  const t = useTvText();
+  const { t } = useHostControls();
   const { status, failed, saving, pick } = collections;
 
   if (!status) {
@@ -60,9 +60,7 @@ export const CollectionPicker = ({
           <span className={styles.summary} data-testid="collections-summary">
             {t.collectionsPicked(status.picked.length, status.deckSize)}
           </span>
-          <Button variant="tonal" iconRight="chevron-right" data-testid="songs-open-lobby" onClick={onSongs}>
-            {t.songsLink}
-          </Button>
+          {children}
         </div>
       ) : (
         <p className={styles.problem} role="alert" data-testid="collections-problem">

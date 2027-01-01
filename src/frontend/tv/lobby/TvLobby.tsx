@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, HostDataVersions, PublicPlayer } from '../../../shared/game';
+import { useCollections } from '../../hostControls/collections/useCollections';
 import { useMusic } from '../../hostControls/music/useMusic';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { useFullscreen } from '../../shared/useFullscreen';
@@ -11,7 +12,6 @@ import { useTvText } from '../tvLang';
 import { LobbyPanel } from './LobbyPanel';
 import { LobbyPlayers } from './LobbyPlayers';
 import styles from './TvLobby.module.css';
-import { useCollections } from './useCollections';
 import { useJoinLink } from './useJoinLink';
 
 export const TvLobby = ({

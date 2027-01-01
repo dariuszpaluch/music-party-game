@@ -3,8 +3,9 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { CollectionPickStatus } from '../../shared/collections';
+import type { JoinedPlayer } from '../../shared/game';
 import { KvDocument, KvStore } from '../core';
-import { startTestParty, type TestParty } from '../testing/testParty';
+import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { createCollections } from './collectionRoutes';
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -82,6 +83,97 @@ describe('collection routes (host settings, fixture collections)', () => {
       error.mockRestore();
       rmSync(dir, { recursive: true });
     }
+  });
+});
+
+describe('the Collections of the Phone host', () => {
+  const COLLECTIONS = '/api/player/phone-host/collections';
+  const PICKED = { picked: ['fx-mixed', 'fx-sunny'] };
+  const NOT_PHONE_HOST = { status: 400, error: 'not-phone-host' };
+  let party: TestParty;
+  let kasia: JoinedPlayer;
+  let ola: JoinedPlayer;
+
+  const choosePhoneHost = (phoneHost: string | null) => party.send('/api/host/game/settings', { phoneHost });
+  const readAs = (player?: JoinedPlayer) =>
+    fetch(`${party.url}${COLLECTIONS}`, { headers: player ? { 'X-Player-Key': player.playerKey } : {} });
+  const onTv = async () => (await fetch(`${party.url}/api/host/collections`)).json() as Promise<CollectionPickStatus>;
+
+  beforeEach(async () => {
+    party = await startTestParty({ collectionsDir: FIXTURES });
+    kasia = await party.join('Kasia');
+    ola = await party.join('Ola');
+    await choosePhoneHost(kasia.playerId);
+  });
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await party.stop();
+  });
+
+  const expectedStatus = (picked: string[], deckSize: number) => ({
+    folderFound: true,
+    collections: [
+      { code: 'fx-oldies', name: 'Oldies', color: '#FFD23F', icon: 'vinyl', cards: 3 },
+      { code: 'fx-mixed', name: 'Mixed', color: '#DBC8A6', icon: 'vinyl', cards: 2 },
+      { code: 'fx-sunny', name: 'Sunny Days', color: '#FFA43A', icon: 'sun', cards: 10 },
+    ].map((collection) => ({ ...collection, available: true, broken: false })),
+    picked,
+    deckSize,
+    isSpotifyNeeded: true,
+  });
+
+  it('reads and chooses them, with nothing about the years or the Songs in the answers', async () => {
+    expect(await (await readAs(kasia)).json()).toEqual(expectedStatus(['fx-oldies'], 3));
+
+    const answer = await party.send(COLLECTIONS, PICKED, kasia);
+
+    expect(await answer.json()).toEqual(expectedStatus(PICKED.picked, 12));
+    expect((await onTv()).picked).toEqual(PICKED.picked);
+  });
+
+  it.each(['/songs', '/songs/switched-off-count', '/years'])('keeps %s closed', async (path) => {
+    const res = await fetch(`${party.url}/api/player/phone-host${path}`, {
+      headers: { 'X-Player-Key': kasia.playerKey },
+    });
+
+    expect(await errorOf(res)).toEqual({ status: 404, error: 'not-found' });
+  });
+
+  it('refuses a Collection that is not there, and keeps the choice', async () => {
+    expect(await errorOf(await party.send(COLLECTIONS, { picked: ['missing'] }, kasia))).toEqual({
+      status: 400,
+      error: 'collection-missing',
+    });
+    expect((await onTv()).picked).toEqual(['fx-oldies']);
+  });
+
+  it('refuses the read and the choice to any other Player key, before it reads the body', async () => {
+    const expectRefused = async (player?: JoinedPlayer): Promise<void> => {
+      expect(await errorOf(await readAs(player))).toEqual(NOT_PHONE_HOST);
+      expect(await errorOf(await party.send(COLLECTIONS, { not: 'a valid body' }, player))).toEqual(NOT_PHONE_HOST);
+    };
+
+    await expectRefused(ola);
+    await expectRefused();
+    await choosePhoneHost(null);
+    await expectRefused(kasia);
+    await choosePhoneHost(ola.playerId);
+    await party.remove(`/api/host/players/${ola.playerId}`);
+    await expectRefused(ola);
+    expect((await onTv()).picked).toEqual(['fx-oldies']);
+  });
+
+  it('refuses the choice when the Phone host changes in flight', async () => {
+    const readGame = KvDocument.prototype.get;
+    jest.spyOn(KvDocument.prototype, 'get').mockImplementationOnce(async function (this: KvDocument<unknown>) {
+      const stateBeforeTheChange = await readGame.call(this);
+      await choosePhoneHost(null);
+
+      return stateBeforeTheChange;
+    });
+
+    expect(await errorOf(await party.send(COLLECTIONS, PICKED, kasia))).toEqual(NOT_PHONE_HOST);
+    expect((await onTv()).picked).toEqual(['fx-oldies']);
   });
 });
 

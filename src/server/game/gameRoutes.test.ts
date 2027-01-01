@@ -1053,6 +1053,41 @@ describe('game routes (start, Answer, next)', () => {
       expect((await party.tvView()).settings.phoneHost).toBe(kasia.playerId);
     });
 
+    it('changes the Target in the Lobby, in the range of the TV, but not in a running game', async () => {
+      const { kasia } = await ready();
+      await choosePhoneHost(kasia.playerId);
+      const changeTarget = (target: number) => phoneHost('/game/target', kasia, { target });
+
+      expect((await changeTarget(4)).status).toBe(400);
+      expect((await changeTarget(21)).status).toBe(400);
+      expect((await changeTarget(5)).status).toBe(204);
+      expect((await party.tvView()).target).toBe(5);
+      expect((await changeTarget(20)).status).toBe(204);
+      expect((await party.tvView()).target).toBe(20);
+
+      await party.start();
+      expect(await errorOf(await changeTarget(7))).toEqual({ status: 400, error: 'already-started' });
+      expect((await party.tvView()).table?.target).toBe(20);
+    });
+
+    it('refuses a new Target when the choice of the Phone host changes in flight', async () => {
+      const { kasia } = await ready();
+      await choosePhoneHost(kasia.playerId);
+      const readGame = KvDocument.prototype.get;
+      jest.spyOn(KvDocument.prototype, 'get').mockImplementationOnce(async function (this: KvDocument<unknown>) {
+        const stateBeforeTheChange = await readGame.call(this);
+        await choosePhoneHost(null);
+
+        return stateBeforeTheChange;
+      });
+
+      expect(await errorOf(await phoneHost('/game/target', kasia, { target: 7 }))).toEqual({
+        status: 400,
+        error: 'not-phone-host',
+      });
+      expect((await party.tvView()).target).toBe(10);
+    });
+
     describe('refuses every action to a Player key that is not the Phone host', () => {
       const ACTIONS = [
         '/game/next',
@@ -1061,6 +1096,7 @@ describe('game routes (start, Answer, next)', () => {
         '/game/undo',
         '/game/omit-song',
         '/game/settings',
+        '/game/target',
         '/game/end-game',
         '/players',
       ];

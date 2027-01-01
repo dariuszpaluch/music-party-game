@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { expect, expectTokens, knowTitle, startGame, test } from './support';
-import { activePhones, setUpTable } from './table';
+import { activePhones, collectAnswers, FIXTURE_SPOTIFY_IDS, receivedBy, setUpTable } from './table';
 
 const turnCard = async (page: Page): Promise<{ title: string; artist: string; year: number }> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string; year: number };
@@ -228,5 +228,48 @@ test(
     await expect.poll(lastCall).toEqual({ action: 'setVolume', deviceId: 'sonos-salon', percent: 20 });
 
     await changeShows(tv.getByTestId('game-settings'), sheetMusic, ['sonos-kuchnia', '60', '10']);
+  },
+);
+
+test(
+  'the Phone host chooses the Collections and sets the Target in the Lobby, each screen shows the change of the other, and a game starts with them',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    const phoneHost = phones.Kasia;
+    const answers = collectAnswers(phoneHost);
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: 'Kasia' });
+    await tv.getByTestId('settings-close').click();
+    const sheet = phoneHost.getByTestId('host-sheet');
+    const phoneSum = sheet.getByTestId('collections-summary');
+    const tvSum = tv.getByTestId('collections-summary');
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await expect(phoneSum).toHaveText('2 kolekcje · 4 piosenki');
+    await expect(sheet.getByTestId('songs-open-lobby')).toHaveCount(0);
+
+    await sheet.getByTestId('collection-fx-sunny').click();
+    await expect(phoneSum).toHaveText('3 kolekcje · 13 piosenek');
+    await expect(tvSum).toHaveText('3 kolekcje · 13 piosenek');
+    await sheet.getByTestId('collection-fx-oldies').click();
+    await expect(tv.getByTestId('collection-fx-oldies')).toHaveAttribute('aria-pressed', 'false');
+
+    await tv.getByTestId('collection-fx-mixed').click();
+    await expect(phoneSum).toHaveText('1 kolekcja · 10 piosenek');
+
+    await sheet.getByTestId('target').fill('6');
+    await expect(tv.getByTestId('target-summary')).toHaveText('Gramy do 6 kart');
+
+    await phoneHost.setViewportSize({ width: 320, height: 568 });
+    expect(await sheet.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
+    const received = await receivedBy(phoneHost, answers);
+    expect(FIXTURE_SPOTIFY_IDS.filter((id) => received.includes(id))).toEqual([]);
+
+    await startGame(tv);
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await expect(sheet.getByTestId('next-turn')).toBeVisible();
+    await expect(sheet.getByTestId('collections')).toHaveCount(0);
+    await expect(sheet.getByTestId('target')).toHaveCount(0);
   },
 );

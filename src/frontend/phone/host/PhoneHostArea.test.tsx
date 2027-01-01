@@ -11,6 +11,7 @@ import {
   type PlayingPlayerView,
 } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
+import { fetchWithCollections } from '../../testing/fetchWithCollections';
 import { fetchWithMusic } from '../../testing/fetchWithMusic';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePhoneView } from '../../testing/viewFixtures';
@@ -44,13 +45,20 @@ const ENDED: EndedPlayerView = {
   selection: null,
   phoneHost: { undo: UNDO },
 };
+const LOBBY_BUTTONS = [
+  'collection-rock',
+  'collection-pop',
+  'collection-jazz',
+  'host-sheet-players',
+  'host-sheet-settings',
+];
 const otherPlayer = <View extends PlayerView>(view: View): View => ({ ...view, phoneHost: null });
 
 describe('PhoneHostArea', () => {
   const fetchMock = jest.fn();
   let screen: Mounted;
 
-  beforeAll(() => Object.assign(globalThis, { fetch: fetchWithMusic(fetchMock) }));
+  beforeAll(() => Object.assign(globalThis, { fetch: fetchWithCollections(fetchWithMusic(fetchMock)) }));
   beforeEach(() => {
     jest.useFakeTimers();
     fetchMock.mockReset().mockResolvedValue({ ok: true });
@@ -82,7 +90,7 @@ describe('PhoneHostArea', () => {
   };
 
   it.each([
-    ['the Lobby', LOBBY, ['host-sheet-players', 'host-sheet-settings']],
+    ['the Lobby', LOBBY, LOBBY_BUTTONS],
     [
       'a game',
       PLAYING,
@@ -171,7 +179,7 @@ describe('PhoneHostArea', () => {
       expect(sentUrls()).toEqual(['/api/player/phone-host/game/end-game']);
       await show(LOBBY);
 
-      expect(sheetButtons()).toEqual(['host-sheet-close', 'host-sheet-players', 'host-sheet-settings']);
+      expect(sheetButtons()).toEqual(['host-sheet-close', ...LOBBY_BUTTONS]);
 
       reloadPage();
       await show(LOBBY);

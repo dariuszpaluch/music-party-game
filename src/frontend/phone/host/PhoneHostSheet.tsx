@@ -18,7 +18,7 @@ type PhoneHostSheetProps = {
 const SheetContent = ({ view, isJudging, onClose }: PhoneHostSheetProps): ReactNode => {
   switch (view.phase) {
     case 'lobby':
-      return view.phoneHost && <LobbySheet players={view.players} sheetView={view.phoneHost} />;
+      return view.phoneHost && <LobbySheet players={view.players} target={view.target} sheetView={view.phoneHost} />;
     case 'playing':
       return (
         view.phoneHost && (

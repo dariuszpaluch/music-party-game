@@ -6,6 +6,7 @@ import { act } from 'react';
 import { DEFAULT_SETTINGS, type LobbyPlayerView, type PlayerView, type PlayingPlayerView } from '../../../shared/game';
 import type { MusicStatus } from '../../../shared/music';
 import { DICTIONARY } from '../../shared/i18n';
+import { fetchWithCollections } from '../../testing/fetchWithCollections';
 import { fetchWithMusic, WORKING_MUSIC } from '../../testing/fetchWithMusic';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
 import { makePhoneView } from '../../testing/viewFixtures';
@@ -48,7 +49,7 @@ describe('the music in the Host sheet', () => {
 
   beforeAll(() =>
     Object.assign(globalThis, {
-      fetch: fetchWithMusic(fetchMock, () => music),
+      fetch: fetchWithCollections(fetchWithMusic(fetchMock, () => music)),
     }),
   );
   beforeEach(() => {
