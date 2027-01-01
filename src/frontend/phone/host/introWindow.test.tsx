@@ -164,6 +164,55 @@ describe('the Intro window on the phone of the Phone host', () => {
   });
 
   it.each([
+    { refused: 'intro-over' as const, order: 'before the view', isAnswerFirst: true },
+    { refused: 'intro-over' as const, order: 'after the view', isAnswerFirst: false },
+    { refused: 'failed' as const, order: 'before the view', isAnswerFirst: true },
+    { refused: 'failed' as const, order: 'after the view', isAnswerFirst: false },
+  ])('"Wróć do lobby" opens the sheet in the Lobby also after $refused $order', async ({ refused, isAnswerFirst }) => {
+    await show(INTRO);
+    const answerStop = answerLater();
+    await click('intro-back-to-lobby');
+
+    if (isAnswerFirst) {
+      await answerStop(refused);
+      await show(LOBBY);
+    } else {
+      await show(LOBBY);
+      await answerStop(refused);
+    }
+
+    expect(openDialogs()).toEqual(['host-sheet']);
+  });
+
+  it.each([
+    { path: 'through the Lobby', views: [LOBBY, lobbyWith('intro-2')] },
+    { path: 'at once', views: [lobbyWith('intro-2')] },
+  ])('a slow answer to "Wróć do lobby" does not cover the next Intro that comes $path', async ({ views }) => {
+    await show(INTRO);
+    const answerStop = answerLater();
+    await click('intro-back-to-lobby');
+
+    for (const view of views) {
+      await show(view);
+    }
+
+    await answerStop(null);
+
+    expect(topDialog()).toBe('window-above-sheet');
+  });
+
+  it('opens no sheet over the reason when "Zaczynamy" is refused after a failed "Wróć do lobby"', async () => {
+    jest.mocked(postAction).mockResolvedValueOnce('failed').mockResolvedValueOnce('no-players');
+    await show(INTRO);
+    await click('intro-back-to-lobby');
+    await click('intro-go');
+    await show(LOBBY);
+
+    expect(openDialogs()).toEqual(['window-above-sheet']);
+    expect(alertText()).toBe(t.gameErrors['no-players']);
+  });
+
+  it.each([
     ['intro-go', 'failed' as const],
     ['intro-back-to-lobby', 'failed' as const],
     ['intro-back-to-lobby', 'already-started' as const],

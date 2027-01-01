@@ -51,9 +51,9 @@ export const PhoneHostArea = ({
   };
   const verdictActions = useHostActionsFor(hostControls);
   const introActions = useHostActionsFor(hostControls);
-  const introWindow = useIntroWindow(view, introActions);
   const hostedPhase = view.phoneHost ? view.phase : null;
   const [openInPhases, setOpenInPhases] = useState<readonly Phase[]>([]);
+  const introWindow = useIntroWindow(view, introActions, () => setOpenInPhases(['lobby']));
   const lastHostedPhase = useRef(hostedPhase);
   const resultsTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -102,7 +102,7 @@ export const PhoneHostArea = ({
   const isSheetOpen = hostedPhase !== null && openInPhases.includes(hostedPhase);
 
   return (
-    <PhoneHostContext.Provider value={{ verdictActions, introActions, openSheet, endGameWithOpenSheet }}>
+    <PhoneHostContext.Provider value={{ verdictActions, openSheet, endGameWithOpenSheet }}>
       <HostControlsContext.Provider value={view.phoneHost && hostControls}>
         {hostedPhase && hostedPhase !== 'playing' && (
           <div className={styles.bar}>
@@ -119,7 +119,7 @@ export const PhoneHostArea = ({
                   ? { view, verdict: openVerdict, onClose: () => setIsVerdictUnderSheet(true) }
                   : null
               }
-              intro={introWindow.content && { content: introWindow.content, onClose: introWindow.close }}
+              intro={introWindow.content && { ...introWindow, content: introWindow.content }}
             />
           </Suspense>
         )}

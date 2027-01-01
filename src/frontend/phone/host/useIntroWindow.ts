@@ -20,18 +20,29 @@ const contentOf = (introId: string | null, refusal: GameProblem | null): IntroWi
   return problem && { kind: 'refused', problem };
 };
 
-/**
- * What the Intro window of the Phone host shows, null when it is closed. `introActions`: the group of its buttons. A
- * window that the host closes stays closed for the same Intro, until `reopen`.
- */
+export type IntroWindowState = {
+  /** Null when the window is closed. */
+  content: IntroWindowContent | null;
+  isSending: boolean;
+  startGame: (introId: string) => void;
+  /** Opens the Host sheet when the view shows the Lobby, whatever the answer of the server is. */
+  goBackToLobby: (introId: string) => void;
+  /** The window stays closed for the same Intro, until `reopen`. */
+  close: () => void;
+  reopen: () => void;
+};
+
+/** The Intro window of the Phone host. `introActions`: the group of its buttons. */
 export const useIntroWindow = (
   view: PlayerView,
-  { problem, clearProblem }: HostActionGroup<'phoneHost'>,
-): { content: IntroWindowContent | null; close: () => void; reopen: () => void } => {
+  { actions, sending, problem, clearProblem }: HostActionGroup<'phoneHost'>,
+  openLobbySheet: () => void,
+): IntroWindowState => {
   const lobby = view.phase === 'lobby' ? view.phoneHost : null;
   const isHostedLobby = lobby !== null;
   const introId = lobby?.introId ?? null;
   const [closedIntroId, setClosedIntroId] = useState<string | null>(null);
+  const [introIdToLeave, setIntroIdToLeave] = useState<string | null>(null);
 
   useEffect(() => {
     if (introId !== null) {
@@ -45,6 +56,18 @@ export const useIntroWindow = (
     }
   }, [isHostedLobby, problem, clearProblem]);
 
+  useEffect(() => {
+    if (introIdToLeave === null || introIdToLeave === introId) {
+      return;
+    }
+
+    setIntroIdToLeave(null);
+
+    if (isHostedLobby && introId === null) {
+      openLobbySheet();
+    }
+  }, [introIdToLeave, introId, isHostedLobby, openLobbySheet]);
+
   const isClosed = !isHostedLobby || (introId !== null && introId === closedIntroId);
 
   const close = (): void => {
@@ -54,6 +77,15 @@ export const useIntroWindow = (
 
   return {
     content: isClosed ? null : contentOf(introId, problem),
+    isSending: sending,
+    startGame: (id) => {
+      setIntroIdToLeave(null);
+      void actions.startGame({ introId: id });
+    },
+    goBackToLobby: (id) => {
+      setIntroIdToLeave(id);
+      void actions.stopIntro({ introId: id });
+    },
     close,
     reopen: () => setClosedIntroId(null),
   };
