@@ -216,6 +216,27 @@ describe('the Intro window on the phone of the Phone host', () => {
     },
   );
 
+  it.each([
+    { refused: 'not-phone-host' as const, when: 'before the role comes back', isAnswerFirst: true },
+    { refused: 'not-phone-host' as const, when: 'after the role comes back', isAnswerFirst: false },
+    { refused: 'spotify-failed' as const, when: 'before the role comes back', isAnswerFirst: true },
+  ])('opens no window in the Lobby for $refused that comes $when', async ({ refused, isAnswerFirst }) => {
+    await show(INTRO);
+    const answerStart = answerLater();
+    await click('intro-go');
+    await show({ ...INTRO, phoneHost: null });
+
+    if (isAnswerFirst) {
+      await answerStart(refused);
+      await show(LOBBY);
+    } else {
+      await show(LOBBY);
+      await answerStart(refused);
+    }
+
+    expect(openDialogs()).toEqual([]);
+  });
+
   it('does not bring an old refusal back after a game', async () => {
     jest.mocked(postAction).mockResolvedValue('no-players');
     await show(INTRO);

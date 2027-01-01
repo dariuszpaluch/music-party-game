@@ -15,7 +15,7 @@ const contentOf = (introId: string | null, refusal: GameProblem | null): IntroWi
     return { kind: 'intro', introId, problem: refusal === 'intro-over' ? null : refusal };
   }
 
-  const problem = refusal === 'failed' ? null : startProblemOf(refusal);
+  const problem = refusal === 'failed' || refusal === 'not-phone-host' ? null : startProblemOf(refusal);
 
   return problem && { kind: 'refused', problem };
 };
@@ -34,10 +34,16 @@ export const useIntroWindow = (
   const [closedIntroId, setClosedIntroId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (introId !== null || !isHostedLobby) {
+    if (introId !== null) {
       clearProblem();
     }
-  }, [introId, isHostedLobby, clearProblem]);
+  }, [introId, clearProblem]);
+
+  useEffect(() => {
+    if (!isHostedLobby && problem !== null) {
+      clearProblem();
+    }
+  }, [isHostedLobby, problem, clearProblem]);
 
   const isClosed = !isHostedLobby || (introId !== null && introId === closedIntroId);
 
