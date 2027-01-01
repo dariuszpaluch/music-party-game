@@ -5,9 +5,11 @@ import { HostControlsContext, hostedGameOf, type HostControls } from '../../host
 import { useHostActionsFor } from '../../hostControls/useHostActions';
 import type { Dictionary } from '../../shared/i18n';
 import type { ActionResult } from '../../shared/useAction';
+import { openVerdictOf } from '../gameScreen';
 import { PhoneHostContext, type EndGame } from './phoneHost';
 import styles from './PhoneHostArea.module.css';
 import { PhoneHostButton } from './PhoneHostButton';
+import { VerdictWindow } from './VerdictWindow';
 
 type Phase = PlayerView['phase'];
 
@@ -65,9 +67,20 @@ export const PhoneHostArea = ({
     return () => clearTimeout(resultsTimeout.current);
   }, [hostedPhase]);
 
+  const openVerdict = view.phase === 'playing' ? openVerdictOf(view) : null;
+  const isVerdictOpen = openVerdict !== null;
+  const [isVerdictUnderSheet, setIsVerdictUnderSheet] = useState(false);
+
+  useEffect(() => {
+    if (!isVerdictOpen) {
+      setIsVerdictUnderSheet(false);
+    }
+  }, [isVerdictOpen]);
+
   const openSheet = (): void => {
     clearTimeout(resultsTimeout.current);
     setOpenInPhases([view.phase]);
+    setIsVerdictUnderSheet(isVerdictOpen);
   };
 
   const closeSheet = (): void => setOpenInPhases((phases) => (phases.includes(view.phase) ? [] : phases));
@@ -95,6 +108,9 @@ export const PhoneHostArea = ({
         {hostedPhase && openInPhases.includes(hostedPhase) && (
           <Suspense fallback={null}>
             <PhoneHostSheet view={view} isJudging={verdictActions.isJudging} onClose={closeSheet} />
+            {view.phase === 'playing' && !isVerdictUnderSheet && (
+              <VerdictWindow view={view} verdict={openVerdict} onClose={() => setIsVerdictUnderSheet(true)} />
+            )}
           </Suspense>
         )}
       </HostControlsContext.Provider>
