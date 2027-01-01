@@ -83,7 +83,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
                 >
                   {t.replaySong}
                 </Button>
-                <EndGameButton from="game" sending={sending} endGame={actions.endGame} />
+                <EndGameButton from="game" isSending={sending} endGame={actions.endGame} />
               </>
             )}
           </SettingsFooter>

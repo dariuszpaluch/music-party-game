@@ -23,8 +23,8 @@ describe('CollectionPicker', () => {
         <CollectionPicker
           collections={{
             status,
-            failed: false,
-            saving: false,
+            hasFailed: false,
+            isSaving: false,
             pick: jest.fn(),
             load: jest.fn(),
           }}

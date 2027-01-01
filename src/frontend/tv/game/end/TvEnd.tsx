@@ -68,7 +68,7 @@ export const TvEnd = ({
           </span>
         )}
         <UndoButton undo={undo} hostActions={hostActions} />
-        <EndGameButton from="results" sending={sending} endGame={actions.endGame} />
+        <EndGameButton from="results" isSending={sending} endGame={actions.endGame} />
       </footer>
     </div>
   );

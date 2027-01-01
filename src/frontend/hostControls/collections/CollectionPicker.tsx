@@ -15,10 +15,10 @@ export const CollectionPicker = ({
   children?: ReactNode;
 }): ReactNode => {
   const { t } = useHostControls();
-  const { status, failed, saving, pick } = collections;
+  const { status, hasFailed, isSaving, pick } = collections;
 
   if (!status) {
-    return failed ? (
+    return hasFailed ? (
       <p className={styles.problem} role="alert">
         {t.collectionsFailed}
       </p>
@@ -45,8 +45,8 @@ export const CollectionPicker = ({
                 color={color}
                 on={on}
                 data-testid={`collection-${code}`}
-                disabled={saving || !collection.available}
-                onClick={() => void pick(code, !on)}
+                disabled={isSaving || !collection.available}
+                onClick={() => void pick({ code, isChosen: !on })}
               />
             );
           })}
@@ -64,7 +64,7 @@ export const CollectionPicker = ({
           {t.collectionsFolderMissing}
         </p>
       )}
-      {failed && (
+      {hasFailed && (
         <p className={styles.problem} role="alert">
           {t.collectionsFailed}
         </p>

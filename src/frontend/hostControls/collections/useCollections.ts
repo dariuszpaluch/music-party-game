@@ -10,8 +10,8 @@ import { useHostControls, useHostRequests } from '../hostControls';
 export const useCollections = (version: string | undefined) => {
   const { urlOf, headers } = useHostRequests(useHostControls());
   const [status, setStatus] = useState<CollectionPickStatus>();
-  const [failed, setFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const latestRequest = useRef(0);
   const shownRequest = useRef(0);
 
@@ -32,10 +32,10 @@ export const useCollections = (version: string | undefined) => {
         .then((nextStatus) =>
           show(() => {
             setStatus(nextStatus);
-            setFailed(false);
+            setHasFailed(false);
           }),
         )
-        .catch(() => show(() => setFailed(true)));
+        .catch(() => show(() => setHasFailed(true)));
     },
     [urlOf],
   );
@@ -52,15 +52,15 @@ export const useCollections = (version: string | undefined) => {
   }, [version, load]);
 
   const pick = useCallback(
-    (code: CollectionCode, isChosen: boolean): Promise<void> => {
-      setSaving(true);
+    (choice: { code: CollectionCode; isChosen: boolean }): Promise<void> => {
+      setIsSaving(true);
 
-      return request(HOST_DATA_ACTIONS.chooseCollections.address, jsonPost({ code, isChosen }, headers)).finally(() =>
-        setSaving(false),
+      return request(HOST_DATA_ACTIONS.chooseCollections.address, jsonPost(choice, headers)).finally(() =>
+        setIsSaving(false),
       );
     },
     [request, headers],
   );
 
-  return { status, failed, saving, pick, load };
+  return { status, hasFailed, isSaving, pick, load };
 };

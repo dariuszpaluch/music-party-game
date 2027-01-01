@@ -5,14 +5,14 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { useHostControls } from './hostControls';
 import type { HostActions } from './useHostActions';
 
-/** Asks before it ends the game. `sending`: of the group of `endGame`; its screen shows the refusal. */
+/** Asks before it ends the game. `isSending`: of the group of `endGame`; its screen shows the refusal. */
 export const EndGameButton = ({
   from,
-  sending,
+  isSending,
   endGame,
 }: {
   from: 'results' | 'game';
-  sending: boolean;
+  isSending: boolean;
   endGame: HostActions<'phoneHost'>['endGame'];
 }): ReactNode => {
   const { t } = useHostControls();
@@ -41,7 +41,7 @@ export const EndGameButton = ({
         <ConfirmDialog
           title={isOnResults ? t.rankingEndGameTitle : t.confirmEndGame}
           lead={isOnResults ? t.rankingEndGameLead : t.confirmEndGameLead}
-          busy={sending}
+          busy={isSending}
           onConfirm={confirm}
           onCancel={() => setIsAsking(false)}
         />

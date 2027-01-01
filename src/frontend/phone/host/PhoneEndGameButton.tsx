@@ -14,5 +14,5 @@ export const PhoneEndGameButton = ({
 }): ReactNode => {
   const { endGameWithOpenSheet } = usePhoneHost();
 
-  return <EndGameButton from={from} sending={sending} endGame={() => endGameWithOpenSheet(actions.endGame)} />;
+  return <EndGameButton from={from} isSending={sending} endGame={() => endGameWithOpenSheet(actions.endGame)} />;
 };
