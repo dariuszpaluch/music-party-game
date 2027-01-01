@@ -10,7 +10,7 @@ One file per feature, with the sections What it does, Design, Code (1-3 entry po
 - [steal.md](steal.md) - the steal window, the thief, passing.
 - [game-end.md](game-end.md) - target, last round, tie-break, ranking, end screens.
 - [undo.md](undo.md) - "Cofnij ruch".
-- [host-controls.md](host-controls.md) - footer, music bar, settings window, players window, full screen.
+- [host-controls.md](host-controls.md) - footer, music bar, settings window, players window, full screen, the Phone host and the Host sheet.
 - [music.md](music.md) - the Music sources and their order, Song files on the TV, Spotify login, speaker, volume, covers.
 - [phoneless-players.md](phoneless-players.md) - Phoneless players: the host plays for them.
 - [intro-and-rules.md](intro-and-rules.md) - the intro and the rules screens.

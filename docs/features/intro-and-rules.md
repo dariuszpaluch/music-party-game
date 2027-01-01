@@ -18,7 +18,7 @@
 
 Design notes:
 - The rules and the intro do not pause the game. Use "Pauza" first to explain.
-- The phone rules screen has no step bars or loop.
+- The phone rules screen has only the texts, with no "Pokaż animację".
 - The Intro is not a game phase. The saved Lobby has `introId`: the id of the Intro that runs, or null. Everything that works in the Lobby works during the Intro too.
 - Each Intro has a new id, and "Zaczynamy", the end of the Intro and "Wróć do lobby" send it. The server refuses an id that is not the running one (`intro-over`). The TV does not show this refusal: another screen was faster, and the next view shows the result.
 - The start checks everything again after the Intro, because a player or a Collection can change during it. When it is refused, the server closes the Intro and the Lobby shows the reason.

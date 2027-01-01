@@ -1,6 +1,6 @@
 # Host controls
 
-The controls of the host on the TV page (`/admin`). How to run a party: [`../party.md`](../party.md).
+The controls of the host on the TV page (`/admin`) and in the Host sheet of the Phone host. How to run a party: [`../party.md`](../party.md).
 
 ## What it does
 
@@ -29,8 +29,8 @@ The controls of the host on the TV page (`/admin`). How to run a party: [`../par
 **Settings window** ("Ustawienia", lobby and game)
 - The title and the footer ("Gotowe" in the lobby, "Zamknij" in the game) are always in view. Only the part between them scrolls, with a visible scroll bar. The window is at most the screen height minus 48 px. The window on the phone of the Phone host does the same.
 - A refused change and a music problem show above the footer buttons, so they are in view when they appear. The messages of the year check stay in "Lata piosenek", under its button.
-- The same window in both. The target, the two volume sliders and the year check ("Lata piosenek") are lobby only, because the Collections and the target make the Deck.
-- Game only: the speaker picker and volumes (no "Test", it would stop the song), "Zagraj od nowa" (Replay song: plays the song again from the Song start) and "Zakończ grę" (End game: asks first, pauses the speaker, back to the lobby; the score is lost).
+- The same window in both. The two volume sliders are in both. The target and the year check ("Lata piosenek") are lobby only, because the Collections and the target make the Deck.
+- Game only: the speaker picker (no "Test", it would stop the song), "Zagraj od nowa" (Replay song: plays the song again from the Song start) and "Zakończ grę" (End game: asks first, pauses the speaker, back to the lobby; the score is lost).
 - Language: a PL / EN switch in the window header, the same as on the phone. The choice is kept in this browser (localStorage `music-party-tv-lang`, Polish by default) and changes every TV screen at once. The phones keep their own language.
 - A typed time is saved 400 ms after the last key or on blur. A moved slider is saved 300 ms after the last move or on release. A change that still waits is saved at once when the window closes. An invalid time is not saved: it goes back to the saved one. A time change applies from the next clock (`turn.md`).
 

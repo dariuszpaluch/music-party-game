@@ -123,12 +123,12 @@ The person who runs the game on the **TV** and acts for every **Phoneless player
 _PL_: host
 
 **Phone host**:
-A **Player** whom the **Host** chooses in the Settings to act as the **Host** from their **Phone**. The phone host gives the **Verdict** on the phone, also in their own **Turn**. There is at most one.
+A **Player** whom the **Host** chooses in the Settings to act as the **Host** from their **Phone**. The phone host uses the **Host sheet** for it, and gives the **Verdict** on the phone, also in their own **Turn**. There is at most one.
 _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the **Collections**, the **Target**, the **Speaker**, the two volumes, the Players and Settings windows, and the start of the game. Game: the Speaker, the volumes and the two windows, and Next, **Pause**, **Undo** and **Omit song**. Results: **Undo** and **End game**.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the **Collections**, the **Target**, the **Speaker**, the two volumes, the Players and Settings windows, and the start of the game. Game: the Speaker, the volumes and the two windows, and **Next**, **Pause**, **Undo** and **Omit song**. **End game** is in the Settings window then. Results: **Undo** and **End game**.
 _PL_: arkusz hosta
 
 **Active player**:
