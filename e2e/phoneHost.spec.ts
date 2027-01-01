@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, expectTokens, knowTitle, startGame, test } from './support';
+import { expect, expectTokens, knowTitle, meBar, startGame, stopPageClock, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_SPOTIFY_IDS, receivedBy, setUpTable } from './table';
 
 const turnCard = async (page: Page): Promise<{ title: string; artist: string; year: number }> =>
@@ -271,5 +271,57 @@ test(
     await expect(sheet.getByTestId('next-turn')).toBeVisible();
     await expect(sheet.getByTestId('collections')).toHaveCount(0);
     await expect(sheet.getByTestId('target')).toHaveCount(0);
+  },
+);
+
+test(
+  'the Phone host goes from the results to the first Turn of the next game with only the phone',
+  { tag: '@phone-only' },
+  async ({ page: phoneHost, party }) => {
+    const { tv, phones } = await setUpTable(party, phoneHost);
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: 'Kasia' });
+    await tv.getByTestId('settings-close').click();
+    await startGame(tv);
+    const sheet = phoneHost.getByTestId('host-sheet');
+
+    for (const nextButton of [/Następny/, /Pokaż wyniki/]) {
+      await party.endClock();
+      await phoneHost.getByTestId('host-sheet-open').click();
+      await expect(sheet.getByTestId('next-turn')).toContainText(nextButton);
+      await sheet.getByTestId('next-turn').click();
+      await expect(sheet).toHaveCount(0);
+    }
+
+    await expect(phoneHost.getByTestId('phone-end')).toBeVisible();
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await expect(tv.getByTestId('tv-end')).toBeVisible();
+    await stopPageClock(tv);
+
+    await sheet.getByTestId('ranking-end-game').click();
+    await sheet.getByTestId('confirm-yes').click();
+    await expect(phoneHost.getByTestId('phone-lobby')).toBeVisible();
+    await expect(sheet.getByTestId('collections-summary')).toHaveText('2 kolekcje · 4 piosenki');
+
+    for (const code of ['fx-sunny', 'fx-oldies', 'fx-mixed']) {
+      await sheet.getByTestId(`collection-${code}`).click();
+    }
+
+    await expect(sheet.getByTestId('collections-summary')).toHaveText('1 kolekcja · 10 piosenek');
+    await sheet.getByTestId('start-game').click();
+    await expect(tv.getByTestId('intro')).toBeVisible();
+    await phoneHost.getByTestId('window-above-sheet').getByTestId('intro-go').click();
+
+    await expect(phoneHost.getByTestId('phone-game')).toBeVisible();
+    await expect(phoneHost.getByTestId('window-above-sheet')).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
+    const { active } = await activePhones(tv, phones);
+    await expect(active.getByTestId('selection-timeline')).toBeVisible();
+    await expect(tv.getByTestId('tv-game')).toContainText('Sunny Days');
+
+    for (const phone of Object.values(phones)) {
+      await expect(meBar(phone)).toHaveAccessibleName(/Masz 1 kartę /);
+      await expectTokens(phone, 2);
+    }
   },
 );

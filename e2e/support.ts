@@ -213,6 +213,15 @@ export const startGame = async (tv: Page): Promise<void> => {
   await expect(tv.getByTestId('tv-game')).toBeVisible();
 };
 
+/** How long the Intro shows one scene. */
+export const SCENE_MS = 5_000;
+
+/** Stops the clock of the page, so the Intro does not go on while the test looks at it. */
+export const stopPageClock = async (tv: Page): Promise<void> => {
+  await tv.clock.install();
+  await tv.clock.pauseAt(Date.now() + SCENE_MS);
+};
+
 export const meBar = (phone: Page): Locator => phone.getByTestId('me-bar');
 
 export const expectTokens = async (phone: Page, tokens: number): Promise<void> =>

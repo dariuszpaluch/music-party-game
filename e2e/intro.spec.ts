@@ -1,17 +1,10 @@
 import type { Page } from '@playwright/test';
 
 import { SCENE_IDS } from '../src/frontend/shared/rules';
-import { expect, startGame, test } from './support';
+import { expect, SCENE_MS, startGame, stopPageClock, test } from './support';
 import { setUpTable } from './table';
 
 const MAX_BAR_PX = 64;
-const SCENE_MS = 5_000;
-
-/** Stops the clock of the page, so the Intro does not go on while the test looks at it. */
-const stopPageClock = async (tv: Page): Promise<void> => {
-  await tv.clock.install();
-  await tv.clock.pauseAt(Date.now() + SCENE_MS);
-};
 
 const playIntroToTheEnd = async (tv: Page): Promise<void> => {
   for (const id of SCENE_IDS) {
