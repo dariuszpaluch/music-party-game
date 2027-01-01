@@ -3,6 +3,8 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, expectTokens, knowTitle, meBar, startGame, stopPageClock, test } from './support';
 import { activePhones, collectAnswers, FIXTURE_SPOTIFY_IDS, receivedBy, setUpTable } from './table';
 
+const RESULTS_SHEET_DELAY_MS = 5_000;
+
 const turnCard = async (page: Page): Promise<{ title: string; artist: string; year: number }> =>
   (await (await page.request.get('/__e2e/turn-card')).json()) as { title: string; artist: string; year: number };
 
@@ -285,18 +287,25 @@ test(
     await startGame(tv);
     const sheet = phoneHost.getByTestId('host-sheet');
 
-    for (const nextButton of [/Następny/, /Pokaż wyniki/]) {
+    const pressNext = async (text: RegExp): Promise<void> => {
       await party.endClock();
       await phoneHost.getByTestId('host-sheet-open').click();
-      await expect(sheet.getByTestId('next-turn')).toContainText(nextButton);
+      await expect(sheet.getByTestId('next-turn')).toContainText(text);
       await sheet.getByTestId('next-turn').click();
       await expect(sheet).toHaveCount(0);
-    }
+    };
+
+    await pressNext(/Następny/);
+    await stopPageClock(phoneHost);
+    await pressNext(/Pokaż wyniki/);
 
     await expect(phoneHost.getByTestId('phone-end')).toBeVisible();
-    await phoneHost.getByTestId('host-sheet-open').click();
     await expect(tv.getByTestId('tv-end')).toBeVisible();
     await stopPageClock(tv);
+    await expect(sheet).toHaveCount(0);
+    await phoneHost.clock.runFor(RESULTS_SHEET_DELAY_MS);
+    await expect(sheet).toBeVisible();
+    await phoneHost.clock.resume();
 
     await sheet.getByTestId('ranking-end-game').click();
     await sheet.getByTestId('confirm-yes').click();
