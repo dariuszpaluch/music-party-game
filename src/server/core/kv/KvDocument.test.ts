@@ -17,7 +17,7 @@ describe('KvDocument', () => {
 
   beforeEach(() => {
     store = new KvStore(':memory:');
-    document = new KvDocument(store, 'songEdits', schema, () => 0);
+    document = new KvDocument(store, 'songEdits', { schema, defaults: () => 0 });
   });
   afterEach(() => {
     jest.restoreAllMocks();
@@ -101,12 +101,10 @@ describe('KvDocument', () => {
   });
 
   test('an in-place object update with a failed write leaves memory unchanged and no phantom changes', async () => {
-    const objectDocument = new KvDocument<{ songs: string[] }>(
-      store,
-      'songEdits',
-      { parse: (raw) => raw as { songs: string[] } },
-      () => ({ songs: [] }),
-    );
+    const objectDocument = new KvDocument<{ songs: string[] }>(store, 'songEdits', {
+      schema: { parse: (raw) => raw as { songs: string[] } },
+      defaults: () => ({ songs: [] }),
+    });
     await objectDocument.set({ songs: ['a'] });
     jest.spyOn(store, 'put').mockRejectedValueOnce(new Error('disk full'));
 
@@ -166,7 +164,8 @@ describe('KvDocument', () => {
         return { revealVolume: raw.revealVolume };
       },
     };
-    const musicDocument = () => new KvDocument(store, 'music', musicSchema, () => ({ revealVolume: 0 }));
+    const musicDocument = () =>
+      new KvDocument(store, 'music', { schema: musicSchema, defaults: () => ({ revealVolume: 0 }) });
 
     test('an old value reads with the new key, and a write saves it with its version', async () => {
       await store.put('music', { volume: 20 });
@@ -179,7 +178,7 @@ describe('KvDocument', () => {
 
     test('a document without a value under its key reads its former key', async () => {
       await store.put(SAVED_RENAMES.collections.formerKey, 30);
-      expect(await new KvDocument(store, 'collections', schema, () => 0).get()).toBe(30);
+      expect(await new KvDocument(store, 'collections', { schema, defaults: () => 0 }).get()).toBe(30);
     });
 
     test('a value saved by a newer build is refused and not written back with an older version', async () => {

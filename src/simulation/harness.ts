@@ -9,6 +9,7 @@ import { createFakeMusic } from '../server/music/fakeMusic';
 import { startTestParty } from '../server/testing/testParty';
 import type { CollectionCode } from '../shared/collections';
 import { MAX_TARGET, MIN_TARGET, PLAYER_KEY_HEADER, type JoinedPlayer } from '../shared/game';
+import type { HostActionRow } from '../shared/hostActions';
 import { openTvWithSound } from './songFileTv';
 import { BIG_COLLECTIONS, createFakeSongData, musicDirOf, SMALL_COLLECTIONS, spotifyFails } from './testCollections';
 
@@ -106,7 +107,9 @@ export type Sim = {
   /** Every Song file event that the TV got since the start, as text. Throws when the TV lost its stream. */
   songFileEvents: () => string;
   /** With a token it is a phone's request, without one the host's. */
-  send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
+  send: (apiPath: string, body?: object, playerKey?: string, method?: HostActionRow['method']) => Promise<Response>;
+  /** Starts the Intro and ends it at once. */
+  start: () => Promise<Response>;
   clockRunsOut: () => Promise<boolean>;
   /** Milliseconds since 1970. */
   now: () => number;
@@ -193,13 +196,13 @@ export const startSim = async (
     apiPath: string,
     body: object = {},
     playerKey?: string,
-    method: 'POST' | 'DELETE' = 'POST',
+    method: HostActionRow['method'] = 'post',
   ): Promise<Response> =>
     fetch(`${url}/api${apiPath}`, {
-      method,
+      method: method.toUpperCase(),
       redirect: 'manual',
       headers: { 'Content-Type': 'application/json', ...(playerKey ? { [PLAYER_KEY_HEADER]: playerKey } : {}) },
-      body: JSON.stringify(body),
+      body: method === 'get' ? undefined : JSON.stringify(body),
     });
 
   const read = async (apiPath: string, playerKey?: string): Promise<string> => {
@@ -236,9 +239,9 @@ export const startSim = async (
     const songFileEvents = await openTvWithSound(url, closing.signal);
     await loginToSpotify();
     await ok(send('/host/music/speaker', { deviceId: SPEAKER }));
-    await ok(send('/host/collections', { picked: setup.collections }));
+    await party.chooseCollections(setup.collections);
     await ok(send('/host/game/target', { target: setup.target }));
-    await ok(send('/host/game/start'));
+    await ok(party.start());
     await settle();
 
     const clockRunsOut = async (): Promise<boolean> => {
@@ -292,6 +295,7 @@ export const startSim = async (
       read,
       songFileEvents,
       send,
+      start: party.start,
       clockRunsOut,
       now: () => nowMs,
       passTime,

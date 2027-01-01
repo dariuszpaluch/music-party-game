@@ -35,10 +35,20 @@
 }
 
 .buttons {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-self: stretch;
+}
+
+.buttons > button {
+  flex: 1 0 auto;
+}
+
+@media (max-width: 480px) {
+  .buttons > button {
+    --btn-px: 14px;
+  }
 }
 
 .problem {

@@ -59,7 +59,7 @@ const canLoadUpTo = (state: GameState, min: number): boolean =>
 export const createDeckLoader = ({
   game,
   saveChange,
-  cards,
+  songs,
   switchedOff,
   songData,
   songFileData,
@@ -67,7 +67,8 @@ export const createDeckLoader = ({
 }: {
   game: GameDocument;
   saveChange: ChangeGame;
-  cards: () => Promise<Song[]>;
+  /** The Songs that a game can have, whatever Collections are picked now: the Deck loses a queued Song that is not here. */
+  songs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   songData: MusicBackend['track'];
   /** Null when the file or its tags cannot be read. */
@@ -126,8 +127,8 @@ export const createDeckLoader = ({
 
   const fillTo = async (min: number): Promise<'done' | 'stopped'> => {
     let failures = 0;
-    let deck: Song[] = [];
-    let changeCountOfDeck: number | undefined;
+    let catalog: Song[] = [];
+    let changeCountOfCatalog: number | undefined;
     let builds = { songId: '', count: 0 };
     let lastData: { spotifyId: string; data: SpotifyTrack | null } | undefined;
 
@@ -146,17 +147,17 @@ export const createDeckLoader = ({
         return 'done';
       }
 
-      if (changeCountOfDeck !== changeCount) {
-        changeCountOfDeck = changeCount;
-        deck = await cards();
+      if (changeCountOfCatalog !== changeCount) {
+        changeCountOfCatalog = changeCount;
+        catalog = await songs();
       }
 
       const { upcoming } = state.table;
-      const song = deck.find(({ songId }) => songId === upcoming[0]);
+      const song = catalog.find(({ songId }) => songId === upcoming[0]);
 
       if (!song) {
-        const idsInDeck = new Set(deck.map(({ songId }) => songId));
-        const missing = upcoming.filter((songId) => !idsInDeck.has(songId));
+        const idsInCatalog = new Set(catalog.map(({ songId }) => songId));
+        const missing = upcoming.filter((songId) => !idsInCatalog.has(songId));
         await saveChange((current) => removeFromDeck(current, missing));
 
         continue;
@@ -189,7 +190,7 @@ export const createDeckLoader = ({
       const card = loaded === NEEDS_LOGIN ? null : loaded;
 
       await saveChange((current) => {
-        const hasLatestEdits = changeCountOfDeck === changeCount;
+        const hasLatestEdits = changeCountOfCatalog === changeCount;
 
         return hasLatestEdits || isLastBuild ? takeLoaded(current, song.songId, card) : current;
       });
@@ -246,7 +247,7 @@ export const createDeckLoader = ({
             if (changeCountOfEdits !== changeCount && readsOfEdits < MAX_READS_OF_EDITS) {
               readsOfEdits += 1;
               changeCountOfEdits = changeCount;
-              loaded = withEditsOf(await cards(), loaded);
+              loaded = withEditsOf(await songs(), loaded);
 
               continue;
             }

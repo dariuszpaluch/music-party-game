@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type FocusEvent, type ReactNode } from 'react';
 
 import { CLOCK_MAX_S, CLOCK_MIN_S, CLOCK_STEP_S, type ClockSetting } from '../../../shared/game';
 import { useDebounce } from '../../shared/useDebounce';
@@ -11,6 +11,9 @@ const TYPE_DEBOUNCE_MS = 400;
 
 const isValidTime = (seconds: number): boolean =>
   Number.isInteger(seconds) && seconds >= CLOCK_MIN_S && seconds <= CLOCK_MAX_S;
+
+const isLeftForAnotherWindow = ({ currentTarget, relatedTarget }: FocusEvent): boolean =>
+  relatedTarget !== null && !currentTarget.closest('dialog')?.contains(relatedTarget);
 
 export const TimeField = ({
   clock,
@@ -43,10 +46,10 @@ export const TimeField = ({
     }
   };
 
-  const leaveField = (): void => {
+  const leaveField = (event: FocusEvent): void => {
     sendNow();
 
-    if (!isValid) {
+    if (!isValid && !isLeftForAnotherWindow(event)) {
       setText(String(saved));
     }
   };

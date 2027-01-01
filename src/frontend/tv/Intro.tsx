@@ -1,11 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { DEFAULT_SETTINGS, START_TOKENS, type GameSettings } from '../../shared/game';
 import type { Dictionary } from '../shared/i18n';
 import { buildIntroScenes, type SceneId } from '../shared/rules';
 import { yearColor } from '../shared/timeline';
 import { Avatar } from '../ui/Avatar';
-import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
@@ -171,24 +170,43 @@ const PICTURES: Record<SceneId, (t: Dictionary, target: number) => ReactNode> = 
   ),
 };
 
+const SCENE_MS = 5_000;
+
+/** `onEnd` runs once, after the last scene. `children` are the buttons under the scenes. */
 export const Intro = ({
   settings = DEFAULT_SETTINGS,
   target,
-  onClose,
+  onEnd,
+  children,
 }: {
   settings?: GameSettings;
   target: number;
-  onClose: () => void;
+  onEnd: () => void;
+  children: ReactNode;
 }): ReactNode => {
   const t = useTvText();
   const scenes = buildIntroScenes(t.lang, settings.times, target);
   const reduced = useReducedMotion();
   const [current, setCurrent] = useState(0);
-  const [loopStart, setLoopStart] = useState(0);
+  const [run, setRun] = useState({ firstScene: 0, count: 0 });
+
+  const endScene = useEffectEvent((): void => {
+    if (current === scenes.length - 1) {
+      onEnd();
+    } else {
+      setCurrent(current + 1);
+    }
+  });
+
+  useEffect(() => {
+    const sceneEnd = setTimeout(endScene, SCENE_MS);
+
+    return () => clearTimeout(sceneEnd);
+  }, [current, run]);
 
   const show = (i: number): void => {
     setCurrent(i);
-    setLoopStart(i);
+    setRun(({ count }) => ({ firstScene: i, count: count + 1 }));
   };
 
   return (
@@ -198,14 +216,14 @@ export const Intro = ({
       aria-label={t.introTitle}
       data-testid="intro"
       data-led="off"
-      style={{ '--start': loopStart } as Vars}
+      style={{ '--start': run.firstScene } as Vars}
     >
       <header className={styles.header}>
         <div className={styles.headTitle}>
           <Logo sign={false} />
           <span>{t.introTitle}</span>
         </div>
-        <ol key={loopStart} className={styles.steps} aria-label={t.introSteps}>
+        <ol key={run.count} className={styles.steps} aria-label={t.introSteps}>
           {scenes.map((scene, i) => (
             <li key={scene.id} className={styles.dot} style={{ '--i': i } as Vars}>
               <button
@@ -223,7 +241,7 @@ export const Intro = ({
           ))}
         </ol>
       </header>
-      <div key={loopStart} className={styles.stage}>
+      <div key={run.count} className={styles.stage}>
         {scenes.map((scene, i) => (
           <section
             key={scene.id}
@@ -243,14 +261,7 @@ export const Intro = ({
         ))}
       </div>
       <footer className={styles.footer}>
-        <div className={styles.buttons}>
-          <Button variant="secondary" data-testid="intro-skip" onClick={onClose}>
-            {t.introSkip}
-          </Button>
-          <Button variant="primary" iconRight="chevron-right" data-testid="intro-go" onClick={onClose}>
-            {t.introGo}
-          </Button>
-        </div>
+        <div className={styles.buttons}>{children}</div>
       </footer>
     </div>
   );

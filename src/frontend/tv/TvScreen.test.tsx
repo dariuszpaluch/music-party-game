@@ -3,7 +3,13 @@
  */
 import { act } from 'react';
 
-import { DEFAULT_SETTINGS, type NextView, type PlayingTvView, type TableView } from '../../shared/game';
+import {
+  DEFAULT_SETTINGS,
+  type LobbyTvView,
+  type NextView,
+  type PlayingTvView,
+  type TableView,
+} from '../../shared/game';
 import type { SongFileEvent } from '../../shared/music';
 import { useViewStream } from '../shared/useViewStream';
 import { installWakeLock, removeWakeLock } from '../testing/fakeWakeLock';
@@ -33,12 +39,14 @@ const VIEW: PlayingTvView = {
   problem: 'speaker-offline',
   songDurationMs: null,
   songPlayId: null,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: true,
+  introId: null,
 };
 const REVEALED = makeRevealedTurn({
   position: 0,
@@ -267,5 +275,42 @@ describe('the screen of the TV', () => {
     await act(async () => screen.rerender(<TvScreen />));
     expect(wakeLock.held()).toBe(1);
     expect(wakeLock.requests).toHaveLength(1);
+  });
+});
+
+describe('the Intro that another screen starts', () => {
+  const LOBBY: LobbyTvView = {
+    ...VIEW,
+    phase: 'lobby',
+    undo: null,
+    table: null,
+    turnId: null,
+    problem: null,
+    songDurationMs: null,
+    songPlayId: null,
+    revealedSpotifyId: null,
+    next: null,
+    canOmitSong: false,
+  };
+
+  it.each([
+    ['settings-open', 'lobby-settings'],
+    ['rules-open', 'rules-screen'],
+  ])('covers the window of %s, and the window is back after the return to the Lobby', (button, openWindow) => {
+    const showIntro = (introId: string | null) =>
+      jest.mocked(useViewStream).mockReturnValue({ ...LOBBY, introId } satisfies LobbyTvView);
+    showIntro(null);
+    const { byTestId, rerender } = mount(<TvScreen />);
+    act(() => byTestId(button)?.click());
+    const shown = () => ({ intro: byTestId('intro') !== null, window: byTestId(openWindow) !== null });
+    expect(shown()).toEqual({ intro: false, window: true });
+
+    showIntro('intro-1');
+    rerender(<TvScreen />);
+    expect(shown()).toEqual({ intro: true, window: false });
+
+    showIntro(null);
+    rerender(<TvScreen />);
+    expect(shown()).toEqual({ intro: false, window: true });
   });
 });

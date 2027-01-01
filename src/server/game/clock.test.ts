@@ -69,8 +69,8 @@ describe('the Selection clock', () => {
       confirmedSelection: null,
       selection: 1,
     });
-    expect(playerView(withSelection, 'p2', NOW)).toMatchObject({ selection: 1 });
-    expect(playerView(withSelection, 'p1', NOW)).toMatchObject({ selection: null });
+    expect(playerView(withSelection, 'p2', { nowMs: NOW })).toMatchObject({ selection: 1 });
+    expect(playerView(withSelection, 'p1', { nowMs: NOW })).toMatchObject({ selection: null });
 
     const done = finishClocks(withSelection, NOW + SELECTION_MS)!;
     expect(tick(withSelection, NOW + SELECTION_MS).undo).toEqual(withSelection.undo);

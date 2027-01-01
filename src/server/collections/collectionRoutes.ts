@@ -1,9 +1,11 @@
-import express from 'express';
+import type { Response } from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { Song, CollectionPickStatus, CollectionCode, CollectionStatus } from '../../shared/collections';
+import type { HostSender } from '../../shared/hostActions';
 import { HttpError, KvDocument, parseWith, type Kv } from '../core';
+import type { HostActionRoutes } from '../player/hostActionRoutes';
 import type { PlayHistory } from '../songs/playHistory';
 import type { SongEdits } from '../songs/songEdits';
 import { applyEdits } from '../songs/songEdits';
@@ -22,9 +24,42 @@ const countsOf = (
   return { cards: playable.length, allYearsConfirmed: playable.length > 0 && playable.every(isConfirmedYear) };
 };
 
-const pickSchema = z.object({ picked: z.array(z.string()) });
+const forPhoneHost = ({
+  folderFound,
+  collections,
+  picked,
+  deckSize,
+  isSpotifyNeeded,
+}: CollectionPickStatus): CollectionPickStatus => ({
+  folderFound,
+  collections: collections.map(({ code, name, color, icon, available, broken, cards }) => ({
+    code,
+    name,
+    color,
+    icon,
+    available,
+    broken,
+    cards,
+  })),
+  picked,
+  deckSize,
+  isSpotifyNeeded,
+});
+
+const pickSchema = z.object({ code: z.string(), isChosen: z.boolean() });
 const settingsSchema = z.object({ picked: z.array(z.string()).nullable() });
 type CollectionPickSettings = z.infer<typeof settingsSchema>;
+
+const pickedOf = (
+  { picked: saved }: CollectionPickSettings,
+  collections: readonly Pick<LoadedCollection, 'code' | 'available'>[],
+): CollectionCode[] => {
+  const available = collections.filter((collection) => collection.available).map(({ code }) => code);
+
+  return saved === null
+    ? available.slice(0, 1)
+    : savedCodes(saved, collections).filter((code) => available.includes(code));
+};
 
 export const createCollections = ({
   store,
@@ -43,21 +78,18 @@ export const createCollections = ({
   /** Runs after the host saved the chosen Collections, before the answer. */
   afterCollectionChoice?: () => Promise<void>;
 }) => {
-  const settings = new KvDocument<CollectionPickSettings>(store, 'collections', settingsSchema, () => ({
-    picked: null,
-  }));
+  const settings = new KvDocument<CollectionPickSettings>(store, 'collections', {
+    schema: settingsSchema,
+    defaults: () => ({
+      picked: null,
+    }),
+  });
 
   const current = async () => {
     const loaded = await loadCollections(dir, { hasSongFiles });
     loaded.collections = applyEdits(loaded.collections, await edits());
-    const available = loaded.collections.filter((collection) => collection.available).map(({ code }) => code);
-    const saved = (await settings.get()).picked;
-    const picked =
-      saved === null
-        ? available.slice(0, 1)
-        : savedCodes(saved, loaded.collections).filter((code) => available.includes(code));
 
-    return { ...loaded, picked };
+    return { ...loaded, picked: pickedOf(await settings.get(), loaded.collections) };
   };
 
   const status = async (): Promise<CollectionPickStatus> => {
@@ -102,24 +134,55 @@ export const createCollections = ({
     };
   };
 
-  const host = express.Router();
-  host.get('/collections', async (_req, res) => void res.json(await status()));
-  host.post('/collections', async (req, res) => {
-    const { picked } = parseWith(pickSchema, req.body);
-    const { collections } = await loadCollections(dir, { hasSongFiles });
+  const switchedOnSongs = async (): Promise<Song[]> => {
+    const { collections, picked } = await current();
+    const isChosen = ({ code }: LoadedCollection): boolean => picked.includes(code);
+    const pickedFirst = [...collections.filter(isChosen), ...collections.filter((collection) => !isChosen(collection))];
 
-    const everyPickedHasAFile = picked.every((code) =>
-      collections.some((collection) => collection.code === code && collection.available),
-    );
+    return buildDeck(
+      pickedFirst,
+      pickedFirst.map(({ code }) => code),
+      Math.random,
+      await switchedOff(),
+    ).cards;
+  };
 
-    if (!everyPickedHasAFile) {
-      throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'collection-missing');
-    }
+  const sendStatus = async (res: Response, by: HostSender): Promise<void> => {
+    const forTv = await status();
+    res.json(by === 'tv' ? forTv : forPhoneHost(forTv));
+  };
 
-    await settings.set({ picked: [...new Set(picked)] });
-    await afterCollectionChoice();
-    res.json(await status());
-  });
+  const addHostActions = (hostActions: HostActionRoutes): void => {
+    hostActions.add('readCollections', (_req, res, { by }) => sendStatus(res, by));
+    hostActions.add('chooseCollections', async (req, res, { by, checkSender }) => {
+      const { code, isChosen } = parseWith(pickSchema, req.body);
+      const { collections } = await loadCollections(dir, { hasSongFiles });
 
-  return { host, buildGameDeck, catalog: current };
+      const isAvailable = collections.some((collection) => collection.code === code && collection.available);
+
+      if (isChosen && !isAvailable) {
+        throw new HttpError(constants.HTTP_STATUS_BAD_REQUEST, 'collection-missing');
+      }
+
+      await settings.update(async (saved) => {
+        await checkSender();
+        const others = pickedOf(saved, collections).filter((picked) => picked !== code);
+
+        return { picked: isChosen ? [...others, code] : others };
+      });
+      await afterCollectionChoice();
+      await sendStatus(res, by);
+    });
+  };
+
+  return {
+    addHostActions,
+    buildGameDeck,
+    /**
+     * Every Song of the folder that is not a Switched-off song, in no order, whatever Collections are picked. A Song in
+     * several files has the title and the artist of a picked one.
+     */
+    switchedOnSongs,
+    catalog: current,
+  };
 };

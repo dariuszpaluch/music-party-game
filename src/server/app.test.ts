@@ -212,17 +212,16 @@ describe('app', () => {
         });
 
         for (const hostOnly of [
-          '/game/start',
-          '/game/end-game',
-          '/game/target',
           '/game/seek',
           '/game/replay-song',
           '/game/retry',
           '/game/stop-auto-advance',
           '/game/host-play/trade',
-          '/collections',
+          '/songs/switch',
           '/songs/switched-off-count',
-          '/music/speaker',
+          '/years/check',
+          '/music/test',
+          '/spotify/login',
           '/session',
         ]) {
           expect({ hostOnly, ...(await errorOf(await postAs(`/api/player/phone-host${hostOnly}`))) }).toEqual({
@@ -359,6 +358,10 @@ describe('app', () => {
         problem: null,
         songDurationMs: null,
         songPlayId: null,
+        hostDataVersions: {
+          collections: expect.any(String),
+          music: expect.any(String),
+        },
         revealedSpotifyId: null,
         target: 10,
         settings: DEFAULT_SETTINGS,
@@ -366,6 +369,7 @@ describe('app', () => {
         undo: null,
         next: null,
         canOmitSong: false,
+        introId: null,
       });
       const kasia = await party.join('Kasia');
       expect(((await tv.next()) as TvView).players.map((p) => p.name)).toEqual(['Kasia']);

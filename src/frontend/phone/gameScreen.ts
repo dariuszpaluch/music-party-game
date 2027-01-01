@@ -13,6 +13,8 @@ import type { SpendAction } from './turn/SpendActions';
 type Result = { reveal: RevealView; active: PublicPlayer };
 type Thief = NonNullable<StealWindow['thief']>;
 export type ClaimedSteal = StealWindow & { thief: Thief };
+/** A Verdict that waits for me, the Phone host. `active`: the player who gave the Answer. */
+export type OpenVerdict = { reveal: AnsweredRevealView; active: PublicPlayer };
 type InSteal = { active: PublicPlayer; steal: StealWindow; activeConfirmedSelection: number };
 
 /**
@@ -28,7 +30,7 @@ export type GameScreen =
   | { kind: 'wait' | 'passed'; active: PublicPlayer }
   | { kind: 'say' | 'type'; position: number; cardKey: string; clock: ClockView<PlacingClock> | null }
   | ({ kind: 'good' | 'bad' | 'stealWon' | 'stealLost' | 'reveal' } & Result)
-  | { kind: 'verdict'; reveal: AnsweredRevealView; active: PublicPlayer }
+  | ({ kind: 'verdict' } & OpenVerdict)
   | ({ kind: 'steal' } & InSteal)
   | ({ kind: 'thiefSelection'; clock: ClockView<StealingClock> | null } & InSteal)
   | { kind: 'stealDone'; active: PublicPlayer; confirmedSelection: number | null }
@@ -113,9 +115,25 @@ const othersTurn = (view: PlayingPlayerView, active: PublicPlayer): GameScreen =
   return { kind: 'stealDone', active, confirmedSelection: mine?.position ?? null };
 };
 
+const activePlayerOf = ({ me, players, table: { turn } }: PlayingPlayerView): PublicPlayer | undefined =>
+  turn.playerId === me.id ? me : players.find(({ id }) => id === turn.playerId);
+
+/** Null: I am not the Phone host, no Verdict is open, or a Pause holds it back. */
+export const openVerdictOf = (view: PlayingPlayerView): OpenVerdict | null => {
+  const { turn, paused } = view.table;
+
+  if (!view.phoneHost || paused || turn.step !== 'revealed' || turn.position === null) {
+    return null;
+  }
+
+  const active = activePlayerOf(view);
+
+  return active && turn.reveal.answer.verdict === 'pending' ? { reveal: turn.reveal, active } : null;
+};
+
 /** Chooses the phone screen. `asking` is the Skip or Trade question that I opened. Null: the view has no active player. */
 export const gameScreen = (view: PlayingPlayerView, asking: SpendAction | null = null): GameScreen | null => {
-  const { me, players, table } = view;
+  const { me, table } = view;
   const { turn } = table;
 
   if (table.paused) {
@@ -126,17 +144,17 @@ export const gameScreen = (view: PlayingPlayerView, asking: SpendAction | null =
     return { kind: 'trade' };
   }
 
-  const active = turn.playerId === me.id ? me : players.find(({ id }) => id === turn.playerId);
+  const verdict = openVerdictOf(view);
 
-  const answeredReveal = turn.step === 'revealed' && turn.position !== null ? turn.reveal : null;
-
-  if (view.phoneHost && active && answeredReveal?.answer.verdict === 'pending') {
-    return { kind: 'verdict', reveal: answeredReveal, active };
+  if (verdict) {
+    return { kind: 'verdict', ...verdict };
   }
 
   if (turn.playerId === me.id) {
     return myTurn(view, asking);
   }
+
+  const active = activePlayerOf(view);
 
   return active ? othersTurn(view, active) : null;
 };

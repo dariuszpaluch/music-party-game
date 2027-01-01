@@ -3,7 +3,7 @@ import { constants } from 'http2';
 import type { AddressInfo } from 'net';
 import path from 'path';
 
-import type { CollectionCode } from '../../shared/collections';
+import type { CollectionCode, CollectionPickStatus } from '../../shared/collections';
 import { PLAYER_KEY_HEADER, type JoinedPlayer, type PlayerView, type TvView } from '../../shared/game';
 import { createApp, stopApp, whenDeckIdle, type AppOptions } from '../app';
 import { KvStore } from '../core';
@@ -43,8 +43,12 @@ export type TestParty = {
   join: (name: string) => Promise<JoinedPlayer>;
   /** Throws when the login fails. To test a failed login, request its routes. */
   loginToSpotify: () => Promise<void>;
+  /** Chooses exactly these Collections, with one request for each change. Throws when one is refused. */
+  chooseCollections: (codes: CollectionCode[]) => Promise<CollectionPickStatus>;
   /** Fills the Lobby up to the click on start: players, Spotify login, speaker, Collections. Returns `players` in the given order. */
   readyToStart: (guests: Guests) => Promise<JoinedPlayer[]>;
+  /** Starts the Intro and ends it at once. Gives the first refused answer. */
+  start: () => Promise<Response>;
   /** `readyToStart`, then starts the game. */
   startGame: (guests: Guests) => Promise<JoinedPlayer[]>;
   /** The stored game, with the secrets that no view shows. */
@@ -145,6 +149,19 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     }
   };
 
+  const chooseCollections: TestParty['chooseCollections'] = async (codes) => {
+    const read = async (answer: Promise<Response>) => (await (await accepted(answer)).json()) as CollectionPickStatus;
+    let status = await read(fetch(`${url}/api/host/collections`));
+    const toDrop = status.picked.filter((code) => !codes.includes(code));
+    const toAdd = codes.filter((code) => !status.picked.includes(code));
+
+    for (const code of [...toDrop, ...toAdd]) {
+      status = await read(send('/api/host/collections', { code, isChosen: toAdd.includes(code) }));
+    }
+
+    return status;
+  };
+
   const readyToStart: TestParty['readyToStart'] = async ({
     players,
     phoneless = [],
@@ -162,12 +179,19 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
 
     await loginToSpotify();
     await accepted(send('/api/host/music/speaker', { deviceId: SPEAKER }));
-    await accepted(send('/api/host/collections', { picked: collections }));
+    await chooseCollections(collections);
 
     return joinedPlayers;
   };
 
   const game: TestParty['game'] = () => createGameDocument(store).get();
+
+  const start: TestParty['start'] = async () => {
+    const intro = await send('/api/host/game/start-intro');
+    const state = await game();
+
+    return intro.ok && state.phase === 'lobby' ? send('/api/host/game/start', { introId: state.introId }) : intro;
+  };
 
   const passTime: TestParty['passTime'] = async (ms) => {
     passedMs += ms;
@@ -192,10 +216,12 @@ export const startTestParty = async (options: TestPartyOptions = {}): Promise<Te
     remove: (route, sender) => fetch(`${url}${route}`, { method: 'DELETE', headers: keyHeader(sender) }),
     join,
     loginToSpotify,
+    chooseCollections,
     readyToStart,
+    start,
     startGame: async (guests) => {
       const joinedPlayers = await readyToStart(guests);
-      await accepted(send('/api/host/game/start'));
+      await accepted(start());
 
       return joinedPlayers;
     },

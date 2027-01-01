@@ -99,7 +99,8 @@ export const createSourcePlayer = (musicSources: readonly MusicSource[]): Source
       throw errors.find((error) => !isAboutTheSong(error)) ?? new MusicError('song-unavailable');
     },
     pause: () => command((source) => source.pause()),
-    resume: () => command((source) => source.resume()),
+    resume: (getPercent) => command((source) => source.resume(getPercent)),
+    moveToSpeaker: (getPercent) => command((source) => source.moveToSpeaker(getPercent)),
     seekBy: (deltaMs) => command((source) => source.seekBy(deltaMs)),
     setVolume: (getPercent) => command((source) => source.setVolume(getPercent)),
   };

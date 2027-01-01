@@ -86,6 +86,7 @@ The app reads its variables in one place, `src/config.ts`.
 
 - Run the app only on your home network. Never put it on the internet.
 - The TV (`/admin`) has no password by default. Set `HOST_KEY` to ask for a key once per browser. Without it, any guest on the network can control the game and see the hidden song through the host API. A Year check asks Claude only when `HOST_KEY` is set, because each question costs money.
+- The Phone host needs no `HOST_KEY`. The host chooses this player in the settings on the TV. Of all the phones, only the phone of this player then gets the host controls, and the TV keeps them: [what it can do](features/host-controls.md#what-it-does). Without `HOST_KEY` a guest can make this choice too.
 - Without `HOST_KEY`, a guest can also load the Song file that plays now, and its tags can hold the title. The address of the file is random and stops working when the song changes.
 - The app opens only music files inside `MUSIC_DIR`. A collection file from a stranger cannot make it open another file: it refuses `..`, a path from the root of the disk and a link that points outside the folder.
 - The Spotify tokens are stored as plain text in `store.sqlite` (`DATA_DIR`). Keep that folder private.
@@ -104,6 +105,6 @@ Your music files stay at home: the app sends no Song file, no path and no cover 
 
 The store keeps no earlier versions of a value, and a replaced value is overwritten in the file. Nightly backups (`BACKUP_DIR`, when set) are copies of `store.sqlite`.
 
-An update can reset the game that is saved. When the new version cannot read the saved game, the app starts with an empty lobby and default settings, and the players join again. The log says why. So do not update during a party. The rest of the data stays: the Spotify login, the chosen Collections, the speaker and the volumes, your song edits, the Switched-off songs and the Play history. A server restart does not reset the game, and neither does an update that can read it. The lost game is only in a nightly backup from before the update.
+An update can reset the game that is saved. When the new version cannot read the saved game, the app starts with an empty lobby and default settings, and the players join again. The log says why. So do not update during a party. After an update, reload a TV page that was open. The rest of the data stays: the Spotify login, the chosen Collections, the speaker and the volumes, your song edits, the Switched-off songs and the Play history. A server restart does not reset the game, and neither does an update that can read it. The lost game is only in a nightly backup from before the update.
 
 What the app deletes of the Spotify data, and when: [music-services/spotify.md](music-services/spotify.md#what-the-app-deletes). Details: [features/collections-and-songs.md](features/collections-and-songs.md).

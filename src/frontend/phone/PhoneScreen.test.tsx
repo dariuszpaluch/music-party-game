@@ -5,11 +5,18 @@ import { act } from 'react';
 
 import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
 import { installWakeLock, removeWakeLock } from '../testing/fakeWakeLock';
+import { fetchWithCollections } from '../testing/fetchWithCollections';
+import { fetchWithMusic } from '../testing/fetchWithMusic';
 import { mount, type Mounted } from '../testing/mount';
 import { PhoneScreen } from './PhoneScreen';
 
 type Fake =
-  | (Pick<PlayerView, 'phase' | 'target' | 'times'> & { table: object | null; standings: object[] | null })
+  | (Pick<PlayerView, 'phase' | 'target' | 'times'> & {
+      table: object | null;
+      standings: object[] | null;
+      phoneHost?: object;
+      players?: object[];
+    })
   | { removed: true };
 let current: Fake | undefined;
 
@@ -113,6 +120,22 @@ describe('PhoneScreen rules', () => {
 
     expect(streamUrls[0]).toBeNull();
     expect(streamUrls.at(-1)).toBe('/api/player/events');
+  });
+
+  it('keeps the Host sheet open from the results to the Lobby after End game, also with the rules open', async () => {
+    Object.assign(globalThis, { fetch: fetchWithCollections(fetchWithMusic(async () => ({ ok: true }) as Response)) });
+    show({ ...ENDED, phoneHost: { undo: null } });
+    act(() => byId('rules-open')?.click());
+    await act(async () => byId('host-sheet-open')?.click());
+    act(() => byId('ranking-end-game')?.click());
+    await act(async () => byId('confirm-yes')?.click());
+    show({
+      ...LOBBY,
+      players: [],
+      phoneHost: { settings: DEFAULT_SETTINGS, hostDataVersions: { collections: 'v1', music: 'v1' }, introId: null },
+    });
+
+    expect(byId('host-sheet-players')).not.toBeNull();
   });
 
   it('keeps the rules that I open myself on the end screen', () => {

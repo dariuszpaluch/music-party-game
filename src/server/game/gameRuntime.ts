@@ -22,6 +22,8 @@ import { createTurnEffects } from './turnEffects';
 
 export const NO_TV_GRACE_MS = 10_000;
 
+type GuardChange = (change: typeof endGame) => typeof endGame;
+
 export type GameRuntimeOptions = {
   store: Kv;
   log: Log;
@@ -36,6 +38,8 @@ export type GameRuntimeOptions = {
   readCover?: ReadCover;
   /** The Songs of the picked Collections, without the Switched-off songs. */
   pickedSongs: () => Promise<Song[]>;
+  /** Every Song of the Collections, picked or not, without the Switched-off songs. */
+  switchedOnSongs: () => Promise<Song[]>;
   switchedOff: () => Promise<string[]>;
   playHistory: Pick<PlayHistory, 'addSong' | 'finishGame'>;
   /** The covers on Spotify. `clear` forgets the cached ones: they are Spotify data, which a game must not keep after it ends. */
@@ -65,6 +69,7 @@ export const createGameRuntime = ({
   readTags = async () => ({}),
   readCover,
   pickedSongs,
+  switchedOnSongs,
   switchedOff,
   playHistory,
   covers,
@@ -141,7 +146,7 @@ export const createGameRuntime = ({
   const deckLoader = createDeckLoader({
     game,
     saveChange,
-    cards: pickedSongs,
+    songs: switchedOnSongs,
     switchedOff,
     songData: music ? music.track : async () => null,
     songFileData: songFiles?.data ?? (async () => null),
@@ -166,8 +171,8 @@ export const createGameRuntime = ({
 
   const forgetSpotifyData = songCovers.clear;
 
-  const endGameAndForget = async (): Promise<void> => {
-    await changeGame(endGame);
+  const endGameAndForget = async (guard: GuardChange = (change) => change): Promise<void> => {
+    await changeGame(guard(endGame));
     forgetSpotifyData();
   };
 
@@ -185,7 +190,7 @@ export const createGameRuntime = ({
      * one that still loads, and is refused with `spotify-failed` when Spotify keeps failing.
      */
     changeGame,
-    /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. */
+    /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. `guard` can refuse it in the change. */
     endGame: endGameAndForget,
     songCovers,
     /** Drops the covers of the last game, also those from Song files. */

@@ -482,7 +482,6 @@ describe('year routes (fake MusicBrainz)', () => {
       Object.entries(files).forEach(([name, rows]) => writeFileSync(path.join(dir, name), WITH_STATUS + rows));
     };
 
-    const chooseCollections = (...picked: string[]): Promise<Response> => call('POST', 'collections', { picked });
     const toCheck = async (collection: string, query = ''): Promise<number> =>
       (await songs(`?collection=${collection}${query}`)).toCheck;
 
@@ -518,7 +517,7 @@ describe('year routes (fake MusicBrainz)', () => {
         'b.csv': line('B') + line('B2', 'auto-confirmed'),
         'c.csv': line('C') + line('B'),
       });
-      await chooseCollections('b', 'c');
+      await party.chooseCollections(['b', 'c']);
       expect(await toCheck(collection)).toBe(expected.length);
       expect((await checkFilter(collection)).job).toMatchObject({
         left: leftInAll,

@@ -209,8 +209,17 @@ export const test = base.extend<{
 /** Returns when the game screen shows, so the game and its first clock exist on the server. */
 export const startGame = async (tv: Page): Promise<void> => {
   await tv.getByTestId('start-game').click();
-  await tv.getByTestId('intro-skip').click();
+  await tv.getByTestId('intro-go').click();
   await expect(tv.getByTestId('tv-game')).toBeVisible();
+};
+
+/** How long the Intro shows one scene. */
+export const SCENE_MS = 5_000;
+
+/** Stops the clock of the page, so the Intro does not go on while the test looks at it. */
+export const stopPageClock = async (tv: Page): Promise<void> => {
+  await tv.clock.install();
+  await tv.clock.pauseAt(Date.now() + SCENE_MS);
 };
 
 export const meBar = (phone: Page): Locator => phone.getByTestId('me-bar');

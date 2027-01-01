@@ -43,6 +43,31 @@ describe('Spotify as a Music source (fake Spotify)', () => {
     await expect(source.setVolume(async () => 40)).rejects.toEqual(new MusicError('no-volume'));
   });
 
+  describe('after the host picked another Speaker', () => {
+    beforeEach(async () => {
+      await source.play(SONG, start);
+      await choose(KUCHNIA);
+      music.calls.length = 0;
+    });
+
+    it('pauses the Speaker that plays the song', async () => {
+      await source.pause();
+
+      expect(music.calls).toEqual([{ action: 'pause', deviceId: SALON.id }]);
+    });
+
+    it('pauses the old Speaker when the play on the new one failed', async () => {
+      const failure = new MusicError('rate-limited');
+      music.player.play = () => Promise.reject(failure);
+      await expect(source.play(SONG, start)).rejects.toBe(failure);
+      music.calls.length = 0;
+
+      await source.pause();
+
+      expect(music.calls).toEqual([{ action: 'pause', deviceId: SALON.id }]);
+    });
+  });
+
   describe('stop', () => {
     it('pauses the Speaker', async () => {
       await source.play(SONG, start);
@@ -133,7 +158,7 @@ describe('Spotify as a Music source (fake Spotify)', () => {
       const resumeOnKuchnia = async () => {
         await source.pause();
         await choose(KUCHNIA);
-        await source.resume();
+        await source.resume(async () => 25);
       };
 
       const failToPlayOnKuchnia = async () => {

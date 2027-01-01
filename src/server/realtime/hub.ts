@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import { constants } from 'http2';
 
-import { PING_EVENT, PING_MS, VIEW_EVENT } from '../../shared/game';
+import { PING_EVENT, PING_MS, VIEW_EVENT, type HostDataName, type HostDataVersions } from '../../shared/game';
 import { SONG_FILE_EVENT, type SongFileEvent, type SongFilePlay } from '../../shared/music';
 import type { Log } from '../game/gameLog';
 import { findPlayer } from '../game/players';
@@ -18,6 +18,8 @@ export type Hub = {
   publish: (state: GameState) => void;
   /** Tells the TVs that the song of the Turn plays from its Song start now. */
   showNewSongPlay: () => void;
+  /** Tells every open TV and the Phone host to read this host data again. Call it after the save. */
+  showHostDataChange: (...changed: HostDataName[]) => void;
   /** Sends the `songFile` of now to every open TV. */
   showSongFile: () => void;
   hasTv: () => boolean;
@@ -61,12 +63,25 @@ export const createHub = ({
   /** The game of the last `open` or `publish`: a timeout has no other game to show. */
   let latest: GameState | undefined;
   let songPlayId: string | null = null;
+  const hostDataChanges: Record<HostDataName, number> = { collections: 0, music: 0 };
 
-  const send = (res: Response, viewer: Viewer, state: GameState): void => {
+  const hostDataVersionsOf = (streamId: string): HostDataVersions => ({
+    collections: `${streamId}-${hostDataChanges.collections}`,
+    music: `${streamId}-${hostDataChanges.music}`,
+  });
+
+  const send = (res: Response, viewer: Client, state: GameState): void => {
     const view =
       viewer.kind === 'tv'
-        ? tvView(state, now(), { isAway: (playerId) => away.has(playerId), songPlayId })
-        : playerView(state, viewer.playerId, now());
+        ? tvView(state, now(), {
+            isAway: (playerId) => away.has(playerId),
+            songPlayId,
+            hostDataVersions: hostDataVersionsOf(viewer.streamId),
+          })
+        : playerView(state, viewer.playerId, {
+            nowMs: now(),
+            hostDataVersions: hostDataVersionsOf(viewer.streamId),
+          });
 
     if (!view) {
       clients.delete(res);
@@ -88,6 +103,20 @@ export const createHub = ({
     if (latest) {
       sendTvs(latest);
     }
+  };
+
+  const sendHostsLatest = (): void => {
+    if (!latest) {
+      return;
+    }
+
+    const state = latest;
+    sendTvs(state);
+    clients.forEach((viewer, res) => {
+      if (viewer.kind === 'player' && viewer.playerId === state.settings.phoneHost) {
+        send(res, viewer, state);
+      }
+    });
   };
 
   const sendSongFile = (res: Response, tvId: string): void => {
@@ -150,14 +179,15 @@ export const createHub = ({
       });
       res.write(`retry: ${RECONNECT_RETRY_MS}\n\n`);
       const streamId = randomUUID();
-      clients.set(res, { ...viewer, streamId });
+      const client: Client = { ...viewer, streamId };
+      clients.set(res, client);
       followPlayers(state);
 
       if (viewer.kind === 'player' && endAbsence(viewer.playerId)) {
         sendTvs(state);
       }
 
-      send(res, viewer, state);
+      send(res, client, state);
 
       if (viewer.kind === 'tv') {
         sendSongFile(res, streamId);
@@ -194,6 +224,12 @@ export const createHub = ({
     showNewSongPlay: () => {
       songPlayId = randomUUID();
       sendTvsLatest();
+    },
+    showHostDataChange: (...changed) => {
+      changed.forEach((name) => {
+        hostDataChanges[name] += 1;
+      });
+      sendHostsLatest();
     },
     showSongFile: () =>
       clients.forEach((viewer, res) => {

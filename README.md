@@ -81,6 +81,7 @@ The idea comes from the card game Hitster. This app is not affiliated with it or
 - The host can look up the original year of each Song, so a remaster does not count with its own year.
 - Phoneless players play too: the host plays their Turn on the TV.
 - The host runs the game from the TV: pause, undo a move, switch off a bad Song or fix its title, artist and year.
+- One player can be the host on their phone too: choose the Collections, the speaker and the volumes, start and end the game, and judge the answers.
 - The screens are in Polish and English. A reload of any screen loses nothing.
 
 ## How to play

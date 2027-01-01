@@ -248,7 +248,7 @@ test(
 );
 
 test(
-  'the retry in the Reveal plays the song on a working speaker, and the banner goes away',
+  'the retry in the Reveal keeps the banner on the same speaker, and the song plays at once on a working one',
   { tag: '@phone-only' },
   async ({ page, party }) => {
     const { tv, phones } = await setUpTable(party, page);
@@ -277,8 +277,11 @@ test(
     const footer = (await tv.locator('footer').boundingBox())!;
     expect(answer.y + answer.height).toBeLessThanOrEqual(footer.y);
 
-    await pickSpeaker('Sonos Kuchnia');
     await tv.getByTestId('retry-music').click();
+    await expect(tv.getByTestId('retry-music')).toBeEnabled();
+    await expect(banner).toContainText('Nie widzę tego głośnika');
+
+    await pickSpeaker('Sonos Kuchnia');
 
     await expect(banner).toHaveCount(0);
     expect(await lastActions()).toEqual(['setVolume', 'play']);

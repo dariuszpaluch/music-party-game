@@ -119,14 +119,16 @@ export const createApp = ({
     guards: requestGuards({ publicUrl, loginUrl: loginOrigin }),
   });
 
+  const showMusicChange = (): void => hub.showHostDataChange('music');
+  const showCollectionsChange = (): void => hub.showHostDataChange('collections', 'music');
+
   const songEdits = createSongEdits({ store });
-  const switchedOffSongs = createSwitchedOffSongs({ store });
+  const switchedOffSongs = createSwitchedOffSongs({ store, onSave: showCollectionsChange });
   const playHistory = createPlayHistory({ store });
-  const musicSettings = createMusicSettings(store);
+  const musicSettings = createMusicSettings(store, showMusicChange);
 
   const hasSongFiles = musicDir !== undefined;
 
-  const tellMusicChoiceChanged = (): Promise<void> => speaker.backgroundMusic.startIfIdle();
   const collections = createCollections({
     store,
     dir: collectionsDir,
@@ -134,7 +136,11 @@ export const createApp = ({
     switchedOff: switchedOffSongs.list,
     edits: songEdits.get,
     chances: playHistory.chances,
-    afterCollectionChoice: tellMusicChoiceChanged,
+    afterCollectionChoice: () => {
+      showCollectionsChange();
+
+      return speaker.backgroundMusic.startIfIdle();
+    },
   });
 
   const pickedSongs = async (): Promise<Song[]> => (await collections.buildGameDeck()).cards;
@@ -162,6 +168,7 @@ export const createApp = ({
     readTags,
     readCover,
     pickedSongs,
+    switchedOnSongs: collections.switchedOnSongs,
     switchedOff: switchedOffSongs.list,
     playHistory,
     covers,
@@ -190,15 +197,30 @@ export const createApp = ({
   const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
   const yearAiState = yearAi ? 'on' : missingKey;
 
+  const hostActions = createHostActionRoutes(game);
+  collections.addHostActions(hostActions);
   const musicRoutes = createMusicRoutes({
+    hostActions,
     music,
     settings: musicSettings,
-    canPlaySongFiles: async () => (await pickedSongs()).some(({ sources }) => sources.file !== undefined),
+    pickedSources: async () => {
+      const { cards, isSpotifyNeeded } = await collections.buildGameDeck();
+
+      return {
+        canPlaySongFiles: cards.some(({ sources }) => sources.file !== undefined),
+        isSpotifyNeeded,
+      };
+    },
     speaker,
     game,
     publicUrl,
     loginOrigin,
-    afterLogin: effects.retryTurn,
+    afterSpeakerChoice: effects.moveToPickedSpeaker,
+    afterLogin: () => {
+      showMusicChange();
+
+      return effects.retryTurn();
+    },
     now: nowMs,
   });
 
@@ -209,7 +231,6 @@ export const createApp = ({
       .catch((error: unknown) => console.error(`[${NAME}] music after a TV opened failed:`, error));
   };
 
-  const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
     hostActions,
     game,
@@ -233,6 +254,7 @@ export const createApp = ({
 
       if (written) {
         yearCheck.forget(songId);
+        showCollectionsChange();
       }
 
       return written;
@@ -256,7 +278,6 @@ export const createApp = ({
     hostActions.routers.tv,
     musicRoutes.host,
     ...(tvSource ? [createSongFileRoutes(tvSource)] : []),
-    collections.host,
     songRoutes.host,
     createYearRoutes(yearCheck, yearAiState).host,
     gameRoutes.host,

@@ -26,10 +26,13 @@ const withSongs = (history: History, songIds: readonly string[]): History => ({
 
 /** The last game of each Song, so a Song that was in a recent game has a lower chance in the next one. */
 export const createPlayHistory = ({ store }: { store: Kv }) => {
-  const doc = new KvDocument<History>(store, 'playHistory', historySchema, () => ({
-    finishedGames: 0,
-    lastGameOf: {},
-  }));
+  const doc = new KvDocument<History>(store, 'playHistory', {
+    schema: historySchema,
+    defaults: () => ({
+      finishedGames: 0,
+      lastGameOf: {},
+    }),
+  });
 
   return {
     /** The chances for the next game. */

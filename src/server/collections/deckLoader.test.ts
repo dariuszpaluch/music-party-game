@@ -12,7 +12,7 @@ import { joinLobby } from '../game/lobby';
 import { next } from '../game/nextTurn';
 import { Refusal, refuse } from '../game/refusal';
 import { start } from '../game/startGame';
-import { newGame, type Card, type GameState, type PlayingGame, type StartedGame } from '../game/state';
+import { newGame, type Card, type GameState, type LobbyGame, type PlayingGame, type StartedGame } from '../game/state';
 import { playingGame } from '../game/table';
 import { newTurn, endedTurn } from '../game/turn';
 import { createFakeMusic, fakeTrack, type FakeMusic } from '../music/fakeMusic';
@@ -110,7 +110,7 @@ describe('deck loader', () => {
     const loader = createDeckLoader({
       game,
       saveChange,
-      cards: async () => {
+      songs: async () => {
         deckReads += 1;
         const read = deck;
         await whileReading[deckReads]?.();
@@ -346,7 +346,7 @@ describe('deck loader', () => {
     const loader = createDeckLoader({
       game,
       saveChange: createChangeGame(game, createHub()),
-      cards: async () => deck,
+      songs: async () => deck,
       switchedOff: async () => [],
       songData: async () => {
         throw new Error('boom');
@@ -793,10 +793,10 @@ describe('a game with a deck of Spotify links only (routes)', () => {
   it('loads the start cards behind a loading screen, keeps 2 ready, and keeps no year of them', async () => {
     await party.readyToStart(LINK_ONLY_GUESTS);
 
-    const started = party.send('/api/host/game/start');
+    const started = party.start();
     await untilLoading();
     expect(await loading()).toEqual({ done: 0, total: 5 });
-    expect((await party.send('/api/host/game/start')).status).toBe(400);
+    expect((await party.start()).status).toBe(400);
     release();
     expect((await started).status).toBe(204);
     expect(await loading()).toBeNull();
@@ -971,13 +971,13 @@ describe('"Start gry" while Spotify is down', () => {
   afterEach(() => party.stop());
 
   it('refuses with spotify-failed, stays in the lobby and lets the host try again', async () => {
-    const res = await party.send('/api/host/game/start');
+    const res = await party.start();
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'spotify-failed' });
     expect(await (await fetch(`${party.url}/api/host/game/loading`)).json()).toEqual({ progress: null });
-    expect((await party.game()).phase).toBe('lobby');
+    expect(await party.game()).toMatchObject({ phase: 'lobby', introId: null });
     down = false;
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
   });
 
   it('answers a Move that took the last ready Card as done, and refuses the next one with no change', async () => {
@@ -991,7 +991,7 @@ describe('"Start gry" while Spotify is down', () => {
     };
 
     down = false;
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
     await party.whenDeckIdle();
     down = true;
     const { players, table } = startedGame(await party.game());
@@ -1027,7 +1027,7 @@ describe('"Start gry" while Spotify is down', () => {
     };
 
     down = false;
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
     await party.whenDeckIdle();
     gate = new Promise<void>((resolve) => (release = resolve));
     const { players, table } = startedGame(await party.game());
@@ -1055,7 +1055,7 @@ describe('"Start gry" while Spotify is down', () => {
   it('takes a Verdict at once while "Następny" waits for the next Card, and the Token stays after it', async () => {
     let release = (): void => undefined;
     down = false;
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
     await party.whenDeckIdle();
 
     const activeOnTurn = async () => {
@@ -1101,7 +1101,7 @@ describe('"Start gry" while Spotify is down', () => {
 
   it('answers a Skip to a Song that Spotify cannot play as done, and shows the problem when no Card is left', async () => {
     down = false;
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
     await party.whenDeckIdle();
     down = true;
     const { players, table } = startedGame(await party.game());
@@ -1131,7 +1131,7 @@ describe('"Start gry" while Spotify is down', () => {
 
   it('keeps the game going without a wait when the deck runs dry mid-game, and ends it at once on request', async () => {
     down = false;
-    expect((await party.send('/api/host/game/start')).status).toBe(204);
+    expect((await party.start()).status).toBe(204);
     const { players, table } = startedGame(await party.game());
     const active = players.find((p) => p.id === table.turn.playerId)!;
     down = true;
@@ -1178,7 +1178,7 @@ describe('"Start gry" with a deck of Spotify links only', () => {
   };
 
   it('does not fetch twice when "Start gry" is clicked twice at once', async () => {
-    const both = Promise.all([party.send('/api/host/game/start'), party.send('/api/host/game/start')]);
+    const both = Promise.all([party.start(), party.start()]);
     await loadingStarted();
     release();
     expect((await both).map(({ status }) => status).sort()).toEqual([204, 400]);
@@ -1186,8 +1186,23 @@ describe('"Start gry" with a deck of Spotify links only', () => {
     expect(asked).toHaveLength(5);
   });
 
+  it('starts the game when the host goes back to the Lobby only after the Cards began to load', async () => {
+    const started = party.start();
+    await loadingStarted();
+    const { introId } = (await party.game()) as LobbyGame;
+
+    expect(await errorOf(await party.send('/api/host/game/stop-intro', { introId }))).toEqual({
+      status: 400,
+      error: 'already-started',
+    });
+
+    release();
+    expect((await started).status).toBe(204);
+    expect((await party.game()).phase).toBe('playing');
+  });
+
   it('gets more cards when players join during the loading screen, so the deck still covers them', async () => {
-    const started = party.send('/api/host/game/start');
+    const started = party.start();
     await loadingStarted();
 
     for (const name of ['Ewa', 'Jan', 'Adam', 'Zofia']) {

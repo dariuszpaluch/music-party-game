@@ -29,7 +29,15 @@ const screenOf = (view: TvView | undefined, turnSoundOn: () => void): ReactNode 
         />
       );
     default:
-      return <TvLobby players={view?.players ?? []} target={view?.target} settings={view?.settings} />;
+      return (
+        <TvLobby
+          players={view?.players ?? []}
+          target={view?.target}
+          settings={view?.settings}
+          versions={view?.hostDataVersions}
+          introId={view?.introId ?? null}
+        />
+      );
   }
 };
 

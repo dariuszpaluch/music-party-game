@@ -8,6 +8,7 @@ import { PhoneHeader } from '../ui/PhoneHeader';
 import { openSession, playerExists } from './api';
 import { clearDraft } from './draft';
 import { PhoneEnd } from './end/PhoneEnd';
+import { PhoneHostArea } from './host/PhoneHostArea';
 import { JoinForm } from './lobby/JoinForm';
 import { PhoneLobby } from './lobby/PhoneLobby';
 import { PhoneRemoved } from './lobby/PhoneRemoved';
@@ -100,13 +101,13 @@ export const PhoneScreen = (): ReactNode => {
     setRules(true);
   };
 
-  const screen = (): ReactNode => {
-    if (rules && playerView && !inGame) {
+  const playerScreen = (currentView: PlayerView, playerKey: string): ReactNode => {
+    if (rules && currentView.phase !== 'playing') {
       return (
         <PhoneRules
           lang={lang}
-          times={playerView.times}
-          target={playerView.target}
+          times={currentView.times}
+          target={currentView.target}
           title={t.rulesTitle}
           backLabel={t.rulesBack}
           onBack={() => setRules(false)}
@@ -114,6 +115,21 @@ export const PhoneScreen = (): ReactNode => {
       );
     }
 
+    switch (currentView.phase) {
+      case 'lobby':
+        return <PhoneLobby t={t} view={currentView} onRules={openRulesFromLobby} />;
+      case 'playing':
+        return (
+          <PlayerKeyContext.Provider value={playerKey}>
+            <PhoneGame t={t} view={currentView} />
+          </PlayerKeyContext.Provider>
+        );
+      case 'ended':
+        return <PhoneEnd t={t} view={currentView} />;
+    }
+  };
+
+  const screen = (): ReactNode => {
     if (!joinedPlayer) {
       return <JoinForm t={t} onJoined={joined} />;
     }
@@ -122,20 +138,15 @@ export const PhoneScreen = (): ReactNode => {
       return <PhoneRemoved t={t} onRejoin={forgetPlayerKey} />;
     }
 
-    switch (playerView?.phase) {
-      case 'lobby':
-        return <PhoneLobby t={t} view={playerView} onRules={openRulesFromLobby} />;
-      case 'playing':
-        return (
-          <PlayerKeyContext.Provider value={joinedPlayer.playerKey}>
-            <PhoneGame t={t} view={playerView} />
-          </PlayerKeyContext.Provider>
-        );
-      case 'ended':
-        return <PhoneEnd t={t} view={playerView} />;
-      case undefined:
-        return <p className={styles.connecting}>{t.connecting}</p>;
+    if (!playerView) {
+      return <p className={styles.connecting}>{t.connecting}</p>;
     }
+
+    return (
+      <PhoneHostArea t={t} view={playerView} playerKey={joinedPlayer.playerKey}>
+        {playerScreen(playerView, joinedPlayer.playerKey)}
+      </PhoneHostArea>
+    );
   };
 
   return (

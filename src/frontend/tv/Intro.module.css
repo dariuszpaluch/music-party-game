@@ -82,7 +82,7 @@
     0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
   transform-origin: 0 50%;
   transform: scaleX(0);
-  animation: bar 35s linear infinite;
+  animation: bar 35s linear forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -119,8 +119,27 @@
   justify-content: center;
   gap: 56px;
   opacity: 0;
-  animation: scene 35s linear infinite;
+  animation: scene 35s linear forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene:last-child {
+    animation-name: last-scene;
+  }
+}
+
+@keyframes last-scene {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  1.29%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes scene {
@@ -186,6 +205,7 @@
 
 .buttons {
   display: flex;
+  align-items: center;
   gap: 10px;
 }
 
@@ -205,7 +225,7 @@
 
 .startToken {
   opacity: 0.15;
-  animation: fill 35s infinite;
+  animation: fill 35s forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 0.56s);
 }
 
@@ -219,7 +239,7 @@
 
 .startCard {
   opacity: 0;
-  animation: born 35s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation: born 35s cubic-bezier(0.3, 1.5, 0.5, 1) forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -378,7 +398,7 @@
   width: 0;
   height: 170px;
   flex: none;
-  animation: open-position 35s ease-out infinite;
+  animation: open-position 35s ease-out forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -398,7 +418,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  animation: drop 35s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
+  animation: drop 35s cubic-bezier(0.3, 1.2, 0.5, 1) forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -430,7 +450,7 @@
     0 0 22px color-mix(in srgb, var(--teal) 50%, transparent);
   color: var(--bg);
   transform: scale(0);
-  animation: check 35s infinite;
+  animation: check 35s forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -491,7 +511,7 @@
   vertical-align: bottom;
   white-space: nowrap;
   overflow: hidden;
-  animation: type 35s steps(18) infinite;
+  animation: type 35s steps(18) forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -513,7 +533,7 @@
   gap: 14px;
   margin-top: 6px;
   opacity: 0;
-  animation: voice 35s infinite;
+  animation: voice 35s forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -588,7 +608,7 @@
     0 0 10px var(--yellow),
     0 0 22px color-mix(in srgb, var(--yellow) 60%, transparent);
   opacity: 0;
-  animation: token-pop 35s infinite;
+  animation: token-pop 35s forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -642,7 +662,7 @@
 
 .tokenOut {
   display: block;
-  animation: token-out 35s infinite;
+  animation: token-out 35s forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -664,7 +684,7 @@
   position: absolute;
   top: -170px;
   left: -5px;
-  animation: fly 35s cubic-bezier(0.4, 0.1, 0.3, 1) infinite;
+  animation: fly 35s cubic-bezier(0.4, 0.1, 0.3, 1) forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -691,7 +711,7 @@
 
 .merge {
   position: absolute;
-  animation: merge 35s ease-in infinite;
+  animation: merge 35s ease-in forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -717,7 +737,7 @@
 .born {
   position: absolute;
   opacity: 0;
-  animation: born 35s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  animation: born 35s cubic-bezier(0.3, 1.5, 0.5, 1) forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -750,7 +770,7 @@
 
 .goldRecord {
   opacity: 0;
-  animation: crown 35s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+  animation: crown 35s cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
@@ -785,7 +805,7 @@
   height: 84px;
   border-radius: var(--radius-sm);
   opacity: 0.15;
-  animation: fill 35s infinite;
+  animation: fill 35s forwards;
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s + var(--k) * 2.8s / var(--bars));
 }
 

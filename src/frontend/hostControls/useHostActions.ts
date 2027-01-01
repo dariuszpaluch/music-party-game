@@ -1,23 +1,22 @@
 import { useCallback } from 'react';
 
-import { GAME_ERRORS, JOIN_ERRORS, PLAYER_KEY_HEADER } from '../../shared/game';
+import { GAME_ERRORS, JOIN_ERRORS } from '../../shared/game';
 import {
-  HOST_ACTIONS,
+  GAME_HOST_ACTIONS,
   HOST_MOVE_ACTIONS,
-  HOST_SENDER_PATHS,
   type HostActionData,
-  type HostActionName,
-  type HostActionNameOf,
+  type GameHostActionName,
+  type GameHostActionNameOf,
   type HostActionRow,
   type HostSender,
 } from '../../shared/hostActions';
 import type { GameProblem, JoinProblem } from '../shared/i18n';
 import { jsonPost, postAction, sendRequest } from '../shared/postAction';
 import { useAction, type Act } from '../shared/useAction';
-import { useHostControls, type HostControls, type HostedGame, type TvControls } from './hostControls';
+import { useHostControls, useHostRequests, type HostControls, type HostedGame, type TvControls } from './hostControls';
 
 export type HostActions<Sender extends HostSender> = {
-  [Name in HostActionNameOf<Sender>]: Act<Omit<HostActionData<Sender>[Name], 'turnId'>>;
+  [Name in GameHostActionNameOf<Sender>]: Act<Omit<HostActionData<Sender>[Name], 'turnId'>>;
 };
 
 /**
@@ -31,7 +30,7 @@ export type HostActions<Sender extends HostSender> = {
  */
 export type HostActionGroup<Sender extends HostSender> = {
   actions: HostActions<Sender>;
-  can: Record<HostActionNameOf<Sender>, boolean>;
+  can: Record<GameHostActionNameOf<Sender>, boolean>;
   sending: boolean;
   isJudging: boolean;
   problem: GameProblem | null;
@@ -39,9 +38,9 @@ export type HostActionGroup<Sender extends HostSender> = {
   clearProblem: () => void;
 };
 
-const ACTION_NAMES = Object.keys(HOST_ACTIONS) as HostActionName[];
+const ACTION_NAMES = Object.keys(GAME_HOST_ACTIONS) as GameHostActionName[];
 
-const turnIdFieldOf = (name: HostActionName, game: HostedGame | null): { turnId?: string } => {
+const turnIdFieldOf = (name: GameHostActionName, game: HostedGame | null): { turnId?: string } => {
   if (!(name in HOST_MOVE_ACTIONS) || name === 'hostTrade') {
     return {};
   }
@@ -53,12 +52,12 @@ const turnIdFieldOf = (name: HostActionName, game: HostedGame | null): { turnId?
   return { turnId: game.turnId };
 };
 
-const isPossibleNow = (name: HostActionName, game: HostedGame | null): boolean => {
+const isPossibleNow = (name: GameHostActionName, game: HostedGame | null): boolean => {
   if (!game) {
     return !(name in HOST_MOVE_ACTIONS);
   }
 
-  if (game.paused && !HOST_ACTIONS[name].canRunInPause) {
+  if (game.paused && !GAME_HOST_ACTIONS[name].canRunInPause) {
     return false;
   }
 
@@ -92,12 +91,10 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
     clearGameProblem();
     clearVerdictProblem();
   }, [clearGameProblem, clearVerdictProblem]);
-  const headers: Record<string, string> =
-    controls.sender === 'phoneHost' ? { [PLAYER_KEY_HEADER]: controls.playerKey } : {};
-  const urlOf = (address: string): string => `/api${HOST_SENDER_PATHS[controls.sender]}${address}`;
+  const { urlOf, headers } = useHostRequests(controls);
 
-  const send = (name: HostActionName, data: Record<string, unknown> = {}): Promise<GameProblem | null> => {
-    const { method, address }: HostActionRow = HOST_ACTIONS[name];
+  const send = (name: GameHostActionName, data: Record<string, unknown> = {}): Promise<GameProblem | null> => {
+    const { method, address }: HostActionRow = GAME_HOST_ACTIONS[name];
     const url = urlOf(address.replace(/:(\w+)/g, (_, field: string) => encodeURIComponent(String(data[field]))));
 
     return method === 'delete'
@@ -125,11 +122,13 @@ export const useHostActionsFor: UseHostActionsFor = (controls: HostControls): Ho
     changeSettings: (data) => gameAction.runAlways(() => send('changeSettings', data)),
     changeTarget: (data) => gameAction.runAlways(() => send('changeTarget', data)),
     addPlayer: (data) =>
-      joinAction.run(() => sendRequest(urlOf(HOST_ACTIONS.addPlayer.address), jsonPost(data, headers), JOIN_ERRORS)),
+      joinAction.run(() =>
+        sendRequest(urlOf(GAME_HOST_ACTIONS.addPlayer.address), jsonPost(data, headers), JOIN_ERRORS),
+      ),
   } as HostActions<'tv'>;
 
   const can = Object.fromEntries(ACTION_NAMES.map((name) => [name, isPossibleNow(name, controls.game)])) as Record<
-    HostActionName,
+    GameHostActionName,
     boolean
   >;
 

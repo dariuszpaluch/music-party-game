@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { PublicCard, PublicPlayer, Standing, UndoView } from '../../../../shared/game';
-import { ConfirmDialog } from '../../../hostControls/ConfirmDialog';
+import { EndGameButton } from '../../../hostControls/EndGameButton';
 import { UndoButton } from '../../../hostControls/UndoButton';
 import { rowsOf } from '../../../shared/standingRows';
-import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Logo } from '../../../ui/Logo';
 import { useTvText } from '../../tvLang';
@@ -32,18 +31,10 @@ export const TvEnd = ({
   lastSong: PublicCard | null;
 }): ReactNode => {
   const t = useTvText();
-  const [asking, setAsking] = useState(false);
   const hostActions = useTvHostActions();
   const { actions, sending, problem } = hostActions;
   const rows = rowsOf(players, standings);
   const [winner, ...others] = rows;
-
-  const endGame = (): void =>
-    void actions.endGame().then((result) => {
-      if (result === 'accepted') {
-        setAsking(false);
-      }
-    });
 
   return (
     <div className={styles.board} data-testid="tv-end" data-led>
@@ -77,20 +68,8 @@ export const TvEnd = ({
           </span>
         )}
         <UndoButton undo={undo} hostActions={hostActions} />
-        <Button variant="primary" icon="rotate-ccw" data-testid="ranking-end-game" onClick={() => setAsking(true)}>
-          {t.rankingEndGame}
-        </Button>
+        <EndGameButton from="results" isSending={sending} endGame={actions.endGame} />
       </footer>
-
-      {asking && (
-        <ConfirmDialog
-          title={t.rankingEndGameTitle}
-          lead={t.rankingEndGameLead}
-          busy={sending}
-          onConfirm={endGame}
-          onCancel={() => setAsking(false)}
-        />
-      )}
     </div>
   );
 };

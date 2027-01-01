@@ -1,9 +1,10 @@
 .sheet {
+  --sheet-bottom: max(24px, env(safe-area-inset-bottom));
   width: 100%;
   max-width: none;
   max-height: 90dvh;
   margin: auto 0 0;
-  padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 20px 20px var(--sheet-bottom);
   border: 0;
   border-radius: 28px 28px 0 0;
   background: var(--surface);
@@ -47,9 +48,48 @@
   gap: 10px;
 }
 
-/* Its text is too long for one column of a narrow phone */
+.resultsActions {
+  display: grid;
+  gap: 10px;
+}
+
 .omitSong {
   grid-column: 1 / -1;
+}
+
+.music {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.start {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-bottom));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -20px calc(-1 * var(--sheet-bottom));
+  padding: 12px 20px var(--sheet-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.missing {
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--orange);
+}
+
+.connectSpotify {
+  padding: 12px 14px;
+  border: 1px solid var(--orange);
+  border-radius: var(--radius-md);
+  background: var(--orange-label);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .problem {

@@ -2,7 +2,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
-import type { CollectionPickStatus } from '../../shared/collections';
 import {
   SONG_FILE_EVENT,
   type MusicProblem,
@@ -179,7 +178,7 @@ describe('a game with Song files (fake TV pages)', () => {
   it('plays the Background music and a preview from the file, and follows the volume, without Spotify', async () => {
     await start();
     const { plays } = await tv(playing);
-    await party.send('/api/host/collections', { picked: ['files'] });
+    await party.chooseCollections(['files']);
     await until(() => plays.at(-1) !== null);
     expect(plays.at(-1)).toMatchObject({ volume: 25, positionMs: 0 });
 
@@ -362,7 +361,7 @@ describe('a game with Song files (fake TV pages)', () => {
     ['hidden-1970.mp3', 'hidden-1975.mp3', 'hidden-1980.mp3', 'hidden-1985.mp3', 'hidden-1990.mp3'].forEach((name) =>
       rmSync(path.join(dir, 'music', name)),
     );
-    await party.send('/api/host/game/start');
+    await party.start();
     expect(spotifyPlays()).toHaveLength(1);
     [1970, 1975, 1980, 1985, 1990].forEach((year) => save(`hidden-${year}.mp3`));
     music.loseLogin();
@@ -416,14 +415,11 @@ describe('a game with Song files (fake TV pages)', () => {
     const fileRow = (year: number): string => `Band,Hidden ${year},${year},,hidden-${year}.mp3`;
     const linkRow = (year: number): string => `Band,Hidden ${year},${year},https://open.spotify.com/track/S${year},`;
 
-    const chooseCollections = async (...picked: string[]): Promise<boolean> => {
-      const res = await party.send('/api/host/collections', { picked });
+    const chooseCollections = async (...codes: string[]): Promise<boolean> =>
+      (await party.chooseCollections(codes)).isSpotifyNeeded;
 
-      return ((await res.json()) as CollectionPickStatus).isSpotifyNeeded;
-    };
-
-    const startStatus = async (): Promise<number> => (await party.send('/api/host/game/start')).status;
-    const startError = async () => errorOf(await party.send('/api/host/game/start'));
+    const startStatus = async (): Promise<number> => (await party.start()).status;
+    const startError = async () => errorOf(await party.start());
 
     const turnCard = async () => (await party.game()).table!.turn.card;
 
@@ -612,6 +608,7 @@ describe('a game with Song files (fake TV pages)', () => {
       expect(await (await get('/api/host/music')).json()).toEqual({
         connected: false,
         canPlaySongFiles: true,
+        isSpotifyNeeded: false,
         speaker: null,
         revealVolume: 50,
         quietVolume: 25,

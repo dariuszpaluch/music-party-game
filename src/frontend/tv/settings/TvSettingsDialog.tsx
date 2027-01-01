@@ -3,7 +3,9 @@ import { useContext, useState, type ReactNode } from 'react';
 import type { GameSettings, PublicPlayer, TableView } from '../../../shared/game';
 import { isLoginLost } from '../../../shared/music';
 import type { SongTab } from '../../../shared/songs';
-import { ConfirmDialog } from '../../hostControls/ConfirmDialog';
+import { EndGameButton } from '../../hostControls/EndGameButton';
+import { SpeakerControls } from '../../hostControls/music/SpeakerControls';
+import type { useMusic } from '../../hostControls/music/useMusic';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { AnswerModeSwitch } from '../../hostControls/settings/AnswerModeSwitch';
 import windowStyles from '../../hostControls/settings/Settings.module.css';
@@ -14,11 +16,9 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { LangSwitch } from '../../ui/LangSwitch';
 import { Modal } from '../../ui/Modal';
-import { SpeakerControls } from '../SettingsPanel';
 import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
 import { TvLangContext, useTvText } from '../tvLang';
-import type { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
 import { LobbySettingsColumn } from './LobbySettingsColumn';
 import { PhoneHostField } from './PhoneHostField';
@@ -42,19 +42,11 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
   const { settings, players, table, music, onClose } = props;
   const { actions, can, sending, problem } = useTvHostActions();
   const { changeSettings, changeTarget } = actions;
-  const [confirming, setConfirming] = useState(false);
   const [managing, setManaging] = useState(false);
   const [songsTab, setSongsTab] = useState<SongTab | null>(null);
   const isLobby = props.variant === 'lobby';
   const isAboutLogin = music.problem !== null && isLoginLost(music.problem);
   const shouldShowLoginProblem = !music.status?.canPlaySongFiles || (props.variant === 'game' && props.isLoginNeeded);
-
-  const endGame = (): void =>
-    void actions.endGame().then((result) => {
-      if (result !== 'busy') {
-        setConfirming(false);
-      }
-    });
 
   return (
     <Modal
@@ -91,9 +83,7 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
                 >
                   {t.replaySong}
                 </Button>
-                <Button variant="danger" outline icon="x" data-testid="end-game" onClick={() => setConfirming(true)}>
-                  {t.endGame}
-                </Button>
+                <EndGameButton from="game" isSending={sending} endGame={actions.endGame} />
               </>
             )}
           </SettingsFooter>
@@ -146,15 +136,6 @@ export const TvSettingsDialog = (props: TvSettingsDialogProps): ReactNode => {
         />
       )}
       {managing && <PlayersDialog players={players} table={table} onClose={() => setManaging(false)} />}
-      {confirming && (
-        <ConfirmDialog
-          title={t.confirmEndGame}
-          lead={t.confirmEndGameLead}
-          busy={sending}
-          onConfirm={endGame}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
     </Modal>
   );
 };

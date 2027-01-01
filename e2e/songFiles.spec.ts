@@ -131,7 +131,6 @@ test.describe('a Song whose file is missing', () => {
     await tv.getByTestId('game-settings').getByTestId('speaker').selectOption({ label: 'Sonos Salon' });
     await picked;
     await tv.keyboard.press('Escape');
-    await tv.getByTestId('retry-music').click();
 
     await expect.poll(async () => (await playedSongs(party)).at(-1)).toBe(`spotify:track:${songId}`);
     expect(await audioOf(tv)).toMatchObject({ seconds: 0, isPlaying: false });

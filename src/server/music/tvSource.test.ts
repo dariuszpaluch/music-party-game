@@ -250,7 +250,7 @@ describe('TV source (fake time, fake TV pages)', () => {
       expect(await positionAfter(60_000, source)).toBe(35_000);
       expect(source.current()?.isPaused).toBe(true);
 
-      await source.resume();
+      await source.resume(async () => 25);
       expect(await positionAfter(1_000, source)).toBe(36_000);
       expect(source.current()?.isPaused).toBe(false);
     });
@@ -314,7 +314,7 @@ describe('TV source (fake time, fake TV pages)', () => {
     await playOn(source);
     sent.length = 0;
     await source.pause();
-    await source.resume();
+    await source.resume(async () => 25);
     await source.seekBy(15_000);
     await source.setVolume(async () => 70);
 
@@ -347,7 +347,7 @@ describe('TV source (fake time, fake TV pages)', () => {
   it('takes every command without an error when it plays nothing', async () => {
     const source = createSource();
     await source.pause();
-    await source.resume();
+    await source.resume(async () => 25);
     await source.seekBy(15_000);
     await source.setVolume(async () => 70);
 

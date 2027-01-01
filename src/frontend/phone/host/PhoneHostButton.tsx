@@ -1,31 +1,19 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 
-import type { HostSheetView, PublicPlayer, TableView } from '../../../shared/game';
-import { useHostControls } from '../../hostControls/hostControls';
+import { HostControlsContext } from '../../hostControls/hostControls';
 import { Button } from '../../ui/Button';
-import { PhoneHostSheet } from './PhoneHostSheet';
+import { usePhoneHost } from './phoneHost';
 
-export const PhoneHostButton = (props: {
-  table: TableView;
-  players: PublicPlayer[];
-  sheetView: HostSheetView;
-  isJudging: boolean;
-}): ReactNode => {
-  const { t } = useHostControls();
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+/** Nothing on the phone of another player. */
+export const PhoneHostButton = (): ReactNode => {
+  const controls = useContext(HostControlsContext);
+  const { openSheet } = usePhoneHost();
 
   return (
-    <>
-      <Button
-        variant="tonal"
-        size="sm"
-        icon="grid-3x3"
-        data-testid="host-sheet-open"
-        onClick={() => setIsSheetOpen(true)}
-      >
-        {t.hostSheet}
+    controls && (
+      <Button variant="tonal" size="sm" icon="grid-3x3" data-testid="host-sheet-open" onClick={openSheet}>
+        {controls.t.hostSheet}
       </Button>
-      {isSheetOpen && <PhoneHostSheet {...props} onClose={() => setIsSheetOpen(false)} />}
-    </>
+    )
   );
 };

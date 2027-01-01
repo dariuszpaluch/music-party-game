@@ -17,7 +17,7 @@ jest.mock('../../shared/postAction', () => ({ postAction: jest.fn() }));
 jest.mock('./turn/useFlip', () => ({ useFlip: () => undefined }));
 let mockStatus: Partial<MusicStatus> | undefined;
 const mockRefresh = jest.fn();
-jest.mock('../useMusic', () => ({
+jest.mock('../../hostControls/music/useMusic', () => ({
   useMusic: () => ({ status: mockStatus, problem: mockStatus?.problem ?? null, refresh: mockRefresh }),
 }));
 
@@ -40,12 +40,14 @@ const view: PlayingTvView = {
   problem: null,
   songDurationMs: null,
   songPlayId: null,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
   revealedSpotifyId: null,
   target: 10,
   settings: DEFAULT_SETTINGS,
   standings: null,
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: true,
+  introId: null,
 };
 
 const gameWith = (shown: PlayingTvView): ReactNode => (

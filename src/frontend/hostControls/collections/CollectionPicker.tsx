@@ -1,25 +1,24 @@
 import type { ReactNode } from 'react';
 
-import type { CollectionCode } from '../../../shared/collections';
-import { Button } from '../../ui/Button';
 import { CollectionTile } from '../../ui/CollectionTile';
 import { isIconName } from '../../ui/Icon';
-import { useTvText } from '../tvLang';
+import { useHostControls } from '../hostControls';
 import styles from './CollectionPicker.module.css';
 import type { useCollections } from './useCollections';
 
+/** The tiles and the sum of the picked Collections. `children` stand next to the sum. */
 export const CollectionPicker = ({
   collections,
-  onSongs,
+  children,
 }: {
   collections: ReturnType<typeof useCollections>;
-  onSongs: () => void;
+  children?: ReactNode;
 }): ReactNode => {
-  const t = useTvText();
-  const { status, failed, saving, pick } = collections;
+  const { t } = useHostControls();
+  const { status, hasFailed, isSaving, pick } = collections;
 
   if (!status) {
-    return failed ? (
+    return hasFailed ? (
       <p className={styles.problem} role="alert">
         {t.collectionsFailed}
       </p>
@@ -27,8 +26,6 @@ export const CollectionPicker = ({
   }
 
   const shown = status.collections.filter(({ available, broken }) => available || broken);
-  const toggle = (code: CollectionCode, on: boolean): void =>
-    void pick(on ? [...status.picked, code] : status.picked.filter((picked) => picked !== code));
 
   return (
     <div className={styles.collections} data-testid="collections">
@@ -48,8 +45,8 @@ export const CollectionPicker = ({
                 color={color}
                 on={on}
                 data-testid={`collection-${code}`}
-                disabled={saving || !collection.available}
-                onClick={() => toggle(code, !on)}
+                disabled={isSaving || !collection.available}
+                onClick={() => void pick({ code, isChosen: !on })}
               />
             );
           })}
@@ -60,16 +57,14 @@ export const CollectionPicker = ({
           <span className={styles.summary} data-testid="collections-summary">
             {t.collectionsPicked(status.picked.length, status.deckSize)}
           </span>
-          <Button variant="tonal" iconRight="chevron-right" data-testid="songs-open-lobby" onClick={onSongs}>
-            {t.songsLink}
-          </Button>
+          {children}
         </div>
       ) : (
         <p className={styles.problem} role="alert" data-testid="collections-problem">
           {t.collectionsFolderMissing}
         </p>
       )}
-      {failed && (
+      {hasFailed && (
         <p className={styles.problem} role="alert">
           {t.collectionsFailed}
         </p>

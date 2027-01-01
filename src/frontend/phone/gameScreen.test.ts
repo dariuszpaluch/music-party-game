@@ -148,6 +148,7 @@ describe('gameScreen', () => {
           next: { kind: 'turn', playerId: 'Ola' },
           canOmitSong: false,
           settings: DEFAULT_SETTINGS,
+          hostDataVersions: { collections: 'v1', music: 'v1' },
         },
       });
 

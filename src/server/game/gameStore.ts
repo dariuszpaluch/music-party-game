@@ -6,7 +6,8 @@ import { gameSchema, newGame, type GameState } from './state';
 export type GameDocument = KvDocument<GameState>;
 
 /** A missing document reads as an empty lobby. */
-export const createGameDocument = (store: Kv): GameDocument => new KvDocument(store, 'game', gameSchema, newGame);
+export const createGameDocument = (store: Kv): GameDocument =>
+  new KvDocument(store, 'game', { schema: gameSchema, defaults: newGame });
 
 /** The saved state before and after one change. */
 export type GameChange = { before: GameState; after: GameState };

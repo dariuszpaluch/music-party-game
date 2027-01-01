@@ -1,0 +1,10 @@
+.buttons {
+  display: grid;
+  gap: 12px;
+  align-self: stretch;
+}
+
+.problem {
+  margin: 0;
+  color: var(--red);
+}

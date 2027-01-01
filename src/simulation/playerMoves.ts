@@ -48,7 +48,7 @@ const joinMove = joinKind.map(joining);
 export const removal = (label: string, whoOf: (state: GameState) => string): SimCommand =>
   move(label, async (sim, state) => {
     const id = whoOf(state);
-    const res = await sim.send(`/host/players/${id}`, {}, undefined, 'DELETE');
+    const res = await sim.send(`/host/players/${id}`, {}, undefined, 'delete');
     const may = state.phase !== 'ended' && state.players.some((player) => player.id === id);
 
     return { res, expect: may ? 'ok' : 'refused', changes: removeChange(id) } satisfies Sent;

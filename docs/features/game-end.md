@@ -16,7 +16,7 @@
 - During a tie-break the screens say "Dogrywka" instead of "Ostatnia runda".
 - Empty deck in the middle of a tie-break round: the tied leaders share 1st place. Ties below 1st place keep the shared place, with no extra turns.
 - A removed player is no longer in the tie-break. It goes on while one tied leader is left. When the last tied leader is removed, the tie-break ends and the game goes on by the normal rules to the target. The current round is finished from the place of the removed player, so a player who is earlier in the order gets no turn in that round. With nobody at the table the game waits for a new player (`host-controls.md`), and "Następny" is refused with `no-players`. One undo goes back across the start of a tie-break.
-- End game ("Zakończ grę" on the end screen, with a confirmation) goes back to the lobby with the same players (also Phoneless players), target, Collections and settings. Tokens, cards and stats start from zero, `removed` is cleared.
+- End game ("Zakończ grę" on the end screen of the TV or in the Host sheet of the Phone host, with a confirmation) goes back to the lobby with the same players (also Phoneless players), target, Collections and settings. Tokens, cards and stats start from zero, `removed` is cleared.
 
 ## Design
 
@@ -39,3 +39,4 @@ Design notes:
 - "Następny" that ends the game pauses the speaker and starts the Background music (`music.md`). "Cofnij ruch" on the end screen can undo it.
 - `PhoneEnd` floats notes by medal (`NOTES`): the more, the better the place, and none below 3rd. The colour of the record follows the real place, so a shared place gets the same record. A player who joined after the end has no place and no cards in this game, and the screen shows no medal. The card of the player says the place one time, in the title: "Wygrywasz!" for 1st, also shared, and "2. miejsce" and so on for the rest. On a phone narrower than 360 px the title and the letter spacing of the tag are smaller, so each stays on one line inside the card. The bars of the "Karty" tile are equal (`ui.md`). The title heading carries the accessible name; its letters are `aria-hidden`.
 - `TvEnd` has one "Zakończ grę" button (`ranking-end-game`): it goes back to the lobby, where the settings are, with the same players. It is the same End game as "Zakończ grę" in the settings (`POST /api/host/game/end-game`).
+- The phone of the Phone host opens the Host sheet 5 s after the end, with "Cofnij ruch" and "Zakończ grę" (`host-controls.md`). The phones of the other players show only the result.

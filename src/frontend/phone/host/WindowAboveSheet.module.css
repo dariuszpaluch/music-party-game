@@ -1,0 +1,28 @@
+.window {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 16px 16px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  outline: none;
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.window::backdrop {
+  background: color-mix(in srgb, var(--sunken) 82%, transparent);
+}
+
+.window[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.close {
+  align-self: flex-end;
+}

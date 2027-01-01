@@ -23,19 +23,19 @@ export type Song = {
 
 /**
  * `cards`: unique valid rows that are not switched off. `allYearsConfirmed`: each of these cards has a Confirmed year;
- * false with no cards. `skipped`: unusable rows. `broken`: the file cannot be parsed.
+ * false with no cards. `skipped`: unusable rows. Only the TV gets these two. `broken`: the file cannot be parsed.
  */
 export type CollectionStatus = CollectionInfo & {
   available: boolean;
   broken: boolean;
   cards: number;
-  allYearsConfirmed: boolean;
-  skipped: number;
+  allYearsConfirmed?: boolean;
+  skipped?: number;
 };
 
 /**
- * `deckSize` and `skipped` count the picked collections. `isSpotifyNeeded`: a Song of the picked collections that is not
- * switched off has no Song file, so a game starts only with the Spotify login and a Speaker.
+ * `deckSize` and `skipped` (only for the TV) count the picked collections. `isSpotifyNeeded`: a Song of the picked
+ * collections that is not switched off has no Song file, so a game starts only with the Spotify login and a Speaker.
  */
 export type CollectionPickStatus = {
   folderFound: boolean;
@@ -43,5 +43,5 @@ export type CollectionPickStatus = {
   picked: CollectionCode[];
   deckSize: number;
   isSpotifyNeeded: boolean;
-  skipped: number;
+  skipped?: number;
 };

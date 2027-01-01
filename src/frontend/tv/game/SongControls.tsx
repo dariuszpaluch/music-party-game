@@ -1,11 +1,11 @@
 import type { ReactNode, Ref } from 'react';
 
 import { SEEK_STEP_MS, VOLUME_MAX, type MusicStatus } from '../../../shared/music';
+import { isVolumeLocked } from '../../hostControls/music/isVolumeLocked';
 import { formatSongProgress, useSongTime } from '../../shared/songTime';
 import type { ActionResult } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import { Record } from '../../ui/Record';
-import { isVolumeLocked } from '../isVolumeLocked';
 import { useTvText } from '../tvLang';
 import styles from './SongControls.module.css';
 

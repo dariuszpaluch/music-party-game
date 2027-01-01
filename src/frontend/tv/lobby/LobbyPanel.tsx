@@ -1,20 +1,20 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../../shared/game';
+import { CollectionPicker } from '../../hostControls/collections/CollectionPicker';
+import type { useCollections } from '../../hostControls/collections/useCollections';
+import { SpeakerControls } from '../../hostControls/music/SpeakerControls';
+import type { useMusic } from '../../hostControls/music/useMusic';
+import { startMissing } from '../../hostControls/start/startMissing';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
-import { SpeakerControls } from '../SettingsPanel';
 import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
 import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
-import type { useMusic } from '../useMusic';
-import { CollectionPicker } from './CollectionPicker';
 import styles from './LobbyPanel.module.css';
 import { StartButton } from './StartButton';
-import { startMissing } from './startMissing';
-import type { useCollections } from './useCollections';
 
 export const LobbyPanel = ({
   target,
@@ -22,18 +22,21 @@ export const LobbyPanel = ({
   music,
   collections,
   players,
+  introId,
 }: {
   target: number;
   settings: GameSettings;
   music: ReturnType<typeof useMusic>;
   collections: ReturnType<typeof useCollections>;
   players: PublicPlayer[];
+  introId: string | null;
 }): ReactNode => {
   const t = useTvText();
   const { status, problem, pickSpeaker, setRevealVolume, setQuietVolume, test } = music;
   const [loginProblem] = useState(takeLoginProblem);
-  const [dialog, setDialog] = useState<'settings' | 'songs' | null>(null);
+  const [openDialog, setDialog] = useState<'settings' | 'songs' | null>(null);
   const [testing, setTesting] = useState(false);
+  const dialog = introId === null ? openDialog : null;
   const connected = status?.connected;
   const isSpotifyNeeded = collections.status?.isSpotifyNeeded;
   const shownProblem = isSpotifyNeeded === false ? music.actionProblem : problem;
@@ -49,14 +52,7 @@ export const LobbyPanel = ({
     void collections.load();
   };
 
-  const missing = startMissing({
-    isSpotifyNeeded,
-    spotifyConnected: connected,
-    speakerPicked: status?.speaker != null,
-    collectionsPicked: collections.status?.picked.length,
-    deckSize: collections.status?.deckSize,
-    players: players.length,
-  });
+  const missing = startMissing({ collections: collections.status, music: status, players: players.length });
 
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">
@@ -116,9 +112,18 @@ export const LobbyPanel = ({
         </p>
       )}
       <div className={styles.scroll}>
-        <CollectionPicker collections={collections} onSongs={() => setDialog('songs')} />
+        <CollectionPicker collections={collections}>
+          <Button
+            variant="tonal"
+            iconRight="chevron-right"
+            data-testid="songs-open-lobby"
+            onClick={() => setDialog('songs')}
+          >
+            {t.songsLink}
+          </Button>
+        </CollectionPicker>
       </div>
-      <StartButton missing={missing} target={target} settings={settings} onSettings={openSettings} />
+      <StartButton missing={missing} target={target} settings={settings} introId={introId} onSettings={openSettings} />
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="lobby"

@@ -12,7 +12,6 @@ const SPEAKER_TEST = '/api/host/music/test';
 const CHOOSE_SPEAKER = '/api/host/music/speaker';
 const QUIET_VOLUME = '/api/host/music/quiet-volume';
 const REVEAL_VOLUME = '/api/host/music/reveal-volume';
-const START_GAME = '/api/host/game/start';
 const deviceId = 'sonos-salon';
 
 const volume = (percent: number): FakeCall => ({ action: 'setVolume', deviceId, percent });
@@ -167,7 +166,7 @@ describe('speaker calls of the host, after the calls before them (slow fake spea
       const waitingPreview = party.send(PREVIEW);
       await untilSpeakerGets(1);
 
-      return Promise.all([waitingPreview, party.send(START_GAME)]);
+      return Promise.all([waitingPreview, party.start()]);
     }, 2);
 
     expect(await errorOf(preview)).toEqual({ status: 400, error: 'already-started' });

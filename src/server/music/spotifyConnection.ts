@@ -47,7 +47,7 @@ export const createSpotifyConnection = ({
   now = Date.now,
   timeoutMs = REQUEST_TIMEOUT_MS,
 }: SpotifyConnectionOptions): SpotifyConnection => {
-  const auth = new KvDocument<Auth>(store, 'spotify-auth', authSchema, () => null);
+  const auth = new KvDocument<Auth>(store, 'spotify-auth', { schema: authSchema, defaults: () => null });
   let refreshing: Promise<string> | undefined;
 
   const safeFetch = async (url: Parameters<typeof fetch>[0], init: RequestInit = {}): Promise<Response> =>

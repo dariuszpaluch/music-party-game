@@ -3,19 +3,18 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import type { PlayerWithSpends, PlayingTvView } from '../../../shared/game';
 import { isLoginLost, type MusicProblem } from '../../../shared/music';
 import { HostNextButton } from '../../hostControls/HostNextButton';
+import { useMusic } from '../../hostControls/music/useMusic';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Logo } from '../../ui/Logo';
 import { ConnectSpotifyButton } from '../ConnectSpotifyButton';
-import { Intro } from '../Intro';
-import { RulesScreen } from '../RulesScreen';
+import { RulesAnimation, RulesScreen } from '../RulesScreen';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
 import { TurnSoundOnButton } from '../songFile/TurnSoundOnButton';
 import { takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
-import { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
 import { mainScreen } from './mainScreen';
 import { PauseCover } from './PauseCover';
@@ -56,7 +55,7 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
   const screen = mainScreen(view, shownTurnId);
   const [guide, setGuide] = useState<'rules' | 'intro' | null>(null);
   const [dialog, setDialog] = useState<'settings' | null>(null);
-  const music = useMusic();
+  const music = useMusic(view.hostDataVersions.music);
   const { refresh: refreshMusic } = music;
   const [loginProblem, setLoginProblem] = useState(takeLoginProblem);
   const hasLostLogin = view.problem !== null && isLoginLost(view.problem);
@@ -329,7 +328,9 @@ export const TvGame = ({ view, turnSoundOn }: TvGameProps): ReactNode => {
           onClose={() => setGuide(null)}
         />
       )}
-      {guide === 'intro' && <Intro settings={view.settings} target={table.target} onClose={() => setGuide('rules')} />}
+      {guide === 'intro' && (
+        <RulesAnimation settings={view.settings} target={table.target} onEnd={() => setGuide('rules')} />
+      )}
       {dialog === 'settings' && (
         <TvSettingsDialog
           variant="game"

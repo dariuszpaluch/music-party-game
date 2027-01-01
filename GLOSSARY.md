@@ -12,8 +12,15 @@ The `_PL_` line of a term gives the word of the Polish UI. A term with no `_PL_`
 The time before a game starts. Players join, and the **Host** picks the **Collections** and sets the **Target**.
 _PL_: lobby
 
+**Intro**:
+The scenes that the **TV** plays once at the start, to explain the game. The phase is still the **Lobby**, so guests can join. The game starts when the Intro ends or when the **Host** skips it. The **Host** can also stop it and go back to the **Lobby**. The **Phone host** can do both in the **Intro window** on the **Phone**.
+_PL_: animacja
+
+**Intro window**:
+The window that opens on the **Phone host**'s **Phone** during an **Intro**. It can start the game or go back to the **Lobby**, and it shows why a start was refused.
+
 **End game**:
-The **Host** ends the game, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.
+The **Host** ends the game, on the **TV** or as the **Phone host**, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.
 _Avoid_: restart, play again
 _PL_: zakończ grę
 
@@ -119,12 +126,12 @@ The person who runs the game on the **TV** and acts for every **Phoneless player
 _PL_: host
 
 **Phone host**:
-A **Player** whom the **Host** chooses in the Settings to act as the **Host** from their **Phone**. The phone host gives the **Verdict** on the phone, also in their own **Turn**. There is at most one.
+A **Player** whom the **Host** chooses in the Settings to act as the **Host** from their **Phone**. The phone host uses the **Host sheet** for it, and gives the **Verdict** on the phone, also in their own **Turn**. There is at most one.
 _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, and the Players and Settings windows.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the **Collections**, the **Target**, the **Speaker**, the two volumes, the Players and Settings windows, and the start of the game. Game: the Speaker, the volumes and the two windows, and **Next**, **Pause**, **Undo** and **Omit song**. **End game** is in the Settings window then. Results: **Undo** and **End game**.
 _PL_: arkusz hosta
 
 **Active player**:

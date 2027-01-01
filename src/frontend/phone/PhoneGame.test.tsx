@@ -5,7 +5,7 @@ import { act } from 'react';
 
 import {
   DEFAULT_SETTINGS,
-  type HostSheetView,
+  type PlayingHostSheetView,
   type PlayingPlayerView,
   type PlacingTurnView,
   type RevealView,
@@ -14,8 +14,9 @@ import {
   type TableView,
   type TurnView,
 } from '../../shared/game';
-import { DICTIONARY, type GameProblem } from '../shared/i18n';
+import { DICTIONARY, type Dictionary, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
+import { fetchWithMusic } from '../testing/fetchWithMusic';
 import { mount, type Mounted, typeInto } from '../testing/mount';
 import {
   makePhoneView,
@@ -27,6 +28,7 @@ import {
   makeTurn,
   makeUnansweredReveal,
 } from '../testing/viewFixtures';
+import { PhoneHostArea } from './host/PhoneHostArea';
 import { PhoneGame } from './PhoneGame';
 import { PlayerKeyContext } from './usePlayerActions';
 
@@ -42,12 +44,13 @@ const SELECTING = makeTurn({
 });
 const STEAL_OPEN = makeStealingTurn();
 
-const PHONE_HOST: HostSheetView = {
+const PHONE_HOST: PlayingHostSheetView = {
   turnId: 'turn-1',
   undo: { move: 'answer', player: 'Kasia', depth: 1 },
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: true,
   settings: DEFAULT_SETTINGS,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
 };
 
 const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
@@ -67,11 +70,13 @@ const gameView = (turn: TurnView, spends: Partial<Spends> = {}, table: Partial<T
 describe('PhoneGame frame', () => {
   let screen: Mounted;
   const byId = (id: string) => screen.byTestId(id);
-  const show = (view: PlayingPlayerView): void =>
+  const show = (view: PlayingPlayerView, texts: Dictionary = t): void =>
     screen.rerender(
-      <PlayerKeyContext.Provider value="x">
-        <PhoneGame t={t} view={view} />
-      </PlayerKeyContext.Provider>,
+      <PhoneHostArea t={texts} view={view} playerKey="x">
+        <PlayerKeyContext.Provider value="x">
+          <PhoneGame t={texts} view={view} />
+        </PlayerKeyContext.Provider>
+      </PhoneHostArea>,
     );
   const sentMoves = () =>
     jest
@@ -79,6 +84,8 @@ describe('PhoneGame frame', () => {
       .mock.calls.filter(([url]) => !url.startsWith('/api/player/phone-host'))
       .map(([url, data, options]) => [url, data, options?.headers]);
   const move = (address: string, data: object = {}) => [`/api/player/${address}`, data, { 'X-Player-Key': 'x' }];
+
+  beforeAll(() => Object.assign(globalThis, { fetch: fetchWithMusic(jest.fn()) }));
 
   beforeEach(() => {
     screen = mount(null);
@@ -148,7 +155,7 @@ describe('PhoneGame frame', () => {
 
     it('works while Next still runs in the Host sheet', async () => {
       show(revealed);
-      act(() => byId('host-sheet-open')?.click());
+      await act(async () => byId('host-sheet-open')?.click());
       act(() => byId('next-turn')?.click());
       act(() => byId('host-sheet')?.dispatchEvent(new Event('close')));
 
@@ -168,7 +175,7 @@ describe('PhoneGame frame', () => {
         byId('phone-verdict-give')?.click();
         byId('phone-verdict-give')?.click();
       });
-      act(() => byId('host-sheet-open')?.click());
+      await act(async () => byId('host-sheet-open')?.click());
 
       expect(verdicts()).toHaveLength(1);
       expect(byId('next-turn')).toHaveProperty('disabled', true);
@@ -224,9 +231,9 @@ describe('PhoneGame frame', () => {
     });
     const asPhoneHost = (view: PlayingPlayerView): PlayingPlayerView => ({ ...view, phoneHost: PHONE_HOST });
 
-    const openSheet = (view: PlayingPlayerView): void => {
+    const openSheet = async (view: PlayingPlayerView): Promise<void> => {
       show(asPhoneHost(view));
-      act(() => byId('host-sheet-open')?.click());
+      await act(async () => byId('host-sheet-open')?.click());
     };
 
     const flush = () => act(async () => undefined);
@@ -239,8 +246,8 @@ describe('PhoneGame frame', () => {
       expect(byId('host-sheet-open')?.textContent).toBe('Host');
     });
 
-    it('closes the open sheet when the TV takes the role away, and keeps it closed when the role comes back', () => {
-      openSheet(gameView(SELECTING));
+    it('closes the open sheet when the TV takes the role away, and keeps it closed when the role comes back', async () => {
+      await openSheet(gameView(SELECTING));
       expect(byId('host-sheet')).not.toBeNull();
 
       show(gameView(SELECTING));
@@ -249,8 +256,8 @@ describe('PhoneGame frame', () => {
       expect(byId('host-sheet')).toBeNull();
     });
 
-    it('shows the host actions of the TV, and Next is locked before the reveal', () => {
-      openSheet(gameView(SELECTING));
+    it('shows the host actions of the TV, and Next is locked before the reveal', async () => {
+      await openSheet(gameView(SELECTING));
 
       const sheet = byId('host-sheet')!;
       expect(sheet.textContent).toContain(t.pause);
@@ -264,14 +271,14 @@ describe('PhoneGame frame', () => {
 
     const CHANGE_BUTTONS = ['undo', 'omit-song'];
 
-    const buttonLocks = (view: PlayingPlayerView, phoneHost: Partial<HostSheetView> = {}): unknown[] => {
+    const buttonLocks = (view: PlayingPlayerView, phoneHost: Partial<PlayingHostSheetView> = {}): unknown[] => {
       show({ ...view, phoneHost: { ...PHONE_HOST, ...phoneHost } });
 
       return CHANGE_BUTTONS.map((id) => byId(id) && (byId(id) as HTMLButtonElement).disabled);
     };
 
-    it('keeps Undo and Omit song in their place, locked while they are blocked', () => {
-      openSheet(gameView(SELECTING));
+    it('keeps Undo and Omit song in their place, locked while they are blocked', async () => {
+      await openSheet(gameView(SELECTING));
 
       expect(buttonLocks(gameView(SELECTING))).toEqual([false, false]);
       expect(buttonLocks(gameView(SELECTING, {}, { paused: true }), { canOmitSong: false })).toEqual([true, true]);
@@ -280,7 +287,7 @@ describe('PhoneGame frame', () => {
     });
 
     it('sends Pause with the Player key and closes the sheet; the game screen stays', async () => {
-      openSheet(gameView(SELECTING));
+      await openSheet(gameView(SELECTING));
 
       act(() => byId('pause-toggle')?.click());
       await flush();
@@ -292,7 +299,7 @@ describe('PhoneGame frame', () => {
 
     it('sends Next for the shown Turn after the reveal, also while a Verdict waits; locked during a Pause and with nobody left', async () => {
       const revealed = gameView(makeRevealedTurn({ reveal: REVEAL }));
-      openSheet({ ...revealed, table: { ...revealed.table, paused: true } });
+      await openSheet({ ...revealed, table: { ...revealed.table, paused: true } });
       expect(byId('next-turn')).toHaveProperty('disabled', true);
       expect(byId('pause-toggle')?.textContent).toBe(t.resume);
 
@@ -308,8 +315,8 @@ describe('PhoneGame frame', () => {
       expect(byId('host-sheet')).toBeNull();
     });
 
-    it('opens the Settings window without the choice of the Phone host, and sends a change with the Player key', () => {
-      openSheet(gameView(SELECTING));
+    it('opens the Settings window without the choice of the Phone host, and sends a change with the Player key', async () => {
+      await openSheet(gameView(SELECTING));
       act(() => byId('host-sheet-settings')?.click());
 
       expect(byId('phone-host')).toBeNull();
@@ -319,8 +326,8 @@ describe('PhoneGame frame', () => {
       expect(postAction).toHaveBeenCalledWith('/api/player/phone-host/game/settings', { answerMode: 'voice' }, KEY);
     });
 
-    it('opens the Players window', () => {
-      openSheet(gameView(SELECTING));
+    it('opens the Players window', async () => {
+      await openSheet(gameView(SELECTING));
       act(() => byId('host-sheet-players')?.click());
 
       expect(screen.container.querySelectorAll('[data-testid="dialog-player"]')).toHaveLength(2);
@@ -365,7 +372,7 @@ describe('PhoneGame frame', () => {
       answer: { title: '', artist: '', mode: 'voice', verdict: 'pending', tokenGranted: false },
     });
 
-    it.each<{ name: string; screen: string; reveal: RevealView; phoneHost?: HostSheetView }>([
+    it.each<{ name: string; screen: string; reveal: RevealView; phoneHost?: PlayingHostSheetView }>([
       { name: 'right', screen: 'good', reveal: makeReveal() },
       { name: 'wrong', screen: 'bad', reveal: makeReveal({ outcome: 'wrong' }) },
       {
@@ -597,11 +604,7 @@ describe('PhoneGame frame', () => {
       ['pl', 'Pomiń', 'Pomiń piosenkę za 1 żeton', '1 z 1 żetonów'],
       ['en', 'Skip', 'Skip the song for 1 token', '1 of 1 tokens'],
     ] as const)('shows a short skip button with one Token, and reads its price out (%s)', (lang, text, name, token) => {
-      screen.rerender(
-        <PlayerKeyContext.Provider value="x">
-          <PhoneGame t={DICTIONARY[lang]} view={gameView(mine, SKIP)} />
-        </PlayerKeyContext.Provider>,
-      );
+      show(gameView(mine, SKIP), DICTIONARY[lang]);
       const skip = byId('skip');
 
       expect(skip?.textContent).toBe(text);

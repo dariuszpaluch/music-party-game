@@ -96,7 +96,7 @@ test(
 
     await tv.getByTestId('rules-open').click();
     await tv.getByTestId('rules-animation').click();
-    await tv.getByTestId('intro-skip').click();
+    await tv.getByTestId('intro-back-to-rules').click();
     await tv.getByTestId('rules-close').click();
     await expect(tv.getByTestId('rules-screen')).toHaveCount(0);
 
@@ -224,7 +224,7 @@ test(
 );
 
 test(
-  '"Spróbuj ponownie" is locked during a Pause and plays the Song after it',
+  '"Spróbuj ponownie" is locked during a Pause, and a working Speaker picked after it plays the Song',
   { tag: '@desktop-only' },
   async ({ page, party }) => {
     const { tv } = await setUpTable(party, page);
@@ -242,9 +242,9 @@ test(
 
     await tv.getByTestId('pause-toggle').click();
     await expect(tv.getByTestId('paused-cover')).toBeHidden();
-    await pickSpeaker(tv, 'Sonos Salon');
     await expect(problem).toBeVisible();
-    await retry.click();
+    await expect(retry).toBeEnabled();
+    await pickSpeaker(tv, 'Sonos Salon');
 
     await expect(problem).toBeHidden();
     expect((await party.speakerCalls()).at(-1)).toMatchObject({ action: 'play', deviceId: 'sonos-salon' });

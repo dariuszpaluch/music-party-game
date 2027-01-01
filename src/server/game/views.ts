@@ -1,11 +1,12 @@
 import { createHash } from 'crypto';
 
 import type {
-  HostSheetView,
+  HostDataVersions,
   NextView,
   TvView,
   PlayerView,
   PlayerWithSpends,
+  PlayingHostSheetView,
   PublicCard,
   PublicPlayer,
   RemovedView,
@@ -159,19 +160,27 @@ type UnsavedData = {
   /** Says which players are Away players now. */
   isAway: (playerId: string) => boolean;
   songPlayId: string | null;
+  hostDataVersions: HostDataVersions;
+};
+
+const NOTHING_UNSAVED: UnsavedData = {
+  isAway: () => false,
+  songPlayId: null,
+  hostDataVersions: { collections: '', music: '' },
 };
 
 /** `unsaved`: what the hub knows and the saved game does not. */
 export const tvView = (
   state: GameState,
   nowMs: number = Date.now(),
-  { isAway, songPlayId }: UnsavedData = { isAway: () => false, songPlayId: null },
+  { isAway, songPlayId, hostDataVersions }: UnsavedData = NOTHING_UNSAVED,
 ): TvView => {
   const everyPhase = {
     undo: nextUndo(state),
     players: state.players.map((player) => ({ ...playerWithSpends(state, player, nowMs), away: isAway(player.id) })),
     target: state.target,
     settings: state.settings,
+    hostDataVersions,
   };
 
   switch (state.phase) {
@@ -188,6 +197,7 @@ export const tvView = (
         standings: null,
         next: null,
         canOmitSong: false,
+        introId: state.introId,
       };
     case 'playing':
       return {
@@ -199,6 +209,7 @@ export const tvView = (
         standings: null,
         next: nextView(state),
         canOmitSong: canOmitSong(state),
+        introId: null,
       };
     case 'ended':
       return {
@@ -210,23 +221,31 @@ export const tvView = (
         standings: state.result,
         next: null,
         canOmitSong: false,
+        introId: null,
       };
   }
 };
 
-const hostSheetView = (state: PlayingGame): HostSheetView => ({
+const playingHostSheetView = (state: PlayingGame, hostDataVersions: HostDataVersions): PlayingHostSheetView => ({
   turnId: state.table.turn.id,
   undo: nextUndo(state),
   next: nextView(state),
   canOmitSong: canOmitSong(state),
   settings: state.settings,
+  hostDataVersions,
 });
 
-/** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host fixes it. */
+/**
+ * `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host
+ * fixes it. Only the Phone host gets `hostDataVersions`; the default is for a view with no stream.
+ */
 export const playerView = (
   state: GameState,
   playerId: string,
-  nowMs: number = Date.now(),
+  {
+    nowMs = Date.now(),
+    hostDataVersions = NOTHING_UNSAVED.hostDataVersions,
+  }: { nowMs?: number; hostDataVersions?: HostDataVersions } = {},
 ): PlayerView | RemovedView | undefined => {
   const me = findPlayer(state, playerId);
 
@@ -234,6 +253,7 @@ export const playerView = (
     return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
   }
 
+  const isPhoneHost = state.settings.phoneHost === playerId;
   const everyPhase = {
     answerMode: state.settings.answerMode,
     answerMs: clockMs(state, 'answerStep'),
@@ -245,7 +265,14 @@ export const playerView = (
 
   switch (state.phase) {
     case 'lobby':
-      return { ...everyPhase, phase: 'lobby', table: null, standings: null, selection: null, phoneHost: null };
+      return {
+        ...everyPhase,
+        phase: 'lobby',
+        table: null,
+        standings: null,
+        selection: null,
+        phoneHost: isPhoneHost ? { settings: state.settings, hostDataVersions, introId: state.introId } : null,
+      };
 
     case 'playing': {
       const { turn } = state.table;
@@ -256,7 +283,7 @@ export const playerView = (
         table: tableView(state, nowMs, targetReached(state)),
         standings: null,
         selection: turn.playerId === playerId && turn.step === 'placing' ? turn.selection : null,
-        phoneHost: state.settings.phoneHost === playerId ? hostSheetView(state) : null,
+        phoneHost: isPhoneHost ? playingHostSheetView(state, hostDataVersions) : null,
       };
     }
 
@@ -267,7 +294,7 @@ export const playerView = (
         table: tableView(state, nowMs, false),
         standings: state.result,
         selection: null,
-        phoneHost: null,
+        phoneHost: isPhoneHost ? { undo: nextUndo(state) } : null,
       };
   }
 };

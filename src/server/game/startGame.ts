@@ -33,8 +33,11 @@ export const start = (state: GameState, { cards, upcoming = [], collections, ran
   const firstTurnCard = cards[order.length];
 
   return {
-    ...state,
     phase: 'playing',
+    removed: state.removed,
+    target: state.target,
+    settings: state.settings,
+    result: null,
     undo: [],
     players: state.players.map((player) => ({ ...player, tokens: START_TOKENS, timeline: [startingCard(player.id)] })),
     table: {

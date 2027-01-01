@@ -3,7 +3,13 @@ import { rm } from 'fs/promises';
 import type { GameState } from '../server/game/state';
 import { tvView } from '../server/game/views';
 import { DEFAULT_SETTINGS } from '../shared/game';
-import { HOST_ACTIONS, type HostActionName, type HostActionRow } from '../shared/hostActions';
+import {
+  HOST_ACTIONS,
+  type HostActionName,
+  HOST_SENDER_PATHS,
+  type HostActionRow,
+  type HostSender,
+} from '../shared/hostActions';
 import { fairStep } from './endMoves';
 import { startSim, type Sim } from './harness';
 import { unchanged } from './pauseRules';
@@ -80,7 +86,17 @@ const CASES: Record<HostActionName, Case> = {
   },
   hostCloseStealWindow: { reach: stealWindow },
   hostTrade: { reach: enoughTokensToTrade, playerId: activeId },
-  startGame: { reach: placing, refusedInAGame: 'already-started' },
+  startIntro: { reach: placing, refusedInAGame: 'already-started' },
+  stopIntro: {
+    reach: placing,
+    data: () => ({ introId: 'over' }),
+    refusedInAGame: 'already-started',
+  },
+  startGame: {
+    reach: placing,
+    data: () => ({ introId: 'over' }),
+    refusedInAGame: 'already-started',
+  },
   endGame: { reach: placing },
   pause: { reach: placing },
   resume: { reach: placing },
@@ -89,12 +105,22 @@ const CASES: Record<HostActionName, Case> = {
   replaySong: { reach: placing },
   retry: { reach: placing },
   changeTarget: { reach: placing, data: () => ({ target: 12 }), refusedInAGame: 'already-started' },
-  changeSettings: { reach: placing, data: () => ({ times: DEFAULT_SETTINGS.times }) },
+  changeSettings: { reach: placing, data: () => ({ turnId: undefined, times: DEFAULT_SETTINGS.times }) },
   addPlayer: { reach: placing, data: () => ({ name: 'Babcia' }) },
   removePlayer: { reach: placing, playerId: phonelessThief },
+  readMusic: { reach: placing },
+  pickSpeaker: { reach: placing, data: () => ({ deviceId: 'sonos-kuchnia' }) },
+  setRevealVolume: { reach: placing, data: () => ({ percent: 80 }) },
+  setQuietVolume: { reach: placing, data: () => ({ percent: 10 }) },
+  readCollections: { reach: placing },
+  chooseCollections: { reach: placing, data: () => ({ code: 'sim-big-1', isChosen: true }) },
 };
 
-const requestOf = (name: HostActionName, state: GameState): ((sim: Sim) => Promise<string>) => {
+const requestOf = (
+  name: HostActionName,
+  state: GameState,
+  sender: HostSender = 'tv',
+): ((sim: Sim) => Promise<string>) => {
   const { method = 'post', address }: HostActionRow = HOST_ACTIONS[name];
   const { data, playerId } = CASES[name];
   const id = playerId?.(state);
@@ -102,10 +128,10 @@ const requestOf = (name: HostActionName, state: GameState): ((sim: Sim) => Promi
 
   return async (sim) => {
     const res = await sim.send(
-      `/host${address.replace(':playerId', id ?? '')}`,
+      `${HOST_SENDER_PATHS[sender]}${address.replace(':playerId', id ?? '')}`,
       body,
-      undefined,
-      method === 'delete' ? 'DELETE' : 'POST',
+      sender === 'phoneHost' ? sim.joinedPlayers[0].playerKey : undefined,
+      method,
     );
     const text = await res.text();
 
@@ -119,6 +145,10 @@ beforeAll(async () => {
 });
 afterAll(() => rm(collectionsDir, { recursive: true, force: true }));
 
+const SENDER_CASES = (Object.keys(CASES) as HostActionName[]).flatMap((name) =>
+  HOST_ACTIONS[name].senders.map((sender) => ({ name, sender })),
+);
+
 describe('a host action in a paused game', () => {
   let sim: Sim;
   beforeEach(async () => {
@@ -130,12 +160,13 @@ describe('a host action in a paused game', () => {
   });
   afterEach(() => sim.stop());
 
-  it.each(Object.keys(CASES) as HostActionName[])('%s: the server does what the table says', async (name) => {
+  it.each(SENDER_CASES)('$name of $sender: the server does what the table says', async ({ name, sender }) => {
     const { reach, refusedInAGame } = CASES[name];
+    await sim.send('/host/game/settings', { phoneHost: sim.joinedPlayers[0].playerId });
     await reach(sim);
     await sim.send('/host/game/pause');
     const paused = await sim.game();
-    const send = requestOf(name, paused);
+    const send = requestOf(name, paused, sender);
 
     const duringPause = await send(sim);
 
