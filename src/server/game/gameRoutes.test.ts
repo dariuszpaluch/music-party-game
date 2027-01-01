@@ -2,6 +2,7 @@ import type { CollectionCode } from '../../shared/collections';
 import type { TvView, JoinedPlayer } from '../../shared/game';
 import { KvDocument } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
+import { MusicError } from '../music/musicPlayer';
 import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 
@@ -402,7 +403,7 @@ describe('game routes (start, Answer, next)', () => {
 
     it('shows a pause that the speaker refuses as a music problem, not as an error answer', async () => {
       await started();
-      await party.send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' });
+      music.player.pause = () => Promise.reject(new MusicError('speaker-offline'));
 
       expect((await party.send('/api/host/game/pause')).status).toBe(204);
 

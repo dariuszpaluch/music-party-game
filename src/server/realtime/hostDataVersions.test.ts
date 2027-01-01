@@ -45,7 +45,7 @@ const openOtherTv = async (party: TestParty) => {
     await change();
     await party.join('Marker');
 
-    while (!latest.players.length) {
+    while (latest.players.length === before.players.length) {
       latest = await nextView();
     }
 
@@ -124,6 +124,17 @@ describe('the host data that another TV reads again', () => {
       expect((await party.send('/api/host/music/quiet-volume', { percent: 10 })).status).toBe(409);
 
     expect(await tv.changedBy(change)).toEqual(['music']);
+  });
+
+  it('is new after the choice of a Speaker that does not answer, because the app saves it', async () => {
+    await party.startGame({ players: ['Kasia'] });
+    tv.close();
+    tv = await openOtherTv(party);
+
+    const choose = async () =>
+      expect((await party.send('/api/host/music/speaker', { deviceId: 'sonos-lazienka' })).status).toBe(409);
+
+    expect(await tv.changedBy(choose)).toEqual(['music']);
   });
 
   it('stays the same after a refused choice and a change of the game', async () => {

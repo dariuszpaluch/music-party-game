@@ -36,7 +36,7 @@ type MusicRouteOptions = {
   publicUrl?: string;
   /** Default: `publicUrl`. */
   loginOrigin?: string;
-  /** Runs after the save of a picked Speaker, before the answer. */
+  /** Runs after the save of a picked Speaker, before the answer. A `MusicError` of it is the answer. */
   afterSpeakerChoice: () => Promise<void>;
   /** Runs after each finished login. The host goes back to the TV without waiting for it. */
   afterLogin: () => Promise<void>;

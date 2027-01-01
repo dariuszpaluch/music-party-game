@@ -214,17 +214,26 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     }
   };
 
-  const hasSongStarted = async (): Promise<boolean> => turnOf(await game.get())?.card.songId === startedSongId;
+  const resumeNow = async (music: TurnMusic): Promise<void> => {
+    const hasSongStarted = turnOf(await game.get())?.card.songId === startedSongId;
 
-  const resumeNow = async (music: TurnMusic): Promise<void> =>
-    (await hasSongStarted()) ? commandSong(music.resume) : playNow(music, true);
+    await (hasSongStarted ? commandSong(music.resume) : playNow(music, true));
+  };
 
   const moveToPickedSpeakerNow = async (music: TurnMusic): Promise<void> => {
-    if (!(await playableTurn())) {
+    const turn = await playableTurn();
+
+    if (!turn) {
       return;
     }
 
-    await ((await hasSongStarted()) ? commandSong(music.moveToSpeaker) : playNow(music, true));
+    const isSongPlaying = turn.card.songId === startedSongId && !turn.problem;
+    await (isSongPlaying ? commandSong(music.moveToSpeaker) : playNow(music, true));
+    const problem = (await playableTurn())?.problem;
+
+    if (problem) {
+      throw new MusicError(problem);
+    }
   };
 
   const seekNow = async (music: TurnMusic, deltaMs: number): Promise<void> => {
@@ -264,6 +273,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     /**
      * Moves the song of the Turn to the Speaker that the host has just picked, from where it is. A song that did not
      * start, or had a Music problem with the Speaker, plays from its start. Does nothing in a Pause and with no game.
+     * Throws the `MusicError` that it also saves in the Turn.
      */
     moveToPickedSpeaker: () => speaker.playTurnMusic(moveToPickedSpeakerNow),
     /** Plays the song of the Turn, at any step, only when it had no open TV to play on. Does nothing in a Pause. */

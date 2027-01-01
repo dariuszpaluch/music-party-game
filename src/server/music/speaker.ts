@@ -144,7 +144,8 @@ export const createSpeaker = ({
       }
     },
     pause: player.pause,
-    resume: player.resume,
+    /** On the Speaker that is picked now. A Speaker that did not play the song yet gets the volume that plays now. */
+    resume: () => player.resume(volumePercentNow),
     /** The song goes on from where it is, on the Speaker that is picked now and at the volume that plays now. */
     moveToSpeaker: () => player.moveToSpeaker(volumePercentNow),
     seekBy: player.seekBy,
@@ -176,7 +177,8 @@ export const createSpeaker = ({
       await backgroundMusic.start();
     },
     /**
-     * Saves the volume, also when it throws a `MusicError`. The song that plays changes only when this volume plays now. * `checkAllowed` runs inside the save and throws to refuse it.
+     * Saves the volume, also when it throws a `MusicError`. The song that plays changes only when this volume plays now.
+     * `checkAllowed` runs inside the save and throws to refuse it.
      */
     changeVolume: async (name: VolumeName, percent: number, checkAllowed: CheckAllowed = allow): Promise<void> => {
       const { speaker } = await settings.update(async (current) => {

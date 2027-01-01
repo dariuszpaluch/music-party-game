@@ -19,8 +19,10 @@ export type MusicSource = {
   play: (sources: SongSources, getStart: () => Promise<SongStart>) => Promise<number | null>;
   /** Resolves only when nothing of this source plays. */
   stop: () => Promise<void>;
+  /** Pauses the song where it plays, also when another Speaker is picked now. */
   pause: () => Promise<void>;
-  resume: () => Promise<void>;
+  /** As `moveToSpeaker`, for a paused song. A song that stays on its Speaker keeps its volume. */
+  resume: (getPercent: () => Promise<number>) => Promise<void>;
   /**
    * The song goes on from where it is, on the Speaker that is picked now. Calls `getPercent` (0-100) before the first
    * sound there. Does nothing when the song plays there already, or not on a Speaker.

@@ -43,6 +43,16 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
     return !!playback?.isPlaying && (playback.deviceId === null || mayPlayOn.has(playback.deviceId));
   };
 
+  const resumeOn = async ({ id, supportsVolume }: SpeakerDevice, getPercent: () => Promise<number>): Promise<void> => {
+    if (id !== songDeviceId && supportsVolume) {
+      await music.player.setVolume(await getPercent(), id);
+    }
+
+    mayPlayOn.add(id);
+    await music.player.resume(id);
+    songDeviceId = id;
+  };
+
   return {
     name: 'spotify',
     has: ({ spotifyId }) => spotifyId !== undefined,
@@ -59,9 +69,10 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
       }
 
       mayPlayOn.add(device.id);
+      const durationMs = await music.player.play(`spotify:track:${spotifyId}`, device.id, positionMs);
       songDeviceId = device.id;
 
-      return music.player.play(`spotify:track:${spotifyId}`, device.id, positionMs);
+      return durationMs;
     },
     stop: async () => {
       const { speaker } = await settings.get();
@@ -87,27 +98,14 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
 
       mayPlayOn.clear();
     },
-    pause: async () => music.player.pause((await findDevice()).id),
-    resume: async () => {
-      const { id } = await findDevice();
-      mayPlayOn.add(id);
-      await music.player.resume(id);
-      songDeviceId = id;
-    },
+    pause: async () => music.player.pause(songDeviceId ?? (await findDevice()).id),
+    resume: async (getPercent) => resumeOn(await findDevice(), getPercent),
     moveToSpeaker: async (getPercent) => {
-      const { id, supportsVolume } = await findDevice();
+      const device = await findDevice();
 
-      if (id === songDeviceId) {
-        return;
+      if (device.id !== songDeviceId) {
+        await resumeOn(device, getPercent);
       }
-
-      if (supportsVolume) {
-        await music.player.setVolume(await getPercent(), id);
-      }
-
-      mayPlayOn.add(id);
-      await music.player.resume(id);
-      songDeviceId = id;
     },
     seekBy: async (deltaMs) => music.player.seekBy(deltaMs, (await findDevice()).id),
     setVolume: async (getPercent) => {

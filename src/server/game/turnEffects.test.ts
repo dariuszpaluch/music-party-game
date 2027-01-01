@@ -20,7 +20,7 @@ import type { Card, GameState, PlayingGame } from './state';
 import { startSteal } from './steal';
 import { turnStepOf, playingGame } from './table';
 import { confirmSelection, giveAnswer, reveal } from './turn';
-import { createTurnEffects } from './turnEffects';
+import { createTurnEffects, type TurnEffects } from './turnEffects';
 
 const SALON = { id: 'sonos-salon', name: 'Sonos Salon', restricted: false, supportsVolume: true };
 const card = (songId: string, year: number): Card => ({
@@ -790,6 +790,38 @@ describe('turn effects (fake speaker)', () => {
     });
   });
 
+  describe('the choice of another Speaker after a problem with a song that started', () => {
+    it.each<[string, (effects: TurnEffects) => Promise<void>]>([
+      [
+        'the volume of the Reveal',
+        async (effects) => {
+          await game.update((state) => reveal(giveAnswer(playingGame(state), 'p1', 1)));
+          await effects.revealTurn();
+        },
+      ],
+      ['a jump forward', (effects) => effects.seekTurn(15_000)],
+    ])('plays the song from its Song start after %s failed', async (_call, run) => {
+      const effects = await setUp([card('start', 1980), card('song', 1990)]);
+      await effects.playTurn();
+      const offline = async () => Promise.reject(new MusicError('speaker-offline'));
+      speaker = offline;
+      await run(effects);
+      expect((await turn()).problem).toBe('speaker-offline');
+      speaker = async () => SALON;
+      music.calls.length = 0;
+
+      await effects.moveToPickedSpeaker();
+
+      expect(music.calls.at(-1)).toEqual({
+        action: 'play',
+        deviceId: 'sonos-salon',
+        trackUri: 'spotify:track:song',
+        positionMs: 30_000,
+      });
+      expect((await turn()).problem).toBeNull();
+    });
+  });
+
   describe('Resume', () => {
     const songFromStart = [
       { action: 'setVolume', deviceId: 'sonos-salon', percent: 35 },
@@ -867,7 +899,7 @@ describe('turn effects (fake speaker)', () => {
       const effects = await setUp([card('start', 1980), card('song', 1990)]);
       await effects.playTurn();
       music.calls.length = 0;
-      failOnce();
+      music.player.pause = () => Promise.reject(new MusicError('speaker-restricted'));
       await effects.pauseTurn();
 
       await effects.resumeTurn();

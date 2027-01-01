@@ -535,8 +535,8 @@ describe('music routes (host settings, fake speaker)', () => {
 
   describe('the choice of another Speaker in a game', () => {
     const KUCHNIA = 'sonos-kuchnia';
-    const pickSpeaker = async (deviceId: string): Promise<void> =>
-      expect((await host('/api/host/music/speaker', 'POST', { deviceId })).status).toBe(200);
+    const send = (deviceId: string) => host('/api/host/music/speaker', 'POST', { deviceId });
+    const pickSpeaker = async (deviceId: string): Promise<void> => expect((await send(deviceId)).status).toBe(200);
     const problem = async () => (await party.tvView()).problem;
 
     const callsAfter = async (change: () => Promise<unknown>) => {
@@ -575,14 +575,17 @@ describe('music routes (host settings, fake speaker)', () => {
 
       expect(await callsAfter(() => pickSpeaker(KUCHNIA))).toEqual([]);
       expect(await callsAfter(() => party.send('/api/host/game/resume'))).toEqual([
+        { action: 'setVolume', deviceId: KUCHNIA, percent: 25 },
         { action: 'resume', deviceId: KUCHNIA },
       ]);
     });
 
-    it('shows a Speaker that does not answer as a problem of the Turn, and plays the song on the next one', async () => {
+    it('says that a Speaker does not answer, keeps the choice, and plays the song on the next one', async () => {
       await party.startGame({ players: ['Kasia'] });
-      await pickSpeaker('sonos-lazienka');
+
+      expect(await errorOf(await send('sonos-lazienka'))).toEqual({ status: 409, error: 'speaker-offline' });
       expect(await problem()).toBe('speaker-offline');
+      expect((await status()).speaker).toEqual({ id: 'sonos-lazienka', name: 'Sonos Łazienka' });
 
       const calls = await callsAfter(() => pickSpeaker(KUCHNIA));
 
@@ -664,6 +667,18 @@ describe('music routes (host settings, fake speaker)', () => {
         });
       },
     );
+
+    it('says that the picked Speaker does not answer, and a Pause still stops the song on the old one', async () => {
+      const { kasia } = await startWithPhoneHost();
+      await party.start();
+
+      const refused = await party.send(`${PHONE_HOST}/music/speaker`, { deviceId: 'sonos-lazienka' }, kasia);
+      expect(await errorOf(refused)).toEqual({ status: 409, error: 'speaker-offline' });
+      music.calls.length = 0;
+      await party.send(`${PHONE_HOST}/game/pause`, {}, kasia);
+
+      expect(music.calls).toEqual([{ action: 'pause', deviceId: 'sonos-salon' }]);
+    });
 
     it('refuses the read and every change to any other Player key, before it reads the body', async () => {
       const { kasia, ola } = await startWithPhoneHost();

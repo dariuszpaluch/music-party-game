@@ -47,7 +47,7 @@ describe('source player (fake Music sources)', () => {
       calls.push(`${name}.stopped`);
     },
     pause: async () => void calls.push(`${name}.pause`),
-    resume: async () => void calls.push(`${name}.resume`),
+    resume: async (getPercent) => void calls.push(`${name}.resume ${await getPercent()}`),
     moveToSpeaker: async (getPercent) => void calls.push(`${name}.moveToSpeaker ${await getPercent()}`),
     seekBy: async (deltaMs) => void calls.push(`${name}.seekBy ${deltaMs}`),
     setVolume: async (getPercent) => void calls.push(`${name}.setVolume ${await getPercent()}`),
@@ -184,17 +184,17 @@ describe('source player (fake Music sources)', () => {
     const command = async (last: SongSources) => {
       const player = await playerAfter(last, sources);
       await player.pause();
-      await player.resume();
+      await player.resume(async () => 25);
       await player.seekBy(15_000);
       await player.setVolume(async () => 40);
 
       return [...calls];
     };
 
-    expect(await command(FILE)).toEqual(['file.pause', 'file.resume', 'file.seekBy 15000', 'file.setVolume 40']);
+    expect(await command(FILE)).toEqual(['file.pause', 'file.resume 25', 'file.seekBy 15000', 'file.setVolume 40']);
     expect(await command(LINK)).toEqual([
       'spotify.pause',
-      'spotify.resume',
+      'spotify.resume 25',
       'spotify.seekBy 15000',
       'spotify.setVolume 40',
     ]);
