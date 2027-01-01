@@ -44,14 +44,14 @@ describe('the ask step "Znasz tytuł i wykonawcę?"', () => {
       clock: { name: 'ask', remainingMs: 4_000, durationMs: ASK_MS },
     };
     expect(tvView(asking(), NOW + 6_000).table!.turn).toMatchObject(expected);
-    expect(playerView(asking(), 'p1', NOW + 6_000)).toMatchObject({ table: { turn: expected } });
+    expect(playerView(asking(), 'p1', { nowMs: NOW + 6_000 })).toMatchObject({ table: { turn: expected } });
     expect(tvView(placing(), NOW).table!.turn.ask).toBeNull();
   });
 
   it('tells the phone how long TAK gives for the title in the host mode', () => {
-    expect(playerView(asking(), 'p2', NOW)).toMatchObject({ answerMode: 'type', answerMs: 20_000 });
+    expect(playerView(asking(), 'p2', { nowMs: NOW })).toMatchObject({ answerMode: 'type', answerMs: 20_000 });
     const voice = setSettings(asking(), { answerMode: 'voice', times: { answerVoice: 15 } });
-    expect(playerView(voice, 'p2', NOW)).toMatchObject({ answerMode: 'voice', answerMs: 15_000 });
+    expect(playerView(voice, 'p2', { nowMs: NOW })).toMatchObject({ answerMode: 'voice', answerMs: 15_000 });
   });
 
   it('is skipped for a Phoneless player: the Answer step starts as today', () => {

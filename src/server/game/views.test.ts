@@ -278,11 +278,11 @@ describe('views', () => {
     const p1 = { canSkipSong: false, canTrade: false, canSteal: true };
     const p2 = { canSkipSong: false, canTrade: false, canSteal: false };
 
-    expect(playerView(open, 'p1', nowMs)).toMatchObject({ me: p1 });
-    expect(playerView(open, 'p2', nowMs)).toMatchObject({ me: p2 });
+    expect(playerView(open, 'p1', { nowMs })).toMatchObject({ me: p1 });
+    expect(playerView(open, 'p2', { nowMs })).toMatchObject({ me: p2 });
     expect(tvView(open, nowMs).players).toMatchObject([p1, p2]);
-    expect((playerView(open, 'p1', nowMs) as PlayerView).players[1]).not.toHaveProperty('canSteal');
-    expect(playerView(open, 'p1', nowMs + 10_000)).toMatchObject({ me: { canSteal: false } });
+    expect((playerView(open, 'p1', { nowMs }) as PlayerView).players[1]).not.toHaveProperty('canSteal');
+    expect(playerView(open, 'p1', { nowMs: nowMs + 10_000 })).toMatchObject({ me: { canSteal: false } });
   });
 
   it('tells the TV that a Phoneless player with a Turn skip can steal', () => {
@@ -345,8 +345,8 @@ describe('views', () => {
     const tapped = [0, 1].map((position) => play(claimed, { kind: 'select-steal', playerId: 'p1', position }));
     const viewsOf = (state: GameState) => [
       tvView(state, NOW_MS),
-      playerView(state, 'p1', NOW_MS) as PlayerView,
-      playerView(state, 'p2', NOW_MS) as PlayerView,
+      playerView(state, 'p1', { nowMs: NOW_MS }) as PlayerView,
+      playerView(state, 'p2', { nowMs: NOW_MS }) as PlayerView,
     ];
     const thiefIn = ({ table }: Pick<PlayerView, 'table'>) => table?.turn.steal?.thief;
 
@@ -397,7 +397,7 @@ describe('views', () => {
 
     expect(cardKey(rich)).not.toContain(turnId);
     expect(turnId).not.toContain(cardKey(rich));
-    expect((playerView(rich, active, NOW_MS) as PlayerView).table!.turn.cardKey).toBe(cardKey(rich));
+    expect((playerView(rich, active, { nowMs: NOW_MS }) as PlayerView).table!.turn.cardKey).toBe(cardKey(rich));
     expectNoSecret(tvView(rich, NOW_MS).table!.turn);
     expect(cardKey(traded)).toBe(cardKey(rich));
     expect(cardKey(undoLast(skipped, NOW_MS))).toBe(cardKey(rich));

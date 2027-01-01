@@ -39,7 +39,7 @@ export const viewShowsSpends: Invariant = (state, sim) => {
   const rows = tvView(state, nowMs).players;
 
   for (const { id } of state.players) {
-    const { me } = playerView(state, id, nowMs) as PlayerView;
+    const { me } = playerView(state, id, { nowMs }) as PlayerView;
     const row = rows.find((player) => player.id === id);
     const rules = [
       {

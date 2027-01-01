@@ -242,8 +242,10 @@ const playingHostSheetView = (state: PlayingGame, hostDataVersions: HostDataVers
 export const playerView = (
   state: GameState,
   playerId: string,
-  nowMs: number = Date.now(),
-  hostDataVersions: HostDataVersions = NOTHING_UNSAVED.hostDataVersions,
+  {
+    nowMs = Date.now(),
+    hostDataVersions = NOTHING_UNSAVED.hostDataVersions,
+  }: { nowMs?: number; hostDataVersions?: HostDataVersions } = {},
 ): PlayerView | RemovedView | undefined => {
   const me = findPlayer(state, playerId);
 

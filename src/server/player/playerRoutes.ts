@@ -77,7 +77,7 @@ export const createPlayerRoutes = ({ game, hostActions, hub, changeGame, now }: 
 
   router.get('/player/view', async (req, res) => {
     const state = await game.get();
-    res.json(playerView(state, playerIdIncludingRemoved(state, playerKeyOf(req)), now().getTime()));
+    res.json(playerView(state, playerIdIncludingRemoved(state, playerKeyOf(req)), { nowMs: now().getTime() }));
   });
 
   router.get('/player/events', async (req, res) => {

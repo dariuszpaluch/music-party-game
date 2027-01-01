@@ -17,4 +17,4 @@ const savedYearCheckSchema = z
 export type SavedYearCheck = z.infer<typeof savedYearCheckSchema>;
 
 export const createSavedYearCheck = (store: Kv): KvDocument<SavedYearCheck> =>
-  new KvDocument(store, 'yearCheck', savedYearCheckSchema, () => null);
+  new KvDocument(store, 'yearCheck', { schema: savedYearCheckSchema, defaults: () => null });

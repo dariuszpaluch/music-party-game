@@ -6,6 +6,13 @@ import { readSavedData, SAVED_RENAMES, toSavedData, type DocumentRenames, type K
 
 export type KvSchema<T> = { parse(raw: unknown): T };
 
+export type KvDocumentOptions<T> = {
+  schema: KvSchema<T>;
+  defaults: () => T;
+  /** Runs after each save. */
+  onSave?: () => void;
+};
+
 const misfitReason = (error: unknown): string => {
   if (error instanceof ZodError) {
     const issues = error.issues.map(
@@ -38,10 +45,7 @@ export class KvDocument<T> {
   constructor(
     private readonly store: Kv,
     readonly key: KvDocumentKey,
-    private readonly schema: KvSchema<T>,
-    private readonly defaults: () => T,
-    /** Runs after each save. */
-    private readonly onSave: () => void = () => undefined,
+    private readonly options: KvDocumentOptions<T>,
   ) {}
 
   /** The returned value must not be mutated: use `update` to change it. */
@@ -100,17 +104,17 @@ export class KvDocument<T> {
     let value: T;
 
     if (entry === null) {
-      value = this.defaults();
+      value = this.options.defaults();
     } else {
       try {
-        value = this.schema.parse(readSavedData(entry.value, renames));
+        value = this.options.schema.parse(readSavedData(entry.value, renames));
       } catch (error) {
         if (renames.oldestVersion === undefined) {
           throw new Error(`${this.key} is invalid: ${error instanceof Error ? error.message : String(error)}`);
         }
 
         reportReset(this.key, error);
-        value = this.defaults();
+        value = this.options.defaults();
       }
     }
 
@@ -122,6 +126,6 @@ export class KvDocument<T> {
   private async write(next: T): Promise<void> {
     await this.store.put(this.key, toSavedData(next, SAVED_RENAMES[this.key]));
     this.cached = { value: next };
-    this.onSave();
+    this.options.onSave?.();
   }
 }

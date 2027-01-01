@@ -298,7 +298,10 @@ describe('createCollections with a choice saved under an old code', () => {
     try {
       writeFileSync(path.join(dir, 'my-rock.csv'), readFileSync(path.join(FIXTURES, 'fx-mixed.csv')));
       const store = new KvStore(':memory:');
-      await new KvDocument(store, 'collections', { parse: (raw: unknown) => raw }, () => null).set({ picked: ['my'] });
+      await new KvDocument(store, 'collections', {
+        schema: { parse: (raw: unknown) => raw },
+        defaults: () => null,
+      }).set({ picked: ['my'] });
       const collections = createCollections({
         store,
         dir,

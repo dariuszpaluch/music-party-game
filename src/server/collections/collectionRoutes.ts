@@ -78,9 +78,12 @@ export const createCollections = ({
   /** Runs after the host saved the chosen Collections, before the answer. */
   afterCollectionChoice?: () => Promise<void>;
 }) => {
-  const settings = new KvDocument<CollectionPickSettings>(store, 'collections', settingsSchema, () => ({
-    picked: null,
-  }));
+  const settings = new KvDocument<CollectionPickSettings>(store, 'collections', {
+    schema: settingsSchema,
+    defaults: () => ({
+      picked: null,
+    }),
+  });
 
   const current = async () => {
     const loaded = await loadCollections(dir, { hasSongFiles });

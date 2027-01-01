@@ -78,7 +78,10 @@ export const createHub = ({
             songPlayId,
             hostDataVersions: hostDataVersionsOf(viewer.streamId),
           })
-        : playerView(state, viewer.playerId, now(), hostDataVersionsOf(viewer.streamId));
+        : playerView(state, viewer.playerId, {
+            nowMs: now(),
+            hostDataVersions: hostDataVersionsOf(viewer.streamId),
+          });
 
     if (!view) {
       clients.delete(res);

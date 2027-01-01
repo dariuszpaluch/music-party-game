@@ -12,16 +12,14 @@ type MusicSettings = z.infer<typeof settingsSchema>;
 
 /** `onSave` runs after each save of the Speaker or a volume. */
 export const createMusicSettings = (store: Kv, onSave?: () => void) =>
-  new KvDocument<MusicSettings>(
-    store,
-    'music',
-    settingsSchema,
-    () => ({
+  new KvDocument<MusicSettings>(store, 'music', {
+    schema: settingsSchema,
+    defaults: () => ({
       speaker: null,
       revealVolume: REVEAL_VOLUME_DEFAULT,
       quietVolume: QUIET_VOLUME_DEFAULT,
     }),
     onSave,
-  );
+  });
 
 export type MusicSettingsDocument = ReturnType<typeof createMusicSettings>;

@@ -268,7 +268,7 @@ describe('the window and other changes', () => {
 
   it('shows the Confirmed selections and the time left, and nothing of the song', () => {
     const open = steal(window(0, offline()), 'p3', 1);
-    const view = playerView(open, 'p1', NOW + 3_000);
+    const view = playerView(open, 'p1', { nowMs: NOW + 3_000 });
 
     expect(tvView(open, NOW + 3_000).table!.turn.steal).toEqual({
       remainingMs: 3_000,
