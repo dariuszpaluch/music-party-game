@@ -6,6 +6,7 @@ import { useHostActionsFor } from '../../hostControls/useHostActions';
 import type { Dictionary } from '../../shared/i18n';
 import type { ActionResult } from '../../shared/useAction';
 import { openVerdictOf } from '../gameScreen';
+import { loadOrReloadOnce } from './loadOrReloadOnce';
 import { PhoneHostContext, type EndGame } from './phoneHost';
 import styles from './PhoneHostArea.module.css';
 import { PhoneHostButton } from './PhoneHostButton';
@@ -15,17 +16,10 @@ type Phase = PlayerView['phase'];
 
 const RESULTS_SHEET_DELAY_MS = 5_000;
 
-const ReloadPageOlderThanServer = (): ReactNode => {
-  useEffect(() => location.reload(), []);
-
-  return null;
-};
-
 const PhoneHostWindows = lazy(() =>
-  import('./PhoneHostWindows').then(
-    (module) => ({ default: module.PhoneHostWindows }),
-    () => ({ default: ReloadPageOlderThanServer }),
-  ),
+  loadOrReloadOnce(() => import('./PhoneHostWindows')).then((module) => ({
+    default: module?.PhoneHostWindows ?? (() => null),
+  })),
 );
 
 /**
