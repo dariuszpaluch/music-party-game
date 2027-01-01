@@ -13,8 +13,7 @@ type Phase = PlayerView['phase'];
 
 const RESULTS_SHEET_DELAY_MS = 5_000;
 
-/** After an update of the server an open page asks for a file that is gone. A new page has the new files. */
-const ReloadPage = (): ReactNode => {
+const ReloadPageOlderThanServer = (): ReactNode => {
   useEffect(() => location.reload(), []);
 
   return null;
@@ -23,7 +22,7 @@ const ReloadPage = (): ReactNode => {
 const PhoneHostSheet = lazy(() =>
   import('./PhoneHostSheet').then(
     (module) => ({ default: module.PhoneHostSheet }),
-    () => ({ default: ReloadPage }),
+    () => ({ default: ReloadPageOlderThanServer }),
   ),
 );
 
