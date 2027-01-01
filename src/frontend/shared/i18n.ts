@@ -405,7 +405,8 @@ const pl = {
   verdictRightAnswer: 'Dobra odpowiedź',
   phoneHostLabel: 'Host na telefonie',
   phoneHostNobody: 'Nikt',
-  phoneHostHint: 'Ten gracz ocenia odpowiedzi na swoim telefonie, także w swojej turze. TV też może ocenić.',
+  phoneHostHint:
+    'Ten gracz prowadzi grę ze swojego telefonu i ocenia odpowiedzi, także w swojej turze. Na TV też można to robić.',
   hostSheet: 'Host',
   hostSheetLead: 'te same przyciski co na TV',
   hostSheetClose: 'Zamknij',
@@ -1056,7 +1057,8 @@ const en: Dictionary = {
   verdictRightAnswer: 'Right answer',
   phoneHostLabel: 'Phone host',
   phoneHostNobody: 'Nobody',
-  phoneHostHint: 'This player judges the answers on their phone, also in their own turn. The TV can judge too.',
+  phoneHostHint:
+    'This player runs the game from their phone and judges the answers, also in their own turn. The TV can do it too.',
   hostSheet: 'Host',
   hostSheetLead: 'the same buttons as on the TV',
   hostSheetClose: 'Close',
