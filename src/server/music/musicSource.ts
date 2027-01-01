@@ -5,8 +5,8 @@ export type SongStart = { positionMs: number; volume: number };
 
 /**
  * One place a Song can play from. Every method may throw `MusicError`. After a server start a command can go to every
- * source, in order, until one throws. So a source that knows that it plays nothing must take `pause`, `resume`, `seekBy`
- * and `setVolume` without an error, or the command never reaches the next source.
+ * source, in order, until one throws. So a source that knows that it plays nothing must take `pause`, `resume`,
+ * `moveToSpeaker`, `seekBy` and `setVolume` without an error, or the command never reaches the next source.
  */
 export type MusicSource = {
   name: 'file' | 'spotify';
@@ -21,6 +21,11 @@ export type MusicSource = {
   stop: () => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
+  /**
+   * The song goes on from where it is, on the Speaker that is picked now. Calls `getPercent` (0-100) before the first
+   * sound there. Does nothing when the song plays there already, or not on a Speaker.
+   */
+  moveToSpeaker: (getPercent: () => Promise<number>) => Promise<void>;
   /** Jumps forward, never past the end of the song. */
   seekBy: (deltaMs: number) => Promise<void>;
   /**

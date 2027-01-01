@@ -5,6 +5,7 @@ import { act } from 'react';
 
 import { DEFAULT_SETTINGS, type PlayingHostSheetView } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
+import { fetchWithMusic } from '../../testing/fetchWithMusic';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
 import {
   makePhoneView,
@@ -26,13 +27,14 @@ const SHEET_VIEW: PlayingHostSheetView = {
   next: { kind: 'turn', playerId: 'ola' },
   canOmitSong: true,
   settings: { ...DEFAULT_SETTINGS, phoneHost: 'ola' },
+  hostDataVersions: { collections: 'v1', music: 'v1' },
 };
 const fetchMock = jest.fn();
 let screen: Mounted;
 
 const click = (testId: string): Promise<void> => act(async () => screen.byTestId(testId)!.click());
 
-beforeAll(() => Object.assign(globalThis, { fetch: fetchMock }));
+beforeAll(() => Object.assign(globalThis, { fetch: fetchWithMusic(fetchMock) }));
 beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue({ ok: true });
   screen = mount(null);

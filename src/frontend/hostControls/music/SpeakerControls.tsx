@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 
-import { VOLUME_MAX, type MusicStatus, type SpeakerDevice } from '../../shared/music';
-import type { Dictionary } from '../shared/i18n';
-import { RangeControl } from '../ui/RangeControl';
-import { Select } from '../ui/Select';
+import { VOLUME_MAX, type MusicStatus, type SpeakerDevice } from '../../../shared/music';
+import type { Dictionary } from '../../shared/i18n';
+import { RangeControl } from '../../ui/RangeControl';
+import { Select } from '../../ui/Select';
+import { useHostControls } from '../hostControls';
 import { isVolumeLocked } from './isVolumeLocked';
-import styles from './SettingsPanel.module.css';
-import { useTvText } from './tvLang';
+import styles from './SpeakerControls.module.css';
 import type { useMusic } from './useMusic';
 
 const deviceNote = (t: Dictionary, device: SpeakerDevice): string => {
@@ -27,7 +27,7 @@ export const SpeakerControls = ({
   ReturnType<typeof useMusic>,
   'pickSpeaker' | 'setRevealVolume' | 'setQuietVolume'
 >): ReactNode => {
-  const t = useTvText();
+  const { t } = useHostControls();
   const choice = status.speaker;
   const listed = status.devices.some((device) => device.id === choice?.id);
   const noVolume = isVolumeLocked(status);

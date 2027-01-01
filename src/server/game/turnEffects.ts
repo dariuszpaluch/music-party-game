@@ -195,31 +195,36 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     }
   };
 
-  const setSpeakerPaused =
-    (paused: boolean) =>
-    async (music: TurnMusic): Promise<void> => {
-      const turn = turnOf(await game.get());
+  const commandSong = async (command: () => Promise<void>): Promise<void> => {
+    const turn = turnOf(await game.get());
 
-      try {
-        await (paused ? music.pause() : music.resume());
+    try {
+      await command();
 
-        if (turn?.problem) {
-          await changeGame((state) => setProblem(state, turn.card.songId, null));
-        }
-      } catch (error) {
-        startedSongId = undefined;
-        const problem = problemOf(error);
-
-        if (turn) {
-          await changeGame((state) => setProblem(state, turn.card.songId, problem));
-        }
+      if (turn?.problem) {
+        await changeGame((state) => setProblem(state, turn.card.songId, null));
       }
-    };
+    } catch (error) {
+      startedSongId = undefined;
+      const problem = problemOf(error);
 
-  const resumeNow = async (music: TurnMusic): Promise<void> => {
-    const hasStarted = turnOf(await game.get())?.card.songId === startedSongId;
+      if (turn) {
+        await changeGame((state) => setProblem(state, turn.card.songId, problem));
+      }
+    }
+  };
 
-    await (hasStarted ? setSpeakerPaused(false)(music) : playNow(music, true));
+  const hasSongStarted = async (): Promise<boolean> => turnOf(await game.get())?.card.songId === startedSongId;
+
+  const resumeNow = async (music: TurnMusic): Promise<void> =>
+    (await hasSongStarted()) ? commandSong(music.resume) : playNow(music, true);
+
+  const moveToPickedSpeakerNow = async (music: TurnMusic): Promise<void> => {
+    if (!(await playableTurn())) {
+      return;
+    }
+
+    await ((await hasSongStarted()) ? commandSong(music.moveToSpeaker) : playNow(music, true));
   };
 
   const seekNow = async (music: TurnMusic, deltaMs: number): Promise<void> => {
@@ -256,6 +261,11 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
      * cover. Does nothing when the game is paused, when nobody is left or when no game runs.
      */
     retryTurn: () => speaker.playTurnMusic((music) => playNow(music, true)).then(loadCoverUnlessPaused),
+    /**
+     * Moves the song of the Turn to the Speaker that the host has just picked, from where it is. A song that did not
+     * start, or had a Music problem with the Speaker, plays from its start. Does nothing in a Pause and with no game.
+     */
+    moveToPickedSpeaker: () => speaker.playTurnMusic(moveToPickedSpeakerNow),
     /** Plays the song of the Turn, at any step, only when it had no open TV to play on. Does nothing in a Pause. */
     playForOpenedTv: () => speaker.playTurnMusic(playForOpenedTvNow),
     revealTurn: async (): Promise<void> => {
@@ -263,7 +273,7 @@ export const createTurnEffects = ({ game, changeGame, speaker, covers, onSongPla
     },
     /** Loads the cover of a revealed Turn when it is missing or no longer in memory. Never throws. */
     loadCover,
-    pauseTurn: () => speaker.playTurnMusic(setSpeakerPaused(true)),
+    pauseTurn: () => speaker.playTurnMusic((music) => commandSong(music.pause)),
     /**
      * Resumes the song. Plays the song of the Turn from its start when it is not known to have started: a login or a
      * new Turn in the pause, a refused pause, a new start of the server.

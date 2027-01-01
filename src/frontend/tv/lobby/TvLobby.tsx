@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, HostDataVersions, PublicPlayer } from '../../../shared/game';
+import { useMusic } from '../../hostControls/music/useMusic';
 import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
 import { Logo } from '../../ui/Logo';
 import { RulesAnimation, RulesScreen } from '../RulesScreen';
 import { useTvText } from '../tvLang';
-import { useMusic } from '../useMusic';
 import { LobbyPanel } from './LobbyPanel';
 import { LobbyPlayers } from './LobbyPlayers';
 import styles from './TvLobby.module.css';

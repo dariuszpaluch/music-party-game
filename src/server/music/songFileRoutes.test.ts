@@ -612,6 +612,7 @@ describe('a game with Song files (fake TV pages)', () => {
       expect(await (await get('/api/host/music')).json()).toEqual({
         connected: false,
         canPlaySongFiles: true,
+        isSpotifyNeeded: false,
         speaker: null,
         revealVolume: 50,
         quietVolume: 25,

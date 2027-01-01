@@ -1,13 +1,15 @@
 import { randomBytes } from 'crypto';
-import express, { type Request, type RequestHandler } from 'express';
+import express, { type Request, type RequestHandler, type Response } from 'express';
 import { constants } from 'http2';
 import { z } from 'zod';
 
 import type { SongSources } from '../../shared/collections';
+import type { HostSender } from '../../shared/hostActions';
 import { isLoginLost, LOGIN_PARAM, VOLUME_MAX, type MusicStatus } from '../../shared/music';
 import { parseWith } from '../core';
 import type { GameDocument } from '../game/gameStore';
 import { joinUrlOf } from '../host/hostRoutes';
+import type { HostActionRoutes } from '../player/hostActionRoutes';
 import { playOutsideGame } from './musicOutsideGame';
 import { MusicError, type MusicBackend } from './musicPlayer';
 import type { MusicSettingsDocument } from './musicSettings';
@@ -23,29 +25,34 @@ const volumeSchema = z.object({ percent: z.number().int().min(0).max(VOLUME_MAX)
 const speakerSchema = z.object({ deviceId: z.string().min(1).max(200) });
 
 type MusicRouteOptions = {
+  hostActions: HostActionRoutes;
   /** Null: the server has no Spotify keys. */
   music: MusicBackend | null;
   settings: MusicSettingsDocument;
-  /** A Song of the picked Collections has a Song file. */
-  canPlaySongFiles: () => Promise<boolean>;
+  /** What the picked Collections can play from. */
+  pickedSources: () => Promise<Pick<MusicStatus, 'canPlaySongFiles' | 'isSpotifyNeeded'>>;
   speaker: Speaker;
   game: Pick<GameDocument, 'get'>;
   publicUrl?: string;
   /** Default: `publicUrl`. */
   loginOrigin?: string;
+  /** Runs after the save of a picked Speaker, before the answer. */
+  afterSpeakerChoice: () => Promise<void>;
   /** Runs after each finished login. The host goes back to the TV without waiting for it. */
   afterLogin: () => Promise<void>;
   now?: () => number;
 };
 
 export const createMusicRoutes = ({
+  hostActions,
   music,
   settings,
-  canPlaySongFiles,
+  pickedSources,
   speaker,
   game,
   publicUrl,
   loginOrigin = publicUrl,
+  afterSpeakerChoice,
   afterLogin,
   now = Date.now,
 }: MusicRouteOptions) => {
@@ -54,7 +61,7 @@ export const createMusicRoutes = ({
 
   const status = async (): Promise<MusicStatus> => {
     const { speaker: chosen, revealVolume, quietVolume } = await settings.get();
-    const common = { canPlaySongFiles: await canPlaySongFiles(), speaker: chosen, revealVolume, quietVolume };
+    const common = { ...(await pickedSources()), speaker: chosen, revealVolume, quietVolume };
 
     if (!music) {
       return { ...common, connected: false, devices: [], problem: null };
@@ -81,25 +88,30 @@ export const createMusicRoutes = ({
     }
   };
 
-  const host = express.Router();
-  host.get('/music', async (_req, res) => void res.json(await status()));
+  const sendStatus = async (res: Response, by: HostSender): Promise<void> => {
+    const { fake, ...forEveryHost } = await status();
+    res.json(by === 'tv' ? { ...forEveryHost, fake } : forEveryHost);
+  };
 
-  host.post('/music/speaker', async (req, res) => {
+  hostActions.add('readMusic', (_req, res, { by }) => sendStatus(res, by));
+  hostActions.add('pickSpeaker', async (req, res, { by, checkSender }) => {
     const { deviceId } = parseWith(speakerSchema, req.body);
-    await speaker.choose(deviceId);
-    res.json(await status());
+    await speaker.choose(deviceId, checkSender);
+    await afterSpeakerChoice();
+    await sendStatus(res, by);
   });
 
-  const volumeRoute =
-    (name: VolumeName): RequestHandler =>
-    async (req, res) => {
+  const addVolume = (action: 'setRevealVolume' | 'setQuietVolume', name: VolumeName): void =>
+    hostActions.add(action, async (req, res, { by, checkSender }) => {
       const { percent } = parseWith(volumeSchema, req.body);
-      await speaker.changeVolume(name, percent);
-      res.json(await status());
-    };
+      await speaker.changeVolume(name, percent, checkSender);
+      await sendStatus(res, by);
+    });
 
-  host.post('/music/reveal-volume', volumeRoute('revealVolume'));
-  host.post('/music/quiet-volume', volumeRoute('quietVolume'));
+  addVolume('setRevealVolume', 'revealVolume');
+  addVolume('setQuietVolume', 'quietVolume');
+
+  const host = express.Router();
 
   host.post('/music/test', async (_req, res) => {
     await playOutsideGame({ game, speaker }, async () => TEST_SONG);

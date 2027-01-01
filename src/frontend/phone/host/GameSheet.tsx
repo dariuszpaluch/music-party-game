@@ -9,6 +9,7 @@ import type { ActionResult } from '../../shared/useAction';
 import { Button } from '../../ui/Button';
 import styles from './PhoneHostSheet.module.css';
 import { PlayersAndSettings } from './PlayersAndSettings';
+import { SheetMusic } from './SheetMusic';
 import { SheetProblem } from './SheetProblem';
 
 export const GameSheet = ({
@@ -77,6 +78,7 @@ export const GameSheet = ({
         <PlayersAndSettings players={players} table={table} settings={sheetView.settings} />
       </div>
       <SheetProblem problem={problem} />
+      <SheetMusic version={sheetView.hostDataVersions.music} />
     </>
   );
 };

@@ -135,6 +135,7 @@ export const createTvSource = ({ findFile, openTvs, onChange }: TvSourceOptions)
         change({ ...playing, positionMs: positionOf(playing), countedFrom: performance.now(), isPaused: false });
       }
     },
+    moveToSpeaker: async () => undefined,
     seekBy: async (deltaMs) => {
       if (!playing) {
         return;

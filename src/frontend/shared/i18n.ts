@@ -407,6 +407,8 @@ const pl = {
   hostSheet: 'Host',
   hostSheetLead: 'te same przyciski co na TV',
   hostSheetClose: 'Zamknij',
+  hostSheetMusic: 'Głośnik i głośność',
+  connectSpotifyOnTv: 'Połącz Spotify na TV',
   undo: 'Cofnij ruch',
   undoQuestion: (move: Move, player: string | null) => {
     const who = player ?? 'gracza';
@@ -1054,6 +1056,8 @@ const en: Dictionary = {
   hostSheet: 'Host',
   hostSheetLead: 'the same buttons as on the TV',
   hostSheetClose: 'Close',
+  hostSheetMusic: 'Speaker and volume',
+  connectSpotifyOnTv: 'Connect Spotify on the TV',
   undo: 'Undo move',
   undoQuestion: (move: Move, player: string | null) => {
     const who = player ?? 'the player';

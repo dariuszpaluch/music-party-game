@@ -226,19 +226,23 @@ export const tvView = (
   }
 };
 
-const playingHostSheetView = (state: PlayingGame): PlayingHostSheetView => ({
+const playingHostSheetView = (state: PlayingGame, hostDataVersions: HostDataVersions): PlayingHostSheetView => ({
   turnId: state.table.turn.id,
   undo: nextUndo(state),
   next: nextView(state),
   canOmitSong: canOmitSong(state),
   settings: state.settings,
+  hostDataVersions,
 });
 
-/** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host fixes it. */
+/*** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host
+ * fixes it. Only the Phone host gets `hostDataVersions`; the default is for a view with no stream.
+ */
 export const playerView = (
   state: GameState,
   playerId: string,
   nowMs: number = Date.now(),
+  hostDataVersions: HostDataVersions = NOTHING_UNSAVED.hostDataVersions,
 ): PlayerView | RemovedView | undefined => {
   const me = findPlayer(state, playerId);
 
@@ -264,7 +268,7 @@ export const playerView = (
         table: null,
         standings: null,
         selection: null,
-        phoneHost: isPhoneHost ? { settings: state.settings } : null,
+        phoneHost: isPhoneHost ? { settings: state.settings, hostDataVersions } : null,
       };
 
     case 'playing': {
@@ -276,7 +280,7 @@ export const playerView = (
         table: tableView(state, nowMs, targetReached(state)),
         standings: null,
         selection: turn.playerId === playerId && turn.step === 'placing' ? turn.selection : null,
-        phoneHost: isPhoneHost ? playingHostSheetView(state) : null,
+        phoneHost: isPhoneHost ? playingHostSheetView(state, hostDataVersions) : null,
       };
     }
 

@@ -1,6 +1,7 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 
-import type { PlayingTvView, TableView } from '../../shared/game';
+import { PLAYER_KEY_HEADER, type PlayingTvView, type TableView } from '../../shared/game';
+import { HOST_SENDER_PATHS } from '../../shared/hostActions';
 import type { Dictionary } from '../shared/i18n';
 
 /** Only a game that runs: a screen gives null in the lobby and after the end. */
@@ -38,4 +39,25 @@ export const useHostControls = (): HostControls => {
   }
 
   return controls;
+};
+
+type HostRequests = {
+  /** `address` of a row of `HOST_ACTIONS`. */
+  urlOf: (address: string) => string;
+  headers: Record<string, string>;
+};
+
+/** How this screen sends its host actions. Gives the same object in every render. */
+export const useHostRequests = (controls: HostControls): HostRequests => {
+  const { sender } = controls;
+  const playerKey = controls.sender === 'phoneHost' ? controls.playerKey : null;
+
+  return useMemo(() => {
+    const headers: Record<string, string> = playerKey === null ? {} : { [PLAYER_KEY_HEADER]: playerKey };
+
+    return {
+      urlOf: (address) => `/api${HOST_SENDER_PATHS[sender]}${address}`,
+      headers,
+    };
+  }, [sender, playerKey]);
 };

@@ -18,7 +18,7 @@ export type Hub = {
   publish: (state: GameState) => void;
   /** Tells the TVs that the song of the Turn plays from its Song start now. */
   showNewSongPlay: () => void;
-  /** Tells every open TV to read this host data again. Call it after the save. */
+  /** Tells every open TV and the Phone host to read this host data again. Call it after the save. */
   showHostDataChange: (...changed: HostDataName[]) => void;
   /** Sends the `songFile` of now to every open TV. */
   showSongFile: () => void;
@@ -78,7 +78,7 @@ export const createHub = ({
             songPlayId,
             hostDataVersions: hostDataVersionsOf(viewer.streamId),
           })
-        : playerView(state, viewer.playerId, now());
+        : playerView(state, viewer.playerId, now(), hostDataVersionsOf(viewer.streamId));
 
     if (!view) {
       clients.delete(res);
@@ -100,6 +100,20 @@ export const createHub = ({
     if (latest) {
       sendTvs(latest);
     }
+  };
+
+  const sendHostsLatest = (): void => {
+    if (!latest) {
+      return;
+    }
+
+    const state = latest;
+    sendTvs(state);
+    clients.forEach((viewer, res) => {
+      if (viewer.kind === 'player' && viewer.playerId === state.settings.phoneHost) {
+        send(res, viewer, state);
+      }
+    });
   };
 
   const sendSongFile = (res: Response, tvId: string): void => {
@@ -212,7 +226,7 @@ export const createHub = ({
       changed.forEach((name) => {
         hostDataChanges[name] += 1;
       });
-      sendTvsLatest();
+      sendHostsLatest();
     },
     showSongFile: () =>
       clients.forEach((viewer, res) => {

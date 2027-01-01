@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import type { PlayerWithSpends, PlayingTvView } from '../../../shared/game';
 import { isLoginLost, type MusicProblem } from '../../../shared/music';
 import { HostNextButton } from '../../hostControls/HostNextButton';
+import { useMusic } from '../../hostControls/music/useMusic';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useFullscreen } from '../../shared/useFullscreen';
 import { Button } from '../../ui/Button';
@@ -14,7 +15,6 @@ import { TvSettingsDialog } from '../settings/TvSettingsDialog';
 import { TurnSoundOnButton } from '../songFile/TurnSoundOnButton';
 import { takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
-import { useMusic } from '../useMusic';
 import { useTvHostActions } from '../useTvHostActions';
 import { mainScreen } from './mainScreen';
 import { PauseCover } from './PauseCover';

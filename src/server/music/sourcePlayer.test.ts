@@ -48,6 +48,7 @@ describe('source player (fake Music sources)', () => {
     },
     pause: async () => void calls.push(`${name}.pause`),
     resume: async () => void calls.push(`${name}.resume`),
+    moveToSpeaker: async (getPercent) => void calls.push(`${name}.moveToSpeaker ${await getPercent()}`),
     seekBy: async (deltaMs) => void calls.push(`${name}.seekBy ${deltaMs}`),
     setVolume: async (getPercent) => void calls.push(`${name}.setVolume ${await getPercent()}`),
   });

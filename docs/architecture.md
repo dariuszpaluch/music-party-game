@@ -48,6 +48,8 @@ The typecheck fails until steps 1 to 3 agree.
 
 A host action that is not a Move (start, settings, Pause, Undo) has a row in `HOST_ACTIONS`, its data in `HostActionData` and its own handler (`hostActions.add` in `gameRoutes.ts` or `playerRoutes.ts`).
 
+A host action on other saved data than the game (the speaker, the volumes) has a row in `HOST_DATA_ACTIONS`. Its handler runs `checkSender` inside `KvDocument.update`, because the change of the game does not check the sender for it. The screen gets the address and the headers from `useHostRequests`.
+
 ## Invariants
 
 - Only the server changes the game. A screen sends an action (`usePlayerActions`, `useHostActions`) and shows the next view. Every change goes through `changeGame`; a change that throws saves nothing. A rule says no with `refuse` (`refusal.ts`): it throws a `Refusal`, and `app.ts` answers it as 400 `{ error: code }`. The rules do not import the store.

@@ -196,14 +196,24 @@ export const createApp = ({
   const missingKey = hostKey ? 'no-api-key' : 'no-host-key';
   const yearAiState = yearAi ? 'on' : missingKey;
 
+  const hostActions = createHostActionRoutes(game);
   const musicRoutes = createMusicRoutes({
+    hostActions,
     music,
     settings: musicSettings,
-    canPlaySongFiles: async () => (await pickedSongs()).some(({ sources }) => sources.file !== undefined),
+    pickedSources: async () => {
+      const { cards, isSpotifyNeeded } = await collections.buildGameDeck();
+
+      return {
+        canPlaySongFiles: cards.some(({ sources }) => sources.file !== undefined),
+        isSpotifyNeeded,
+      };
+    },
     speaker,
     game,
     publicUrl,
     loginOrigin,
+    afterSpeakerChoice: effects.moveToPickedSpeaker,
     afterLogin: () => {
       showMusicChange();
 
@@ -219,7 +229,6 @@ export const createApp = ({
       .catch((error: unknown) => console.error(`[${NAME}] music after a TV opened failed:`, error));
   };
 
-  const hostActions = createHostActionRoutes(game);
   const gameRoutes = createGameRoutes({
     hostActions,
     game,

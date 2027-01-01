@@ -145,14 +145,19 @@ export const createSpeaker = ({
     },
     pause: player.pause,
     resume: player.resume,
+    /** The song goes on from where it is, on the Speaker that is picked now and at the volume that plays now. */
+    moveToSpeaker: () => player.moveToSpeaker(volumePercentNow),
     seekBy: player.seekBy,
   };
 
   type TurnMusic = typeof turnMusic;
 
   return {
-    /** Saves the device as the Speaker and starts the Background music on it. */
-    choose: async (deviceId: string): Promise<void> => {
+    /**
+     * Saves the device as the Speaker and starts the Background music on it. `checkAllowed` runs inside the save and
+     * throws to refuse it.
+     */
+    choose: async (deviceId: string, checkAllowed: CheckAllowed = allow): Promise<void> => {
       if (!music) {
         throw new MusicError('not-connected');
       }
@@ -163,12 +168,22 @@ export const createSpeaker = ({
         throw new MusicError('speaker-offline');
       }
 
-      await settings.update((current) => ({ ...current, speaker: { id: device.id, name: device.name } }));
+      await settings.update(async (current) => {
+        await checkAllowed();
+
+        return { ...current, speaker: { id: device.id, name: device.name } };
+      });
       await backgroundMusic.start();
     },
-    /** Saves the volume, also when it throws. The song that plays changes only when this volume plays now. */
-    changeVolume: async (name: VolumeName, percent: number): Promise<void> => {
-      const { speaker } = await settings.update((current) => ({ ...current, [name]: percent }));
+    /**
+     * Saves the volume, also when it throws a `MusicError`. The song that plays changes only when this volume plays now. * `checkAllowed` runs inside the save and throws to refuse it.
+     */
+    changeVolume: async (name: VolumeName, percent: number, checkAllowed: CheckAllowed = allow): Promise<void> => {
+      const { speaker } = await settings.update(async (current) => {
+        await checkAllowed();
+
+        return { ...current, [name]: percent };
+      });
 
       await enqueue(async () => {
         if ((await volumeNow()) !== name) {

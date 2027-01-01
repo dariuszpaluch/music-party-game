@@ -223,7 +223,8 @@ describe('app', () => {
           '/game/host-play/trade',
           '/collections',
           '/songs/switched-off-count',
-          '/music/speaker',
+          '/music/test',
+          '/spotify/login',
           '/session',
         ]) {
           expect({ hostOnly, ...(await errorOf(await postAs(`/api/player/phone-host${hostOnly}`))) }).toEqual({

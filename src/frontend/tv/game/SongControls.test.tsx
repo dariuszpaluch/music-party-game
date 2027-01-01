@@ -132,6 +132,7 @@ describe('SongControls', () => {
   const status = {
     connected: true,
     canPlaySongFiles: false,
+    isSpotifyNeeded: true,
     speaker: null,
     revealVolume: 50,
     quietVolume: 25,

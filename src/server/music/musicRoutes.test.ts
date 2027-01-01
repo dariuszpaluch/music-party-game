@@ -1,7 +1,8 @@
+import type { JoinedPlayer } from '../../shared/game';
 import type { MusicStatus } from '../../shared/music';
-import { KvStore } from '../core';
+import { KvDocument, KvStore } from '../core';
 import { NO_TV_GRACE_MS } from '../game/gameRuntime';
-import { startTestParty, type TestParty } from '../testing/testParty';
+import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 import { SONG_LENGTH_FALLBACK_MS } from './backgroundMusic';
 import { createFakeMusic, type FakeMusic } from './fakeMusic';
 import { MusicError } from './musicPlayer';
@@ -60,6 +61,7 @@ describe('music routes (host settings, fake speaker)', () => {
     expect(await status()).toEqual({
       connected: false,
       canPlaySongFiles: false,
+      isSpotifyNeeded: true,
       speaker: null,
       revealVolume: 50,
       quietVolume: 25,
@@ -529,6 +531,186 @@ describe('music routes (host settings, fake speaker)', () => {
     expect((await status()).quietVolume).toBe(30);
     expect((await host('/api/host/music/test', 'POST')).status).toBe(204);
     expect(music.calls).toEqual([{ action: 'play', deviceId: 'echo-taras', trackUri: TEST_TRACK_URI, positionMs: 0 }]);
+  });
+
+  describe('the choice of another Speaker in a game', () => {
+    const KUCHNIA = 'sonos-kuchnia';
+    const pickSpeaker = async (deviceId: string): Promise<void> =>
+      expect((await host('/api/host/music/speaker', 'POST', { deviceId })).status).toBe(200);
+    const problem = async () => (await party.tvView()).problem;
+
+    const callsAfter = async (change: () => Promise<unknown>) => {
+      music.calls.length = 0;
+      await change();
+
+      return music.calls;
+    };
+
+    it('moves the song there at once, from where it is, at the volume of the step', async () => {
+      const [kasia] = await party.startGame({ players: ['Kasia'] });
+
+      expect(await callsAfter(() => pickSpeaker(KUCHNIA))).toEqual([
+        { action: 'setVolume', deviceId: KUCHNIA, percent: 25 },
+        { action: 'resume', deviceId: KUCHNIA },
+      ]);
+
+      await party.send('/api/player/answer', { position: 0 }, kasia);
+      expect((await party.tvView()).table!.turn.step).toBe('revealed');
+
+      expect(await callsAfter(() => pickSpeaker('sonos-salon'))).toEqual([
+        { action: 'setVolume', deviceId: 'sonos-salon', percent: 50 },
+        { action: 'resume', deviceId: 'sonos-salon' },
+      ]);
+    });
+
+    it('sends nothing when the song plays on that Speaker already', async () => {
+      await party.startGame({ players: ['Kasia'] });
+
+      expect(await callsAfter(() => pickSpeaker('sonos-salon'))).toEqual([]);
+    });
+
+    it('stays silent in a Pause, and the song comes back on the new Speaker with Resume', async () => {
+      await party.startGame({ players: ['Kasia'] });
+      await party.send('/api/host/game/pause');
+
+      expect(await callsAfter(() => pickSpeaker(KUCHNIA))).toEqual([]);
+      expect(await callsAfter(() => party.send('/api/host/game/resume'))).toEqual([
+        { action: 'resume', deviceId: KUCHNIA },
+      ]);
+    });
+
+    it('shows a Speaker that does not answer as a problem of the Turn, and plays the song on the next one', async () => {
+      await party.startGame({ players: ['Kasia'] });
+      await pickSpeaker('sonos-lazienka');
+      expect(await problem()).toBe('speaker-offline');
+
+      const calls = await callsAfter(() => pickSpeaker(KUCHNIA));
+
+      expect(calls.map(({ action, deviceId }) => [action, deviceId])).toEqual([
+        ['setVolume', KUCHNIA],
+        ['play', KUCHNIA],
+      ]);
+      expect(await problem()).toBeNull();
+    });
+  });
+
+  describe('the music settings of the Phone host', () => {
+    const PHONE_HOST = '/api/player/phone-host';
+    const CHANGES = [
+      ['/music/speaker', { deviceId: 'sonos-kuchnia' }],
+      ['/music/reveal-volume', { percent: 80 }],
+      ['/music/quiet-volume', { percent: 10 }],
+    ] as const;
+    const choosePhoneHost = (phoneHost: string | null) => party.send('/api/host/game/settings', { phoneHost });
+    const readAs = (player?: JoinedPlayer) =>
+      fetch(`${party.url}${PHONE_HOST}/music`, {
+        headers: player ? { 'X-Player-Key': player.playerKey } : {},
+      });
+
+    const startWithPhoneHost = async (): Promise<{
+      kasia: JoinedPlayer;
+      ola: JoinedPlayer;
+    }> => {
+      const [kasia, ola] = await party.readyToStart({
+        players: ['Kasia', 'Ola'],
+      });
+      await choosePhoneHost(kasia.playerId);
+
+      return { kasia, ola };
+    };
+
+    it('reads the status, with no data about the account of Spotify', async () => {
+      await party.stop();
+      music = { ...createFakeMusic(), fake: true };
+      await start();
+      const { kasia } = await startWithPhoneHost();
+
+      expect(await (await readAs(kasia)).json()).toEqual({
+        connected: true,
+        canPlaySongFiles: false,
+        isSpotifyNeeded: true,
+        speaker: { id: 'sonos-salon', name: 'Sonos Salon' },
+        revealVolume: 50,
+        quietVolume: 25,
+        devices: await music.player.devices(),
+        problem: null,
+      });
+    });
+
+    it.each(['lobby', 'playing'])(
+      'changes the Speaker and both volumes in the phase "%s", as the TV does',
+      async (phase) => {
+        const { kasia } = await startWithPhoneHost();
+
+        if (phase === 'playing') {
+          await party.start();
+        }
+
+        expect((await party.tvView()).phase).toBe(phase);
+
+        for (const [path, body] of CHANGES) {
+          expect((await party.send(`${PHONE_HOST}${path}`, body, kasia)).status).toBe(200);
+        }
+
+        expect(await status()).toMatchObject({
+          speaker: { id: 'sonos-kuchnia', name: 'Sonos Kuchnia' },
+          revealVolume: 80,
+          quietVolume: 10,
+        });
+        expect(music.calls.at(-1)).toEqual({
+          action: 'setVolume',
+          deviceId: 'sonos-kuchnia',
+          percent: 10,
+        });
+      },
+    );
+
+    it('refuses the read and every change to any other Player key, before it reads the body', async () => {
+      const { kasia, ola } = await startWithPhoneHost();
+      const before = await status();
+      const refused = { status: 400, error: 'not-phone-host' };
+
+      const expectAllRefused = async (player?: JoinedPlayer): Promise<void> => {
+        expect(await errorOf(await readAs(player))).toEqual(refused);
+
+        for (const [path] of CHANGES) {
+          const res = await party.send(`${PHONE_HOST}${path}`, { not: 'a valid body' }, player);
+          expect({ path, ...(await errorOf(res)) }).toEqual({
+            path,
+            ...refused,
+          });
+        }
+      };
+
+      await expectAllRefused(ola);
+      await expectAllRefused();
+      await choosePhoneHost(null);
+      await expectAllRefused(kasia);
+      await choosePhoneHost(ola.playerId);
+      await party.remove(`/api/host/players/${ola.playerId}`);
+      await expectAllRefused(ola);
+      expect(await status()).toEqual(before);
+    });
+
+    it.each(CHANGES)('refuses %s when the choice of the Phone host changes in flight', async (path, body) => {
+      const { kasia } = await startWithPhoneHost();
+      const before = await status();
+      const readGame = KvDocument.prototype.get;
+      jest.spyOn(KvDocument.prototype, 'get').mockImplementationOnce(async function (this: KvDocument<unknown>) {
+        const stateBeforeTheChange = await readGame.call(this);
+        await choosePhoneHost(null);
+
+        return stateBeforeTheChange;
+      });
+
+      const res = await party.send(`${PHONE_HOST}${path}`, body, kasia);
+
+      expect(await errorOf(res)).toEqual({
+        status: 400,
+        error: 'not-phone-host',
+      });
+      expect(await status()).toEqual(before);
+    });
   });
 
   it('sends nothing about Spotify to a phone', async () => {

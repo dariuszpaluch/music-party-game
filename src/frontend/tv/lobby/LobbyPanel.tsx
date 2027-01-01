@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react';
 
 import type { GameSettings, PublicPlayer } from '../../../shared/game';
+import { SpeakerControls } from '../../hostControls/music/SpeakerControls';
+import type { useMusic } from '../../hostControls/music/useMusic';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
-import { SpeakerControls } from '../SettingsPanel';
 import panelStyles from '../SettingsPanel.module.css';
 import { SongListScreen } from '../songs/SongListScreen';
 import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
-import type { useMusic } from '../useMusic';
 import { CollectionPicker } from './CollectionPicker';
 import styles from './LobbyPanel.module.css';
 import { StartButton } from './StartButton';

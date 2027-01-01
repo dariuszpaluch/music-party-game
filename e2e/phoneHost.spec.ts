@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, expectTokens, knowTitle, startGame, test } from './support';
 import { activePhones, setUpTable } from './table';
@@ -189,5 +189,44 @@ test(
     await phoneHost.reload();
     await expect(phoneHost.getByTestId('host-sheet-open')).toBeVisible();
     await expect(sheet).toHaveCount(0);
+  },
+);
+
+const changeShows = async (from: Locator, on: Locator, [speaker, reveal, quiet]: string[]): Promise<void> => {
+  await from.getByTestId('speaker').selectOption(speaker);
+  await expect(on.getByTestId('speaker')).toHaveValue(speaker);
+
+  for (const [slider, percent] of [
+    ['reveal-volume', reveal],
+    ['quiet-volume', quiet],
+  ]) {
+    await from.getByTestId(slider).fill(percent);
+    await expect(on.getByTestId(`${slider}-value`)).toHaveText(`${percent}%`);
+  }
+};
+
+test(
+  'the Phone host changes the Speaker and both volumes in the Lobby and in the game, and each screen shows the change of the other',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    const phoneHost = phones.Kasia;
+    const sheetMusic = phoneHost.getByTestId('host-sheet-music');
+    const lastCall = async () => (await party.speakerCalls()).at(-1);
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: 'Kasia' });
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await changeShows(sheetMusic, tv.getByTestId('tv-lobby'), ['sonos-kuchnia', '70', '15']);
+    await expect.poll(lastCall).toEqual({ action: 'setVolume', deviceId: 'sonos-kuchnia', percent: 15 });
+
+    await tv.getByTestId('settings-close').click();
+    await startGame(tv);
+    await tv.getByTestId('game-settings-open').click();
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await changeShows(sheetMusic, tv.getByTestId('game-settings'), ['sonos-salon', '80', '20']);
+    await expect.poll(lastCall).toEqual({ action: 'setVolume', deviceId: 'sonos-salon', percent: 20 });
+
+    await changeShows(tv.getByTestId('game-settings'), sheetMusic, ['sonos-kuchnia', '60', '10']);
   },
 );

@@ -16,6 +16,7 @@ import {
 } from '../../shared/game';
 import { DICTIONARY, type Dictionary, type GameProblem } from '../shared/i18n';
 import { postAction } from '../shared/postAction';
+import { fetchWithMusic } from '../testing/fetchWithMusic';
 import { mount, type Mounted, typeInto } from '../testing/mount';
 import {
   makePhoneView,
@@ -49,6 +50,7 @@ const PHONE_HOST: PlayingHostSheetView = {
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: true,
   settings: DEFAULT_SETTINGS,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
 };
 
 const NO_SPENDS: Spends = { canSkipSong: false, canTrade: false, canSteal: false };
@@ -82,6 +84,8 @@ describe('PhoneGame frame', () => {
       .mock.calls.filter(([url]) => !url.startsWith('/api/player/phone-host'))
       .map(([url, data, options]) => [url, data, options?.headers]);
   const move = (address: string, data: object = {}) => [`/api/player/${address}`, data, { 'X-Player-Key': 'x' }];
+
+  beforeAll(() => Object.assign(globalThis, { fetch: fetchWithMusic(jest.fn()) }));
 
   beforeEach(() => {
     screen = mount(null);

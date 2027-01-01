@@ -66,12 +66,15 @@ export class KvDocument<T> {
     return this.enqueue(() => this.write(next));
   }
 
-  /** `change` gets a copy of the current value and returns the next one. */
-  update(change: (current: T) => T): Promise<T> {
+  /**
+   * `change` gets a copy of the current value and returns the next one. Nothing is saved when it throws. A `change` that
+   * waits for this document never ends.
+   */
+  update(change: (current: T) => T | Promise<T>): Promise<T> {
     this.reading = undefined;
 
     return this.enqueue(async () => {
-      const next = change(structuredClone(await this.load()));
+      const next = await change(structuredClone(await this.load()));
       await this.write(next);
 
       return next;

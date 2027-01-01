@@ -11,6 +11,7 @@ type SpotifySourceOptions = {
 /** Spotify plays on the Speaker that the host chose. */
 export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): MusicSource => {
   const mayPlayOn = new Set<string>();
+  let songDeviceId: string | undefined;
 
   const findDevice = async (): Promise<SpeakerDevice> => {
     if (!(await music.connected())) {
@@ -58,6 +59,7 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
       }
 
       mayPlayOn.add(device.id);
+      songDeviceId = device.id;
 
       return music.player.play(`spotify:track:${spotifyId}`, device.id, positionMs);
     },
@@ -90,6 +92,22 @@ export const createSpotifySource = ({ music, settings }: SpotifySourceOptions): 
       const { id } = await findDevice();
       mayPlayOn.add(id);
       await music.player.resume(id);
+      songDeviceId = id;
+    },
+    moveToSpeaker: async (getPercent) => {
+      const { id, supportsVolume } = await findDevice();
+
+      if (id === songDeviceId) {
+        return;
+      }
+
+      if (supportsVolume) {
+        await music.player.setVolume(await getPercent(), id);
+      }
+
+      mayPlayOn.add(id);
+      await music.player.resume(id);
+      songDeviceId = id;
     },
     seekBy: async (deltaMs) => music.player.seekBy(deltaMs, (await findDevice()).id),
     setVolume: async (getPercent) => {

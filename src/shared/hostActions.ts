@@ -12,7 +12,7 @@ export const HOST_SENDER_PATHS = { tv: '/host', phoneHost: '/player/phone-host' 
 
 export type HostActionRow = {
   /** Default: `post`. */
-  method?: 'post' | 'delete';
+  method?: 'get' | 'post' | 'delete';
   /** Without the path of its sender. An open page keeps the old address after a deploy. */
   address: string;
   /** The server answers 404 to every other sender. */
@@ -63,14 +63,27 @@ const PLAYERS_ACTIONS = {
   removePlayer: { method: 'delete', address: '/players/:playerId', senders: ['tv', 'phoneHost'], canRunInPause: true },
 } as const satisfies Record<string, HostActionRow>;
 
+/** They change the game, which comes back in the view. */
+export const GAME_HOST_ACTIONS = { ...HOST_MOVE_ACTIONS, ...GAME_ACTIONS, ...PLAYERS_ACTIONS };
+
+/** They read and change what the view does not hold (`HostDataVersions`). Each one answers with the data of now. */
+export const HOST_DATA_ACTIONS = {
+  readMusic: { method: 'get', address: '/music', senders: ['tv', 'phoneHost'], canRunInPause: true },
+  pickSpeaker: { address: '/music/speaker', senders: ['tv', 'phoneHost'], canRunInPause: true },
+  setRevealVolume: { address: '/music/reveal-volume', senders: ['tv', 'phoneHost'], canRunInPause: true },
+  setQuietVolume: { address: '/music/quiet-volume', senders: ['tv', 'phoneHost'], canRunInPause: true },
+} as const satisfies Record<string, HostActionRow>;
+
 /** Every host action. The server builds its routes from this table, and the browser its requests and types. */
-export const HOST_ACTIONS = { ...HOST_MOVE_ACTIONS, ...GAME_ACTIONS, ...PLAYERS_ACTIONS };
+export const HOST_ACTIONS = { ...GAME_HOST_ACTIONS, ...HOST_DATA_ACTIONS };
 
 export type HostActionName = keyof typeof HOST_ACTIONS;
 
-export type HostActionNameOf<Sender extends HostSender> = {
-  [Name in HostActionName]: Sender extends (typeof HOST_ACTIONS)[Name]['senders'][number] ? Name : never;
-}[HostActionName];
+export type GameHostActionName = keyof typeof GAME_HOST_ACTIONS;
+
+export type GameHostActionNameOf<Sender extends HostSender> = {
+  [Name in GameHostActionName]: Sender extends (typeof GAME_HOST_ACTIONS)[Name]['senders'][number] ? Name : never;
+}[GameHostActionName];
 
 export type SettingsChange = Partial<Pick<GameSettings, 'answerMode' | 'songStart'>> & {
   times?: Partial<GameSettings['times']>;
@@ -78,7 +91,7 @@ export type SettingsChange = Partial<Pick<GameSettings, 'answerMode' | 'songStar
 
 type NoData = Record<never, never>;
 
-/** What each action sends. Only the TV chooses the Phone host. */
+/** What each `GAME_HOST_ACTIONS` action sends. Only the TV chooses the Phone host. */
 export type HostActionData<Sender extends HostSender> = { [Name in HostMoveName]: HostMoveData<Name> } & {
   startIntro: NoData;
   stopIntro: { introId: string };

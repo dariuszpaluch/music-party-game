@@ -128,7 +128,7 @@ _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the Players and Settings windows. Game: Next, **Pause**, **Undo**, **Omit song**, and the Players and Settings windows. Results: **Undo** and **End game**.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the **Speaker**, the two volumes, and the Players and Settings windows. Game: the same, and Next, **Pause**, **Undo** and **Omit song**. Results: **Undo** and **End game**.
 _PL_: arkusz hosta
 
 **Active player**:

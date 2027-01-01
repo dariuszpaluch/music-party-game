@@ -6,10 +6,10 @@ import { act } from 'react';
 import { DEFAULT_SETTINGS } from '../../../shared/game';
 import type { MusicStatus } from '../../../shared/music';
 import { HostControlsContext } from '../../hostControls/hostControls';
+import type { useMusic } from '../../hostControls/music/useMusic';
 import { DICTIONARY } from '../../shared/i18n';
 import { mount } from '../../testing/mount';
 import { makePlayer } from '../../testing/viewFixtures';
-import type { useMusic } from '../useMusic';
 import { TvSettingsDialog } from './TvSettingsDialog';
 
 const SETTINGS_ROUTE = '/api/host/game/settings';
@@ -101,6 +101,7 @@ describe('TvSettingsDialog', () => {
     const status: MusicStatus = {
       connected: false,
       canPlaySongFiles: true,
+      isSpotifyNeeded: false,
       speaker: null,
       revealVolume: 50,
       quietVolume: 25,

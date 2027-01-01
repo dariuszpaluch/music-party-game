@@ -9,6 +9,8 @@
 - A TV page that lost its connection for 10 s goes silent. When the connection is back, it plays from the place of now. A shorter break changes nothing.
 - Spotify plays through Spotify Connect on a speaker (for example Sonos). It needs a Spotify Premium account.
 - The host logs in once ("Połącz" in the lobby alert), picks the speaker in the lobby and tests it. A speaker shows up in Spotify Connect only when a Spotify app is active on it.
+- The Phone host sees the speaker and the two volumes in the Host sheet, in the Lobby and in the game. A change works at once and shows on the TV. The login and the test are only on the TV: when a picked Song needs Spotify and the login is missing, the sheet says "Połącz Spotify na TV".
+- **A new speaker in a game** takes the song of the Turn at once, from where the song is. A song that never started, or that had a problem with the old speaker, plays from its Song start. A song that plays from its Song file stays on the TV. In a Pause nothing plays until "Wznów".
 - Two volumes (kv key `music`): the Reveal volume `revealVolume` (the most the speaker plays: the reveal, the test, "Ciszej" / "Głośniej") and the Quiet volume `quietVolume` (before the reveal, default 25, so people can talk). The steal window uses the Quiet volume. The reveal sets the Reveal volume, with no new play call.
 - A song of a turn starts at the "Piosenka gra od" second (default 30), at the Quiet volume. Volume is set first, then the play (Spotify does not keep the order of calls sent together).
 - **Background music** plays when no game runs: in the Lobby and on the end screen. It is a random Song of the picked Collections, without the Switched-off songs, from 0 s, at the Quiet volume. When it ends, the next random Song plays. It starts when a game ends (the last card, End game) and when the host picks a speaker while no game runs. When nothing plays, it also starts when the TV opens and when the host chooses the Collections. "Nothing plays" means: no Background music song plays or waits for the next one, and no preview or speaker test holds the speaker. Without a picked Collection or a playable Song there is silence. A Song from Spotify also needs a speaker.
@@ -27,7 +29,7 @@
 
 ## Design
 
-The speaker picker and the test icon are on the TV, and the picker stays in the lobby side panel (it is needed before Start).
+On the TV the speaker picker and the test icon stay in the lobby side panel, because the speaker is needed before Start. The Host sheet has the picker and no test.
 
 Design notes:
 - Two open TV pages play the same file and can sound like an echo. The app does not choose one of them. Close the TV page you do not need.
@@ -40,6 +42,8 @@ Design notes:
 - `src/server/music/spotifyConnection.ts` - `createSpotifyConnection`: the login (Authorization Code flow, `fetch`, no SDK), the token with its refresh, and the one way to send a request to Spotify. Only the real adapter uses it.
 - `src/server/music/speaker.ts` - the Speaker module (`createSpeaker`). It owns the one queue of the music calls, the list of the Music sources and the rule for the volume that plays now (`volumeNow`). All music uses it: the music effects of a Turn (`playTurnMusic`), the Background music, a preview, its stop, the speaker test and the volume sliders (`changeVolume`). `musicSettings.ts` saves the picked speaker and the two volumes.
 - `src/server/music/sourcePlayer.ts` - `createSourcePlayer`: the order of the Music sources, the next source after an error, and the stop of the last source. `musicSource.ts` is the interface of a Music source. How to add one: [../music-services/README.md](../music-services/README.md#add-a-music-service).
+- `src/server/music/musicRoutes.ts` - the music status, the speaker, the volumes, the test and the login. The first three are host actions that the Phone host can send too (`HOST_DATA_ACTIONS`, [host-controls.md](host-controls.md#decisions-and-limits)).
+- `src/frontend/hostControls/music/` - `useMusic` and `SpeakerControls` (the picker and the sliders), for the TV and the Host sheet. `src/frontend/phone/host/SheetMusic.tsx` is the music part of the Host sheet.
 - `src/server/music/spotifySource.ts` - `createSpotifySource`: Spotify as a Music source. It finds the device of the picked speaker and checks if the device has a volume.
 - `src/server/music/tvSource.ts` - `createTvSource`: the Song file as a Music source. It keeps what the TVs must play now (`SongFilePlay`) and waits for their answers. `songFileRoutes.ts` - the audio and the answers (`/api/host/song-files/:playId`). The hub sends the state as the `song-file` event to every open TV, and to a TV that opens.
 - `src/frontend/tv/songFile/useSongFile.ts` - the player of the TV page. It owns the one `<audio>` element of `TvScreen`, so a new screen does not cut the sound. It also knows if the browser blocks the sound. `useViewStream` tells it when the connection is lost (`onLost`).
@@ -91,6 +95,8 @@ Design notes:
 - The size swap of covers is not a documented Spotify API. If it stops working, drop it and keep 300 px.
 - After a music effect asks for the speaker, it reads the game again and stops when the game is paused or the turn moved on (the host may have paused, or pressed "Następny", while the speaker was asked).
 - The retry (`retryTurn` in `turnEffects.ts`) plays the song from its start also in the Reveal, because the song may never have started. It works without the route: it checks by itself that the game runs, is not paused and still has players.
+- A choice of a speaker moves the song with `moveToSpeaker` of the Music source: Spotify gets the volume of the step for the new device, then a resume on it. When the song is on this device already, nothing is sent. The song time of the TV goes on. The host needs no second button, and the Host sheet has no "Zagraj od nowa".
+- The music status says if a picked Song needs Spotify (`isSpotifyNeeded`), so the Host sheet reads no Collections. The Phone host does not get `fake`, which only the TV shows.
 - "Spróbuj ponownie" plays the Song from its start also when the Song still played (a failed "+15 s" or volume). After the Reveal it also loads a missing cover. The shown song time starts again with each new play (`songPlayId` of the TV view).
 - A retry can find that Spotify cannot play the song. Before the Answer the Card is swapped. After the Answer it stays and the banner says so, because the Position was already given for this Card.
 - The swap of a Song that Spotify cannot play can wait for a Card that still loads. When another change, such as an Undo, gives the Turn a different Song first, the swap plays nothing: that change plays its own Song.

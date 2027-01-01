@@ -100,6 +100,7 @@ export const createSourcePlayer = (musicSources: readonly MusicSource[]): Source
     },
     pause: () => command((source) => source.pause()),
     resume: () => command((source) => source.resume()),
+    moveToSpeaker: (getPercent) => command((source) => source.moveToSpeaker(getPercent)),
     seekBy: (deltaMs) => command((source) => source.seekBy(deltaMs)),
     setVolume: (getPercent) => command((source) => source.setVolume(getPercent)),
   };

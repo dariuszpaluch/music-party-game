@@ -34,6 +34,8 @@ export type MusicStatus = {
   connected: boolean;
   /** A Song of the picked Collections has a Song file, so it can play on the TV without a Speaker. */
   canPlaySongFiles: boolean;
+  /** As in `CollectionPickStatus`. */
+  isSpotifyNeeded: boolean;
   /** The dev speaker without Spotify keys (`pnpm dev`). */
   fake?: boolean;
   speaker: SpeakerChoice | null;

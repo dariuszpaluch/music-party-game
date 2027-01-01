@@ -6,6 +6,7 @@ import { act } from 'react';
 import { DEFAULT_SETTINGS, type PlayingHostSheetView, type PlayingPlayerView } from '../../../shared/game';
 import { DICTIONARY, type GameProblem } from '../../shared/i18n';
 import { postAction } from '../../shared/postAction';
+import { fetchWithMusic } from '../../testing/fetchWithMusic';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
 import { makePhoneView, makeReveal, makeRevealedTurn, makeTurn } from '../../testing/viewFixtures';
 import { PhoneGame } from '../PhoneGame';
@@ -23,6 +24,7 @@ const SHEET_VIEW: PlayingHostSheetView = {
   next: { kind: 'turn', playerId: 'Ola' },
   canOmitSong: true,
   settings: DEFAULT_SETTINGS,
+  hostDataVersions: { collections: 'v1', music: 'v1' },
 };
 const PLACING = makePhoneView({
   phoneHost: SHEET_VIEW,
@@ -61,6 +63,8 @@ const PAUSED: PlayingPlayerView = {
 describe('the Verdict above the Host sheet', () => {
   const showModal = jest.spyOn(HTMLDialogElement.prototype, 'showModal');
   let screen: Mounted;
+
+  beforeAll(() => Object.assign(globalThis, { fetch: fetchWithMusic(jest.fn()) }));
 
   beforeEach(() => {
     jest.mocked(postAction).mockReset().mockResolvedValue(null);

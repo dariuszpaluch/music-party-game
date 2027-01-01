@@ -3,27 +3,29 @@
  */
 import { act } from 'react';
 
-import type { MusicProblem, MusicStatus } from '../../shared/music';
-import { mount } from '../testing/mount';
+import type { MusicProblem } from '../../../shared/music';
+import { DICTIONARY } from '../../shared/i18n';
+import { WORKING_MUSIC } from '../../testing/fetchWithMusic';
+import { mount } from '../../testing/mount';
+import { HostControlsContext, type HostControls } from '../hostControls';
 import { useMusic } from './useMusic';
 
 type Music = ReturnType<typeof useMusic>;
-
-const WORKING_MUSIC: MusicStatus = {
-  connected: true,
-  speaker: { id: 'kitchen', name: 'Kitchen' },
-  revealVolume: 50,
-  quietVolume: 25,
-  canPlaySongFiles: false,
-  devices: [],
-  problem: null,
-};
 
 const goodRead = () => ({ ok: true, json: async () => WORKING_MUSIC });
 const failedRead = () => ({ ok: false, status: 500, json: async () => ({}) });
 const refusedAction = (error: MusicProblem) => ({ ok: false, status: 409, json: async () => ({ error }) });
 
-const mountMusic = async (): Promise<(() => Music) & { showVersion: (version: string) => Promise<void> }> => {
+const TV: HostControls = { t: DICTIONARY.en, game: null, sender: 'tv' };
+const PHONE_HOST: HostControls = {
+  ...TV,
+  sender: 'phoneHost',
+  playerKey: 'key-1',
+};
+
+const mountMusic = async (
+  controls: HostControls = TV,
+): Promise<(() => Music) & { showVersion: (version: string) => Promise<void> }> => {
   let music: Music | undefined;
 
   const Probe = ({ version }: { version: string }) => {
@@ -32,10 +34,16 @@ const mountMusic = async (): Promise<(() => Music) & { showVersion: (version: st
     return null;
   };
 
-  const { rerender } = await act(async () => mount(<Probe version="v1" />));
+  const screenWith = (version: string) => (
+    <HostControlsContext.Provider value={{ ...controls }}>
+      <Probe version={version} />
+    </HostControlsContext.Provider>
+  );
+
+  const { rerender } = await act(async () => mount(screenWith('v1')));
 
   return Object.assign(() => music as Music, {
-    showVersion: (version: string) => act(async () => rerender(<Probe version={version} />)),
+    showVersion: (version: string) => act(async () => rerender(screenWith(version))),
   });
 };
 
@@ -88,7 +96,33 @@ describe('useMusic', () => {
 
     expect(music().status?.revealVolume).toBe(80);
     await music.showVersion('v2');
-    expect(fetchMock.mock.calls).toEqual([['/api/host/music'], ['/api/host/music']]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/host/music', '/api/host/music']);
+  });
+
+  it('reads and changes the music of the Phone host with the Player key', async () => {
+    const music = await mountMusic(PHONE_HOST);
+
+    await act(() => music().pickSpeaker('kitchen'));
+    await act(() => music().setRevealVolume(60));
+    await act(() => music().setQuietVolume(20));
+
+    const read = ['GET', '/api/player/phone-host/music', 'key-1', undefined];
+    expect(
+      fetchMock.mock.calls.map(([url, { method = 'GET', headers, body }]) => [
+        method,
+        url,
+        headers['X-Player-Key'],
+        body && JSON.parse(body),
+      ]),
+    ).toEqual([
+      read,
+      ['POST', '/api/player/phone-host/music/speaker', 'key-1', { deviceId: 'kitchen' }],
+      read,
+      ['POST', '/api/player/phone-host/music/reveal-volume', 'key-1', { percent: 60 }],
+      read,
+      ['POST', '/api/player/phone-host/music/quiet-volume', 'key-1', { percent: 20 }],
+      read,
+    ]);
   });
 
   it('shows no older value of another screen while its own change is on the way', async () => {
@@ -130,7 +164,9 @@ describe('useMusic', () => {
 
     await act(() => runAction(music()));
 
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/host/music');
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/host/music', {
+      headers: {},
+    });
     expect(music().problem).toBe(problem);
   });
 });

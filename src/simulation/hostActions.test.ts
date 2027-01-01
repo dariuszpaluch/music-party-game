@@ -108,6 +108,10 @@ const CASES: Record<HostActionName, Case> = {
   changeSettings: { reach: placing, data: () => ({ turnId: undefined, times: DEFAULT_SETTINGS.times }) },
   addPlayer: { reach: placing, data: () => ({ name: 'Babcia' }) },
   removePlayer: { reach: placing, playerId: phonelessThief },
+  readMusic: { reach: placing },
+  pickSpeaker: { reach: placing, data: () => ({ deviceId: 'sonos-kuchnia' }) },
+  setRevealVolume: { reach: placing, data: () => ({ percent: 80 }) },
+  setQuietVolume: { reach: placing, data: () => ({ percent: 10 }) },
 };
 
 const requestOf = (
@@ -125,7 +129,7 @@ const requestOf = (
       `${HOST_SENDER_PATHS[sender]}${address.replace(':playerId', id ?? '')}`,
       body,
       sender === 'phoneHost' ? sim.joinedPlayers[0].playerKey : undefined,
-      method === 'delete' ? 'DELETE' : 'POST',
+      method,
     );
     const text = await res.text();
 

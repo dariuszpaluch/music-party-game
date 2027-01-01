@@ -58,6 +58,21 @@
   grid-column: 1 / -1;
 }
 
+.music {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.connectSpotify {
+  padding: 12px 14px;
+  border: 1px solid var(--orange);
+  border-radius: var(--radius-md);
+  background: var(--orange-label);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .problem {
   font-size: 15px;
   color: var(--red);

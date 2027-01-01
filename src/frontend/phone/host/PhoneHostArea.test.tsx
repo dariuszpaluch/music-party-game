@@ -11,6 +11,7 @@ import {
   type PlayingPlayerView,
 } from '../../../shared/game';
 import { DICTIONARY } from '../../shared/i18n';
+import { fetchWithMusic } from '../../testing/fetchWithMusic';
 import { mount, type Mounted } from '../../testing/mount';
 import { makePhoneView } from '../../testing/viewFixtures';
 import { PhoneHostArea } from './PhoneHostArea';
@@ -26,6 +27,7 @@ const PLAYING: PlayingPlayerView = makePhoneView({
     next: { kind: 'turn', playerId: 'Ola' },
     canOmitSong: true,
     settings: SETTINGS,
+    hostDataVersions: { collections: 'v1', music: 'v1' },
   },
 });
 const LOBBY: LobbyPlayerView = {
@@ -33,7 +35,7 @@ const LOBBY: LobbyPlayerView = {
   phase: 'lobby',
   table: null,
   selection: null,
-  phoneHost: { settings: SETTINGS },
+  phoneHost: { settings: SETTINGS, hostDataVersions: { collections: 'v1', music: 'v1' } },
 };
 const ENDED: EndedPlayerView = {
   ...PLAYING,
@@ -48,7 +50,7 @@ describe('PhoneHostArea', () => {
   const fetchMock = jest.fn();
   let screen: Mounted;
 
-  beforeAll(() => Object.assign(globalThis, { fetch: fetchMock }));
+  beforeAll(() => Object.assign(globalThis, { fetch: fetchWithMusic(fetchMock) }));
   beforeEach(() => {
     jest.useFakeTimers();
     fetchMock.mockReset().mockResolvedValue({ ok: true });

@@ -5,6 +5,7 @@ import { act } from 'react';
 
 import { DEFAULT_SETTINGS, type PlayerView } from '../../shared/game';
 import { installWakeLock, removeWakeLock } from '../testing/fakeWakeLock';
+import { fetchWithMusic } from '../testing/fetchWithMusic';
 import { mount, type Mounted } from '../testing/mount';
 import { PhoneScreen } from './PhoneScreen';
 
@@ -120,13 +121,13 @@ describe('PhoneScreen rules', () => {
   });
 
   it('keeps the Host sheet open from the results to the Lobby after End game, also with the rules open', async () => {
-    Object.assign(globalThis, { fetch: async () => ({ ok: true }) });
+    Object.assign(globalThis, { fetch: fetchWithMusic(async () => ({ ok: true }) as Response) });
     show({ ...ENDED, phoneHost: { undo: null } });
     act(() => byId('rules-open')?.click());
     await act(async () => byId('host-sheet-open')?.click());
     act(() => byId('ranking-end-game')?.click());
     await act(async () => byId('confirm-yes')?.click());
-    show({ ...LOBBY, phoneHost: { settings: DEFAULT_SETTINGS } });
+    show({ ...LOBBY, phoneHost: { settings: DEFAULT_SETTINGS, hostDataVersions: { collections: 'v1', music: 'v1' } } });
 
     expect(byId('host-sheet-players')).not.toBeNull();
   });

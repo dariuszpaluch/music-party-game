@@ -915,6 +915,7 @@ describe('game routes (start, Answer, next)', () => {
   });
 
   describe('the host actions of the Phone host', () => {
+    const NO_STREAM = { collections: '', music: '' };
     const choosePhoneHost = (phoneHost: string | null) => party.send('/api/host/game/settings', { phoneHost });
     const phoneHost = (path: string, joinedPlayer: JoinedPlayer, body: unknown = {}) =>
       party.send(`/api/player/phone-host${path}`, body, joinedPlayer);
@@ -939,6 +940,7 @@ describe('game routes (start, Answer, next)', () => {
         next: tv.next,
         canOmitSong: tv.canOmitSong,
         settings: tv.settings,
+        hostDataVersions: NO_STREAM,
       });
       expect((await party.phoneView(ola)).phoneHost).toBeNull();
     });
@@ -956,7 +958,7 @@ describe('game routes (start, Answer, next)', () => {
       await party.send('/api/host/game/end-game');
       const { settings } = await party.tvView();
 
-      expect((await party.phoneView(kasia)).phoneHost).toEqual({ settings });
+      expect((await party.phoneView(kasia)).phoneHost).toEqual({ settings, hostDataVersions: NO_STREAM });
       expect((await party.phoneView(ola)).phoneHost).toBeNull();
     });
 

@@ -17,7 +17,7 @@ jest.mock('../../shared/postAction', () => ({ postAction: jest.fn() }));
 jest.mock('./turn/useFlip', () => ({ useFlip: () => undefined }));
 let mockStatus: Partial<MusicStatus> | undefined;
 const mockRefresh = jest.fn();
-jest.mock('../useMusic', () => ({
+jest.mock('../../hostControls/music/useMusic', () => ({
   useMusic: () => ({ status: mockStatus, problem: mockStatus?.problem ?? null, refresh: mockRefresh }),
 }));
 

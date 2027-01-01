@@ -9,6 +9,7 @@ import { createFakeMusic } from '../server/music/fakeMusic';
 import { startTestParty } from '../server/testing/testParty';
 import type { CollectionCode } from '../shared/collections';
 import { MAX_TARGET, MIN_TARGET, PLAYER_KEY_HEADER, type JoinedPlayer } from '../shared/game';
+import type { HostActionRow } from '../shared/hostActions';
 import { openTvWithSound } from './songFileTv';
 import { BIG_COLLECTIONS, createFakeSongData, musicDirOf, SMALL_COLLECTIONS, spotifyFails } from './testCollections';
 
@@ -106,7 +107,7 @@ export type Sim = {
   /** Every Song file event that the TV got since the start, as text. Throws when the TV lost its stream. */
   songFileEvents: () => string;
   /** With a token it is a phone's request, without one the host's. */
-  send: (apiPath: string, body?: object, playerKey?: string, method?: 'POST' | 'DELETE') => Promise<Response>;
+  send: (apiPath: string, body?: object, playerKey?: string, method?: HostActionRow['method']) => Promise<Response>;
   /** Starts the Intro and ends it at once. */
   start: () => Promise<Response>;
   clockRunsOut: () => Promise<boolean>;
@@ -195,13 +196,13 @@ export const startSim = async (
     apiPath: string,
     body: object = {},
     playerKey?: string,
-    method: 'POST' | 'DELETE' = 'POST',
+    method: HostActionRow['method'] = 'post',
   ): Promise<Response> =>
     fetch(`${url}/api${apiPath}`, {
-      method,
+      method: method.toUpperCase(),
       redirect: 'manual',
       headers: { 'Content-Type': 'application/json', ...(playerKey ? { [PLAYER_KEY_HEADER]: playerKey } : {}) },
-      body: JSON.stringify(body),
+      body: method === 'get' ? undefined : JSON.stringify(body),
     });
 
   const read = async (apiPath: string, playerKey?: string): Promise<string> => {

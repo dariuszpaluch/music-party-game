@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import type { TvView } from '../../shared/game';
+import type { LobbyPlayerView, TvView } from '../../shared/game';
 import type { SongFilePlay } from '../../shared/music';
 import { newGame, type GameState, type Player } from '../game/state';
 import { card, runningGame } from '../testing/gameFixtures';
@@ -60,10 +60,10 @@ const openStream = (hub: Hub, viewer: Viewer, state: GameState) => {
 
 const phoneOf = (playerId: string): Viewer => ({ kind: 'player', playerId });
 
-const viewsOf = ({ sent }: ReturnType<typeof fakeStream>): TvView[] =>
+const viewsOf = <View = TvView>({ sent }: ReturnType<typeof fakeStream>): View[] =>
   sent.written
     .filter((chunk) => chunk.startsWith('event: view\n'))
-    .map((chunk) => JSON.parse(chunk.slice(chunk.indexOf('data: ') + 'data: '.length)) as TvView);
+    .map((chunk) => JSON.parse(chunk.slice(chunk.indexOf('data: ') + 'data: '.length)) as View);
 
 /** The Away players in the last view the TV got. */
 const awayOn = (tv: ReturnType<typeof fakeStream>): string[] =>
@@ -257,21 +257,29 @@ describe('hub', () => {
     phone.sent.closed();
   });
 
-  it('gives every open TV a new version of only the host data that changed, and nothing to a phone', () => {
+  it('gives every open TV a new version of only the host data that changed, also the Phone host, and nothing to another phone', () => {
     const hub = createHub();
-    const tvs = [openStream(hub, { kind: 'tv' }, GAME), openStream(hub, { kind: 'tv' }, GAME)];
-    const phone = openStream(hub, phoneOf('ania'), GAME);
+    const game = {
+      ...GAME,
+      settings: { ...GAME.settings, phoneHost: 'bartek' },
+    };
+    const tvs = [openStream(hub, { kind: 'tv' }, game), openStream(hub, { kind: 'tv' }, game)];
+    const phoneHost = openStream(hub, phoneOf('bartek'), game);
+    const phone = openStream(hub, phoneOf('ania'), game);
 
     hub.showHostDataChange('music');
 
-    tvs.forEach((tv) => {
-      const [before, after, ...rest] = viewsOf(tv).map(({ hostDataVersions }) => hostDataVersions);
+    const versionsOfScreens = [
+      ...tvs.map((tv) => viewsOf(tv).map(({ hostDataVersions }) => hostDataVersions)),
+      viewsOf<LobbyPlayerView>(phoneHost).map((view) => view.phoneHost!.hostDataVersions),
+    ];
+    versionsOfScreens.forEach(([before, after, ...rest]) => {
       expect(rest).toEqual([]);
       expect(after.music).not.toBe(before.music);
       expect(after.collections).toBe(before.collections);
     });
     expect(viewsOf(phone)).toHaveLength(1);
-    [...tvs, phone].forEach(({ sent }) => sent.closed());
+    [...tvs, phoneHost, phone].forEach(({ sent }) => sent.closed());
   });
 
   it('gives a TV that comes back new versions of all host data, so it reads what it missed', () => {
