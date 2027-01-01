@@ -5,6 +5,7 @@ import { CollectionPicker } from '../../hostControls/collections/CollectionPicke
 import type { useCollections } from '../../hostControls/collections/useCollections';
 import { SpeakerControls } from '../../hostControls/music/SpeakerControls';
 import type { useMusic } from '../../hostControls/music/useMusic';
+import { startMissing } from '../../hostControls/start/startMissing';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { TvSettingsDialog } from '../settings/TvSettingsDialog';
@@ -14,7 +15,6 @@ import { openSpotifyLogin, takeLoginProblem } from '../spotifyLogin';
 import { useTvText } from '../tvLang';
 import styles from './LobbyPanel.module.css';
 import { StartButton } from './StartButton';
-import { startMissing } from './startMissing';
 
 export const LobbyPanel = ({
   target,
@@ -52,14 +52,7 @@ export const LobbyPanel = ({
     void collections.load();
   };
 
-  const missing = startMissing({
-    isSpotifyNeeded,
-    spotifyConnected: connected,
-    speakerPicked: status?.speaker != null,
-    collectionsPicked: collections.status?.picked.length,
-    deckSize: collections.status?.deckSize,
-    players: players.length,
-  });
+  const missing = startMissing({ collections: collections.status, music: status, players: players.length });
 
   return (
     <aside className={styles.panel} aria-labelledby="settings-title" data-testid="settings">

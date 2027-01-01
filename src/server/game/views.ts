@@ -269,7 +269,7 @@ export const playerView = (
         table: null,
         standings: null,
         selection: null,
-        phoneHost: isPhoneHost ? { settings: state.settings, hostDataVersions } : null,
+        phoneHost: isPhoneHost ? { settings: state.settings, hostDataVersions, introId: state.introId } : null,
       };
 
     case 'playing': {

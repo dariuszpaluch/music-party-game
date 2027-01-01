@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { PlayingHostSheetView, PublicPlayer, TableView } from '../../../shared/game';
 import { useHostControls } from '../../hostControls/hostControls';
 import { HostNextButton } from '../../hostControls/HostNextButton';
+import { useMusic } from '../../hostControls/music/useMusic';
 import { UndoButton } from '../../hostControls/UndoButton';
 import { useHostActions } from '../../hostControls/useHostActions';
 import type { ActionResult } from '../../shared/useAction';
@@ -28,6 +29,7 @@ export const GameSheet = ({
 }): ReactNode => {
   const { t } = useHostControls();
   const hostActions = useHostActions();
+  const music = useMusic(sheetView.hostDataVersions.music);
   const { actions, can, sending, problem } = hostActions;
   const { paused, turn } = table;
   const canAccept = turn.step === 'revealed' && turn.reveal?.answer?.verdict === 'none';
@@ -78,7 +80,7 @@ export const GameSheet = ({
         <PlayersAndSettings players={players} table={table} settings={sheetView.settings} />
       </div>
       <SheetProblem problem={problem} />
-      <SheetMusic version={sheetView.hostDataVersions.music} />
+      <SheetMusic music={music} />
     </>
   );
 };

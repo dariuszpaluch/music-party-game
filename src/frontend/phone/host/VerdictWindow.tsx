@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import type { PlayingPlayerView } from '../../../shared/game';
 import { useHostControls } from '../../hostControls/hostControls';
 import type { OpenVerdict } from '../gameScreen';
-import { InfoScreen } from '../InfoScreen';
 import { usePhoneHost } from './phoneHost';
+import { RefusalWindow } from './RefusalWindow';
 import { VerdictScreen } from './VerdictScreen';
 import { WindowAboveSheet } from './WindowAboveSheet';
 
@@ -36,11 +36,5 @@ export const VerdictWindow = ({
     );
   }
 
-  return (
-    problem && (
-      <WindowAboveSheet label={t.gameErrors[problem]} onClose={clearProblem}>
-        <InfoScreen role="alert" title={t.gameErrors[problem]} />
-      </WindowAboveSheet>
-    )
-  );
+  return problem && <RefusalWindow problem={problem} onClose={clearProblem} />;
 };

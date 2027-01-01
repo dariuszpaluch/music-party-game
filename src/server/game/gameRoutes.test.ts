@@ -959,7 +959,11 @@ describe('game routes (start, Answer, next)', () => {
       await party.send('/api/host/game/end-game');
       const { settings } = await party.tvView();
 
-      expect((await party.phoneView(kasia)).phoneHost).toEqual({ settings, hostDataVersions: NO_STREAM });
+      expect((await party.phoneView(kasia)).phoneHost).toEqual({
+        settings,
+        hostDataVersions: NO_STREAM,
+        introId: null,
+      });
       expect((await party.phoneView(ola)).phoneHost).toBeNull();
     });
 
@@ -1099,6 +1103,9 @@ describe('game routes (start, Answer, next)', () => {
         '/game/settings',
         '/game/target',
         '/game/end-game',
+        '/game/start-intro',
+        '/game/stop-intro',
+        '/game/start',
         '/players',
       ];
 

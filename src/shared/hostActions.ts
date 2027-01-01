@@ -36,17 +36,9 @@ export const HOST_MOVE_ACTIONS = {
 } as const satisfies Record<HostMoveName, HostActionRow>;
 
 const GAME_ACTIONS = {
-  startIntro: {
-    address: '/game/start-intro',
-    senders: ['tv'],
-    canRunInPause: false,
-  },
-  stopIntro: {
-    address: '/game/stop-intro',
-    senders: ['tv'],
-    canRunInPause: false,
-  },
-  startGame: { address: '/game/start', senders: ['tv'], canRunInPause: false },
+  startIntro: { address: '/game/start-intro', senders: ['tv', 'phoneHost'], canRunInPause: false },
+  stopIntro: { address: '/game/stop-intro', senders: ['tv', 'phoneHost'], canRunInPause: false },
+  startGame: { address: '/game/start', senders: ['tv', 'phoneHost'], canRunInPause: false },
   endGame: { address: '/game/end-game', senders: ['tv', 'phoneHost'], canRunInPause: true },
   pause: { address: '/game/pause', senders: ['tv', 'phoneHost'], canRunInPause: true },
   resume: { address: '/game/resume', senders: ['tv', 'phoneHost'], canRunInPause: true },

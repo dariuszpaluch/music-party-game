@@ -74,6 +74,48 @@ test(
   },
 );
 
+test(
+  'the Phone host starts the Intro, goes back to the Lobby, and skips the next Intro with the TV page closed',
+  { tag: '@phone-only' },
+  async ({ page: phoneHost, party }) => {
+    const { tv, phones } = await setUpTable(party, phoneHost);
+    await stopPageClock(tv);
+    await tv.getByTestId('settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: 'Kasia' });
+    await tv.getByTestId('settings-close').click();
+    const sheet = phoneHost.getByTestId('host-sheet');
+    const introWindow = phoneHost.getByTestId('window-above-sheet');
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await expect(sheet.getByTestId('start-game'), 'in view with no scroll').toBeInViewport({ ratio: 1 });
+    await sheet.getByTestId('start-game').click();
+    await expect(tv.getByTestId('intro')).toBeVisible();
+    await expect(introWindow).toBeVisible();
+
+    await phoneHost.reload();
+    await expect(introWindow).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    await expect(phones.Ola.getByTestId('phone-lobby')).toBeVisible();
+    await expect(phones.Ola.getByTestId('window-above-sheet')).toHaveCount(0);
+
+    await introWindow.getByTestId('intro-back-to-lobby').click();
+    await expect(tv.getByTestId('intro')).toBeHidden();
+    await expect(introWindow).toHaveCount(0);
+    await expect(sheet.getByTestId('collections')).toBeVisible();
+    await expect(sheet.getByTestId('start-game')).toBeEnabled();
+
+    await tv.getByTestId('start-game').click();
+    await expect(introWindow).toBeVisible();
+    await tv.close();
+    await introWindow.getByTestId('intro-go').click();
+
+    await expect(phoneHost.getByTestId('phone-game')).toBeVisible();
+    await expect(introWindow).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
+    await expect((await party.openTv()).getByTestId('tv-game')).toBeVisible();
+  },
+);
+
 test.describe('with motion', () => {
   test.use({ motion: true });
 

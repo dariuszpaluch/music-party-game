@@ -1,4 +1,5 @@
-import { KvStore } from '../core';
+import type { JoinedPlayer } from '../../shared/game';
+import { KvDocument, KvStore } from '../core';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
 
 const START_INTRO = '/api/host/game/start-intro';
@@ -170,5 +171,83 @@ describe('the Intro', () => {
     party = await startTestParty({ store });
 
     expect(await party.game()).toEqual(lobby);
+  });
+
+  describe('from the phone of the Phone host', () => {
+    const PHONE_HOST = '/api/player/phone-host/game';
+    const NOT_PHONE_HOST = { status: 400, error: 'not-phone-host' };
+    let kasia: JoinedPlayer;
+    let ola: JoinedPlayer;
+
+    const choosePhoneHost = (phoneHost: string | null) => party.send('/api/host/game/settings', { phoneHost });
+
+    const sendFrom = async (player: JoinedPlayer, action: string, body?: object) => {
+      const res = await party.send(`${PHONE_HOST}${action}`, body, player);
+
+      return res.status === DONE ? DONE : errorOf(res);
+    };
+
+    const introOnPhone = async (player: JoinedPlayer) => {
+      const { phase, phoneHost } = await party.phoneView(player);
+
+      return phase === 'lobby' ? phoneHost?.introId : phase;
+    };
+
+    beforeEach(async () => {
+      [kasia, ola] = await party.readyToStart(GUESTS);
+      await choosePhoneHost(kasia.playerId);
+    });
+
+    it('starts on the TV, goes back to the Lobby, and starts the game with "Zaczynamy"', async () => {
+      expect(await sendFrom(kasia, '/start-intro')).toBe(DONE);
+      const stoppedIntro = await runningIntro();
+      expect(await party.tvView()).toMatchObject({
+        phase: 'lobby',
+        introId: stoppedIntro,
+      });
+
+      expect(await sendFrom(kasia, '/stop-intro', { introId: stoppedIntro })).toBe(DONE);
+      expect(await runningIntro()).toBeNull();
+
+      expect(await sendFrom(kasia, '/start-intro')).toBe(DONE);
+      expect(await sendFrom(kasia, '/start', { introId: stoppedIntro })).toEqual(GONE);
+      expect(await sendFrom(kasia, '/start', { introId: await runningIntro() })).toBe(DONE);
+      expect((await party.tvView()).phase).toBe('playing');
+    });
+
+    it('is in the view of the Phone host only, also when the TV started it', async () => {
+      const olaBefore = await party.phoneView(ola);
+      const introId = await startIntro();
+
+      expect(await introOnPhone(kasia)).toBe(introId);
+      expect(await party.phoneView(ola)).toEqual(olaBefore);
+      expect(JSON.stringify(olaBefore)).not.toContain('introId');
+
+      await choosePhoneHost(ola.playerId);
+      expect(await introOnPhone(ola)).toBe(introId);
+      expect(await introOnPhone(kasia)).toBeUndefined();
+    });
+
+    it.each(['/start-intro', '/stop-intro', '/start'])(
+      '%s changes nothing when the choice of the Phone host changes in flight',
+      async (action) => {
+        const introId = action === '/start-intro' ? null : await startIntro();
+        const before = await party.game();
+        const readGame = KvDocument.prototype.get;
+        jest.spyOn(KvDocument.prototype, 'get').mockImplementationOnce(async function (this: KvDocument<unknown>) {
+          const stateBeforeTheChange = await readGame.call(this);
+          await choosePhoneHost(null);
+
+          return stateBeforeTheChange;
+        });
+
+        expect(await sendFrom(kasia, action, { introId })).toEqual(NOT_PHONE_HOST);
+
+        expect(await party.game()).toEqual({
+          ...before,
+          settings: { ...before.settings, phoneHost: null },
+        });
+      },
+    );
   });
 });

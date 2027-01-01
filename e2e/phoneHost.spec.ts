@@ -157,7 +157,7 @@ const loadedSheetFiles = (phone: Page): Promise<string[]> =>
     performance
       .getEntriesByType('resource')
       .map(({ name }) => name)
-      .filter((name) => name.includes('PhoneHostSheet')),
+      .filter((name) => name.includes('PhoneHostWindows')),
   );
 
 test(

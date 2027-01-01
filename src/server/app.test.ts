@@ -212,9 +212,6 @@ describe('app', () => {
         });
 
         for (const hostOnly of [
-          '/game/start-intro',
-          '/game/stop-intro',
-          '/game/start',
           '/game/seek',
           '/game/replay-song',
           '/game/retry',

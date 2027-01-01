@@ -5,9 +5,10 @@ import { act } from 'react';
 
 import type { CollectionPickStatus } from '../../../shared/collections';
 import { DEFAULT_SETTINGS, type LobbyPlayerView, type PlayerView } from '../../../shared/game';
+import type { MusicStatus } from '../../../shared/music';
 import { DICTIONARY } from '../../shared/i18n';
 import { fetchWithCollections, SOME_COLLECTIONS } from '../../testing/fetchWithCollections';
-import { fetchWithMusic } from '../../testing/fetchWithMusic';
+import { fetchWithMusic, WORKING_MUSIC } from '../../testing/fetchWithMusic';
 import { mount, type Mounted, typeInto } from '../../testing/mount';
 import { makePhoneView } from '../../testing/viewFixtures';
 import { PhoneHostArea } from './PhoneHostArea';
@@ -30,24 +31,31 @@ const LOBBY: LobbyPlayerView = {
   target: 10,
   table: null,
   selection: null,
-  phoneHost: HOST_DATA,
+  phoneHost: { ...HOST_DATA, introId: null },
 };
 const AFTER_TV_PICKED: LobbyPlayerView = {
   ...LOBBY,
-  phoneHost: { ...HOST_DATA, hostDataVersions: { collections: 'v2', music: 'v2' } },
+  phoneHost: { ...HOST_DATA, introId: null, hostDataVersions: { collections: 'v2', music: 'v2' } },
 };
 
-describe('the Collections and the Target in the Host sheet', () => {
+describe('the Host sheet in the Lobby', () => {
   const fetchMock = jest.fn();
   let collections: CollectionPickStatus;
+  let music: MusicStatus;
   let screen: Mounted;
 
   beforeAll(() =>
-    Object.assign(globalThis, { fetch: fetchWithCollections(fetchWithMusic(fetchMock), () => collections) }),
+    Object.assign(globalThis, {
+      fetch: fetchWithCollections(
+        fetchWithMusic(fetchMock, () => music),
+        () => collections,
+      ),
+    }),
   );
   beforeEach(() => {
     fetchMock.mockReset().mockResolvedValue({ ok: true });
     collections = SOME_COLLECTIONS;
+    music = WORKING_MUSIC;
     screen = mount(null);
   });
 
@@ -169,5 +177,54 @@ describe('the Collections and the Target in the Host sheet', () => {
     expect(screen.byTestId('host-sheet')).not.toBeNull();
     expect(screen.byTestId('collections')).toBeNull();
     expect(screen.byTestId('target')).toBeNull();
+  });
+
+  const startButton = () => screen.byTestId<HTMLButtonElement>('start-game')!;
+  const missingText = () => screen.byTestId('start-missing')?.textContent;
+
+  it('starts the Intro with "Start gry" when nothing is missing', async () => {
+    await openSheet(LOBBY);
+    expect(startButton().textContent).toBe(t.startGame);
+    expect(startButton().disabled).toBe(false);
+    expect(missingText()).toBeUndefined();
+
+    await click('start-game');
+
+    expect(sent()).toEqual([['POST', '/api/player/phone-host/game/start-intro', 'key-1', {}]]);
+    expect(screen.byTestId('host-sheet')).not.toBeNull();
+  });
+
+  it.each<[string, Partial<MusicStatus>, Partial<CollectionPickStatus>, string[]]>([
+    ['no Spotify', { connected: false, speaker: null }, {}, [t.missing.spotify]],
+    ['no Speaker', { speaker: null }, {}, [t.missing.speaker]],
+    ['no Collection', {}, { picked: [], deckSize: 0 }, [t.missing.collection]],
+    ['no Speaker and too few Cards', { speaker: null }, { deckSize: 1 }, [t.missing.speaker, t.missing.collection]],
+  ])('locks "Start gry" and says what is missing: %s', async (_name, status, picked, missing) => {
+    music = { ...WORKING_MUSIC, ...status };
+    collections = { ...SOME_COLLECTIONS, ...picked };
+
+    await openSheet(LOBBY);
+
+    expect(startButton().disabled).toBe(true);
+    expect(missingText()).toBe(t.startMissing(missing.join(', ')));
+  });
+
+  it('locks "Start gry" with no player', async () => {
+    await openSheet({ ...LOBBY, players: [] });
+
+    expect(startButton().disabled).toBe(true);
+    expect(missingText()).toBe(t.startMissing(t.missing.players));
+  });
+
+  it.each([
+    ['deck-empty' as const, t.gameErrors['deck-empty']],
+    ['already-started' as const, undefined],
+  ])('a start refused with %s says why, but not when the TV was faster', async (error, text) => {
+    await openSheet(LOBBY);
+    fetchMock.mockResolvedValue({ ok: false, status: 400, json: async () => ({ error }) });
+
+    await click('start-game');
+
+    expect(screen.byTestId('start-problem')?.textContent).toBe(text);
   });
 });

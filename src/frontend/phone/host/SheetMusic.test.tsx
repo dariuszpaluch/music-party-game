@@ -32,12 +32,13 @@ const LOBBY: LobbyPlayerView = {
   phase: 'lobby',
   table: null,
   selection: null,
-  phoneHost: HOST_DATA,
+  phoneHost: { ...HOST_DATA, introId: null },
 };
 const withNewMusic = (view: LobbyPlayerView): LobbyPlayerView => ({
   ...view,
   phoneHost: {
     ...HOST_DATA,
+    introId: null,
     hostDataVersions: { ...HOST_DATA.hostDataVersions, music: 'v2' },
   },
 });

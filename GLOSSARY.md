@@ -13,7 +13,7 @@ The time before a game starts. Players join, and the **Host** picks the **Collec
 _PL_: lobby
 
 **Intro**:
-The scenes that the **TV** plays once at the start, to explain the game. The phase is still the **Lobby**, so guests can join. The game starts when the Intro ends or when the **Host** skips it. The **Host** can also stop it and go back to the **Lobby**.
+The scenes that the **TV** plays once at the start, to explain the game. The phase is still the **Lobby**, so guests can join. The game starts when the Intro ends or when the **Host** skips it. The **Host** can also stop it and go back to the **Lobby**. The **Phone host** can do both in the Intro window on the **Phone**.
 _PL_: animacja
 
 **End game**:
@@ -128,7 +128,7 @@ _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the **Collections**, the **Target**, the **Speaker**, the two volumes, and the Players and Settings windows. Game: the Speaker, the volumes and the two windows, and Next, **Pause**, **Undo** and **Omit song**. Results: **Undo** and **End game**.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the **Collections**, the **Target**, the **Speaker**, the two volumes, the Players and Settings windows, and the start of the game. Game: the Speaker, the volumes and the two windows, and Next, **Pause**, **Undo** and **Omit song**. Results: **Undo** and **End game**.
 _PL_: arkusz hosta
 
 **Active player**:

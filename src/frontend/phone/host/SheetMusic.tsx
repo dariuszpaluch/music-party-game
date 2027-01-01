@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 
-import type { HostDataVersions } from '../../../shared/game';
 import { isLoginLost } from '../../../shared/music';
 import { useHostControls } from '../../hostControls/hostControls';
 import { SpeakerControls } from '../../hostControls/music/SpeakerControls';
-import { useMusic } from '../../hostControls/music/useMusic';
+import type { useMusic } from '../../hostControls/music/useMusic';
 import styles from './PhoneHostSheet.module.css';
 
 /** The Speaker and the two volumes. The login to Spotify is only on the TV. */
-export const SheetMusic = ({ version }: { version: HostDataVersions['music'] }): ReactNode => {
+export const SheetMusic = ({ music }: { music: ReturnType<typeof useMusic> }): ReactNode => {
   const { t } = useHostControls();
-  const { status, problem, actionProblem, pickSpeaker, setRevealVolume, setQuietVolume } = useMusic(version);
+  const { status, problem, actionProblem, pickSpeaker, setRevealVolume, setQuietVolume } = music;
   const shownProblem = status?.isSpotifyNeeded === false ? actionProblem : problem;
 
   return (

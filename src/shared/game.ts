@@ -355,7 +355,7 @@ export type EndedTvView = TvEveryPhase &
 export type TvView = LobbyTvView | PlayingTvView | EndedTvView;
 
 /** The host data of the TV view that the Host sheet needs in each phase. Only the phone of the Phone host gets it. */
-export type LobbyHostSheetView = Pick<LobbyTvView, 'settings' | 'hostDataVersions'>;
+export type LobbyHostSheetView = Pick<LobbyTvView, 'settings' | 'hostDataVersions' | 'introId'>;
 export type PlayingHostSheetView = Pick<
   PlayingTvView,
   'turnId' | 'undo' | 'next' | 'canOmitSong' | 'settings' | 'hostDataVersions'

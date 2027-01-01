@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 
-import type { GameError, GameSettings } from '../../../shared/game';
+import type { GameSettings } from '../../../shared/game';
+import type { Missing } from '../../hostControls/start/startMissing';
+import { startProblemOf } from '../../hostControls/start/startProblem';
 import type { GameProblem } from '../../shared/i18n';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -10,22 +12,21 @@ import { useTvText } from '../tvLang';
 import { useTvHostActions } from '../useTvHostActions';
 import { DeckLoading } from './DeckLoading';
 import styles from './StartButton.module.css';
-import type { Missing } from './startMissing';
 
-const ANOTHER_SCREEN_WAS_FASTER: readonly GameError[] = ['already-started', 'intro-over'];
 const RESEND_START_MS = 2_000;
 
 const StartProblem = ({ refusal }: { refusal: GameProblem | null }): ReactNode => {
   const t = useTvText();
+  const problem = startProblemOf(refusal);
 
-  if (refusal === null || ANOTHER_SCREEN_WAS_FASTER.some((code) => code === refusal)) {
+  if (!problem) {
     return null;
   }
 
   return (
     <div className={styles.problem} role="alert" data-testid="start-problem">
-      <span>{t.gameErrors[refusal]}</span>
-      {refusal === 'not-connected' && <ConnectSpotifyButton />}
+      <span>{t.gameErrors[problem]}</span>
+      {problem === 'not-connected' && <ConnectSpotifyButton />}
     </div>
   );
 };

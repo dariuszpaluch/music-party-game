@@ -36,7 +36,7 @@ const LOBBY: LobbyPlayerView = {
   phase: 'lobby',
   table: null,
   selection: null,
-  phoneHost: { settings: SETTINGS, hostDataVersions: { collections: 'v1', music: 'v1' } },
+  phoneHost: { settings: SETTINGS, hostDataVersions: { collections: 'v1', music: 'v1' }, introId: null },
 };
 const ENDED: EndedPlayerView = {
   ...PLAYING,
@@ -51,6 +51,7 @@ const LOBBY_BUTTONS = [
   'collection-jazz',
   'host-sheet-players',
   'host-sheet-settings',
+  'start-game',
 ];
 const otherPlayer = <View extends PlayerView>(view: View): View => ({ ...view, phoneHost: null });
 

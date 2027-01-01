@@ -9,7 +9,7 @@ import { openVerdictOf } from '../gameScreen';
 import { PhoneHostContext, type EndGame } from './phoneHost';
 import styles from './PhoneHostArea.module.css';
 import { PhoneHostButton } from './PhoneHostButton';
-import { VerdictWindow } from './VerdictWindow';
+import { useIntroWindow } from './useIntroWindow';
 
 type Phase = PlayerView['phase'];
 
@@ -21,9 +21,9 @@ const ReloadPageOlderThanServer = (): ReactNode => {
   return null;
 };
 
-const PhoneHostSheet = lazy(() =>
-  import('./PhoneHostSheet').then(
-    (module) => ({ default: module.PhoneHostSheet }),
+const PhoneHostWindows = lazy(() =>
+  import('./PhoneHostWindows').then(
+    (module) => ({ default: module.PhoneHostWindows }),
     () => ({ default: ReloadPageOlderThanServer }),
   ),
 );
@@ -50,6 +50,8 @@ export const PhoneHostArea = ({
     game: view.phase === 'playing' && view.phoneHost ? hostedGameOf(view.phoneHost, view.table) : null,
   };
   const verdictActions = useHostActionsFor(hostControls);
+  const introActions = useHostActionsFor(hostControls);
+  const introWindow = useIntroWindow(view, introActions);
   const hostedPhase = view.phoneHost ? view.phase : null;
   const [openInPhases, setOpenInPhases] = useState<readonly Phase[]>([]);
   const lastHostedPhase = useRef(hostedPhase);
@@ -81,6 +83,7 @@ export const PhoneHostArea = ({
     clearTimeout(resultsTimeout.current);
     setOpenInPhases([view.phase]);
     setIsVerdictUnderSheet(isVerdictOpen);
+    introWindow.reopen();
   };
 
   const closeSheet = (): void => setOpenInPhases((phases) => (phases.includes(view.phase) ? [] : phases));
@@ -96,8 +99,10 @@ export const PhoneHostArea = ({
     return result;
   };
 
+  const isSheetOpen = hostedPhase !== null && openInPhases.includes(hostedPhase);
+
   return (
-    <PhoneHostContext.Provider value={{ verdictActions, openSheet, endGameWithOpenSheet }}>
+    <PhoneHostContext.Provider value={{ verdictActions, introActions, openSheet, endGameWithOpenSheet }}>
       <HostControlsContext.Provider value={view.phoneHost && hostControls}>
         {hostedPhase && hostedPhase !== 'playing' && (
           <div className={styles.bar}>
@@ -105,12 +110,17 @@ export const PhoneHostArea = ({
           </div>
         )}
         {children}
-        {hostedPhase && openInPhases.includes(hostedPhase) && (
+        {(isSheetOpen || introWindow.content) && (
           <Suspense fallback={null}>
-            <PhoneHostSheet view={view} isJudging={verdictActions.isJudging} onClose={closeSheet} />
-            {view.phase === 'playing' && !isVerdictUnderSheet && (
-              <VerdictWindow view={view} verdict={openVerdict} onClose={() => setIsVerdictUnderSheet(true)} />
-            )}
+            <PhoneHostWindows
+              sheet={isSheetOpen ? { view, isJudging: verdictActions.isJudging, onClose: closeSheet } : null}
+              verdict={
+                isSheetOpen && view.phase === 'playing' && !isVerdictUnderSheet
+                  ? { view, verdict: openVerdict, onClose: () => setIsVerdictUnderSheet(true) }
+                  : null
+              }
+              intro={introWindow.content && { content: introWindow.content, onClose: introWindow.close }}
+            />
           </Suspense>
         )}
       </HostControlsContext.Provider>
