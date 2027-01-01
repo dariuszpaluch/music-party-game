@@ -52,7 +52,7 @@ export const PhoneHostArea = ({
   const hostedPhase = view.phoneHost ? view.phase : null;
   const [openInPhases, setOpenInPhases] = useState<readonly Phase[]>([]);
   const lastHostedPhase = useRef(hostedPhase);
-  const resultsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const resultsTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     const didGameEnd = lastHostedPhase.current === 'playing' && hostedPhase === 'ended';
@@ -60,14 +60,14 @@ export const PhoneHostArea = ({
     setOpenInPhases((phases) => phases.filter((phase) => phase === hostedPhase));
 
     if (didGameEnd) {
-      resultsTimer.current = setTimeout(() => setOpenInPhases(['ended']), RESULTS_SHEET_DELAY_MS);
+      resultsTimeout.current = setTimeout(() => setOpenInPhases(['ended']), RESULTS_SHEET_DELAY_MS);
     }
 
-    return () => clearTimeout(resultsTimer.current);
+    return () => clearTimeout(resultsTimeout.current);
   }, [hostedPhase]);
 
   const openSheet = (): void => {
-    clearTimeout(resultsTimer.current);
+    clearTimeout(resultsTimeout.current);
     setOpenInPhases([view.phase]);
   };
 
