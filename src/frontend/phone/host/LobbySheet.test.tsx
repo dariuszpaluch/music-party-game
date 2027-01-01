@@ -209,6 +209,18 @@ describe('the Host sheet in the Lobby', () => {
     expect(missingText()).toBe(t.startMissing(missing.join(', ')));
   });
 
+  it('"Start gry" opens the closed Intro window again also when a Collection is missing', async () => {
+    collections = { ...SOME_COLLECTIONS, picked: [], deckSize: 0 };
+    await openSheet({ ...LOBBY, phoneHost: { ...HOST_DATA, introId: 'intro-1' } });
+    await act(async () => void screen.byTestId('window-above-sheet')!.dispatchEvent(new Event('close')));
+    expect(screen.byTestId('window-above-sheet')).toBeNull();
+
+    await click('start-game');
+
+    expect(screen.byTestId('window-above-sheet')).not.toBeNull();
+    expect(sent()).toEqual([]);
+  });
+
   it('locks "Start gry" with no player', async () => {
     await openSheet({ ...LOBBY, players: [] });
 

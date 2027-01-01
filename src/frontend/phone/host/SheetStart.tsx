@@ -33,7 +33,7 @@ export const SheetStart = ({ missing, introId }: { missing: Missing[]; introId: 
         icon="play"
         full
         data-testid="start-game"
-        disabled={sending || missing.length > 0}
+        disabled={sending || (introId === null && missing.length > 0)}
         onClick={introId === null ? () => void actions.startIntro() : openSheet}
       >
         {sending ? t.starting : t.startGame}
