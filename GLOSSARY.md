@@ -13,8 +13,11 @@ The time before a game starts. Players join, and the **Host** picks the **Collec
 _PL_: lobby
 
 **Intro**:
-The scenes that the **TV** plays once at the start, to explain the game. The phase is still the **Lobby**, so guests can join. The game starts when the Intro ends or when the **Host** skips it. The **Host** can also stop it and go back to the **Lobby**. The **Phone host** can do both in the Intro window on the **Phone**.
+The scenes that the **TV** plays once at the start, to explain the game. The phase is still the **Lobby**, so guests can join. The game starts when the Intro ends or when the **Host** skips it. The **Host** can also stop it and go back to the **Lobby**. The **Phone host** can do both in the **Intro window** on the **Phone**.
 _PL_: animacja
+
+**Intro window**:
+The window that opens on the **Phone host**'s **Phone** during an **Intro**. It can start the game or go back to the **Lobby**, and it shows why a start was refused.
 
 **End game**:
 The **Host** ends the game, on the **TV** or as the **Phone host**, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.

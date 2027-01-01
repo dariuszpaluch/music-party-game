@@ -123,7 +123,6 @@
   animation-delay: calc((var(--i) - var(--start, 0)) * 5s);
 }
 
-/* The last scene stays: the game can still load its Cards when the Intro ends. */
 @media (prefers-reduced-motion: no-preference) {
   .scene:last-child {
     animation-name: last-scene;

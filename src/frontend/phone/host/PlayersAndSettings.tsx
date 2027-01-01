@@ -6,7 +6,6 @@ import { PlayersDialog } from '../../hostControls/players/PlayersDialog';
 import { Button } from '../../ui/Button';
 import { PhoneSettingsDialog } from './PhoneSettingsDialog';
 
-/** The two buttons of the Host sheet and the windows they open. */
 export const PlayersAndSettings = ({
   players,
   table,
