@@ -47,6 +47,12 @@
   gap: 10px;
 }
 
+/* "Cofnij ruch" and "Zakończ grę" do not fit next to each other on a 320 px phone */
+.resultsActions {
+  display: grid;
+  gap: 10px;
+}
+
 /* Its text is too long for one column of a narrow phone */
 .omitSong {
   grid-column: 1 / -1;

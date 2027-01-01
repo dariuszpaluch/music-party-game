@@ -9,8 +9,9 @@ import { SongStartField } from '../../hostControls/settings/SongStartField';
 import { TimeFields } from '../../hostControls/settings/TimeFields';
 import { useHostActions } from '../../hostControls/useHostActions';
 import { Modal } from '../../ui/Modal';
+import { PhoneEndGameButton } from './PhoneEndGameButton';
 
-/** The Settings window of the Phone host: only the settings that the Phone host can change. */
+/** The Settings window of the Phone host: only the settings that the Phone host can change. In a game it also has End game. */
 export const PhoneSettingsDialog = ({
   settings,
   onClose,
@@ -18,8 +19,9 @@ export const PhoneSettingsDialog = ({
   settings: GameSettings;
   onClose: () => void;
 }): ReactNode => {
-  const { t } = useHostControls();
-  const { actions, problem } = useHostActions();
+  const { t, game } = useHostControls();
+  const hostActions = useHostActions();
+  const { actions, problem } = hostActions;
 
   return (
     <Modal
@@ -27,7 +29,11 @@ export const PhoneSettingsDialog = ({
       onClose={onClose}
       testId="game-settings"
       className={styles.gameDialog}
-      footer={<SettingsFooter problem={problem} closeLabel={t.gameSettingsClose} onClose={onClose} />}
+      footer={
+        <SettingsFooter problem={problem} closeLabel={t.gameSettingsClose} onClose={onClose}>
+          {game && <PhoneEndGameButton from="game" hostActions={hostActions} />}
+        </SettingsFooter>
+      }
     >
       <div className={styles.columns}>
         <div className={styles.column}>

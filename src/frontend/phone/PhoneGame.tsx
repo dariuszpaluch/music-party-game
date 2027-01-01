@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PlayingPlayerView } from '../../shared/game';
-import { HostControlsContext, hostedGameOf, type HostControls } from '../hostControls/hostControls';
-import { useHostActionsFor } from '../hostControls/useHostActions';
 import type { Dictionary } from '../shared/i18n';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { clearDraft } from './draft';
 import { gameScreen, type GameScreenKind } from './gameScreen';
+import { usePhoneHost } from './host/phoneHost';
 import { PhoneHostButton } from './host/PhoneHostButton';
 import { VerdictScreen } from './host/VerdictScreen';
 import { InfoScreen } from './InfoScreen';
@@ -28,15 +27,13 @@ import { SelectionTimeline } from './turn/SelectionTimeline';
 import { useSpend } from './turn/SpendActions';
 import { TypeScreen } from './turn/TypeScreen';
 import { WaitScreen } from './turn/WaitScreen';
-import { usePlayerKey } from './usePlayerActions';
 
 const VERDICT_PROBLEM_MS = 7_000;
 
 const URGENT = new Set<GameScreenKind | undefined>(['steal', 'thiefSelection', 'ask', 'say', 'type']);
 
 export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView }): ReactNode => {
-  const playerKey = usePlayerKey();
-  const { me, players, table, phoneHost } = view;
+  const { me, players, table } = view;
   const { turn } = table;
   const spend = useSpend({
     t,
@@ -46,17 +43,12 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
   });
   const screen = gameScreen(view, spend.question);
   const kind = screen?.kind;
-  const hostControls: HostControls = {
-    t,
-    sender: 'phoneHost',
-    playerKey,
-    game: phoneHost && hostedGameOf(phoneHost, table),
-  };
-  const hostActions = useHostActionsFor(hostControls);
-  const { problem: verdictProblem, clearProblem: clearVerdictProblem } = hostActions;
+  const { verdictActions } = usePhoneHost();
+  const { problem: verdictProblem, clearProblem: clearVerdictProblem } = verdictActions;
   const isVerdictProblemLeft = verdictProblem !== null && kind !== 'verdict';
   const [sheet, setSheet] = useState(false);
 
+  useEffect(clearVerdictProblem, [clearVerdictProblem]);
   useEffect(() => {
     if (!isVerdictProblemLeft) {
       return undefined;
@@ -171,7 +163,7 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
             reveal={screen.reveal}
             active={screen.active}
             isOwnTurn={screen.active.id === me.id}
-            hostActions={hostActions}
+            hostActions={verdictActions}
           />
         );
       case 'steal':
@@ -218,47 +210,43 @@ export const PhoneGame = ({ t, view }: { t: Dictionary; view: PlayingPlayerView 
   const showsTrade = me.canTrade && kind !== 'trade';
 
   return (
-    <HostControlsContext.Provider value={phoneHost && hostControls}>
-      <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
-        <div className={styles.head}>
-          <MeBar
-            t={t}
-            me={me}
-            disabled={URGENT.has(kind)}
-            onOpen={(button) => {
-              opener.current = button;
-              setSheet(true);
-            }}
-          />
-          {phoneHost && (
-            <PhoneHostButton table={table} players={players} sheetView={phoneHost} isJudging={hostActions.isJudging} />
-          )}
+    <section className={styles.game} data-testid="phone-game" data-screen={kind} data-led>
+      <div className={styles.head}>
+        <MeBar
+          t={t}
+          me={me}
+          disabled={URGENT.has(kind)}
+          onOpen={(button) => {
+            opener.current = button;
+            setSheet(true);
+          }}
+        />
+        <PhoneHostButton />
+      </div>
+      {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
+      {verdictProblem && isVerdictProblemLeft && (
+        <p className={styles.problem} role="alert" data-testid="verdict-problem">
+          {t.gameErrors[verdictProblem]}
+        </p>
+      )}
+      {task()}
+      {showsTrade && (
+        <div className={styles.actions}>
+          {spend.problem}
+          <Button
+            variant="gold"
+            size="xl"
+            icon="arrow-right-left"
+            full
+            className={styles.trade}
+            data-testid="trade"
+            onClick={() => spend.ask('trade')}
+          >
+            {t.rowTradeTitle}
+          </Button>
         </div>
-        {notices.length > 0 && <p className={styles.notices}>{notices}</p>}
-        {verdictProblem && isVerdictProblemLeft && (
-          <p className={styles.problem} role="alert" data-testid="verdict-problem">
-            {t.gameErrors[verdictProblem]}
-          </p>
-        )}
-        {task()}
-        {showsTrade && (
-          <div className={styles.actions}>
-            {spend.problem}
-            <Button
-              variant="gold"
-              size="xl"
-              icon="arrow-right-left"
-              full
-              className={styles.trade}
-              data-testid="trade"
-              onClick={() => spend.ask('trade')}
-            >
-              {t.rowTradeTitle}
-            </Button>
-          </div>
-        )}
-        {sheet && !URGENT.has(kind) && <TimelineSheet t={t} me={me} onClose={closeSheet} />}
-      </section>
-    </HostControlsContext.Provider>
+      )}
+      {sheet && !URGENT.has(kind) && <TimelineSheet t={t} me={me} onClose={closeSheet} />}
+    </section>
   );
 };

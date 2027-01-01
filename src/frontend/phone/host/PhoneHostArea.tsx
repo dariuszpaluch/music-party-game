@@ -1,0 +1,104 @@
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+
+import type { PlayerView } from '../../../shared/game';
+import { HostControlsContext, hostedGameOf, type HostControls } from '../../hostControls/hostControls';
+import { useHostActionsFor } from '../../hostControls/useHostActions';
+import type { Dictionary } from '../../shared/i18n';
+import type { ActionResult } from '../../shared/useAction';
+import { PhoneHostContext, type EndGame } from './phoneHost';
+import styles from './PhoneHostArea.module.css';
+import { PhoneHostButton } from './PhoneHostButton';
+
+type Phase = PlayerView['phase'];
+
+const RESULTS_SHEET_DELAY_MS = 5_000;
+
+/** After an update of the server an open page asks for a file that is gone. A new page has the new files. */
+const ReloadPage = (): ReactNode => {
+  useEffect(() => location.reload(), []);
+
+  return null;
+};
+
+const PhoneHostSheet = lazy(() =>
+  import('./PhoneHostSheet').then(
+    (module) => ({ default: module.PhoneHostSheet }),
+    () => ({ default: ReloadPage }),
+  ),
+);
+
+/**
+ * Wraps the screens of a player in every phase, so the Host sheet can stay open when the phase changes. Only the phone
+ * of the Phone host gets the "Host" button and loads the code of the sheet. `PhoneGame` shows the button itself.
+ */
+export const PhoneHostArea = ({
+  t,
+  view,
+  playerKey,
+  children,
+}: {
+  t: Dictionary;
+  view: PlayerView;
+  playerKey: string;
+  children: ReactNode;
+}): ReactNode => {
+  const hostControls: HostControls = {
+    t,
+    sender: 'phoneHost',
+    playerKey,
+    game: view.phase === 'playing' && view.phoneHost ? hostedGameOf(view.phoneHost, view.table) : null,
+  };
+  const verdictActions = useHostActionsFor(hostControls);
+  const hostedPhase = view.phoneHost ? view.phase : null;
+  const [openInPhases, setOpenInPhases] = useState<readonly Phase[]>([]);
+  const lastHostedPhase = useRef(hostedPhase);
+  const resultsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    const didGameEnd = lastHostedPhase.current === 'playing' && hostedPhase === 'ended';
+    lastHostedPhase.current = hostedPhase;
+    setOpenInPhases((phases) => phases.filter((phase) => phase === hostedPhase));
+
+    if (didGameEnd) {
+      resultsTimer.current = setTimeout(() => setOpenInPhases(['ended']), RESULTS_SHEET_DELAY_MS);
+    }
+
+    return () => clearTimeout(resultsTimer.current);
+  }, [hostedPhase]);
+
+  const openSheet = (): void => {
+    clearTimeout(resultsTimer.current);
+    setOpenInPhases([view.phase]);
+  };
+
+  const closeSheet = (): void => setOpenInPhases((phases) => (phases.includes(view.phase) ? [] : phases));
+
+  const endGameWithOpenSheet = async (endGame: EndGame): Promise<ActionResult> => {
+    setOpenInPhases([view.phase, 'lobby']);
+    const result = await endGame();
+
+    if (result === 'refused') {
+      setOpenInPhases((phases) => (phases.includes(view.phase) ? [view.phase] : phases));
+    }
+
+    return result;
+  };
+
+  return (
+    <PhoneHostContext.Provider value={{ verdictActions, openSheet, endGameWithOpenSheet }}>
+      <HostControlsContext.Provider value={view.phoneHost && hostControls}>
+        {hostedPhase && hostedPhase !== 'playing' && (
+          <div className={styles.bar}>
+            <PhoneHostButton />
+          </div>
+        )}
+        {children}
+        {hostedPhase && openInPhases.includes(hostedPhase) && (
+          <Suspense fallback={null}>
+            <PhoneHostSheet view={view} isJudging={verdictActions.isJudging} onClose={closeSheet} />
+          </Suspense>
+        )}
+      </HostControlsContext.Provider>
+    </PhoneHostContext.Provider>
+  );
+};

@@ -243,7 +243,14 @@ describe('views', () => {
     };
 
     expect(seenBy((state) => tvView(state).canOmitSong)).toEqual(expected);
-    expect(seenBy((state) => (playerView(state, 'p1') as PlayerView).phoneHost?.canOmitSong)).toEqual({
+
+    const canPhoneHostOmit = (state: GameState): boolean | undefined => {
+      const { phoneHost } = playerView(state, 'p1') as PlayerView;
+
+      return phoneHost && 'canOmitSong' in phoneHost ? phoneHost.canOmitSong : undefined;
+    };
+
+    expect(seenBy(canPhoneHostOmit)).toEqual({
       ...expected,
       lobby: undefined,
       ended: undefined,

@@ -213,7 +213,6 @@ describe('app', () => {
 
         for (const hostOnly of [
           '/game/start',
-          '/game/end-game',
           '/game/target',
           '/game/seek',
           '/game/replay-song',

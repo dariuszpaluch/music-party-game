@@ -9,7 +9,11 @@ import { mount, type Mounted } from '../testing/mount';
 import { PhoneScreen } from './PhoneScreen';
 
 type Fake =
-  | (Pick<PlayerView, 'phase' | 'target' | 'times'> & { table: object | null; standings: object[] | null })
+  | (Pick<PlayerView, 'phase' | 'target' | 'times'> & {
+      table: object | null;
+      standings: object[] | null;
+      phoneHost?: object;
+    })
   | { removed: true };
 let current: Fake | undefined;
 
@@ -113,6 +117,18 @@ describe('PhoneScreen rules', () => {
 
     expect(streamUrls[0]).toBeNull();
     expect(streamUrls.at(-1)).toBe('/api/player/events');
+  });
+
+  it('keeps the Host sheet open from the results to the Lobby after End game, also with the rules open', async () => {
+    Object.assign(globalThis, { fetch: async () => ({ ok: true }) });
+    show({ ...ENDED, phoneHost: { undo: null } });
+    act(() => byId('rules-open')?.click());
+    await act(async () => byId('host-sheet-open')?.click());
+    act(() => byId('ranking-end-game')?.click());
+    await act(async () => byId('confirm-yes')?.click());
+    show({ ...LOBBY, phoneHost: { settings: DEFAULT_SETTINGS } });
+
+    expect(byId('host-sheet-players')).not.toBeNull();
   });
 
   it('keeps the rules that I open myself on the end screen', () => {

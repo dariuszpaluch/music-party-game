@@ -22,6 +22,8 @@ import { createTurnEffects } from './turnEffects';
 
 export const NO_TV_GRACE_MS = 10_000;
 
+type GuardChange = (change: typeof endGame) => typeof endGame;
+
 export type GameRuntimeOptions = {
   store: Kv;
   log: Log;
@@ -166,8 +168,8 @@ export const createGameRuntime = ({
 
   const forgetSpotifyData = songCovers.clear;
 
-  const endGameAndForget = async (): Promise<void> => {
-    await changeGame(endGame);
+  const endGameAndForget = async (guard: GuardChange = (change) => change): Promise<void> => {
+    await changeGame(guard(endGame));
     forgetSpotifyData();
   };
 
@@ -185,7 +187,7 @@ export const createGameRuntime = ({
      * one that still loads, and is refused with `spotify-failed` when Spotify keeps failing.
      */
     changeGame,
-    /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. */
+    /** Goes back to the Lobby and forgets the Spotify data. Refuses in the Lobby. `guard` can refuse it in the change. */
     endGame: endGameAndForget,
     songCovers,
     /** Drops the covers of the last game, also those from Song files. */

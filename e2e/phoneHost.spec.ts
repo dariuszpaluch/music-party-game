@@ -151,3 +151,43 @@ test(
     await expectTokens(phoneHost, 0);
   },
 );
+
+const loadedSheetFiles = (phone: Page): Promise<string[]> =>
+  phone.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map(({ name }) => name)
+      .filter((name) => name.includes('PhoneHostSheet')),
+  );
+
+test(
+  'End game in the Settings of the phone keeps the Host sheet open in the Lobby, until a reload',
+  { tag: '@phone-only' },
+  async ({ page, party }) => {
+    const { tv, phones } = await setUpTable(party, page);
+    await startGame(tv);
+    const { active, otherName, other: phoneHost } = await activePhones(tv, phones);
+    await tv.getByTestId('game-settings-open').click();
+    await tv.getByTestId('phone-host').selectOption({ label: otherName });
+    await tv.getByTestId('settings-close').click();
+    const sheet = phoneHost.getByTestId('host-sheet');
+
+    await phoneHost.getByTestId('host-sheet-open').click();
+    await sheet.getByTestId('host-sheet-settings').click();
+    await sheet.getByTestId('end-game').click();
+    await sheet.getByTestId('confirm-yes').click();
+
+    await expect(tv.getByTestId('player-count')).toBeVisible();
+    await expect(phoneHost.getByTestId('phone-lobby')).toBeVisible();
+    await expect(sheet.getByTestId('next-turn')).toHaveCount(0);
+    await sheet.getByTestId('host-sheet-players').click();
+    await expect(sheet.getByTestId('dialog-player')).toHaveCount(2);
+    await expect(active.getByTestId('phone-lobby')).toBeVisible();
+    expect(await loadedSheetFiles(phoneHost)).not.toEqual([]);
+    expect(await loadedSheetFiles(active)).toEqual([]);
+
+    await phoneHost.reload();
+    await expect(phoneHost.getByTestId('host-sheet-open')).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+  },
+);

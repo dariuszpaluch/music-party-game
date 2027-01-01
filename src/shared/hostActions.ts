@@ -37,7 +37,7 @@ export const HOST_MOVE_ACTIONS = {
 
 const GAME_ACTIONS = {
   startGame: { address: '/game/start', senders: ['tv'], canRunInPause: false },
-  endGame: { address: '/game/end-game', senders: ['tv'], canRunInPause: true },
+  endGame: { address: '/game/end-game', senders: ['tv', 'phoneHost'], canRunInPause: true },
   pause: { address: '/game/pause', senders: ['tv', 'phoneHost'], canRunInPause: true },
   resume: { address: '/game/resume', senders: ['tv', 'phoneHost'], canRunInPause: true },
   undo: { address: '/game/undo', senders: ['tv', 'phoneHost'], canRunInPause: false },

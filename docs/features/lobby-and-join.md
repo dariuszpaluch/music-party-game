@@ -9,6 +9,7 @@
 - The start avatar of the form stands first in the box, so the guest sees it at once. After that the order does not change. "Wylosuj" scrolls to the new avatar.
 - "Dołącz do gry" stands in a bar at the bottom of the screen and is always in view, also above an open keyboard. When the form is higher than the screen, it scrolls behind the bar to its end. When a join is refused, the form scrolls to the name field and the error text.
 - The phone lobby has a full-width button "Zasady gry" under the card "Jesteś w grze!" and above "Na start", so the player list never pushes it down. It opens the same rules as the info icon, from the top, and "Wróć" goes back to the lobby.
+- The phone of the Phone host also has the "Host" button in the lobby (`host-controls.md`).
 - Players choose PL / EN on the join and lobby screens (kept in localStorage). The TV has its own PL / EN switch in its settings window (`host-controls.md`).
 - Name rules (server): trimmed, 1-10 characters, first letter a capital, no duplicate (case and Polish letters are ignored). Up to 10 players.
 - An avatar belongs to one player. The join form reads the taken list when it opens and again just before the join. A start avatar that was taken meanwhile changes silently. An avatar the guest chose gives `avatar-taken`. Without an avatar (a Phoneless player, an old client) the server gives the first free one.

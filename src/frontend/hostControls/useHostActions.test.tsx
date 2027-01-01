@@ -33,8 +33,8 @@ export const wrongCalls = (phoneHost: HostActions<'phoneHost'>, tv: HostActions<
   void tv.verdict({ accepted: true, turnId: 't7' });
   // @ts-expect-error a Move of the TV only
   void phoneHost.stopAutoAdvance();
-  // @ts-expect-error the End game is only for the TV
-  void phoneHost.endGame();
+  // @ts-expect-error Replay song is only for the TV
+  void phoneHost.replaySong();
   // @ts-expect-error only the TV chooses the Phone host
   void phoneHost.changeSettings({ phoneHost: 'p2' });
 };

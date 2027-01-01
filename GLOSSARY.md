@@ -13,7 +13,7 @@ The time before a game starts. Players join, and the **Host** picks the **Collec
 _PL_: lobby
 
 **End game**:
-The **Host** ends the game, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.
+The **Host** ends the game, on the **TV** or as the **Phone host**, and everyone goes back to the **Lobby** with the same **Players**, **Target** and **Collections**. The **Cards** and **Tokens** of the game are lost.
 _Avoid_: restart, play again
 _PL_: zakończ grę
 
@@ -124,7 +124,7 @@ _Avoid_: admin
 _PL_: host na telefonie
 
 **Host sheet**:
-The panel that the "Host" button opens on the **Phone host**'s **Phone**. It has the host actions of the **TV**: Next, **Pause**, **Undo**, **Omit song**, and the Players and Settings windows.
+The panel that the "Host" button opens on the **Phone host**'s **Phone**. What it has depends on the phase. **Lobby**: the Players and Settings windows. Game: Next, **Pause**, **Undo**, **Omit song**, and the Players and Settings windows. Results: **Undo** and **End game**.
 _PL_: arkusz hosta
 
 **Active player**:

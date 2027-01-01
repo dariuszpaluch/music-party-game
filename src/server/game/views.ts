@@ -1,11 +1,11 @@
 import { createHash } from 'crypto';
 
 import type {
-  HostSheetView,
   NextView,
   TvView,
   PlayerView,
   PlayerWithSpends,
+  PlayingHostSheetView,
   PublicCard,
   PublicPlayer,
   RemovedView,
@@ -214,7 +214,7 @@ export const tvView = (
   }
 };
 
-const hostSheetView = (state: PlayingGame): HostSheetView => ({
+const playingHostSheetView = (state: PlayingGame): PlayingHostSheetView => ({
   turnId: state.table.turn.id,
   undo: nextUndo(state),
   next: nextView(state),
@@ -234,6 +234,7 @@ export const playerView = (
     return state.removed.some(({ id }) => id === playerId) ? { removed: true } : undefined;
   }
 
+  const isPhoneHost = state.settings.phoneHost === playerId;
   const everyPhase = {
     answerMode: state.settings.answerMode,
     answerMs: clockMs(state, 'answerStep'),
@@ -245,7 +246,14 @@ export const playerView = (
 
   switch (state.phase) {
     case 'lobby':
-      return { ...everyPhase, phase: 'lobby', table: null, standings: null, selection: null, phoneHost: null };
+      return {
+        ...everyPhase,
+        phase: 'lobby',
+        table: null,
+        standings: null,
+        selection: null,
+        phoneHost: isPhoneHost ? { settings: state.settings } : null,
+      };
 
     case 'playing': {
       const { turn } = state.table;
@@ -256,7 +264,7 @@ export const playerView = (
         table: tableView(state, nowMs, targetReached(state)),
         standings: null,
         selection: turn.playerId === playerId && turn.step === 'placing' ? turn.selection : null,
-        phoneHost: state.settings.phoneHost === playerId ? hostSheetView(state) : null,
+        phoneHost: isPhoneHost ? playingHostSheetView(state) : null,
       };
     }
 
@@ -267,7 +275,7 @@ export const playerView = (
         table: tableView(state, nowMs, false),
         standings: state.result,
         selection: null,
-        phoneHost: null,
+        phoneHost: isPhoneHost ? { undo: nextUndo(state) } : null,
       };
   }
 };

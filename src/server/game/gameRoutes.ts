@@ -120,8 +120,8 @@ export const createGameRoutes = ({
     await changeGame(guard((state) => setSettings(state, change)));
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
-  hostActions.add('endGame', async (_req, res) => {
-    await endGame();
+  hostActions.add('endGame', async (_req, res, { guard }) => {
+    await endGame(guard);
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
   hostActions.add('pause', async (_req, res, { guard }) => {

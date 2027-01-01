@@ -1,5 +1,6 @@
 import type { CollectionCode } from '../../shared/collections';
 import type { TvView, JoinedPlayer } from '../../shared/game';
+import { KvDocument } from '../core';
 import { createFakeMusic, type FakeMusic } from '../music/fakeMusic';
 import { startedGame } from '../testing/gameFixtures';
 import { errorOf, startTestParty, type TestParty } from '../testing/testParty';
@@ -23,7 +24,10 @@ describe('game routes (start, Answer, next)', () => {
       now: () => new Date(Date.now() + skewMs),
     });
   });
-  afterEach(() => party.stop());
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await party.stop();
+  });
 
   const songId = async (): Promise<string> => (await party.tvView()).turnId ?? 'none';
   const turnId = async (): Promise<string> => (await party.tvView()).table!.turn.reveal?.turnId ?? 'none';
@@ -40,6 +44,21 @@ describe('game routes (start, Answer, next)', () => {
     const [kasia, ola] = await party.startGame({ players: ['Kasia', 'Ola'], collections });
 
     return { kasia, ola };
+  };
+
+  const playTurn = async (joinedPlayers: JoinedPlayer[]): Promise<number> => {
+    const view = await party.tvView();
+    const active = joinedPlayers.find(({ playerId }) => playerId === view.table!.turn.playerId)!;
+    await party.send('/api/player/answer', { position: 0 }, active);
+
+    return (await party.send('/api/host/game/next')).status;
+  };
+
+  /** The Deck of the default Collections has Cards for two Turns. */
+  const playToTheEnd = async (joinedPlayers: JoinedPlayer[]): Promise<void> => {
+    await playTurn(joinedPlayers);
+    await playTurn(joinedPlayers);
+    expect((await party.tvView()).phase).toBe('ended');
   };
 
   it('refuses the start with a clear code: no players, Spotify off, no speaker, too few cards', async () => {
@@ -924,6 +943,60 @@ describe('game routes (start, Answer, next)', () => {
       expect((await party.phoneView(ola)).phoneHost).toBeNull();
     });
 
+    it('gives the Phone host the settings in the Lobby and the Undo on the results, and nobody else', async () => {
+      const { kasia, ola } = await started();
+      await choosePhoneHost(kasia.playerId);
+      await playToTheEnd([kasia, ola]);
+      const { undo } = await party.tvView();
+
+      expect(undo).not.toBeNull();
+      expect((await party.phoneView(kasia)).phoneHost).toEqual({ undo });
+      expect((await party.phoneView(ola)).phoneHost).toBeNull();
+
+      await party.send('/api/host/game/end-game');
+      const { settings } = await party.tvView();
+
+      expect((await party.phoneView(kasia)).phoneHost).toEqual({ settings });
+      expect((await party.phoneView(ola)).phoneHost).toBeNull();
+    });
+
+    it('goes back from the results to the last Turn with Undo', async () => {
+      const { kasia, ola } = await started();
+      await choosePhoneHost(kasia.playerId);
+      await playToTheEnd([kasia, ola]);
+      const { undo } = await party.tvView();
+
+      expect((await phoneHost('/game/undo', kasia, { move: undo!.move, depth: undo!.depth })).status).toBe(204);
+      expect(await party.tvView()).toMatchObject({ phase: 'playing', table: { turn: { step: 'revealed' } } });
+    });
+
+    it.each([
+      ['a running game', async () => undefined],
+      ['the results', playToTheEnd],
+    ])('ends the game from %s, and refuses a second click in the Lobby', async (_place, reach) => {
+      const { kasia, ola } = await started();
+      await choosePhoneHost(kasia.playerId);
+      await reach([kasia, ola]);
+
+      expect((await phoneHost('/game/end-game', kasia)).status).toBe(204);
+      expect(await party.tvView()).toMatchObject({ phase: 'lobby', settings: { phoneHost: kasia.playerId } });
+      expect(await errorOf(await phoneHost('/game/end-game', kasia))).toEqual({ status: 400, error: 'not-playing' });
+    });
+
+    it('refuses End game when the choice of the Phone host changes in flight', async () => {
+      const { kasia } = await startWithPhoneHost();
+      const readGame = KvDocument.prototype.get;
+      jest.spyOn(KvDocument.prototype, 'get').mockImplementationOnce(async function (this: KvDocument<unknown>) {
+        const stateBeforeTheChange = await readGame.call(this);
+        await choosePhoneHost(null);
+
+        return stateBeforeTheChange;
+      });
+
+      expect(await errorOf(await phoneHost('/game/end-game', kasia))).toEqual({ status: 400, error: 'not-phone-host' });
+      expect((await party.tvView()).phase).toBe('playing');
+    });
+
     it('pauses, resumes and presses Next from the phone, and Next is refused during a Pause', async () => {
       const { kasia, ola } = await startWithPhoneHost();
       await party.send('/api/player/answer', { position: 0 }, ola);
@@ -945,7 +1018,7 @@ describe('game routes (start, Answer, next)', () => {
       expect((await phoneHost('/game/omit-song', kasia, { turnId: await songId() })).status).toBe(204);
       expect(await switchedOffList()).toEqual([first.songId]);
 
-      const { undo } = (await party.phoneView(kasia)).phoneHost!;
+      const { undo } = await party.tvView();
       expect((await phoneHost('/game/undo', kasia, { move: undo!.move, depth: undo!.depth })).status).toBe(204);
       expect(await switchedOffList()).toEqual([]);
       expect((await secretCard()).songId).toBe(first.songId);
@@ -986,6 +1059,7 @@ describe('game routes (start, Answer, next)', () => {
         '/game/undo',
         '/game/omit-song',
         '/game/settings',
+        '/game/end-game',
         '/players',
       ];
 
@@ -1026,14 +1100,6 @@ describe('game routes (start, Answer, next)', () => {
   });
 
   describe('game end', () => {
-    const playTurn = async (joinedPlayers: JoinedPlayer[]): Promise<number> => {
-      const view = await party.tvView();
-      const active = joinedPlayers.find(({ playerId }) => playerId === view.table!.turn.playerId)!;
-      await party.send('/api/player/answer', { position: 0 }, active);
-
-      return (await party.send('/api/host/game/next')).status;
-    };
-
     it('saves the target in the lobby (5-20) and refuses it during a game', async () => {
       expect((await party.tvView()).target).toBe(10);
       expect((await party.send('/api/host/game/target', { target: 7 })).status).toBe(204);

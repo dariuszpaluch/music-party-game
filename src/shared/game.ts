@@ -340,8 +340,10 @@ export type EndedTvView = TvEveryPhase &
 
 export type TvView = LobbyTvView | PlayingTvView | EndedTvView;
 
-/** The host data of the TV view that the Host sheet of the Phone host needs. */
-export type HostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'canOmitSong' | 'settings'>;
+/** The host data of the TV view that the Host sheet needs in each phase. Only the phone of the Phone host gets it. */
+export type LobbyHostSheetView = Pick<LobbyTvView, 'settings'>;
+export type PlayingHostSheetView = Pick<PlayingTvView, 'turnId' | 'undo' | 'next' | 'canOmitSong' | 'settings'>;
+export type EndedHostSheetView = Pick<EndedTvView, 'undo'>;
 
 type PlayerEveryPhase = {
   answerMode: AnswerMode;
@@ -357,7 +359,7 @@ export type LobbyPlayerView = PlayerEveryPhase & {
   table: null;
   standings: null;
   selection: null;
-  phoneHost: null;
+  phoneHost: LobbyHostSheetView | null;
 };
 
 export type PlayingPlayerView = PlayerEveryPhase & {
@@ -366,8 +368,7 @@ export type PlayingPlayerView = PlayerEveryPhase & {
   standings: null;
   /** My own turn only. */
   selection: number | null;
-  /** Set only on the phone of the Phone host: what its Host sheet needs. */
-  phoneHost: HostSheetView | null;
+  phoneHost: PlayingHostSheetView | null;
 };
 
 export type EndedPlayerView = PlayerEveryPhase & {
@@ -375,7 +376,7 @@ export type EndedPlayerView = PlayerEveryPhase & {
   table: TableView;
   standings: Standing[];
   selection: null;
-  phoneHost: null;
+  phoneHost: EndedHostSheetView | null;
 };
 
 export type PlayerView = LobbyPlayerView | PlayingPlayerView | EndedPlayerView;
