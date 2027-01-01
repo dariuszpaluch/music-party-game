@@ -235,7 +235,8 @@ const playingHostSheetView = (state: PlayingGame, hostDataVersions: HostDataVers
   hostDataVersions,
 });
 
-/*** `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host
+/**
+ * `{ removed: true }` for a removed player, undefined for an unknown one. A phone never gets the music problem: the host
  * fixes it. Only the Phone host gets `hostDataVersions`; the default is for a view with no stream.
  */
 export const playerView = (
